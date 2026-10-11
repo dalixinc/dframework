@@ -10,7 +10,7 @@ import java.util.prefs.Preferences;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
-import com.dframework.swing.audit.AuditLog;
+import com.dframework.core.audit.AuditLog;
 import com.dframework.swing.plugin.DPlugin;
 import com.dframework.swing.plugin.DPluginHost;
 import com.dframework.swing.plugin.DPluginPane;

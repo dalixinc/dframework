@@ -8,7 +8,7 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-import com.dframework.swing.ai.AiPrompt;
+import com.dframework.core.ai.AiPrompt;
 
 class DigExplainPromptTest {
 

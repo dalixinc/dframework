@@ -24,6 +24,8 @@ import javax.swing.table.TableCellRenderer;
 import javax.swing.table.TableColumn;
 import javax.swing.table.TableModel;
 
+import com.dframework.core.table.TableFilter;
+
 /**
  * A {@link JTable} that is ready to use: sortable by clicking headers, striped
  * rows, a message when empty, and live filtering with matches highlighted.

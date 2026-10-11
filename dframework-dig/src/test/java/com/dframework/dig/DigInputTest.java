@@ -4,8 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.Test;
 
-import com.dframework.swing.field.InputFilter;
-import com.dframework.swing.field.Validator;
+import com.dframework.core.field.InputFilter;
+import com.dframework.core.field.Validator;
 
 class DigInputTest {
 

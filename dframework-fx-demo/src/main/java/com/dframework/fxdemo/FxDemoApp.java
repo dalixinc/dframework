@@ -31,10 +31,10 @@ import com.dframework.fx.DStage;
 import com.dframework.fx.field.DTextField;
 import com.dframework.fx.theme.FxTheme;
 import com.dframework.fx.theme.FxThemeManager;
-import com.dframework.swing.CloseAction;
-import com.dframework.swing.DFramework;
-import com.dframework.swing.field.InputFilter;
-import com.dframework.swing.field.Validator;
+import com.dframework.core.CloseAction;
+import com.dframework.core.DFramework;
+import com.dframework.core.field.InputFilter;
+import com.dframework.core.field.Validator;
 
 /** The JavaFX spike's showcase: a stage, live themes and validated fields. */
 public final class FxDemoApp extends Application {
@@ -65,7 +65,7 @@ public final class FxDemoApp extends Application {
 
         DStage.builder()
                 .title("DFramework for JavaFX")
-                .icon(DFramework.class, "/com/dframework/swing/icons/app.gif")   // shared with the Swing library
+                .icon(DFramework.appIcon())   // shared with the Swing library
                 .content(root)
                 .size(820, 560)
                 .closeAction(CloseAction.CONFIRM_EXIT)

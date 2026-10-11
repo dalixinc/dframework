@@ -31,9 +31,14 @@ class UserGuideExamplesTest {
     private static final Pattern CLASS_DECL = Pattern.compile("^\\s*(public\\s+)?(final\\s+)?class\\s+(\\w+)", Pattern.MULTILINE);
 
     private static final String IMPORTS = """
+            import com.dframework.core.*;
+            import com.dframework.core.ai.*;
+            import com.dframework.core.audit.*;
+            import com.dframework.core.exec.*;
+            import com.dframework.core.field.*;
+            import com.dframework.core.graph.*;
             import com.dframework.swing.*;
             import com.dframework.swing.ai.*;
-            import com.dframework.swing.audit.*;
             import com.dframework.swing.busy.*;
             import com.dframework.swing.button.*;
             import com.dframework.swing.close.*;

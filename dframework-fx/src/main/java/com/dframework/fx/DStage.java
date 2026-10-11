@@ -1,6 +1,7 @@
 package com.dframework.fx;
 
 import java.io.InputStream;
+import java.net.URL;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.prefs.Preferences;
@@ -16,7 +17,8 @@ import javafx.stage.Screen;
 import javafx.stage.Stage;
 import javafx.stage.WindowEvent;
 
-import com.dframework.swing.CloseAction;
+import com.dframework.core.CloseAction;
+import com.dframework.core.Messages;
 
 /**
  * The JavaFX counterpart of {@code DFrame}: a {@link Stage} with a fluent
@@ -68,6 +70,11 @@ public class DStage extends Stage {
         } catch (java.io.IOException e) {
             throw new IllegalArgumentException("Can't read icon " + resource, e);
         }
+    }
+
+    /** Sets the window icon from a URL, such as {@code DFramework.appIcon()}. */
+    public void setIcon(URL url) {
+        getIcons().setAll(new Image(Objects.requireNonNull(url, "url").toExternalForm()));
     }
 
     /**
@@ -137,10 +144,10 @@ public class DStage extends Stage {
     private boolean confirmed() {
         boolean exit = closeAction == CloseAction.CONFIRM_EXIT;
         Alert alert = new Alert(Alert.AlertType.CONFIRMATION,
-                confirmMessage != null ? confirmMessage : exit ? "Are you sure you want to exit?" : "Close this window?",
+                confirmMessage != null ? confirmMessage : Messages.message(exit ? "close.exit.message" : "close.dispose.message"),
                 ButtonType.YES, ButtonType.NO);
         alert.initOwner(this);
-        alert.setTitle(exit ? "Exit" : "Close");
+        alert.setTitle(Messages.message(exit ? "close.exit.title" : "close.dispose.title"));
         alert.setHeaderText(null);
         return alert.showAndWait().filter(ButtonType.YES::equals).isPresent();
     }
@@ -157,6 +164,7 @@ public class DStage extends Stage {
         private String rememberKey;
         private Class<?> iconOwner;
         private String iconResource;
+        private URL iconUrl;
         private final java.util.List<String> stylesheets = new java.util.ArrayList<>();
 
         private Builder() {
@@ -195,6 +203,11 @@ public class DStage extends Stage {
             return this;
         }
 
+        public Builder icon(URL url) {
+            this.iconUrl = url;
+            return this;
+        }
+
         public Builder rememberBounds(String key) {
             this.rememberKey = key;
             return this;
@@ -212,6 +225,8 @@ public class DStage extends Stage {
             stage.confirmMessage = confirmMessage;
             if (iconResource != null) {
                 stage.setIcon(iconOwner, iconResource);
+            } else if (iconUrl != null) {
+                stage.setIcon(iconUrl);
             }
             Scene scene = width > 0 ? new Scene(content, width, height) : new Scene(content);
             scene.getStylesheets().addAll(stylesheets);

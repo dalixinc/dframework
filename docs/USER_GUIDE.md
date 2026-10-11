@@ -80,8 +80,12 @@ DFramework isn't on Maven Central yet. Publish it to your local Maven
 repository:
 
 ```sh
-./gradlew :dframework-swing:publishToMavenLocal
+./gradlew :dframework-core:publishToMavenLocal :dframework-swing:publishToMavenLocal
 ```
+
+Publish both: the Swing library depends on `dframework-core`, which holds
+the logic shared with the JavaFX library (`Validator`, `InputFilter`,
+`CloseAction`, `AuditLog` and others, in `com.dframework.core`).
 
 Then depend on it:
 
@@ -105,13 +109,13 @@ dependencies {
 </dependency>
 ```
 
-DFramework's only dependency is [FlatLaf](https://www.formdev.com/flatlaf/),
-which comes along automatically.
+Besides `dframework-core`, DFramework's only dependency is
+[FlatLaf](https://www.formdev.com/flatlaf/). Both come along automatically.
 
 ### Your first window
 
 ```java
-import com.dframework.swing.CloseAction;
+import com.dframework.core.CloseAction;
 import com.dframework.swing.DFrame;
 import com.dframework.swing.theme.DTheme;
 import com.dframework.swing.theme.ThemeManager;

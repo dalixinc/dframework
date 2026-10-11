@@ -50,12 +50,12 @@ import javax.swing.event.DocumentListener;
 import javax.swing.table.AbstractTableModel;
 
 import com.dframework.swing.ai.DExplainPane;
-import com.dframework.swing.exec.CommandLines;
-import com.dframework.swing.exec.CommandRunner;
+import com.dframework.core.exec.CommandLines;
+import com.dframework.core.exec.CommandRunner;
 import com.dframework.swing.exec.DCommandPane;
 import com.dframework.swing.field.DTextField;
 import com.dframework.swing.graph.DCommitGraph;
-import com.dframework.swing.graph.GraphCommit;
+import com.dframework.core.graph.GraphCommit;
 import com.dframework.swing.nav.DBreadcrumbBar;
 import com.dframework.swing.nav.DBreadcrumbBar.Crumb;
 import com.dframework.swing.panel.DCollapsiblePane;

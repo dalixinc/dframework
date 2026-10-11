@@ -3,8 +3,8 @@ package com.dframework.git;
 import java.util.Optional;
 import java.util.regex.Pattern;
 
-import com.dframework.swing.field.InputFilter;
-import com.dframework.swing.field.Validator;
+import com.dframework.core.field.InputFilter;
+import com.dframework.core.field.Validator;
 
 /**
  * What may be typed into the browser. Nothing can start with {@code -}, so it

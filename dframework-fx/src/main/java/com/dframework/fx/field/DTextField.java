@@ -16,8 +16,9 @@ import javafx.scene.control.TextFormatter;
 import javafx.scene.control.Tooltip;
 import javafx.scene.paint.Color;
 
-import com.dframework.swing.field.InputFilter;
-import com.dframework.swing.field.Validator;
+import com.dframework.core.field.InputFilter;
+import com.dframework.core.field.PasteCleaners;
+import com.dframework.core.field.Validator;
 
 /**
  * The JavaFX DTextField: the same input filtering, validation, paste tidying
@@ -108,16 +109,7 @@ public class DTextField extends TextField {
      * tab-separated cell, trimmed. Other text is left alone.
      */
     public static String firstValue(String text) {
-        if (text == null || text.indexOf('\n') < 0 && text.indexOf('\r') < 0 && text.indexOf('\t') < 0) {
-            return text;
-        }
-        String line = text.lines().filter(l -> !l.isBlank()).findFirst().orElse("");
-        for (String cell : line.split("\t")) {
-            if (!cell.isBlank()) {
-                return cell.strip();
-            }
-        }
-        return "";
+        return PasteCleaners.firstValue(text);
     }
 
     // ---- validation ---------------------------------------------------------------------------

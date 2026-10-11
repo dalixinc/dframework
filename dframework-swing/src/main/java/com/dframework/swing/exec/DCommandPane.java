@@ -30,7 +30,7 @@ import javax.swing.ToolTipManager;
 import javax.swing.SwingUtilities;
 import javax.swing.table.AbstractTableModel;
 
-import com.dframework.swing.audit.AuditLog;
+import com.dframework.core.audit.AuditLog;
 import com.dframework.swing.notify.DToast;
 import com.dframework.swing.table.DTable;
 

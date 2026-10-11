@@ -3,7 +3,7 @@ package com.dframework.dig;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.dframework.swing.exec.CommandLines;
+import com.dframework.core.exec.CommandLines;
 
 /**
  * Turns {@link DigOptions} into the exact argument list that is executed, and

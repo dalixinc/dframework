@@ -14,7 +14,7 @@ import javax.swing.JScrollPane;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import com.dframework.swing.audit.AuditLog;
+import com.dframework.core.audit.AuditLog;
 import com.dframework.swing.nav.DOutlookBar;
 
 class DPluginHostTest {

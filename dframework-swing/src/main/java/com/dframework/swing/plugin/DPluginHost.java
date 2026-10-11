@@ -15,8 +15,8 @@ import java.util.prefs.Preferences;
 
 import javax.swing.JComponent;
 
-import com.dframework.swing.ai.AiAssistant;
-import com.dframework.swing.audit.AuditLog;
+import com.dframework.core.ai.AiAssistant;
+import com.dframework.core.audit.AuditLog;
 import com.dframework.swing.command.Command;
 import com.dframework.swing.command.DCommandPalette;
 import com.dframework.swing.nav.DOutlookBar;

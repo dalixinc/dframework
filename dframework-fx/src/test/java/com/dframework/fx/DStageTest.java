@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 
 import com.dframework.fx.theme.FxTheme;
 import com.dframework.fx.theme.FxThemeManager;
-import com.dframework.swing.CloseAction;
+import com.dframework.core.CloseAction;
 
 class DStageTest {
 

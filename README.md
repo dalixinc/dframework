@@ -28,17 +28,19 @@ build (`UserGuideExamplesTest`), so they can't drift from the API.
 
 | Module | Contents |
 |---|---|
-| `dframework-swing` | The library (`com.dframework.swing`) |
+| `dframework-core` | The toolkit-neutral logic both libraries share (`com.dframework.core`): validators, input filters, the audit log, command running, the AI assistant API |
+| `dframework-swing` | The Swing library (`com.dframework.swing`), built on core |
 | `dframework-demo` | Showcase app: Outlook-bar navigation, live theme switcher, validated fields |
 | `dframework-dig` | **DNS Dig**, a plugin: run `dig` lookups and see exactly what runs |
 | `dframework-git` | **Git Browser**, a plugin: explore a repository read-only, with a drawn commit graph and git's raw objects, and see exactly what runs |
-| `dframework-fx` | **DFramework for JavaFX** (spike): `DStage`, live AtlantaFX themes, and a `DTextField` sharing the Swing library's `Validator` and `InputFilter` |
-| `dframework-fx-demo` | The JavaFX spike's showcase, a modular app (`./gradlew :dframework-fx-demo:run`) |
+| `dframework-fx` | **DFramework for JavaFX** (early): `DStage`, live AtlantaFX themes, and a `DTextField` sharing core's `Validator` and `InputFilter` with Swing |
+| `dframework-fx-demo` | The JavaFX showcase, a modular app (`./gradlew :dframework-fx-demo:run`) |
 | `dframework-time` | **Time in Java**, a plugin for talks: Java's date and time APIs from 1996 to today, then GPS and Einstein, every example compiled and run live |
 | `dframework-ai` | Claude-backed `AiAssistant` (Anthropic Java SDK), found at runtime; powers **Explain with AI** in DNS Dig and the Git Browser |
 
-JavaFX has begun: a spike (`dframework-fx`) proves the build, themes, shared
-validation and packaging on JavaFX 21 LTS. The plan and findings are in the
+JavaFX has begun: a spike (`dframework-fx`) proved the build, themes, shared
+validation and packaging on JavaFX 21 LTS, and the shared logic now lives in
+`dframework-core`, which uses neither toolkit. The plan and findings are in the
 Technical Manual's roadmap.
 
 ## Quick start
@@ -215,7 +217,7 @@ Requires JDK 21 (`JAVA_HOME` must point at it).
 ```sh
 ./gradlew build                      # compile, test, javadoc
 ./gradlew :dframework-demo:run       # launch the showcase
-./gradlew :dframework-fx-demo:run    # launch the JavaFX spike
+./gradlew :dframework-fx-demo:run    # launch the JavaFX showcase
 ```
 
 `DFrameTest` needs a display and skips itself when headless.

@@ -19,7 +19,11 @@ import javax.swing.SwingWorker;
 
 import java.util.prefs.Preferences;
 
-import com.dframework.swing.audit.AuditLog;
+import com.dframework.core.ai.AiAnswer;
+import com.dframework.core.ai.AiAssistant;
+import com.dframework.core.ai.AiException;
+import com.dframework.core.ai.AiPrompt;
+import com.dframework.core.audit.AuditLog;
 import com.dframework.swing.panel.DCollapsiblePane;
 
 /**

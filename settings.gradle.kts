@@ -1,5 +1,6 @@
 rootProject.name = "dframework"
 
+include("dframework-core")
 include("dframework-swing")
 include("dframework-dig")
 include("dframework-git")

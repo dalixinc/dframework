@@ -4,8 +4,8 @@ import java.util.Optional;
 import java.util.function.BooleanSupplier;
 import java.util.regex.Pattern;
 
-import com.dframework.swing.field.InputFilter;
-import com.dframework.swing.field.Validator;
+import com.dframework.core.field.InputFilter;
+import com.dframework.core.field.Validator;
 
 /**
  * What may be typed into the dig form, and what counts as valid.

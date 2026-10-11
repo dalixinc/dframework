@@ -17,7 +17,11 @@ import javax.swing.SwingUtilities;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
-import com.dframework.swing.audit.AuditLog;
+import com.dframework.core.ai.AiAnswer;
+import com.dframework.core.ai.AiAssistant;
+import com.dframework.core.ai.AiException;
+import com.dframework.core.ai.AiPrompt;
+import com.dframework.core.audit.AuditLog;
 
 /** Drives the explanation panel with stand-in assistants; nothing leaves the machine. */
 class DExplainPaneTest {

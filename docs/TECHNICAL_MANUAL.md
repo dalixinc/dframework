@@ -131,6 +131,7 @@ graph LR
     demo["dframework-demo<br/><i>showcase application</i>"] --> swing["dframework-swing<br/><i>the library</i>"]
     dig["dframework-dig<br/><i>DNS Dig plugin</i>"] --> swing
     swing --> flatlaf["FlatLaf 3.7.2"]
+    swing --> core["dframework-core<br/><i>toolkit-neutral logic</i>"]
     demo -. runtime .-> kunst["libs/kunststoff.jar"]
     demo -. "runtime (ServiceLoader)" .-> dig
     git["dframework-git<br/><i>Git Browser plugin</i>"] --> swing
@@ -138,54 +139,71 @@ graph LR
     time["dframework-time<br/><i>Time in Java plugin</i>"] --> swing
     time --> joda["Joda-Time 2.14.4"]
     demo -. "runtime (ServiceLoader)" .-> time
-    fx["dframework-fx<br/><i>JavaFX (spike)</i>"] --> swing
+    fx["dframework-fx<br/><i>JavaFX (early)</i>"] --> core
     fx --> openjfx["OpenJFX 21.0.12 + AtlantaFX 2.1.0"]
     fxdemo["dframework-fx-demo<br/><i>JavaFX showcase</i>"] --> fx
     ai["dframework-ai<br/><i>Claude assistant</i>"] --> swing
     ai --> sdk["Anthropic Java SDK 2.65.0"]
     demo -. "runtime (ServiceLoader)" .-> ai
-    buildSrc["buildSrc<br/><i>dframework.java-conventions</i>"] -. configures .-> swing
+    buildSrc["buildSrc<br/><i>dframework.java-conventions</i>"] -. configures .-> core
+    buildSrc -. configures .-> swing
     buildSrc -. configures .-> demo
 ```
 
 | Module | Purpose |
 |---|---|
-| `dframework-swing` | The library, published as `com.dframework:dframework-swing` |
+| `dframework-core` | The toolkit-neutral logic both libraries share, published as `com.dframework:dframework-core`. A JPMS module that uses neither Swing nor JavaFX (it doesn't even require `java.desktop`), so a validator, filter or audit log behaves the same in both |
+| `dframework-swing` | The Swing library, published as `com.dframework:dframework-swing`. It depends on core through `api`, so applications get both |
 | `dframework-demo` | The showcase (`./gradlew :dframework-demo:run`). It's also the integration test bed: every component is used here as an application would use it |
 | `dframework-ai` | `ClaudeAssistant`, an `AiAssistant` backed by the Anthropic Java SDK. Optional, so the library itself carries no SDK dependencies; found through `ServiceLoader` |
 | `dframework-git` | The Git Browser plugin. Like DNS Dig, the demo has it only on its runtime classpath |
-| `dframework-fx` | DFramework for JavaFX, so far a spike: `DStage`, `FxTheme`/`FxThemeManager` and `DTextField`. A JPMS module; it borrows `Validator`, `InputFilter` and `CloseAction` from the Swing jar until `dframework-core` exists |
+| `dframework-fx` | DFramework for JavaFX, early days: `DStage`, `FxTheme`/`FxThemeManager` and `DTextField`. A JPMS module that `requires transitive com.dframework.core`, so it shares `Validator`, `InputFilter` and `CloseAction` with Swing without touching the Swing jar |
 | `dframework-fx-demo` | The JavaFX showcase, a JPMS application run from the module path |
 | `dframework-time` | The Time in Java plugin, a talk about date and time APIs whose examples are compiled and run live. It brings Joda-Time with it, for the Joda-Time lessons |
 | `dframework-dig` | The DNS Dig plugin. It depends on the library; the demo has it only on its *runtime* classpath and finds it through `ServiceLoader`, which proves the plugin mechanism end to end |
 | `buildSrc` | One convention plugin shared by every module |
 
+### Packages (`com.dframework.core`)
+
+| Package | Contents |
+|---|---|
+| *(root)* | `CloseAction`, `DFramework` (the version), `Messages` (the text bundle) |
+| `field` | `Validator`, `InputFilter`, `PasteCleaners` |
+| `table` | `TableFilter` (the search grammar) |
+| `graph` | `GraphCommit`, `CommitGraph` (the lane layout) |
+| `command` | `FuzzyMatcher` |
+| `audit` | `AuditLog` |
+| `ai` | `AiAssistant`, `AiPrompt`, `AiAnswer`, `AiException` |
+| `exec` | `CommandRunner`, `CommandLines` |
+
+Resources live under `com/dframework/core/`: `messages.properties` (all
+user-facing text), `version.properties` (stamped at build time) and
+`app.gif`.
+
 ### Packages (`com.dframework.swing`)
 
 | Package | Contents |
 |---|---|
-| *(root)* | `DFrame`, `CloseAction`, `WindowState`, `WindowMemory`, `DFramework` (the version) |
+| *(root)* | `DFrame`, `WindowState`, `WindowMemory` |
 | `theme` | `DTheme`, `ThemeManager`, `ThemeException` |
 | `close` | `ConfirmCloser` |
 | `dialog` | `MessageIcons`, `MessageType` |
-| `field` | `DTextField`, `Validator`, `InputFilter`, `FocusHighlighter`, `DSearchField` |
-| `table` | `DTable`, `DTablePanel`, `TableFilter` *(package-private)* |
-| `graph` | `DCommitGraph`, `GraphCommit`, `CommitGraph` |
+| `field` | `DTextField`, `FocusHighlighter`, `DSearchField` |
+| `table` | `DTable`, `DTablePanel` |
+| `graph` | `DCommitGraph` |
 | `nav` | `DOutlookBar`, `DBreadcrumbBar` |
-| `command` | `DCommandPalette`, `Command`, `FuzzyMatcher` *(package-private)* |
+| `command` | `DCommandPalette`, `Command` |
 | `notify` | `DToast` |
 | `button` | `DToggleSwitch` |
 | `busy` | `DBusyPanel` |
 | `panel` | `DCollapsiblePane` |
-| `audit` | `AuditLog` |
 | `plugin` | `DPlugin`, `PluginContext`, `DPluginPane`, `DPluginHost` |
-| `ai` | `AiAssistant`, `AiPrompt`, `AiAnswer`, `AiException`, `DExplainPane` |
-| `exec` | `CommandRunner`, `CommandLines`, `DCommandPane` |
+| `ai` | `DExplainPane` |
+| `exec` | `DCommandPane` |
 | `util` | `DResources` |
 
-Resources live under `com/dframework/swing/`:
-- `icons/`: `app.gif`, `question.gif`, and `animated/*.gif`
-- `messages.properties`: all user-facing text
+The Swing library's resources live under `com/dframework/swing/icons/`:
+`app.gif`, `question.gif`, and `animated/*.gif`.
 
 ### Dependencies between components
 
@@ -206,7 +224,7 @@ Most components stand alone. The deliberate couplings are:
 |---|---|---|
 | Build tool | **Gradle 9.7.1**, Kotlin DSL, wrapper committed | The owner's choice. The Kotlin DSL gives type-checked build scripts |
 | Gradle version | Not the newest | 9.8.x was released less than two weeks before setup. We avoid brand-new releases |
-| Shared config | **`buildSrc` convention plugin** (`dframework.java-conventions`) | One place for toolchain, compiler flags, test setup and javadoc. Scales to the planned `-core` and `-fx` modules |
+| Shared config | **`buildSrc` convention plugin** (`dframework.java-conventions`) | One place for toolchain, compiler flags, test setup and javadoc. Shared by every module, including `-core` and `-fx` |
 | Versions | **Version catalog** (`gradle/libs.versions.toml`) | Single source of truth. `buildSrc` reads it through `VersionCatalogsExtension` |
 | Java | **Toolchain 21**, `--release 21` | The current LTS release, with records, sealed types, pattern matching and switch expressions |
 | Compiler | `-Xlint:all,-this-escape -Werror` | Every warning is an error, with one exception (below) |
@@ -229,12 +247,14 @@ The jar declares `Automatic-Module-Name: com.dframework.swing` instead.
 A full JPMS module would make optional third-party look and feels awkward:
 Kunststoff is a classpath-only jar, loaded reflectively by `UIManager`,
 and a named module would need `--add-modules` for it. We'll revisit this
-when the module split for JavaFX happens.
+once the Swing library has a JavaFX-style module split of its own.
 
-The JavaFX modules (`dframework-fx`, `dframework-fx-demo`) are full JPMS
-modules, because JavaFX supports only the module path. The spike showed
-that the shared core will need a `module-info` too (see the
-[JavaFX spike findings](#the-javafx-spike-findings)).
+`dframework-core` and the JavaFX modules (`dframework-fx`,
+`dframework-fx-demo`) are full JPMS modules. JavaFX supports only the
+module path, and the spike showed that the shared core needs a
+`module-info` too (see the
+[JavaFX spike findings](#the-javafx-spike-findings)). Core has no
+third-party dependencies, so the Kunststoff problem doesn't arise there.
 
 ### FlatLaf scope and Kunststoff
 
@@ -1387,7 +1407,7 @@ wild.
 
 ## 7. Testing strategy
 
-**307 tests**, all run by `./gradlew build`.
+**309 tests**, all run by `./gradlew build`.
 
 ### Headless first
 
@@ -1551,9 +1571,8 @@ The user's own audit log showed which steps they had taken.
 - **The audit log never rotates.** It grows until someone archives it.
   Rotation, or handing records to the platform's logging, is a possible
   addition.
-- **The JavaFX side is a spike:** a stage, themes and a text field so far.
-  It borrows the shared logic from the Swing jar until `dframework-core`
-  exists. Apps outside this build must pin JavaFX to 21 themselves, and
+- **The JavaFX side is early:** a stage, themes and a text field so far.
+  Apps outside this build must pin JavaFX to 21 themselves, and
   AtlantaFX's own controls draw only in AtlantaFX themes.
 - **Validator and input-filter messages** are English only. The bundle
   is ready for translations.
@@ -1566,16 +1585,17 @@ The user's own audit log showed which steps they had taken.
 
 0. ~~**Spike:** `dframework-fx` with `DStage`, live themes and `DTextField`,
    and a modular demo.~~ Done, October 2026.
-1. **`dframework-core`:** a toolkit-neutral module **with a
-   `module-info`**, holding the toolkit-neutral logic:
-   - `Validator`, `InputFilter`, `CloseAction` and `DFramework`;
-   - `FuzzyMatcher`, the `TableFilter` grammar and the preferences logic
-     in `WindowMemory`;
-   - `AuditLog`, `CommandRunner`, `CommandLines`, `AiAssistant`, the
-     `CommitGraph` layout;
-   - the plugins' engines.
-
-   Swing and JavaFX would both depend on it.
+1. ~~**`dframework-core`:** a toolkit-neutral module **with a
+   `module-info`**, holding `Validator`, `InputFilter`, `CloseAction`,
+   `DFramework`, `FuzzyMatcher`, the `TableFilter` grammar, `AuditLog`,
+   `CommandRunner`, `CommandLines`, the `AiAssistant` API and the
+   `CommitGraph` layout.~~ Done, October 2026. Swing and JavaFX both depend
+   on it, and the JavaFX library no longer touches the Swing jar. Two
+   items from the original list wait until JavaFX needs them:
+   - the preferences logic in `WindowMemory`, still in the Swing library;
+   - the plugins' engines (`DigOutput`, `GitLog`/`GitObjects`,
+     `SnippetRunner`). They sit in plugin modules that depend on Swing,
+     and they split out with step 4.
 2. **Foundations:** `DStage`, the theme manager, `DTextField`, toasts, a
    DFramework `DToggleSwitch` for JavaFX, busy overlays and collapsible
    sections.
@@ -1595,15 +1615,17 @@ from the module path, JavaFX's supported setup. Run it with
 - **Shared logic works across toolkits.** The JavaFX `DTextField` uses the
   very same `Validator` and `InputFilter` classes as the Swing one, and
   `DStage` uses the same `CloseAction`.
-  - **How, for now:** they come from the Swing library as an automatic
-    module. Gradle allowed `requires com.dframework.swing` on a project
-    dependency.
+  - **How, in the spike:** they came from the Swing library as an
+    automatic module. Gradle allowed `requires com.dframework.swing` on a
+    project dependency. They now come from `dframework-core`.
   - **Why core needs a `module-info`:** javac then insisted on
     `requires transitive`, because those types appear in the JavaFX API.
     Automatic modules in public APIs draw lint warnings (suppressed for the
-    spike).
-  - **Swing classes stayed unused:** `Validator` reaches `DResources`, which
-    touches Swing's `ImageIcon`, but it worked on the module path.
+    spike, and gone now that core has its `module-info`).
+  - **Swing classes stayed unused:** `Validator` reached `DResources`, which
+    touches Swing's `ImageIcon`, but it worked on the module path. In core,
+    `Validator` reads its messages through `Messages` instead, and core
+    doesn't require `java.desktop` at all.
 - **JavaFX 21 needed pinning.** AtlantaFX 2.1.0 was built against JavaFX
   23, and Gradle's highest-version-wins rule silently shipped JavaFX 23. The
   first distribution had `javafx-*-23.jar`.

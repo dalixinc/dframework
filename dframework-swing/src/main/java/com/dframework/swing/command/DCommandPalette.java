@@ -53,6 +53,7 @@ import javax.swing.UIManager;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 
+import com.dframework.core.command.FuzzyMatcher;
 import com.dframework.swing.nav.DOutlookBar;
 import com.formdev.flatlaf.FlatClientProperties;
 

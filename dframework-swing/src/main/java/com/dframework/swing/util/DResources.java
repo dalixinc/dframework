@@ -7,10 +7,12 @@ import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.Map;
 import java.util.Optional;
-import java.util.ResourceBundle;
 import java.util.concurrent.ConcurrentHashMap;
 
 import javax.swing.ImageIcon;
+
+import com.dframework.core.DFramework;
+import com.dframework.core.Messages;
 
 /**
  * Classpath-based access to DFramework's bundled icons and localised text.
@@ -21,7 +23,6 @@ import javax.swing.ImageIcon;
 public final class DResources {
 
     private static final String ICON_ROOT = "/com/dframework/swing/icons/";
-    private static final String MESSAGES = "com.dframework.swing.messages";
 
     private static final Map<String, ImageIcon> CACHE = new ConcurrentHashMap<>();
 
@@ -89,16 +90,17 @@ public final class DResources {
 
     /** The default DFramework application icon. */
     public static ImageIcon appIcon() {
-        return icon("app.gif").orElseThrow();
+        return CACHE.computeIfAbsent("app", k -> new ImageIcon(DFramework.appIcon()));
     }
 
     /**
      * Looks up a localised message from DFramework's resource bundle.
+     * The bundle lives in DFramework core; this is {@link Messages#message(String)}.
      *
      * @param key message key
      * @return the message for the default locale
      */
     public static String message(String key) {
-        return ResourceBundle.getBundle(MESSAGES).getString(key);
+        return Messages.message(key);
     }
 }

@@ -1,6 +1,6 @@
 package com.dframework.time;
 
-import com.dframework.swing.ai.AiPrompt;
+import com.dframework.core.ai.AiPrompt;
 
 /**
  * Builds the prompt that asks an AI model to explain an example's code and

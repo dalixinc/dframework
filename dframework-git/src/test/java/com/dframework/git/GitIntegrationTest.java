@@ -14,9 +14,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-import com.dframework.swing.exec.CommandRunner;
-import com.dframework.swing.graph.CommitGraph;
-import com.dframework.swing.graph.GraphCommit;
+import com.dframework.core.exec.CommandRunner;
+import com.dframework.core.graph.CommitGraph;
+import com.dframework.core.graph.GraphCommit;
 
 /** Runs the browser's commands with real git against a throwaway repository. */
 class GitIntegrationTest {

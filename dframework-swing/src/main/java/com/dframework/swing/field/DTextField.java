@@ -24,6 +24,9 @@ import javax.swing.text.BadLocationException;
 import javax.swing.text.Document;
 import javax.swing.text.DocumentFilter;
 
+import com.dframework.core.field.InputFilter;
+import com.dframework.core.field.PasteCleaners;
+import com.dframework.core.field.Validator;
 import com.formdev.flatlaf.FlatClientProperties;
 import com.formdev.flatlaf.FlatLaf;
 
@@ -162,16 +165,7 @@ public class DTextField extends JTextField {
      * }</pre>
      */
     public static String firstValue(String text) {
-        if (text == null || text.indexOf('\n') < 0 && text.indexOf('\r') < 0 && text.indexOf('\t') < 0) {
-            return text;
-        }
-        String line = text.lines().filter(l -> !l.isBlank()).findFirst().orElse("");
-        for (String cell : line.split("\t")) {
-            if (!cell.isBlank()) {
-                return cell.strip();
-            }
-        }
-        return "";
+        return PasteCleaners.firstValue(text);
     }
 
     /** Whether the current text passes the validator. Always true without one. */

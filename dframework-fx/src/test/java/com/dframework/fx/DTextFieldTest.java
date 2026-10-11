@@ -10,8 +10,8 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import com.dframework.fx.field.DTextField;
-import com.dframework.swing.field.InputFilter;
-import com.dframework.swing.field.Validator;
+import com.dframework.core.field.InputFilter;
+import com.dframework.core.field.Validator;
 
 class DTextFieldTest {
 
@@ -85,9 +85,9 @@ class DTextFieldTest {
     }
 
     @Test
-    void firstValueMatchesTheSwingField() {
+    void firstValueIsTheSharedCleaner() {
         for (String text : new String[] {"a1fa325\n", "\r\n  main  \r\nmore", "a1fa325\tMerge", " spaces kept "}) {
-            assertThat(DTextField.firstValue(text)).isEqualTo(com.dframework.swing.field.DTextField.firstValue(text));
+            assertThat(DTextField.firstValue(text)).isEqualTo(com.dframework.core.field.PasteCleaners.firstValue(text));
         }
     }
 }

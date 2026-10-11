@@ -7,7 +7,7 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-import com.dframework.swing.graph.GraphCommit;
+import com.dframework.core.graph.GraphCommit;
 
 class ObjectChoiceTest {
 

@@ -11,6 +11,7 @@ import javax.swing.text.PlainDocument;
 
 import org.junit.jupiter.api.Test;
 
+import com.dframework.core.field.Validator;
 import com.formdev.flatlaf.FlatClientProperties;
 
 class DTextFieldTest {

@@ -42,7 +42,7 @@ import javax.swing.table.AbstractTableModel;
 
 import com.dframework.swing.ai.DExplainPane;
 import com.dframework.swing.button.DToggleSwitch;
-import com.dframework.swing.exec.CommandRunner;
+import com.dframework.core.exec.CommandRunner;
 import com.dframework.swing.exec.DCommandPane;
 import com.dframework.swing.field.DTextField;
 import com.dframework.swing.notify.DToast;
