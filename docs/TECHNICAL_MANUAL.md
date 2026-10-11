@@ -1591,11 +1591,11 @@ The user's own audit log showed which steps they had taken.
    `CommandRunner`, `CommandLines`, the `AiAssistant` API and the
    `CommitGraph` layout.~~ Done, October 2026. Swing and JavaFX both depend
    on it, and the JavaFX library no longer touches the Swing jar. Two
-   items from the original list wait until JavaFX needs them:
-   - the preferences logic in `WindowMemory`, still in the Swing library;
-   - the plugins' engines (`DigOutput`, `GitLog`/`GitObjects`,
-     `SnippetRunner`). They sit in plugin modules that depend on Swing,
-     and they split out with step 4.
+   items from the original list wait until JavaFX needs them: the
+   preferences logic in `WindowMemory`, still in the Swing library, and the
+   plugins' engines (`DigOutput`, `GitLog`/`GitObjects`, `SnippetRunner`),
+   which sit in plugin modules that depend on Swing and split out with
+   step 4.
 2. **Foundations:** `DStage`, the theme manager, `DTextField`, toasts, a
    DFramework `DToggleSwitch` for JavaFX, busy overlays and collapsible
    sections.

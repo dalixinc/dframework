@@ -184,7 +184,10 @@ HLJS = ('<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0
 def render(src):
     md = markdown.Markdown(extensions=["tables", "fenced_code", "toc"],
                            extension_configs={"toc": {"slugify": github_slug}})
+    md.parser.blockprocessors["olist"].LAZY_OL = False   # a list starting "0." stays step 0
     body = md.convert(src)
+    # GitHub-style ~~strikethrough~~, which Python-Markdown doesn't support.
+    body = re.sub(r"~~(.+?)~~", r"<del>\1</del>", body, flags=re.S)
     # Mermaid blocks render natively in the viewer from <pre class="mermaid">.
     body = re.sub(r'<pre><code class="language-mermaid">(.*?)</code></pre>',
                   lambda m: '<pre class="mermaid">' + m.group(1) + '</pre>', body, flags=re.S)
