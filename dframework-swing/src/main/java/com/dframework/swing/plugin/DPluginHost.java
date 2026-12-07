@@ -2,13 +2,10 @@ package com.dframework.swing.plugin;
 
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
-import java.util.ServiceConfigurationError;
 import java.util.ServiceLoader;
 import java.util.function.Consumer;
 import java.util.prefs.Preferences;
@@ -17,6 +14,7 @@ import javax.swing.JComponent;
 
 import com.dframework.core.ai.AiAssistant;
 import com.dframework.core.audit.AuditLog;
+import com.dframework.core.plugin.PluginEnvironment;
 import com.dframework.swing.command.Command;
 import com.dframework.swing.command.DCommandPalette;
 import com.dframework.swing.nav.DOutlookBar;
@@ -36,15 +34,16 @@ import com.dframework.swing.nav.DOutlookBar;
  *
  * <p>Or let it fill an Outlook bar: {@link #addToOutlookBar} adds each plugin
  * to the group named by its {@link DPlugin#category()}.
+ *
+ * <p>Discovery, settings, the AI assistant and each plugin's lifecycle are
+ * the toolkit-neutral {@link PluginEnvironment} and
+ * {@link com.dframework.core.plugin.PluginRuntime}, which the JavaFX host
+ * uses too.
  */
 public final class DPluginHost {
 
-    private static final System.Logger LOG = System.getLogger(DPluginHost.class.getName());
-
-    private final AuditLog auditLog;
-    private final Preferences settingsRoot;
+    private final PluginEnvironment environment;
     private final List<DPluginPane> panes = new ArrayList<>();
-    private Optional<AiAssistant> ai = AiAssistant.discover();
 
     /** A host recording to {@link AuditLog#getDefault()}. */
     public DPluginHost() {
@@ -53,7 +52,7 @@ public final class DPluginHost {
 
     /** A host keeping plugin settings under {@code com/dframework/plugins} in the user's preferences. */
     public DPluginHost(AuditLog auditLog) {
-        this(auditLog, Preferences.userRoot().node("com/dframework/plugins"));
+        this.environment = new PluginEnvironment(auditLog);
     }
 
     /**
@@ -61,8 +60,7 @@ public final class DPluginHost {
      *                     tests pass a throwaway node so they never touch real settings
      */
     public DPluginHost(AuditLog auditLog, Preferences settingsRoot) {
-        this.auditLog = Objects.requireNonNull(auditLog, "auditLog");
-        this.settingsRoot = Objects.requireNonNull(settingsRoot, "settingsRoot");
+        this.environment = new PluginEnvironment(auditLog, settingsRoot);
     }
 
     /** Plugins on the classpath, sorted by category then name. */
@@ -77,23 +75,12 @@ public final class DPluginHost {
      * the others.
      */
     public static List<DPlugin> discover(ClassLoader loader) {
-        List<DPlugin> found = new ArrayList<>();
-        ServiceLoader.load(DPlugin.class, loader).stream().forEach(provider -> {
-            try {
-                DPlugin plugin = provider.get();
-                validateId(plugin.id());
-                found.add(plugin);
-            } catch (ServiceConfigurationError | RuntimeException | LinkageError e) {
-                LOG.log(System.Logger.Level.ERROR, "Skipping plugin " + provider.type().getName(), e);
-            }
-        });
-        found.sort(Comparator.comparing(DPlugin::category).thenComparing(DPlugin::name, String.CASE_INSENSITIVE_ORDER));
-        return found;
+        return PluginEnvironment.discover(ServiceLoader.load(DPlugin.class, loader));
     }
 
     /** Creates a pane hosting {@code plugin}. Its view is created when the pane is first shown. */
     public DPluginPane mount(DPlugin plugin) {
-        validateId(plugin.id());
+        PluginEnvironment.validateId(plugin.id());
         DPluginPane pane = new DPluginPane(plugin, Context::new);
         panes.add(pane);
         return pane;
@@ -104,12 +91,12 @@ public final class DPluginHost {
      * classpath; {@code null} offers none.
      */
     public void setAiAssistant(AiAssistant assistant) {
-        this.ai = Optional.ofNullable(assistant);
+        environment.setAi(assistant);
     }
 
     /** The AI assistant offered to plugins, if any. */
     public Optional<AiAssistant> getAiAssistant() {
-        return ai;
+        return environment.ai();
     }
 
     /** Every pane this host has mounted. */
@@ -142,12 +129,6 @@ public final class DPluginHost {
         panes.forEach(DPluginPane::dispose);
     }
 
-    private static void validateId(String id) {
-        if (id == null || id.isBlank() || id.contains("/") || id.length() > 80) {
-            throw new IllegalArgumentException("Plugin id must be 1-80 characters without '/': " + id);
-        }
-    }
-
     /** The context handed to each plugin. */
     private final class Context implements PluginContext {
 
@@ -171,12 +152,12 @@ public final class DPluginHost {
 
         @Override
         public AuditLog auditLog() {
-            return auditLog;
+            return environment.auditLog();
         }
 
         @Override
         public Preferences preferences() {
-            return settingsRoot.node(plugin.id());
+            return environment.preferencesFor(plugin);
         }
 
         @Override
@@ -186,7 +167,7 @@ public final class DPluginHost {
 
         @Override
         public Optional<AiAssistant> ai() {
-            return ai;
+            return environment.ai();
         }
     }
 }

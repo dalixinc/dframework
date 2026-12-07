@@ -1,7 +1,7 @@
 package com.dframework.dig;
 
-import javax.swing.Icon;
-import javax.swing.ImageIcon;
+import java.net.URL;
+
 import javax.swing.JComponent;
 
 import com.dframework.swing.command.Command;
@@ -36,8 +36,8 @@ public final class DigPlugin implements DPlugin {
     }
 
     @Override
-    public Icon icon() {
-        return new ImageIcon(DigPlugin.class.getResource("dig.gif"));
+    public URL iconUrl() {
+        return DigPlugin.class.getResource("dig.gif");
     }
 
     @Override

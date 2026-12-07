@@ -1,43 +1,29 @@
 package com.dframework.swing.plugin;
 
-import java.util.Map;
-import java.util.Optional;
-import java.util.prefs.Preferences;
-
 import javax.swing.JComponent;
 
-import com.dframework.core.ai.AiAssistant;
-import com.dframework.core.audit.AuditLog;
+import com.dframework.core.plugin.PluginServices;
 import com.dframework.swing.command.Command;
 
-/** What the host provides to a running {@link DPlugin}. */
-public interface PluginContext {
+/**
+ * What the Swing host provides to a running {@link DPlugin}: the
+ * toolkit-neutral {@link PluginServices} (audit log, settings, AI assistant),
+ * plus the component hosting the plugin and the window's command palette.
+ */
+public interface PluginContext extends PluginServices {
 
     /** The plugin this context belongs to. */
+    @Override
     DPlugin plugin();
 
     /** The component hosting the plugin; use it as the owner of dialogs and toasts. */
     JComponent component();
 
-    /** The application's audit log. */
-    AuditLog auditLog();
-
-    /** Records an audit entry with this plugin's id as the source. */
-    default AuditLog.Entry audit(String action, Map<String, ?> details) {
-        return auditLog().record(plugin().id(), action, details);
-    }
-
-    /** This plugin's own saved settings, kept between runs. */
-    Preferences preferences();
-
-    /** Adds a command to the window's command palette, if it has one. */
+    /** Adds a command, with an icon or shortcut if it has one, to the window's command palette. */
     void addCommand(Command command);
 
-    /**
-     * The AI assistant the host offers, if any (for example, Claude, when the
-     * {@code dframework-ai} module is on the classpath).
-     */
-    default Optional<AiAssistant> ai() {
-        return Optional.empty();
+    @Override
+    default void addCommand(String category, String name, Runnable action) {
+        addCommand(Command.of(category, name, action));
     }
 }

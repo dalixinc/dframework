@@ -186,6 +186,9 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   audience.
   Plugins can also use an AI assistant (`AiAssistant`): with `dframework-ai`
   and an `ANTHROPIC_API_KEY`, Claude explains a result in plain English.
+  The plugin API is shared by both toolkits: identity, lifecycle, settings,
+  audit and AI live in `dframework-core`, and JavaFX apps host plugins with
+  `FxPluginHost` (`FxPlugin`) just as Swing apps use `DPluginHost`.
 - **Tool-plugin parts** (`CommandRunner`, `CommandLines`, `DCommandPane`,
   `DExplainPane`): run a program without a shell, show and copy the exact
   command line, list this session's history from the audit log, and ask an

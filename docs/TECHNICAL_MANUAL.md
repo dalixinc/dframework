@@ -157,7 +157,7 @@ graph LR
 | `dframework-demo` | The showcase (`./gradlew :dframework-demo:run`). It's also the integration test bed: every component is used here as an application would use it |
 | `dframework-ai` | `ClaudeAssistant`, an `AiAssistant` backed by the Anthropic Java SDK. Optional, so the library itself carries no SDK dependencies; found through `ServiceLoader` |
 | `dframework-git` | The Git Browser plugin. Like DNS Dig, the demo has it only on its runtime classpath |
-| `dframework-fx` | DFramework for JavaFX, early days: `DStage`, `FxTheme`/`FxThemeManager` and `DTextField`. A JPMS module that `requires transitive com.dframework.core`, so it shares `Validator`, `InputFilter` and `CloseAction` with Swing without touching the Swing jar |
+| `dframework-fx` | DFramework for JavaFX, early days: `DStage`, `FxTheme`/`FxThemeManager`, `DTextField` and the plugin host (`FxPlugin`, `FxPluginHost`, `FxPluginPane`). A JPMS module that `requires transitive com.dframework.core`, so it shares `Validator`, `InputFilter` and `CloseAction` with Swing without touching the Swing jar |
 | `dframework-fx-demo` | The JavaFX showcase, a JPMS application run from the module path |
 | `dframework-time` | The Time in Java plugin, a talk about date and time APIs whose examples are compiled and run live. It brings Joda-Time with it, for the Joda-Time lessons |
 | `dframework-dig` | The DNS Dig plugin. It depends on the library; the demo has it only on its *runtime* classpath and finds it through `ServiceLoader`, which proves the plugin mechanism end to end |
@@ -175,6 +175,7 @@ graph LR
 | `audit` | `AuditLog` |
 | `ai` | `AiAssistant`, `AiPrompt`, `AiAnswer`, `AiException` |
 | `exec` | `CommandRunner`, `CommandLines` |
+| `plugin` | `Plugin`, `PluginServices`, `PluginRuntime` (the lifecycle), `PluginEnvironment` (discovery, settings, AI), `PluginCommand` |
 
 Resources live under `com/dframework/core/`: `messages.properties` (all
 user-facing text), `version.properties` (stamped at build time) and
@@ -1023,6 +1024,39 @@ equivalent of registering an ActiveX control.
 - **For tests:** the host constructor accepts the root, so tests can use a
   throwaway node.
 
+**One plugin API, two toolkits.** Everything about a plugin except its
+view lives in `dframework-core` (`com.dframework.core.plugin`):
+- **`Plugin`** holds identity (`id`, `name`, `description`, `category`,
+  `iconUrl`) and lifecycle (`onShow`, `onHide`, `dispose`). Swing's
+  `DPlugin` and JavaFX's `FxPlugin` extend it, each adding only
+  `createView` for its toolkit. `DPlugin` also keeps `icon()`, defaulting
+  to `iconUrl()`, so existing plugins compiled unchanged.
+- **Why not one interface with two `createView` methods:** a class whose
+  signatures name JavaFX types fails to link in a Swing-only application.
+  A plugin offered in both toolkits ships one small class per toolkit
+  with the same id, and keeps its logic in shared code.
+- **`PluginServices`** is the neutral part of the context (audit,
+  settings, AI, `addCommand(category, name, action)`). Each toolkit's
+  context extends it with its hosting component.
+- **`PluginRuntime<V>`** is the lifecycle described above (lazy start,
+  contained failures, show and hide only on change, dispose once, the
+  `start`/`start-failed`/`stop` audit records, the failure message). Both
+  panes delegate to it, so the two toolkits can't drift apart. A disposed
+  plugin is now never started later; before, a never-shown pane could still
+  start after `disposeAll()`.
+- **`PluginEnvironment`** holds the audit log, settings root and AI
+  assistant, and does discovery. It takes a `ServiceLoader` from the
+  caller, because under JPMS only a module that declares `uses` may load a
+  service, and core can't name either toolkit's plugin type.
+- **JavaFX visibility:** JavaFX has no public "showing" property for
+  nodes, so `FxPluginPane` counts itself showing when it and its ancestors
+  are visible and its window is showing. It listens to its own and its
+  parent's `visible`, its scene's window and the window's `showing`, which
+  covers swapping panes and `StackPane` cards; `refreshShowing()` covers
+  anything else.
+- **Commands in JavaFX** collect as `PluginCommand` records in
+  `FxPluginHost.getCommands()` until JavaFX has a palette (step 3).
+
 **Trust.** Plugins run in the host's class loader with the host's
 permissions, exactly like ActiveX controls. There's no sandbox, and
 documentation says so. Separate class loaders, for unloading plugins or
@@ -1407,7 +1441,7 @@ wild.
 
 ## 7. Testing strategy
 
-**309 tests**, all run by `./gradlew build`.
+**316 tests**, all run by `./gradlew build`.
 
 ### Headless first
 
@@ -1452,6 +1486,7 @@ static void requireDisplay() {
 | typing keys | insert into the `Document` (the same path as typing) |
 | reading the palette UI | package-private `search()`, `setQuery()` and `runSelected()` |
 | finding plugins | a test `META-INF/services` file registering a working plugin and one that throws on start-up |
+| the shared plugin lifecycle | `PluginRuntimeTest` drives `PluginRuntime` with strings for views, no toolkit at all; `FxPluginHostTest` shows real panes in a `StackPane` and switches cards |
 | running dig | `echo` and `sleep` in place of dig (`DigRunnerTest`), and real dig output saved as fixtures (`DigOutputTest`) |
 | exercising git | a real temporary repository built by the test (`GitIntegrationTest`): every preset, the commit-to-tree-to-blob walk, the index-unchanged check, the refused `--output` injection, and a branch-and-merge history parsed for the graph |
 | checking the graph layout | `CommitGraphTest` asserts lanes and line segments for small hand-written histories, with no painting |
@@ -1571,7 +1606,9 @@ The user's own audit log showed which steps they had taken.
 - **The audit log never rotates.** It grows until someone archives it.
   Rotation, or handing records to the platform's logging, is a possible
   addition.
-- **The JavaFX side is early:** a stage, themes and a text field so far.
+- **The JavaFX side is early:** a stage, themes, a text field and a
+  plugin host so far. No plugin has a JavaFX view yet, and JavaFX has no
+  command palette to show plugins' commands.
   Apps outside this build must pin JavaFX to 21 themselves, and
   AtlantaFX's own controls draw only in AtlantaFX themes.
 - **Validator and input-filter messages** are English only. The bundle
@@ -1602,7 +1639,9 @@ The user's own audit log showed which steps they had taken.
 3. **Navigation and tables:** the Outlook bar, breadcrumbs, the command
    palette and `DTableView`.
 4. **A plugin API shared by both toolkits** and a JavaFX plugin host. Then
-   the plugins: DNS Dig first, then Git, then Time in Java.
+   the plugins: DNS Dig first, then Git, then Time in Java. *In progress:*
+   the shared API (`com.dframework.core.plugin`) and `FxPluginHost` are
+   done, December 2026; the plugin ports are next.
 5. **A JavaFX showcase** like the Swing one, and docs.
 
 ### The JavaFX spike: findings

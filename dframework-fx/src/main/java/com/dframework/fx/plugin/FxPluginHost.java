@@ -1,0 +1,150 @@
+package com.dframework.fx.plugin;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Optional;
+import java.util.ServiceLoader;
+import java.util.prefs.Preferences;
+
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
+import javafx.scene.Node;
+
+import com.dframework.core.ai.AiAssistant;
+import com.dframework.core.audit.AuditLog;
+import com.dframework.core.plugin.PluginCommand;
+import com.dframework.core.plugin.PluginEnvironment;
+
+/**
+ * Finds {@link FxPlugin}s and hosts them: the JavaFX twin of Swing's
+ * {@code DPluginHost}, built on the same toolkit-neutral
+ * {@link PluginEnvironment}, so plugins see the same audit log, the same
+ * settings and the same AI assistant in either toolkit.
+ *
+ * <pre>{@code
+ * FxPluginHost host = new FxPluginHost();
+ * for (FxPlugin plugin : FxPluginHost.discover()) {
+ *     FxPluginPane pane = host.mount(plugin);
+ *     cards.getChildren().add(pane);
+ * }
+ * // ... on exit
+ * host.disposeAll();
+ * }</pre>
+ *
+ * <p>Commands that plugins offer collect in {@link #getCommands()}, ready for
+ * a command palette.
+ */
+public final class FxPluginHost {
+
+    private final PluginEnvironment environment;
+    private final List<FxPluginPane> panes = new ArrayList<>();
+    private final ObservableList<PluginCommand> commands = FXCollections.observableArrayList();
+
+    /** A host recording to {@link AuditLog#getDefault()}. */
+    public FxPluginHost() {
+        this(AuditLog.getDefault());
+    }
+
+    /** A host keeping plugin settings in the same place as the Swing host. */
+    public FxPluginHost(AuditLog auditLog) {
+        this.environment = new PluginEnvironment(auditLog);
+    }
+
+    /**
+     * @param settingsRoot where each plugin's settings node is created (one child per plugin id);
+     *                     tests pass a throwaway node so they never touch real settings
+     */
+    public FxPluginHost(AuditLog auditLog, Preferences settingsRoot) {
+        this.environment = new PluginEnvironment(auditLog, settingsRoot);
+    }
+
+    /** Plugins on the module path or class path, sorted by category then name. */
+    public static List<FxPlugin> discover() {
+        ClassLoader loader = Thread.currentThread().getContextClassLoader();
+        return discover(loader != null ? loader : FxPluginHost.class.getClassLoader());
+    }
+
+    /**
+     * Plugins visible to {@code loader}, sorted by category then name. A plugin
+     * that can't be loaded is logged and skipped.
+     */
+    public static List<FxPlugin> discover(ClassLoader loader) {
+        return PluginEnvironment.discover(ServiceLoader.load(FxPlugin.class, loader));
+    }
+
+    /** Creates a pane hosting {@code plugin}. Its view is created when the pane is first shown. */
+    public FxPluginPane mount(FxPlugin plugin) {
+        PluginEnvironment.validateId(plugin.id());
+        FxPluginPane pane = new FxPluginPane(plugin, Context::new);
+        panes.add(pane);
+        return pane;
+    }
+
+    /** Sets the AI assistant offered to plugins; {@code null} offers none. */
+    public void setAiAssistant(AiAssistant assistant) {
+        environment.setAi(assistant);
+    }
+
+    /** The AI assistant offered to plugins, if any. */
+    public Optional<AiAssistant> getAiAssistant() {
+        return environment.ai();
+    }
+
+    /** Every pane this host has mounted. */
+    public List<FxPluginPane> getPanes() {
+        return Collections.unmodifiableList(panes);
+    }
+
+    /** The commands plugins have offered, in the order offered. */
+    public ObservableList<PluginCommand> getCommands() {
+        return FXCollections.unmodifiableObservableList(commands);
+    }
+
+    /** Shuts every started plugin down, e.g. when the application exits. */
+    public void disposeAll() {
+        panes.forEach(FxPluginPane::dispose);
+    }
+
+    /** The context handed to each plugin. */
+    private final class Context implements FxPluginContext {
+
+        private final FxPlugin plugin;
+        private final FxPluginPane pane;
+
+        Context(FxPlugin plugin, FxPluginPane pane) {
+            this.plugin = plugin;
+            this.pane = pane;
+        }
+
+        @Override
+        public FxPlugin plugin() {
+            return plugin;
+        }
+
+        @Override
+        public Node node() {
+            return pane;
+        }
+
+        @Override
+        public AuditLog auditLog() {
+            return environment.auditLog();
+        }
+
+        @Override
+        public Preferences preferences() {
+            return environment.preferencesFor(plugin);
+        }
+
+        @Override
+        public void addCommand(String category, String name, Runnable action) {
+            commands.add(new PluginCommand(plugin.id(), category, name, action));
+        }
+
+        @Override
+        public Optional<AiAssistant> ai() {
+            return environment.ai();
+        }
+    }
+}

@@ -1020,9 +1020,15 @@ META-INF/services/com.dframework.swing.plugin.DPlugin
 
 containing the class name, `com.example.hello.HelloPlugin`.
 
-Optional extras: `icon()` (ideally 32×32), `category()` (the navigation
-group; default "Plugins"), and `onShow()`, `onHide()` and `dispose()` for
-the plugin's lifecycle.
+Optional extras: `iconUrl()`, an image ideally 32×32, such as
+`getClass().getResource("hello.png")` (or override `icon()` to draw one in
+code); `category()`, the navigation group (default "Plugins"); and
+`onShow()`, `onHide()` and `dispose()` for the plugin's lifecycle.
+
+Everything except `createView` and `icon()` comes from
+`com.dframework.core.plugin.Plugin`, which the JavaFX plugin interface
+shares (see [Plugins in JavaFX](#plugins-in-javafx-fxplugin-and-fxpluginhost)).
+
 
 ### What a plugin gets: `PluginContext`
 
@@ -1032,7 +1038,13 @@ the plugin's lifecycle.
 | `audit(action, details)` | an audit entry with the plugin's id as the source |
 | `preferences()` | the plugin's own saved settings, kept between runs |
 | `addCommand(command)` | a command in the window's palette |
+| `addCommand(category, name, action)` | the same, in the form both toolkits accept |
 | `ai()` | the host's AI assistant, if one is installed (see below) |
+
+Everything but `component()` and `addCommand(command)` is in
+`PluginServices`, the toolkit-neutral part of the context. A plugin's
+non-UI code, such as its model or its command runner, can take a
+`PluginServices` and so serve both its Swing and JavaFX versions.
 
 ### Hosting plugins
 
@@ -1057,6 +1069,46 @@ Runtime.getRuntime().addShutdownHook(new Thread(host::disposeAll));
 
 > Plugins run with the same permissions as the host application, as ActiveX
 > controls did. Only install plugins you trust.
+
+### Plugins in JavaFX: `FxPlugin` and `FxPluginHost`
+
+A JavaFX plugin implements `FxPlugin`, which has the same `id`, `name`,
+`iconUrl`, `category` and lifecycle as `DPlugin`, but whose `createView`
+returns a JavaFX `Node`:
+
+```java
+public final class HelloFxPlugin implements FxPlugin {
+    public String id()   { return "com.example.hello"; }   // the Swing version's id: shared settings and audit
+    public String name() { return "Hello"; }
+
+    public Node createView(FxPluginContext context) {
+        Button wave = new Button("Wave");
+        wave.setOnAction(e -> context.audit("wave", Map.of("times", 1)));
+        context.addCommand("Hello", "Wave", wave::fire);
+        return wave;
+    }
+}
+```
+
+Register it with `provides com.dframework.fx.plugin.FxPlugin with ...` in
+its `module-info`, or in `META-INF/services/com.dframework.fx.plugin.FxPlugin`
+on the class path. Then host it:
+
+```java
+FxPluginHost host = new FxPluginHost();
+for (FxPlugin plugin : FxPluginHost.discover()) {
+    FxPluginPane pane = host.mount(plugin);
+    pane.setVisible(false);
+    cards.getChildren().add(pane);       // a StackPane: show one card at a time
+}
+stage.setOnHidden(e -> host.disposeAll());
+```
+
+It behaves like the Swing host: a plugin starts the first time its pane is
+on screen (visible, in a showing window), a plugin that fails shows its
+error in its own pane, and settings live in the same place, so a plugin's
+Swing and JavaFX versions share them. JavaFX has no command palette yet, so
+commands that plugins offer collect in `host.getCommands()`.
 
 ### AI assistance: `AiAssistant`
 
