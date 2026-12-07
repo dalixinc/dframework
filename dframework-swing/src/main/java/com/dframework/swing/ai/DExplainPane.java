@@ -3,10 +3,7 @@ package com.dframework.swing.ai;
 import java.awt.BorderLayout;
 import java.awt.Font;
 import java.io.Serial;
-import java.text.NumberFormat;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.ExecutionException;
 
@@ -21,7 +18,7 @@ import java.util.prefs.Preferences;
 
 import com.dframework.core.ai.AiAnswer;
 import com.dframework.core.ai.AiAssistant;
-import com.dframework.core.ai.AiException;
+import com.dframework.core.ai.ExplainReport;
 import com.dframework.core.ai.AiPrompt;
 import com.dframework.core.audit.AuditLog;
 import com.dframework.swing.panel.DCollapsiblePane;
@@ -68,8 +65,7 @@ public class DExplainPane extends JPanel {
         this.source = source;
         setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
 
-        JLabel disclosure = new JLabel(ai.name() + " (" + ai.model() + "). Explaining sends the command and its output to "
-                + ai.provider() + ".");
+        JLabel disclosure = new JLabel(ExplainReport.disclosure(ai));
         disclosure.setEnabled(false);
         add(disclosure, BorderLayout.NORTH);
 
@@ -78,8 +74,7 @@ public class DExplainPane extends JPanel {
         answer.setWrapStyleWord(true);
         answer.setBorder(BorderFactory.createEmptyBorder(8, 10, 8, 10));
         answer.setFont(answer.getFont().deriveFont(answer.getFont().getSize2D() + 1f));
-        answer.setText(ai.setupHint().orElse("Run a command, then press \"Explain with AI\" to have "
-                + ai.name() + " explain the result in plain English."));
+        answer.setText(ExplainReport.idle(ai));
         answer.getAccessibleContext().setAccessibleName("AI explanation");
         add(new JScrollPane(answer), BorderLayout.CENTER);
 
@@ -87,7 +82,7 @@ public class DExplainPane extends JPanel {
         sent.setLineWrap(true);
         sent.setFont(new Font(Font.MONOSPACED, Font.PLAIN, sent.getFont().getSize()));
         sent.setRows(8);
-        sentPane = new DCollapsiblePane("What was sent to " + ai.name(), new JScrollPane(sent), false);
+        sentPane = new DCollapsiblePane(ExplainReport.sentTitle(ai), new JScrollPane(sent), false);
         sentPane.rememberState(preferences, "explain.sent.expanded");
 
         JPanel south = new JPanel(new BorderLayout(0, 4));
@@ -136,7 +131,7 @@ public class DExplainPane extends JPanel {
         sent.setText(prompt.describe());
         sent.setCaretPosition(0);
         answer.setText("");
-        footer.setText("Asking " + ai.name() + "…");
+        footer.setText(ExplainReport.asking(ai));
 
         worker = new SwingWorker<>() {
             @Override
@@ -168,36 +163,20 @@ public class DExplainPane extends JPanel {
     }
 
     private void finished(String command, AiPrompt prompt, SwingWorker<AiAnswer, String> done) {
-        Map<String, Object> details = new LinkedHashMap<>();
-        details.put("command", command);
-        details.put("assistant", ai.name());
-        details.put("model", ai.model());
-        details.put("promptChars", prompt.system().length() + prompt.user().length());
+        ExplainReport report = new ExplainReport(command, ai, prompt);
         try {
-            AiAnswer result = done.get();
-            NumberFormat n = NumberFormat.getIntegerInstance();
-            footer.setText("Answered by " + result.model() + "  ·  " + n.format(result.inputTokens()) + " tokens in, "
-                    + n.format(result.outputTokens()) + " out  ·  " + String.format("%.1f s", result.durationMs() / 1000.0));
+            footer.setText(report.answered(done.get()));
             answer.setCaretPosition(0);
-            details.put("outcome", "ok");
-            details.put("answeredBy", result.model());
-            details.put("inputTokens", result.inputTokens());
-            details.put("outputTokens", result.outputTokens());
-            details.put("durationMs", result.durationMs());
         } catch (CancellationException e) {
-            footer.setText("Stopped.");
-            details.put("outcome", "cancelled");
+            footer.setText(report.cancelled());
         } catch (ExecutionException e) {
-            String message = e.getCause() instanceof AiException ai ? ai.getMessage() : String.valueOf(e.getCause());
-            AiException.Kind kind = e.getCause() instanceof AiException ai ? ai.kind() : AiException.Kind.OTHER;
-            answer.append((answer.getText().isEmpty() ? "" : "\n\n") + message);
-            footer.setText(kind == AiException.Kind.CANCELLED ? "Stopped." : "No explanation: " + message);
-            details.put("outcome", kind.name().toLowerCase());
-            details.put("error", message);
+            ExplainReport.Failure failure = report.failed(e.getCause());
+            answer.append((answer.getText().isEmpty() ? "" : "\n\n") + failure.message());
+            footer.setText(failure.footer());
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            details.put("outcome", "cancelled");
+            report.cancelled();
         }
-        log.record(source, "explain", details);
+        log.record(source, ExplainReport.ACTION, report.details());
     }
 }

@@ -1,9 +1,10 @@
-package com.dframework.dig;
+package com.dframework.dig.swing;
 
 import java.net.URL;
 
 import javax.swing.JComponent;
 
+import com.dframework.dig.DigInfo;
 import com.dframework.swing.command.Command;
 import com.dframework.swing.plugin.DPlugin;
 import com.dframework.swing.plugin.PluginContext;
@@ -14,7 +15,7 @@ import com.dframework.swing.plugin.PluginContext;
  * exactly which command runs. Every run is recorded in the audit log.
  *
  * <p>Registered in {@code META-INF/services/com.dframework.swing.plugin.DPlugin},
- * so any DFramework host with this jar on its classpath finds it.
+ * so any DFramework Swing host with this jar on its classpath finds it.
  */
 public final class DigPlugin implements DPlugin {
 
@@ -22,22 +23,22 @@ public final class DigPlugin implements DPlugin {
 
     @Override
     public String id() {
-        return "com.dframework.dig";
+        return DigInfo.ID;
     }
 
     @Override
     public String name() {
-        return "DNS Dig";
+        return DigInfo.NAME;
     }
 
     @Override
     public String description() {
-        return "Look up DNS records with dig, and see exactly what runs.";
+        return DigInfo.DESCRIPTION;
     }
 
     @Override
     public URL iconUrl() {
-        return DigPlugin.class.getResource("dig.gif");
+        return DigInfo.iconUrl();
     }
 
     @Override

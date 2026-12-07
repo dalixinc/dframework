@@ -2,6 +2,7 @@ rootProject.name = "dframework"
 
 include("dframework-core")
 include("dframework-swing")
+include("dframework-dig-core")
 include("dframework-dig")
 include("dframework-git")
 include("dframework-time")

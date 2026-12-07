@@ -1,4 +1,4 @@
-package com.dframework.dig;
+package com.dframework.dig.swing;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
@@ -7,18 +7,14 @@ import java.awt.Font;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
-import java.io.IOException;
 import java.io.Serial;
-import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.EnumSet;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.ExecutionException;
-import java.util.prefs.Preferences;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -40,6 +36,13 @@ import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import javax.swing.table.AbstractTableModel;
 
+import com.dframework.dig.DigCommand;
+import com.dframework.dig.DigExplainPrompt;
+import com.dframework.dig.DigInfo;
+import com.dframework.dig.DigInput;
+import com.dframework.dig.DigOptions;
+import com.dframework.dig.DigOutput;
+import com.dframework.dig.DigReport;
 import com.dframework.swing.ai.DExplainPane;
 import com.dframework.swing.button.DToggleSwitch;
 import com.dframework.core.exec.CommandRunner;
@@ -60,9 +63,6 @@ final class DigView extends JPanel {
     private static final Color GOOD = new Color(0x27AE60);
     private static final Color WARN = new Color(0xD08C00);
     private static final Color BAD = new Color(0xE0443E);
-    private static final String[][] SERVERS = {
-            {"System resolver", ""}, {"Cloudflare  1.1.1.1", "1.1.1.1"}, {"Google  8.8.8.8", "8.8.8.8"},
-            {"Quad9  9.9.9.9", "9.9.9.9"}, {"OpenDNS  208.67.222.222", "208.67.222.222"}};
 
     private final transient PluginContext context;
     private final boolean digAvailable;
@@ -100,7 +100,7 @@ final class DigView extends JPanel {
         this.explainPanel = context.ai()
                 .map(ai -> new DExplainPane(ai, context.auditLog(), context.plugin().id(), context.preferences()))
                 .orElse(null);
-        this.commandPane = new DCommandPane(context.auditLog(), context.plugin().id(), "run");
+        this.commandPane = new DCommandPane(context.auditLog(), context.plugin().id(), DigInfo.RUN_ACTION);
         commandPane.setCaption("This is the command that runs when you press Dig:");
         setBorder(BorderFactory.createEmptyBorder(4, 12, 12, 12));
 
@@ -152,9 +152,9 @@ final class DigView extends JPanel {
         presets.setToolTipText("Choose a public DNS server");
         presets.addActionListener(e -> {
             JPopupMenu menu = new JPopupMenu();
-            for (String[] preset : SERVERS) {
-                JMenuItem item = new JMenuItem(preset[0]);
-                item.addActionListener(ev -> server.setText(preset[1]));
+            for (Map.Entry<String, String> preset : DigReport.SERVERS) {
+                JMenuItem item = new JMenuItem(preset.getKey());
+                item.addActionListener(ev -> server.setText(preset.getValue()));
                 menu.add(item);
             }
             menu.show(presets, 0, presets.getHeight());
@@ -213,9 +213,8 @@ final class DigView extends JPanel {
     }
 
     private JComponent missingDigBanner() {
-        JLabel banner = new JLabel("<html><b>dig was not found on this computer's PATH.</b> Install it, then reopen this tool:"
-                + " <code>sudo apt install bind9-dnsutils</code> (Debian, Ubuntu), <code>sudo dnf install bind-utils</code>"
-                + " (Fedora), or <code>brew install bind</code> (macOS). You can still build commands below.</html>");
+        String text = DigReport.missingDig(s -> "<b>" + s + "</b>", s -> "<code>" + s + "</code>");
+        JLabel banner = new JLabel("<html>" + text + "</html>");
         banner.setForeground(BAD);
         banner.setBorder(BorderFactory.createEmptyBorder(4, 0, 4, 0));
         return banner;
@@ -280,11 +279,7 @@ final class DigView extends JPanel {
 
     /** The command as it stands, for the preview. "NAME" stands in until a name is typed. */
     String previewCommand() {
-        DigOptions options = currentOptions();
-        if (options.name().isEmpty()) {
-            options = new DigOptions("NAME", options.type(), options.server(), options.flags(), options.timeoutSeconds());
-        }
-        return DigCommand.display(DigCommand.arguments(options));
+        return DigReport.preview(currentOptions());
     }
 
     private void updatePreview() {
@@ -305,12 +300,11 @@ final class DigView extends JPanel {
         DigOptions options = currentOptions();
         List<String> command = DigCommand.arguments(options);
         String display = DigCommand.display(command);
-        saveSettings(options);
+        DigReport.save(context.preferences(), options);
 
         raw.setText("$ " + display + "\n\n");
         records.setRecords(List.of());
-        status.setForeground(name.getForeground());
-        status.setText("Running…  " + display);
+        setStatus(DigReport.running(display));
         CommandRunner current = new CommandRunner();
         runner = current;
         updateButtons();
@@ -399,106 +393,44 @@ final class DigView extends JPanel {
         DigOutput.Result result = DigOutput.parse(outcome.lines(), options);
         records.setRecords(result.records());
         answers.packColumns(420);   // size columns to this result, so long values like MX hosts fit
-        DigOutput.Summary s = result.summary();
-        String outcomeText;
-        if (outcome.cancelled()) {
-            outcomeText = "cancelled";
-            setStatus(WARN, "Cancelled after " + outcome.durationMs() + " ms.");
-        } else if (outcome.exitCode() != 0) {
-            outcomeText = "failed";
-            String why = s.problems().isEmpty() ? "see Raw output" : s.problems().get(s.problems().size() - 1);
-            setStatus(BAD, "dig failed (exit code " + outcome.exitCode() + "): " + why);
-            DToast.error(this, "dig failed: " + why);
-        } else {
-            outcomeText = "ok";
-            setStatus(colourFor(s.status()), summaryText(s, outcome));
+        setStatus(DigReport.finished(outcome, result.summary()));
+        if (!outcome.cancelled() && outcome.exitCode() != 0) {
+            DToast.error(this, "dig failed: " + DigReport.failureReason(result.summary()));
         }
         results.setSelectedIndex(result.records().isEmpty() ? 1 : 0);
-
-        Map<String, Object> details = new LinkedHashMap<>();
-        details.put("command", display);
-        details.put("name", options.name());
-        details.put("type", options.has(DigOptions.Flag.REVERSE) ? "PTR" : options.type());
-        details.put("server", options.server().isEmpty() ? "system resolver" : options.server());
-        details.put("outcome", outcomeText);
-        details.put("exitCode", outcome.exitCode());
-        details.put("durationMs", outcome.durationMs());
-        details.put("status", s.status());
-        details.put("records", result.records().size());
-        details.put("outputLines", outcome.lines().size());
-        context.audit("run", details);
+        context.audit(DigInfo.RUN_ACTION, DigReport.auditDetails(options, display, outcome, result));
     }
 
     private void failed(DigOptions options, String display, Throwable error) {
         lastRun = null;   // nothing (new) to explain
-        String message = error instanceof IOException ? error.getMessage() : String.valueOf(error);
-        setStatus(BAD, "Could not run dig: " + message);
-        raw.append("\n" + message + "\n");
-        DToast.error(this, "Could not run dig: " + message);
-        Map<String, Object> details = new LinkedHashMap<>();
-        details.put("command", display);
-        details.put("name", options.name());
-        details.put("outcome", "error");
-        details.put("error", message);
-        context.audit("run", details);
+        String message = DigReport.couldNotRun(error);
+        setStatus(new DigReport.Status(DigReport.Tone.BAD, message));
+        raw.append("\n" + DigReport.errorText(error) + "\n");
+        DToast.error(this, message);
+        context.audit(DigInfo.RUN_ACTION, DigReport.auditDetails(options, display, error));
     }
 
-    private static String summaryText(DigOutput.Summary s, CommandRunner.Outcome outcome) {
-        List<String> parts = new ArrayList<>();
-        if (s.status() != null) {
-            parts.add(s.status());
-        }
-        if (s.hops() > 0) {
-            parts.add("traced through " + s.hops() + " server" + (s.hops() == 1 ? "" : "s"));
-        }
-        parts.add(s.answers() + (s.answers() == 1 ? " answer" : " answers"));
-        parts.add((s.queryTimeMs() != null ? s.queryTimeMs() : outcome.durationMs()) + " ms");
-        if (s.server() != null) {
-            parts.add("asked " + s.server() + (s.protocol() != null ? " over " + s.protocol() : ""));
-        }
-        if (s.messageSize() != null) {
-            parts.add(s.messageSize() + " bytes");
-        }
-        if (!s.problems().isEmpty()) {
-            parts.add(s.problems().size() + (s.problems().size() == 1 ? " warning" : " warnings") + " (see Raw output)");
-        }
-        return String.join("  ·  ", parts);
-    }
-
-    private static Color colourFor(String dnsStatus) {
-        if (dnsStatus == null || dnsStatus.equals("NOERROR")) {
-            return GOOD;
-        }
-        return dnsStatus.equals("NXDOMAIN") ? WARN : BAD;
-    }
-
-    private void setStatus(Color colour, String text) {
-        status.setForeground(colour);
-        status.setText(text);
+    private void setStatus(DigReport.Status status) {
+        this.status.setForeground(switch (status.tone()) {
+            case NEUTRAL -> name.getForeground();
+            case GOOD -> GOOD;
+            case WARNING -> WARN;
+            case BAD -> BAD;
+        });
+        this.status.setText(status.text());
     }
 
     // ---- remembered settings ---------------------------------------------------------------
 
     private void restoreSettings() {
-        Preferences p = context.preferences();
-        name.setText(p.get("name", ""));
-        type.setSelectedItem(p.get("type", "A"));
-        server.setText(p.get("server", ""));
-        timeout.setValue(p.getInt("timeout", DigOptions.DEFAULT_TIMEOUT));
-        switches.forEach((flag, toggle) -> toggle.setSelected(p.getBoolean("flag." + flag.name(), false)));
+        DigOptions saved = DigReport.restore(context.preferences());
+        name.setText(saved.name());
+        type.setSelectedItem(saved.type());
+        server.setText(saved.server());
+        timeout.setValue(Math.min(30, saved.timeoutSeconds()));
+        switches.forEach((flag, toggle) -> toggle.setSelected(saved.has(flag)));
         type.setEnabled(!isReverse());
         switches.get(DigOptions.Flag.ANSWER_ONLY).setEnabled(!switches.get(DigOptions.Flag.SHORT).isSelected());
-    }
-
-    private void saveSettings(DigOptions options) {
-        Preferences p = context.preferences();
-        p.put("name", options.name());
-        p.put("type", options.type());
-        p.put("server", options.server());
-        p.putInt("timeout", options.timeoutSeconds());
-        for (DigOptions.Flag flag : DigOptions.Flag.values()) {
-            p.putBoolean("flag." + flag.name(), options.has(flag));
-        }
     }
 
     private static Font monospace(Font base) {

@@ -1,4 +1,4 @@
-package com.dframework.dig;
+package com.dframework.dig.swing;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -11,6 +11,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 import com.dframework.core.audit.AuditLog;
+import com.dframework.dig.DigCommand;
+import com.dframework.dig.DigOptions;
 import com.dframework.swing.plugin.DPlugin;
 import com.dframework.swing.plugin.DPluginHost;
 import com.dframework.swing.plugin.DPluginPane;
