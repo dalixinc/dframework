@@ -35,7 +35,7 @@ build (`UserGuideExamplesTest`), so they can't drift from the API.
 | `dframework-dig` | **DNS Dig**, a plugin for Swing: run `dig` lookups and see exactly what runs |
 | `dframework-dig-fx` | **DNS Dig** for JavaFX: the same tool, settings and audit history as the Swing plugin |
 | `dframework-git` | **Git Browser**, a plugin: explore a repository read-only, with a drawn commit graph and git's raw objects, and see exactly what runs |
-| `dframework-fx` | **DFramework for JavaFX** (early): `DStage`, live AtlantaFX themes, a `DTextField` sharing core's `Validator` and `InputFilter` with Swing, `DToast`, a searchable `DTableView`/`DTablePane`, the `DCommandPalette`, the `DOutlookBar`, plugin hosting and the tool panes (`FxCommandPane`, `FxExplainPane`) |
+| `dframework-fx` | **DFramework for JavaFX** (early): `DStage`, live AtlantaFX themes, a `DTextField` sharing core's `Validator` and `InputFilter` with Swing, `DToast`, a searchable `DTableView`/`DTablePane`, the `DCommandPalette`, the `DOutlookBar` and `DBreadcrumbBar`, plugin hosting and the tool panes (`FxCommandPane`, `FxExplainPane`) |
 | `dframework-fx-demo` | The JavaFX showcase, a modular app (`./gradlew :dframework-fx-demo:run`): an Outlook bar with validated fields, a searchable call log, and every JavaFX plugin it finds |
 | `dframework-time` | **Time in Java**, a plugin for talks: Java's date and time APIs from 1996 to today, then GPS and Einstein, every example compiled and run live |
 | `dframework-ai` | Claude-backed `AiAssistant` (Anthropic Java SDK), found at runtime in Swing and JavaFX apps alike; powers **Explain with AI** in DNS Dig and the Git Browser |
@@ -167,7 +167,7 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   `Home › Reports › Customers`. Each earlier crumb is a link back to its
   level. When the bar is too narrow, middle crumbs fold into a "…" menu.
   `push`, `pop` and `setPath` build the trail; `addCrumbListener` reports
-  clicks.
+  clicks. JavaFX has the same bar, folding by the same rule.
 - **`DCommandPalette`**: <kbd>Ctrl+Shift+P</kbd> or <kbd>F1</kbd> opens a searchable list
   of everything the app can do, as in modern editors. Fuzzy matching means
   `fdark` finds *Theme › FlatLaf Dark*. Recently used commands come first.

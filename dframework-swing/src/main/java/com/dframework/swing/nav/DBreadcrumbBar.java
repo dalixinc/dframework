@@ -25,6 +25,8 @@ import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
 import javax.swing.UIManager;
 
+import com.dframework.core.nav.BreadcrumbFolding;
+
 /**
  * A breadcrumb trail, such as {@code Home › Reports › Customers}. Every crumb
  * but the last is a link back to that level.
@@ -262,10 +264,11 @@ public class DBreadcrumbBar extends JPanel {
         int n = crumbViews.size();
 
         // Fold crumbs 1, 2, 3... into "…" until the rest fits, always keeping the first and last.
-        int hide = 0;
-        while (n > 2 && hide < n - 2 && widthWithHidden(hide) > available) {
-            hide++;
+        double[] widths = new double[n];
+        for (int i = 0; i < n; i++) {
+            widths[i] = crumbViews.get(i).getPreferredSize().width;
         }
+        int hide = BreadcrumbFolding.hiddenCount(widths, sepWidth(), ellipsis.getPreferredSize().width, available);
         hiddenFrom = hide > 0 ? 1 : -1;
         hiddenTo = hide > 0 ? hide : -1;
 
@@ -304,23 +307,6 @@ public class DBreadcrumbBar extends JPanel {
             ellipsis.setBounds(0, 0, 0, 0);
             ellipsisSeparator.setBounds(0, 0, 0, 0);
         }
-    }
-
-    private int widthWithHidden(int hide) {
-        int width = 0;
-        for (int i = 0; i < crumbViews.size(); i++) {
-            if (i >= 1 && i <= hide) {
-                continue;
-            }
-            width += crumbViews.get(i).getPreferredSize().width;
-            if (i < separators.size()) {
-                width += separators.get(i).getPreferredSize().width;
-            }
-        }
-        if (hide > 0) {
-            width += ellipsis.getPreferredSize().width + ellipsisSeparator.getPreferredSize().width;
-        }
-        return width;
     }
 
     private void showHiddenMenu() {

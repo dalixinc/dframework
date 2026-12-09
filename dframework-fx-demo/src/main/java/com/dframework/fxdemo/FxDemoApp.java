@@ -35,6 +35,8 @@ import atlantafx.base.controls.ToggleSwitch;
 
 import com.dframework.fx.DStage;
 import com.dframework.fx.command.DCommandPalette;
+import com.dframework.fx.nav.DBreadcrumbBar;
+import com.dframework.fx.nav.DBreadcrumbBar.Crumb;
 import com.dframework.fx.nav.DOutlookBar;
 import com.dframework.fx.plugin.FxPluginHost;
 import com.dframework.fx.plugin.FxPluginPane;
@@ -71,10 +73,12 @@ public final class FxDemoApp extends Application {
 
         BorderPane root = new BorderPane();
         StackPane screens = new StackPane();
-        DOutlookBar nav = navigation(screens);
+        DBreadcrumbBar crumbs = new DBreadcrumbBar();
+        DOutlookBar nav = navigation(screens, crumbs);
+        linkBreadcrumbs(nav, crumbs);
         root.setTop(menus(nav));
         root.setLeft(nav);
-        root.setCenter(screens);
+        root.setCenter(new BorderPane(screens, crumbs, null, null, null));
         root.setBottom(statusBar());
 
         DStage stage = DStage.builder()
@@ -102,18 +106,40 @@ public final class FxDemoApp extends Application {
      * plugin found on the module path (such as DNS Dig, from dframework-dig-fx),
      * grouped by category. Nothing here names a plugin.
      */
-    private DOutlookBar navigation(StackPane screens) {
+    private DOutlookBar navigation(StackPane screens, DBreadcrumbBar crumbs) {
         DOutlookBar bar = new DOutlookBar();
         DOutlookBar.Group showcase = bar.addGroup("Showcase");
         addScreen(showcase, screens, "Fields", "check.GIF", form());
-        addScreen(showcase, screens, "Calls", "BOOK02.GIF", CallsPage.create());
+        addScreen(showcase, screens, "Calls", "BOOK02.GIF", CallsPage.create(crumbs));
 
         List<FxPluginPane> panes = host.addToOutlookBar(bar, FxPluginHost.discover(), pane -> show(screens, pane));
         screens.getChildren().addAll(panes);
         panes.forEach(pane -> pane.setVisible(false));   // a plugin starts the first time it is shown
 
-        bar.setSelectedItem(showcase.getItems().get(0));
         return bar;
+    }
+
+    /**
+     * Keeps the trail as DFramework › group › screen, and makes its crumbs
+     * work: DFramework goes to the first screen, a group to its first screen.
+     */
+    private static void linkBreadcrumbs(DOutlookBar nav, DBreadcrumbBar crumbs) {
+        Runnable sync = () -> {
+            DOutlookBar.Item item = nav.getSelectedItem();
+            crumbs.setPath(
+                    Crumb.of("DFramework", nav.getGroups().get(0).getItems().get(0)),
+                    Crumb.of(item.group().getTitle(), item.group().getItems().get(0)),
+                    Crumb.of(item.getText().replace('\n', ' '), item));
+        };
+        nav.selectedItemProperty().addListener(o -> sync.run());
+        crumbs.addCrumbListener(crumb -> {
+            if (crumb.value() instanceof DOutlookBar.Item item && item != nav.getSelectedItem()) {
+                nav.setSelectedItem(item);
+            } else {
+                sync.run();   // already there: put the trail back as it was
+            }
+        });
+        nav.setSelectedItem(nav.getGroups().get(0).getItems().get(0));
     }
 
     private static void addScreen(DOutlookBar.Group group, StackPane screens, String title, String icon, Node screen) {

@@ -183,7 +183,8 @@ Things to try:
 side, laid out like the Swing demo with an **Outlook bar** on the left.
 *Showcase* holds **Fields** (live themes, validated fields) and **Calls**
 (the same 300 calls in a searchable `DTableView`; try
-`printer -acme status:open`). *Plugins* holds every JavaFX plugin it finds.
+`printer -acme status:open`; double-click a call to open it, and the
+breadcrumb trail above follows). *Plugins* holds every JavaFX plugin it finds.
 <kbd>Ctrl+Shift+P</kbd> or <kbd>F1</kbd> opens the command palette: try
 `go dig`, then `dracula`. *Theme › Classic Outlook Bar* gives the bar its
 Tracker 2 look, as in Swing. So far that's **DNS Dig**, the same tool as in the
@@ -808,6 +809,30 @@ crumbs.addPropertyChangeListener(DBreadcrumbBar.PATH_PROPERTY, e -> {
     }
 });
 ```
+
+### In JavaFX
+
+`com.dframework.fx.nav.DBreadcrumbBar` is the JavaFX twin. It has the same
+`push`, `pop`, `setPath`, `truncate`, `select` and crumb listeners, and folds
+long paths the same way, by the same rule (core's `BreadcrumbFolding`). A
+crumb's icon is a JavaFX `Image`, and the path is a read-only property
+holding an unmodifiable list:
+
+```java
+// JavaFX: com.dframework.fx.nav.DBreadcrumbBar
+DBreadcrumbBar crumbs = new DBreadcrumbBar();
+DBreadcrumbBar.Crumb call = DBreadcrumbBar.Crumb.of("Call #1298");
+crumbs.push(call);
+crumbs.pathProperty().addListener((o, was, now) -> {
+    if (!now.contains(call)) {
+        System.out.println("Back to the list");
+    }
+});
+```
+
+Earlier crumbs are `Hyperlink`s in the theme's link colour, and the current
+level is bold. In the JavaFX showcase the trail sits above the screens.
+Double-click a call in **Calls** to add its crumb.
 
 ---
 

@@ -163,7 +163,7 @@ graph LR
 | `dframework-demo` | The showcase (`./gradlew :dframework-demo:run`). It's also the integration test bed: every component is used here as an application would use it |
 | `dframework-ai` | `ClaudeAssistant`, an `AiAssistant` backed by the Anthropic Java SDK. Optional, so the library itself carries no SDK dependencies; found through `ServiceLoader`. It depends only on core, so Swing and JavaFX hosts both use it |
 | `dframework-git` | The Git Browser plugin. Like DNS Dig, the demo has it only on its runtime classpath |
-| `dframework-fx` | DFramework for JavaFX, early days: `DStage`, `FxTheme`/`FxThemeManager`, `DTextField`, `DToast`, the searchable table (`DTableView`, `DTablePane`, `DSearchField`), the `DCommandPalette`, the `DOutlookBar`, the plugin host (`FxPlugin`, `FxPluginHost`, `FxPluginPane`) and the tool panes (`FxCommandPane`, `FxExplainPane`, `Splits.detailsBelow`). A JPMS module that `requires transitive com.dframework.core`, so it shares `Validator`, `InputFilter` and `CloseAction` with Swing without touching the Swing jar |
+| `dframework-fx` | DFramework for JavaFX, early days: `DStage`, `FxTheme`/`FxThemeManager`, `DTextField`, `DToast`, the searchable table (`DTableView`, `DTablePane`, `DSearchField`), the `DCommandPalette`, the `DOutlookBar` and `DBreadcrumbBar`, the plugin host (`FxPlugin`, `FxPluginHost`, `FxPluginPane`) and the tool panes (`FxCommandPane`, `FxExplainPane`, `Splits.detailsBelow`). A JPMS module that `requires transitive com.dframework.core`, so it shares `Validator`, `InputFilter` and `CloseAction` with Swing without touching the Swing jar |
 | `dframework-fx-demo` | The JavaFX showcase, a JPMS application run from the module path: an Outlook bar with Fields and Calls (a `DTablePane`) screens and every JavaFX plugin it finds, and it runs with `--add-modules=ALL-MODULE-PATH` (see [§9](#9-known-limitations)) |
 | `dframework-time` | The Time in Java plugin, a talk about date and time APIs whose examples are compiled and run live. It brings Joda-Time with it, for the Joda-Time lessons |
 | `dframework-dig-core` | DNS Dig's engine, a JPMS module (`com.dframework.dig`) with no user interface: options, the command line, input rules, the output parser, the AI prompt, and `DigReport` (status text, audit details, saved settings) |
@@ -825,6 +825,26 @@ to shrink the bar and let it fold.
 - **Using `Crumb.value`:** it's opaque by design, and holds whatever the
   application navigates by. The demo uses Outlook bar items.
 
+**Folding is shared.** `BreadcrumbFolding` (`com.dframework.core.nav`)
+holds the rule: hide crumbs 1, 2, 3… until the rest fits, keeping the first
+and last; a separator follows every crumb but the last, and "…" brings its
+own. The Swing bar now asks it how many to hide, and its 7 tests pass
+unchanged.
+
+**The JavaFX twin** (`com.dframework.fx.nav.DBreadcrumbBar`) is a `Region`
+with its own `layoutChildren`, following the Swing `doLayout`:
+- **Folded crumbs** are made invisible rather than given zero bounds.
+- **The last crumb** has a minimum width of 0, so it shortens with "…" when
+  even first › … › last doesn't fit. `computeMinWidth` reports
+  first › … › last, so layouts may shrink the bar and let it fold.
+- **Links** are `Hyperlink`s, whose look comes from the theme. A clicked
+  link is marked unvisited again, since a crumb is navigation, not a
+  visited page.
+- **The path** is a `ReadOnlyObjectProperty<List<Crumb>>`, set to a new
+  unmodifiable list on every change, in place of Swing's `PATH_PROPERTY`
+  event.
+- **The "…" menu** is a `ContextMenu` shown below the link.
+
 ### 6.12 `DCommandPalette` and `FuzzyMatcher`
 
 **Matching algorithm.** Dynamic programming over (query character *i*,
@@ -1376,6 +1396,7 @@ the same logic:
 | — | the "Under the hood" split, at most a third (Swing) or 40% (JavaFX) of the height, and none when collapsed | `DCollapsiblePane.splitBelow` | `Splits.detailsBelow` |
 | `table.TableFilter` | the filter grammar, matching, and the spans to highlight | `DTable`, `DTablePanel` | `DTableView`, `DTablePane` |
 | `command.CommandSearch` | the palette's ranking and recently used commands | `DCommandPalette` | `DCommandPalette` |
+| `nav.BreadcrumbFolding` | which middle crumbs fold into "…" | `DBreadcrumbBar` | `DBreadcrumbBar` |
 
 The JavaFX panes run their work in a `javafx.concurrent.Task` where Swing
 uses a `SwingWorker`. JavaFX's `TitledPane` animates its height, so
@@ -1604,7 +1625,7 @@ wild.
 
 ## 7. Testing strategy
 
-**377 tests**, all run by `./gradlew build`.
+**387 tests**, all run by `./gradlew build`.
 
 ### Headless first
 
@@ -1656,6 +1677,7 @@ static void requireDisplay() {
 | presenting the time talk | `LessonsTest` compiles and runs every example and checks each for the text that makes its point; `SnippetRunnerTest` covers compile errors, warnings, exceptions, imports and the time limit |
 | calling Claude | a local fake Messages API serving server-sent events (`ClaudeAssistantTest`), and stand-in assistants (`DExplainPaneTest`, `FxExplainPaneTest`, which streams, stops and sends nothing without credentials) |
 | JavaFX toasts | `DToast.setAnimated(false)`, then checks where each toast sits on screen (`DToastTest`) |
+| JavaFX breadcrumbs | `DBreadcrumbBarTest` lays the bar out at its minimum width plus 10 in a scene that is never shown, and finds the "…" menu among the open windows |
 | JavaFX Outlook bar | `DOutlookBarTest` fires clicks and key presses at the item nodes, reads the `:selected` pseudo-class, and lays a long group out in a scene that is never shown to check scrolling |
 | JavaFX command palette | keys fired at the `Stage` (`DCommandPaletteTest`), package-private hooks to set the query and read the results, and an extra trip to the JavaFX thread before checking that a command ran |
 | JavaFX tables | `DTableViewTest` lays a table out in a scene without showing a window to check minimum widths, reads the `.d-match` labels to check highlighting, and sets `Duration.ZERO` to take the search box's debounce out |
@@ -1799,10 +1821,10 @@ The user's own audit log showed which steps they had taken.
   Rotation, or handing records to the platform's logging, is a possible
   addition.
 - **The JavaFX side is early:** a stage, themes, a text field, toasts, a
-  searchable table, a command palette, an Outlook bar, a plugin host and
-  the tool panes so far. DNS Dig is the only plugin with a JavaFX view, and it uses
-  AtlantaFX's `ToggleSwitch`, which draws only in AtlantaFX themes, until
-  DFramework has its own. A plugin's commands reach the JavaFX palette only
+  searchable table, a command palette, an Outlook bar, breadcrumbs, a plugin
+  host and the tool panes so far. DNS Dig is the only plugin with a JavaFX
+  view, and it uses AtlantaFX's `ToggleSwitch`, which draws only in
+  AtlantaFX themes, until DFramework has its own. A plugin's commands reach the JavaFX palette only
   once the plugin has started (its screen has been shown), as in Swing.
   JavaFX toasts always appear bottom-right, with no choice of corner as in
   Swing.
@@ -1842,22 +1864,22 @@ The user's own audit log showed which steps they had taken.
 2. **Foundations:** `DStage`, the theme manager, `DTextField`, toasts, a
    DFramework `DToggleSwitch` for JavaFX, busy overlays and collapsible
    sections.
-3. **Navigation and tables:** the Outlook bar, breadcrumbs, the command
-   palette and `DTableView`. *In progress:* `DTableView`, `DTablePane` and
+3. ~~**Navigation and tables:** the Outlook bar, breadcrumbs, the command
+   palette and `DTableView`.~~ Done, December 2026: `DTableView`, `DTablePane` and
    the JavaFX `DSearchField` are done, December 2026, filtering through
    the same `TableFilter` as Swing. DNS Dig's Answers tab and the
    showcase's new Calls tab use them. The JavaFX `DCommandPalette` is done
    too, ranking with core's `CommandSearch`, shared with Swing, and so is
    the JavaFX `DOutlookBar`, which now lays out the JavaFX showcase like
-   the Swing one. Breadcrumbs remain.
+   the Swing one, and the JavaFX `DBreadcrumbBar`, folding by core's
+   `BreadcrumbFolding`.
 4. **A plugin API shared by both toolkits** and a JavaFX plugin host. Then
    the plugins: DNS Dig first, then Git, then Time in Java. *In progress:*
    the shared API (`com.dframework.core.plugin`) and `FxPluginHost` are
    done, December 2026, and so is DNS Dig, with its engine split out into
    `dframework-dig-core`. It brought `DToast`, `FxCommandPane`,
    `FxExplainPane` and `Splits` into the JavaFX library ahead of step 2.
-   Git and Time in Java are next, and need step 3's navigation and palette
-   first.
+   Git and Time in Java are next; step 3, which they needed, is done.
 5. **A JavaFX showcase** like the Swing one, and docs.
 
 ### The JavaFX spike: findings

@@ -6,9 +6,20 @@ import java.util.List;
 import java.util.Random;
 
 import javafx.collections.FXCollections;
+import javafx.geometry.Insets;
+import javafx.scene.Node;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
 import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
+import javafx.scene.control.TitledPane;
+import javafx.scene.layout.GridPane;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 
+import com.dframework.fx.nav.DBreadcrumbBar;
+import com.dframework.fx.nav.DBreadcrumbBar.Crumb;
 import com.dframework.fx.table.DTablePane;
 import com.dframework.fx.table.DTableView;
 
@@ -55,7 +66,8 @@ final class CallsPage {
     private CallsPage() {
     }
 
-    static DTablePane<Call> create() {
+    /** The call log; double-click a call to open it, with a crumb for it on {@code crumbs}. */
+    static StackPane create(DBreadcrumbBar crumbs) {
         DTableView<Call> table = new DTableView<>(FXCollections.observableArrayList(calls(CALLS)));
         List<TableColumn<Call, ?>> columns = List.of(
                 DTableView.column("Call", Call::number),
@@ -68,7 +80,55 @@ final class CallsPage {
         table.getColumns().setAll(columns);
         table.setColumnResizePolicy(TableView.UNCONSTRAINED_RESIZE_POLICY);
         table.packColumns(320);
-        return new DTablePane<>(table);
+        DTablePane<Call> list = new DTablePane<>(table);
+        StackPane screen = new StackPane(list);
+
+        Crumb[] open = new Crumb[1];
+        table.setRowFactory(v -> {
+            TableRow<Call> row = new TableRow<>();
+            row.setOnMouseClicked(e -> {
+                if (e.getClickCount() == 2 && !row.isEmpty()) {
+                    Call call = row.getItem();
+                    screen.getChildren().setAll(detail(call, crumbs));
+                    open[0] = Crumb.of("Call #" + call.number());
+                    crumbs.push(open[0]);
+                }
+            });
+            return row;
+        });
+        // Back to the list whenever the call's crumb leaves the trail (clicked away, or another screen chosen).
+        crumbs.pathProperty().addListener((o, was, now) -> {
+            if (open[0] != null && !now.contains(open[0])) {
+                open[0] = null;
+                screen.getChildren().setAll(list);
+            }
+        });
+        return screen;
+    }
+
+    private static Node detail(Call call, DBreadcrumbBar crumbs) {
+        GridPane form = new GridPane();
+        form.setHgap(16);
+        form.setVgap(8);
+        String[][] fields = {
+                {"Logged", call.logged().toString()}, {"Customer", call.customer()}, {"Summary", call.summary()},
+                {"Priority", call.priority().toString()}, {"Status", call.status()}, {"Engineer", call.engineer()}};
+        for (int i = 0; i < fields.length; i++) {
+            Label name = new Label(fields[i][0]);
+            name.setStyle("-fx-opacity: 0.65;");
+            Label value = new Label(fields[i][1]);
+            value.setStyle("-fx-font-weight: bold;");
+            form.addRow(i, name, value);
+        }
+        Button back = new Button("← Back to calls");
+        back.setOnAction(e -> crumbs.pop());
+        form.add(back, 1, fields.length);
+
+        TitledPane box = new TitledPane("Call #" + call.number(), form);
+        box.setCollapsible(false);
+        VBox page = new VBox(box);
+        page.setPadding(new Insets(12));
+        return page;
     }
 
     /** Generated from a fixed seed, exactly as the Swing demo's {@code CallLog} does. */

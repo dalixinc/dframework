@@ -9,6 +9,7 @@ module com.dframework.core {
     exports com.dframework.core.ai;
     exports com.dframework.core.audit;
     exports com.dframework.core.command;
+    exports com.dframework.core.nav;
     exports com.dframework.core.exec;
     exports com.dframework.core.field;
     exports com.dframework.core.graph;
