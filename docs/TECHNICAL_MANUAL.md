@@ -129,7 +129,9 @@ its own popup windows, and transparency is unreliable.
 ```mermaid
 graph LR
     demo["dframework-demo<br/><i>showcase application</i>"] --> swing["dframework-swing<br/><i>the library</i>"]
-    dig["dframework-dig<br/><i>DNS Dig plugin</i>"] --> swing
+    dig["dframework-dig<br/><i>DNS Dig for Swing</i>"] --> swing
+    dig --> digcore["dframework-dig-core<br/><i>DNS Dig's engine</i>"]
+    digcore --> core
     swing --> flatlaf["FlatLaf 3.7.2"]
     swing --> core["dframework-core<br/><i>toolkit-neutral logic</i>"]
     demo -. runtime .-> kunst["libs/kunststoff.jar"]
@@ -142,9 +144,13 @@ graph LR
     fx["dframework-fx<br/><i>JavaFX (early)</i>"] --> core
     fx --> openjfx["OpenJFX 21.0.12 + AtlantaFX 2.1.0"]
     fxdemo["dframework-fx-demo<br/><i>JavaFX showcase</i>"] --> fx
-    ai["dframework-ai<br/><i>Claude assistant</i>"] --> swing
+    digfx["dframework-dig-fx<br/><i>DNS Dig for JavaFX</i>"] --> fx
+    digfx --> digcore
+    fxdemo -. "runtime (ServiceLoader)" .-> digfx
+    ai["dframework-ai<br/><i>Claude assistant</i>"] --> core
     ai --> sdk["Anthropic Java SDK 2.65.0"]
     demo -. "runtime (ServiceLoader)" .-> ai
+    fxdemo -. "runtime (ServiceLoader)" .-> ai
     buildSrc["buildSrc<br/><i>dframework.java-conventions</i>"] -. configures .-> core
     buildSrc -. configures .-> swing
     buildSrc -. configures .-> demo
@@ -155,12 +161,14 @@ graph LR
 | `dframework-core` | The toolkit-neutral logic both libraries share, published as `com.dframework:dframework-core`. A JPMS module that uses neither Swing nor JavaFX (it doesn't even require `java.desktop`), so a validator, filter or audit log behaves the same in both |
 | `dframework-swing` | The Swing library, published as `com.dframework:dframework-swing`. It depends on core through `api`, so applications get both |
 | `dframework-demo` | The showcase (`./gradlew :dframework-demo:run`). It's also the integration test bed: every component is used here as an application would use it |
-| `dframework-ai` | `ClaudeAssistant`, an `AiAssistant` backed by the Anthropic Java SDK. Optional, so the library itself carries no SDK dependencies; found through `ServiceLoader` |
+| `dframework-ai` | `ClaudeAssistant`, an `AiAssistant` backed by the Anthropic Java SDK. Optional, so the library itself carries no SDK dependencies; found through `ServiceLoader`. It depends only on core, so Swing and JavaFX hosts both use it |
 | `dframework-git` | The Git Browser plugin. Like DNS Dig, the demo has it only on its runtime classpath |
-| `dframework-fx` | DFramework for JavaFX, early days: `DStage`, `FxTheme`/`FxThemeManager`, `DTextField` and the plugin host (`FxPlugin`, `FxPluginHost`, `FxPluginPane`). A JPMS module that `requires transitive com.dframework.core`, so it shares `Validator`, `InputFilter` and `CloseAction` with Swing without touching the Swing jar |
-| `dframework-fx-demo` | The JavaFX showcase, a JPMS application run from the module path |
+| `dframework-fx` | DFramework for JavaFX, early days: `DStage`, `FxTheme`/`FxThemeManager`, `DTextField`, `DToast`, the plugin host (`FxPlugin`, `FxPluginHost`, `FxPluginPane`) and the tool panes (`FxCommandPane`, `FxExplainPane`, `Splits.detailsBelow`). A JPMS module that `requires transitive com.dframework.core`, so it shares `Validator`, `InputFilter` and `CloseAction` with Swing without touching the Swing jar |
+| `dframework-fx-demo` | The JavaFX showcase, a JPMS application run from the module path. It gives each JavaFX plugin it finds a tab, and runs with `--add-modules=ALL-MODULE-PATH` (see [§9](#9-known-limitations)) |
 | `dframework-time` | The Time in Java plugin, a talk about date and time APIs whose examples are compiled and run live. It brings Joda-Time with it, for the Joda-Time lessons |
-| `dframework-dig` | The DNS Dig plugin. It depends on the library; the demo has it only on its *runtime* classpath and finds it through `ServiceLoader`, which proves the plugin mechanism end to end |
+| `dframework-dig-core` | DNS Dig's engine, a JPMS module (`com.dframework.dig`) with no user interface: options, the command line, input rules, the output parser, the AI prompt, and `DigReport` (status text, audit details, saved settings) |
+| `dframework-dig` | DNS Dig for Swing (`com.dframework.dig.swing`). It depends on the library and the engine; the demo has it only on its *runtime* classpath and finds it through `ServiceLoader`, which proves the plugin mechanism end to end |
+| `dframework-dig-fx` | DNS Dig for JavaFX (`com.dframework.dig.fx`), a JPMS module that `provides` an `FxPlugin`. Same engine, same plugin id |
 | `buildSrc` | One convention plugin shared by every module |
 
 ### Packages (`com.dframework.core`)
@@ -867,6 +875,17 @@ pointer positions over its own buttons.
 - **Turning it off:** `DToast.setAnimated(false)` disables both, for
   reduced-motion users and for deterministic tests.
 
+**The JavaFX twin** (`com.dframework.fx.notify.DToast`) has the same types,
+builder (title, duration, sticky, an action) and behaviour: toasts stack,
+pause while the mouse is over them and close on click. Each toast is a
+`Popup` owned by the window, so it floats above any scene without
+DFramework having to wrap the application's root. The popups follow the
+window when it moves or is resized, and close with it. A popup window is
+larger than the toast, to make room for its shadow, so toasts are anchored
+by their own bottom-right corner (`AnchorLocation.CONTENT_BOTTOM_RIGHT`),
+not by the window's. They use fixed light or dark colours, picked from the
+current theme, so they read the same in AtlantaFX, Modena and Caspian.
+
 **Text and icons.**
 - **Icons:** drawn as vector shapes (circle, triangle, tick, cross) in
   the type's accent colour, so they stay sharp at any scale.
@@ -1063,10 +1082,11 @@ documentation says so. Separate class loaders, for unloading plugins or
 isolating their dependencies, are a possible future step
 ([§10](#10-roadmap)).
 
-### 6.19 DNS Dig (`dframework-dig`)
+### 6.19 DNS Dig (`dframework-dig-core`, `dframework-dig`, `dframework-dig-fx`)
 
 **Layering.** The plugin is split so nearly all of its logic is testable
-without a user interface, a network or dig itself:
+without a user interface, a network or dig itself. Everything above the
+views lives in `dframework-dig-core`, shared by both toolkits:
 
 | Class | Role | Tested by |
 |---|---|---|
@@ -1074,13 +1094,25 @@ without a user interface, a network or dig itself:
 | `DigCommand` | options → argument list; argument list → display text | `DigCommandTest` |
 | `DigInput` | input filters and validators | `DigInputTest` |
 | `DigOutput` | dig's text → records and a summary | `DigOutputTest`, against real captured output |
-| `DigRunner` | runs a process, streams lines, cancels | `DigRunnerTest`, using `echo` and `sleep` in place of dig |
-| `DigView`, `DigPlugin` | user interface and plugin glue | `DigPluginTest` (discovery, view creation) and the end-to-end run |
+| `DigExplainPrompt` | the prompt for an AI explanation | `DigExplainPromptTest` |
+| `DigInfo` | id, name, description, icon and audit action, so both plugins present themselves identically | `DigReportTest` (the icon) |
+| `DigReport` | what the views say and record: status text and its tone, the server presets, the audit details, saved settings | `DigReportTest` |
+| `CommandRunner` (core) | runs a process, streams lines, cancels | `CommandRunnerTest`, using `echo` and `sleep` in place of dig |
+| `swing.DigView`, `swing.DigPlugin` | the Swing view and plugin glue | `DigPluginTest` in `dframework-dig` (discovery, view creation) and the end-to-end run |
+| `fx.DigView`, `fx.DigPlugin` | the JavaFX view and plugin glue | `DigPluginTest` in `dframework-dig-fx`: discovery, view creation, settings the Swing plugin saved, and a real dig run against 127.0.0.1 |
+
+**Two toolkits, one tool.** Both plugins return the id `com.dframework.dig`,
+so the host gives them the same settings node and they write to the same
+audit source: a lookup typed in one appears in the other's history. The
+views only draw. A status line, for example, is a `DigReport.Status` with a
+`Tone` (neutral, good, warning, bad), and each view picks its own colours.
+Text with formatting is built by `DigReport.missingDig(strong, code)`, which
+the Swing view wraps in HTML tags and the JavaFX view leaves plain.
 
 **Running commands safely.** Two separate defences:
 
 1. **No shell.** `ProcessBuilder` gets the argument list directly. Shell
-   metacharacters (`;`, `$( )`, `*`) are inert, and `DigRunnerTest` proves
+   metacharacters (`;`, `$( )`, `*`) are inert, and `CommandRunnerTest` proves
    it by passing them to `echo`.
 2. **No option injection.** Even without a shell, a "name" starting with
    `-`, `+` or `@` would be read by dig as one of its own options. For
@@ -1124,9 +1156,10 @@ NXDOMAIN fixture now uses a top-level domain that doesn't exist.
   immediately.
 - **Cancelling:** sends `destroy()`, then `destroyForcibly()` after two
   seconds.
-- **On exit:** the demo's shutdown hook calls `DPluginHost.disposeAll()`,
-  so a lookup still running when the application exits is stopped instead
-  of being left behind as an orphan process.
+- **On exit:** the demo's shutdown hook calls `DPluginHost.disposeAll()`
+  (in JavaFX, `Application.stop()` calls `FxPluginHost.disposeAll()`), so a
+  lookup still running when the application exits is stopped instead of
+  being left behind as an orphan process.
 
 **Audit.** Every run is recorded as `action: "run"`, with the displayed
 command, the name, type and server, the outcome (`ok`, `failed`,
@@ -1219,6 +1252,22 @@ into the library, rather than being copied into a second plugin.
 | `DExplainPane` | `DigExplainPanel` | Takes an `AiPrompt` from the caller; audits under a given source |
 
 DNS Dig's behaviour didn't change, and its tests moved with the code.
+
+**Both toolkits.** When DNS Dig was ported to JavaFX, the panes' wording and
+rules moved into core, so the Swing and JavaFX panes are thin drawings of
+the same logic:
+
+| Core | Holds | Swing | JavaFX |
+|---|---|---|---|
+| `exec.CommandHistory` | which audit entries are a tool's commands, the columns, each cell's text, the audit-log note | `DCommandPane` | `FxCommandPane` |
+| `ai.ExplainReport` | the disclosure, the idle and footer text, and the `explain` audit entry for each outcome | `DExplainPane` | `FxExplainPane` |
+| — | the "Under the hood" split, at most a third (Swing) or 40% (JavaFX) of the height, and none when collapsed | `DCollapsiblePane.splitBelow` | `Splits.detailsBelow` |
+
+The JavaFX panes run their work in a `javafx.concurrent.Task` where Swing
+uses a `SwingWorker`. JavaFX's `TitledPane` animates its height, so
+`Splits.detailsBelow` turns the animation off, letting the divider follow
+at once. It also lowers the pane's minimum height to its title bar,
+because a `SplitPane` won't move a divider past its content's minimum.
 
 ### 6.22 The Git Browser (`dframework-git`)
 
@@ -1441,7 +1490,7 @@ wild.
 
 ## 7. Testing strategy
 
-**316 tests**, all run by `./gradlew build`.
+**347 tests**, all run by `./gradlew build`.
 
 ### Headless first
 
@@ -1487,11 +1536,12 @@ static void requireDisplay() {
 | reading the palette UI | package-private `search()`, `setQuery()` and `runSelected()` |
 | finding plugins | a test `META-INF/services` file registering a working plugin and one that throws on start-up |
 | the shared plugin lifecycle | `PluginRuntimeTest` drives `PluginRuntime` with strings for views, no toolkit at all; `FxPluginHostTest` shows real panes in a `StackPane` and switches cards |
-| running dig | `echo` and `sleep` in place of dig (`DigRunnerTest`), and real dig output saved as fixtures (`DigOutputTest`) |
+| running dig | `echo` and `sleep` in place of dig (`CommandRunnerTest`), and real dig output saved as fixtures (`DigOutputTest`). The JavaFX plugin test runs real dig against 127.0.0.1 with a one-second timeout, so it needs no network |
 | exercising git | a real temporary repository built by the test (`GitIntegrationTest`): every preset, the commit-to-tree-to-blob walk, the index-unchanged check, the refused `--output` injection, and a branch-and-merge history parsed for the graph |
 | checking the graph layout | `CommitGraphTest` asserts lanes and line segments for small hand-written histories, with no painting |
 | presenting the time talk | `LessonsTest` compiles and runs every example and checks each for the text that makes its point; `SnippetRunnerTest` covers compile errors, warnings, exceptions, imports and the time limit |
-| calling Claude | a local fake Messages API serving server-sent events (`ClaudeAssistantTest`), and stand-in assistants (`DigExplainPanelTest`) |
+| calling Claude | a local fake Messages API serving server-sent events (`ClaudeAssistantTest`), and stand-in assistants (`DExplainPaneTest`, `FxExplainPaneTest`, which streams, stops and sends nothing without credentials) |
+| JavaFX toasts | `DToast.setAnimated(false)`, then checks where each toast sits on screen (`DToastTest`) |
 
 ### Regression tests pin every bug found
 
@@ -1510,6 +1560,9 @@ static void requireDisplay() {
 - tag refs from `for-each-ref` (`refs/tags/…`) not recognised as tags
 - empty git output giving no feedback (`GitPreset.note`)
 - snippet line numbers off by one in compile errors and stack traces
+- JavaFX toasts placed by their popup window, which is larger than the toast
+  to make room for its shadow (`DToastTest`; toasts are now anchored by their
+  own corner)
 
 ### Visual verification
 
@@ -1527,6 +1580,11 @@ several problems the unit tests couldn't:
 - faint seams between the graph's rows, from anti-aliasing at cell edges
 - the Time in Java examples squeezed to nothing at 1000×640, and presenter
   mode leaving the buttons small
+- the same squeeze again in the first JavaFX DNS Dig, which left the Answers
+  table one row high at 1000×640, and the history's short columns stretching
+  to twice their width. Both were fixed before the first commit
+- the Claude assistant failing to load in the JavaFX demo, because nothing
+  `requires` the Anthropic SDK's automatic modules
 
 The same harness also reproduced a user report. Launched the way
 `gradlew run` does (from `dframework-demo/`) and at the user's 1000×640
@@ -1606,11 +1664,21 @@ The user's own audit log showed which steps they had taken.
 - **The audit log never rotates.** It grows until someone archives it.
   Rotation, or handing records to the platform's logging, is a possible
   addition.
-- **The JavaFX side is early:** a stage, themes, a text field and a
-  plugin host so far. No plugin has a JavaFX view yet, and JavaFX has no
-  command palette to show plugins' commands.
-  Apps outside this build must pin JavaFX to 21 themselves, and
-  AtlantaFX's own controls draw only in AtlantaFX themes.
+- **The JavaFX side is early:** a stage, themes, a text field, toasts, a
+  plugin host and the tool panes so far. DNS Dig is the only plugin with a
+  JavaFX view, and it uses AtlantaFX's `ToggleSwitch`, which draws only in
+  AtlantaFX themes, until DFramework has its own. JavaFX has no command
+  palette, so plugins' commands are registered but can't be reached yet.
+  JavaFX toasts always appear bottom-right, with no choice of corner as in
+  Swing.
+  Apps outside this build must pin JavaFX to 21 themselves.
+- **The JavaFX demo resolves every module on its module path**
+  (`--add-modules=ALL-MODULE-PATH`). Plugins and the AI assistant are found
+  through `ServiceLoader`, so service binding brings in their modules. But
+  nothing `requires` the Anthropic SDK, whose jars are automatic modules, so
+  without the flag `ClaudeAssistant` loads and then can't find the SDK's
+  classes. An application hosting `dframework-ai` on the module path needs
+  the same flag, or `--add-modules` naming the SDK's modules.
 - **Validator and input-filter messages** are English only. The bundle
   is ready for translations.
 
@@ -1641,7 +1709,11 @@ The user's own audit log showed which steps they had taken.
 4. **A plugin API shared by both toolkits** and a JavaFX plugin host. Then
    the plugins: DNS Dig first, then Git, then Time in Java. *In progress:*
    the shared API (`com.dframework.core.plugin`) and `FxPluginHost` are
-   done, December 2026; the plugin ports are next.
+   done, December 2026, and so is DNS Dig, with its engine split out into
+   `dframework-dig-core`. It brought `DToast`, `FxCommandPane`,
+   `FxExplainPane` and `Splits` into the JavaFX library ahead of step 2.
+   Git and Time in Java are next, and need step 3's navigation and palette
+   first.
 5. **A JavaFX showcase** like the Swing one, and docs.
 
 ### The JavaFX spike: findings

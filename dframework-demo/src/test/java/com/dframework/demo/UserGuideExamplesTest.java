@@ -71,9 +71,14 @@ class UserGuideExamplesTest {
 
     private static final String FX_IMPORTS = """
             import com.dframework.core.audit.*;
+            import com.dframework.core.exec.*;
             import com.dframework.core.plugin.*;
             import com.dframework.fx.*;
+            import com.dframework.fx.ai.*;
+            import com.dframework.fx.exec.*;
             import com.dframework.fx.field.*;
+            import com.dframework.fx.layout.*;
+            import com.dframework.fx.notify.*;
             import com.dframework.fx.plugin.*;
             import com.dframework.fx.theme.*;
             import java.util.List;
@@ -86,7 +91,7 @@ class UserGuideExamplesTest {
 
     /** What the guide's JavaFX fragments take as given. */
     private static final String FX_CONTEXT = """
-                StackPane cards; Stage stage;
+                StackPane cards; Stage stage; FxPluginContext context; TabPane results;
             """;
 
     /** What the guide's fragments take as given, with the type a reader would assume. */

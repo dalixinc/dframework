@@ -31,16 +31,20 @@ build (`UserGuideExamplesTest`), so they can't drift from the API.
 | `dframework-core` | The toolkit-neutral logic both libraries share (`com.dframework.core`): validators, input filters, the audit log, command running, the AI assistant API |
 | `dframework-swing` | The Swing library (`com.dframework.swing`), built on core |
 | `dframework-demo` | Showcase app: Outlook-bar navigation, live theme switcher, validated fields |
-| `dframework-dig` | **DNS Dig**, a plugin: run `dig` lookups and see exactly what runs |
+| `dframework-dig-core` | DNS Dig's engine, with no user interface: the command line, input rules, the output parser and what it reports |
+| `dframework-dig` | **DNS Dig**, a plugin for Swing: run `dig` lookups and see exactly what runs |
+| `dframework-dig-fx` | **DNS Dig** for JavaFX: the same tool, settings and audit history as the Swing plugin |
 | `dframework-git` | **Git Browser**, a plugin: explore a repository read-only, with a drawn commit graph and git's raw objects, and see exactly what runs |
-| `dframework-fx` | **DFramework for JavaFX** (early): `DStage`, live AtlantaFX themes, and a `DTextField` sharing core's `Validator` and `InputFilter` with Swing |
-| `dframework-fx-demo` | The JavaFX showcase, a modular app (`./gradlew :dframework-fx-demo:run`) |
+| `dframework-fx` | **DFramework for JavaFX** (early): `DStage`, live AtlantaFX themes, a `DTextField` sharing core's `Validator` and `InputFilter` with Swing, `DToast`, plugin hosting and the tool panes (`FxCommandPane`, `FxExplainPane`) |
+| `dframework-fx-demo` | The JavaFX showcase, a modular app (`./gradlew :dframework-fx-demo:run`), with a tab for each JavaFX plugin it finds |
 | `dframework-time` | **Time in Java**, a plugin for talks: Java's date and time APIs from 1996 to today, then GPS and Einstein, every example compiled and run live |
-| `dframework-ai` | Claude-backed `AiAssistant` (Anthropic Java SDK), found at runtime; powers **Explain with AI** in DNS Dig and the Git Browser |
+| `dframework-ai` | Claude-backed `AiAssistant` (Anthropic Java SDK), found at runtime in Swing and JavaFX apps alike; powers **Explain with AI** in DNS Dig and the Git Browser |
 
 JavaFX has begun: a spike (`dframework-fx`) proved the build, themes, shared
 validation and packaging on JavaFX 21 LTS, and the shared logic now lives in
-`dframework-core`, which uses neither toolkit. The plan and findings are in the
+`dframework-core`, which uses neither toolkit. The first plugin has been
+ported: DNS Dig runs in the JavaFX showcase, sharing its engine, settings and
+audit history with the Swing version. The plan and findings are in the
 Technical Manual's roadmap.
 
 ## Quick start
@@ -188,12 +192,15 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   and an `ANTHROPIC_API_KEY`, Claude explains a result in plain English.
   The plugin API is shared by both toolkits: identity, lifecycle, settings,
   audit and AI live in `dframework-core`, and JavaFX apps host plugins with
-  `FxPluginHost` (`FxPlugin`) just as Swing apps use `DPluginHost`.
+  `FxPluginHost` (`FxPlugin`) just as Swing apps use `DPluginHost`. DNS Dig
+  has both: its engine (`dframework-dig-core`) is shared, and each toolkit
+  draws its own view.
 - **Tool-plugin parts** (`CommandRunner`, `CommandLines`, `DCommandPane`,
   `DExplainPane`): run a program without a shell, show and copy the exact
   command line, list this session's history from the audit log, and ask an
   AI to explain the output. These are the pieces DNS Dig and the Git Browser
-  are built from.
+  are built from. JavaFX has the same panes (`FxCommandPane`,
+  `FxExplainPane`), drawn from the same core logic, plus its own `DToast`.
 - **`AuditLog`**: an append-only JSON Lines record of what the application
   did, in `~/.dframework/audit.log`, readable by its owner only.
 - **`DCollapsiblePane`**: a titled section that folds away and remembers

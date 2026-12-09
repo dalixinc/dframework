@@ -6,7 +6,8 @@ plugins {
 description = "Claude-backed AiAssistant for DFramework, using the Anthropic Java SDK"
 
 dependencies {
-    implementation(project(":dframework-swing"))
+    // Only the toolkit-neutral AiAssistant API: the assistant works in Swing and JavaFX hosts alike.
+    api(project(":dframework-core"))
     implementation(libs.anthropic.java)
 }
 

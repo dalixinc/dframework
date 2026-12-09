@@ -39,7 +39,6 @@ import com.dframework.fx.theme.FxTheme;
 import com.dframework.fx.theme.FxThemeManager;
 import com.dframework.core.CloseAction;
 import com.dframework.core.DFramework;
-import com.dframework.core.ai.AiAssistant;
 import com.dframework.core.field.InputFilter;
 import com.dframework.core.field.Validator;
 
@@ -89,7 +88,6 @@ public final class FxDemoApp extends Application {
     /** The showcase first, then a tab for each plugin found (such as DNS Dig, from dframework-dig-fx). */
     private TabPane pages() {
         TabPane tabs = new TabPane(new Tab("Showcase", form()));
-        host.setAiAssistant(AiAssistant.discover().orElse(null));
         for (FxPlugin plugin : FxPluginHost.discover()) {
             FxPluginPane pane = host.mount(plugin);
             pane.setHeaderVisible(false);   // the tab names it

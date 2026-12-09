@@ -52,6 +52,7 @@ import com.dframework.fx.ai.FxExplainPane;
 import com.dframework.fx.exec.FxCommandPane;
 import com.dframework.fx.field.DTextField;
 import com.dframework.fx.layout.Splits;
+import com.dframework.fx.notify.DToast;
 import com.dframework.fx.plugin.FxPluginContext;
 
 /**
@@ -408,15 +409,27 @@ final class DigView extends BorderPane {
         DigOutput.Result result = DigOutput.parse(outcome.lines(), options);
         records.setAll(result.records());
         setStatus(DigReport.finished(outcome, result.summary()));
+        if (!outcome.cancelled() && outcome.exitCode() != 0) {
+            toastError("dig failed: " + DigReport.failureReason(result.summary()));
+        }
         results.getSelectionModel().select(result.records().isEmpty() ? rawTab : answersTab);
         context.audit(DigInfo.RUN_ACTION, DigReport.auditDetails(options, display, outcome, result));
     }
 
     private void failed(DigOptions options, String display, Throwable error) {
         lastRun = null;   // nothing (new) to explain
-        setStatus(new DigReport.Status(DigReport.Tone.BAD, DigReport.couldNotRun(error)));
+        String message = DigReport.couldNotRun(error);
+        setStatus(new DigReport.Status(DigReport.Tone.BAD, message));
         raw.appendText("\n" + DigReport.errorText(error) + "\n");
+        toastError(message);
         context.audit(DigInfo.RUN_ACTION, DigReport.auditDetails(options, display, error));
+    }
+
+    /** Pops up an error, if the view is on screen (it may have been closed while dig ran). */
+    private void toastError(String message) {
+        if (getScene() != null && getScene().getWindow() != null && getScene().getWindow().isShowing()) {
+            DToast.error(this, message);
+        }
     }
 
     private void setStatus(DigReport.Status s) {

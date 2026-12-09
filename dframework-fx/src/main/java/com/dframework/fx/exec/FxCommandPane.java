@@ -3,7 +3,6 @@ package com.dframework.fx.exec;
 import java.util.Objects;
 import java.util.function.Consumer;
 
-import javafx.animation.PauseTransition;
 import javafx.application.Platform;
 import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.geometry.Pos;
@@ -19,10 +18,10 @@ import javafx.scene.input.ClipboardContent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
-import javafx.util.Duration;
 
 import com.dframework.core.audit.AuditLog;
 import com.dframework.core.exec.CommandHistory;
+import com.dframework.fx.notify.DToast;
 
 /**
  * The "Under the hood" view of a tool: the exact command that will run, a
@@ -46,7 +45,6 @@ public class FxCommandPane extends VBox {
     private final Button copy = new Button("Copy");
     private final TableView<AuditLog.Entry> history = new TableView<>();
     private final Consumer<AuditLog.Entry> listener;
-    private final PauseTransition copiedReset = new PauseTransition(Duration.seconds(2));
 
     /**
      * @param log     where commands are recorded
@@ -64,7 +62,6 @@ public class FxCommandPane extends VBox {
         HBox.setHgrow(command, Priority.ALWAYS);
         copy.setTooltip(new Tooltip("Copy the command, to run it in a terminal yourself"));
         copy.setOnAction(e -> copyCommand());
-        copiedReset.setOnFinished(e -> copy.setText("Copy"));
         HBox commandRow = new HBox(6, command, copy);
         commandRow.setAlignment(Pos.CENTER_LEFT);
 
@@ -120,13 +117,14 @@ public class FxCommandPane extends VBox {
         caption.setText(text);
     }
 
-    /** Copies the command to the clipboard, and says so on the Copy button for a moment. */
+    /** Copies the command to the clipboard and says so. */
     public void copyCommand() {
         ClipboardContent content = new ClipboardContent();
         content.putString(command.getText());
         Clipboard.getSystemClipboard().setContent(content);
-        copy.setText("Copied");
-        copiedReset.playFromStart();
+        if (getScene() != null && getScene().getWindow() != null && getScene().getWindow().isShowing()) {
+            DToast.info(this, CommandHistory.COPIED);
+        }
     }
 
     /** The commands listed, newest first. */

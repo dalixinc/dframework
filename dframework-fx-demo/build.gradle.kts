@@ -10,6 +10,8 @@ dependencies {
     implementation(libs.atlantafx)
     // Found at run time through ServiceLoader, like the Swing demo's plugins.
     runtimeOnly(project(":dframework-dig-fx"))
+    // The Claude-backed AI assistant, also found at run time (needs ANTHROPIC_API_KEY to answer).
+    runtimeOnly(project(":dframework-ai"))
 }
 
 tasks.withType<JavaCompile>().configureEach {
@@ -19,4 +21,7 @@ tasks.withType<JavaCompile>().configureEach {
 application {
     mainModule = "com.dframework.fxdemo"
     mainClass = "com.dframework.fxdemo.FxDemoApp"
+    // Plugins and the AI assistant are found through ServiceLoader, so no module requires them,
+    // and nothing requires the Anthropic SDK's (automatic) modules either. Resolve them all.
+    applicationDefaultJvmArgs = listOf("--add-modules=ALL-MODULE-PATH")
 }

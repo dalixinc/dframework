@@ -179,6 +179,12 @@ Things to try:
 - **Plugins › Time in Java**: press **Run both** on lesson 5 and watch a
   shared `SimpleDateFormat` fall apart, then Page Down through to Einstein.
 
+**The JavaFX showcase.** `./gradlew :dframework-fx-demo:run` opens the JavaFX
+side: a **Showcase** tab (live themes, validated fields), then a tab for each
+JavaFX plugin it finds. So far that's **DNS Dig**, the same tool as in the
+Swing demo. The two share their settings and history, so a lookup run in one
+shows up in the other's "Run this session" list.
+
 ---
 
 ## 3. Windows: `DFrame`
@@ -836,6 +842,12 @@ DToast.setDefaultDuration(Duration.ofSeconds(5));
 DToast.setAnimated(false);                 // for users who prefer reduced motion
 ```
 
+**In JavaFX**, `com.dframework.fx.notify.DToast` works the same way, given any
+node in a showing window: `DToast.error(node, "dig failed")`, or
+`DToast.builder(node)` with a title, an action, a duration or `sticky()`.
+JavaFX toasts always appear in the bottom-right corner, and follow the window
+when it moves.
+
 ---
 
 ## 14. Switches: `DToggleSwitch`
@@ -1140,9 +1152,14 @@ if (ai.isPresent() && ai.get().setupHint().isEmpty()) {
 
 ## 19. The DNS Dig plugin
 
-DNS Dig (the `dframework-dig` module) is both a real tool and a worked
-example of a plugin. It runs the standard `dig` command and explains what
-it's doing.
+DNS Dig is both a real tool and a worked example of a plugin. It runs the
+standard `dig` command and explains what it's doing. It comes in two
+toolkits, which share their settings and audit history:
+- **Swing:** the `dframework-dig` module, in the Swing demo's Plugins group;
+- **JavaFX:** the `dframework-dig-fx` module, a tab in the JavaFX showcase.
+
+Both are drawn on top of `dframework-dig-core`, which holds everything that
+isn't the user interface.
 
 **The form**
 - **Name**, **Type** (A, AAAA, MX, NS, TXT, CNAME, SOA, CAA, SRV, PTR, DS,
@@ -1214,6 +1231,11 @@ commands it would run.
 
 To use DNS Dig in your own application, put `dframework-dig` on the runtime
 classpath and host plugins as shown in [chapter 18](#18-plugins-dplugin-and-dpluginhost).
+For JavaFX, put `dframework-dig-fx` on the module path and use
+`FxPluginHost` (see [Plugins in JavaFX](#plugins-in-javafx-fxplugin-and-fxpluginhost)).
+To offer **Explain with AI** there too, add `dframework-ai` and start the
+application with `--add-modules=ALL-MODULE-PATH`: nothing `requires` the
+Anthropic SDK's modules, so Java won't load them otherwise.
 
 ---
 
@@ -1459,6 +1481,22 @@ context.audit("run", Map.of("command", CommandLines.display(environment, command
 > Programs can still treat an argument starting with `-` as an option.
 > Validate what users type, and use the program's end-of-options marker
 > (often `--`) where it has one.
+
+**In JavaFX** the same parts are `FxCommandPane`, `FxExplainPane` and
+`Splits.detailsBelow`. They show the same text and write the same audit
+records as the Swing ones:
+
+```java
+FxCommandPane commands = new FxCommandPane(context.auditLog(), context.plugin().id(), "run");
+commands.setCommand(CommandLines.display(Map.of(), List.of("ping", "-c", "3", "example.com")));
+SplitPane body = Splits.detailsBelow(results, new TitledPane("Under the hood", commands), 0.4);
+
+context.ai().ifPresent(ai -> results.getTabs().add(new Tab("AI explanation",
+        new FxExplainPane(ai, context.auditLog(), context.plugin().id(), context.preferences()))));
+```
+
+Run the command in a `javafx.concurrent.Task`, as you would any slow work, and
+report failures with `DToast.error(body, ...)`.
 
 ---
 
