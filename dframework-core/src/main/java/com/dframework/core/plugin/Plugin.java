@@ -1,0 +1,58 @@
+package com.dframework.core.plugin;
+
+import java.net.URL;
+
+/**
+ * What every DFramework plugin has, whichever toolkit draws it: who it is, how
+ * it is listed, and the lifecycle a host drives. Plugins don't implement this
+ * directly. A Swing plugin implements {@code com.dframework.swing.plugin.DPlugin}
+ * and a JavaFX one {@code com.dframework.fx.plugin.FxPlugin}; each of those
+ * adds a {@code createView} method returning that toolkit's component.
+ *
+ * <p>A plugin that runs in both toolkits ships two small classes, one per
+ * toolkit, that return the same {@link #id()} and keep their non-UI logic in
+ * shared code. They then share saved settings and audit records.
+ */
+public interface Plugin {
+
+    /**
+     * A stable, unique identifier such as {@code "com.dframework.dig"}. It
+     * names the plugin's saved settings and its audit records, so it shouldn't
+     * change between versions. It must not contain {@code /}.
+     */
+    String id();
+
+    /** Display name, e.g. "DNS Dig". */
+    String name();
+
+    /** One line saying what the plugin does. */
+    default String description() {
+        return "";
+    }
+
+    /** Navigation group the host shows the plugin in. Default "Plugins". */
+    default String category() {
+        return "Plugins";
+    }
+
+    /**
+     * An image for navigation, ideally 32×32, usable by either toolkit (PNG or
+     * GIF); {@code null} for none. Typically
+     * {@code getClass().getResource("icon.png")}.
+     */
+    default URL iconUrl() {
+        return null;
+    }
+
+    /** Called each time the plugin's view becomes visible. */
+    default void onShow() {
+    }
+
+    /** Called each time the plugin's view is hidden. */
+    default void onHide() {
+    }
+
+    /** Called when the host shuts the plugin down; release processes, threads and files here. */
+    default void dispose() {
+    }
+}

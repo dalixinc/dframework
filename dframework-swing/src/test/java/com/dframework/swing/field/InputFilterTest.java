@@ -6,6 +6,8 @@ import javax.swing.text.PlainDocument;
 
 import org.junit.jupiter.api.Test;
 
+import com.dframework.core.field.InputFilter;
+
 class InputFilterTest {
 
     private final DTextField field = new DTextField(10);

@@ -1,11 +1,21 @@
-/** DFramework for JavaFX (spike). */
+/**
+ * DFramework for JavaFX: DStage, live themes, DTextField, plugin hosting and
+ * the tool panes (command, AI explanation), built on DFramework core.
+ */
 module com.dframework.fx {
     requires transitive javafx.controls;
     requires atlantafx.base;
     requires java.prefs;
-    requires transitive com.dframework.swing;   // spike only: Validator, InputFilter, CloseAction, DFramework
+    requires transitive com.dframework.core;
 
     exports com.dframework.fx;
     exports com.dframework.fx.theme;
     exports com.dframework.fx.field;
+    exports com.dframework.fx.plugin;
+    exports com.dframework.fx.exec;
+    exports com.dframework.fx.ai;
+    exports com.dframework.fx.layout;
+    exports com.dframework.fx.notify;
+
+    uses com.dframework.fx.plugin.FxPlugin;
 }

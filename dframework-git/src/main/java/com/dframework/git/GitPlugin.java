@@ -1,7 +1,7 @@
 package com.dframework.git;
 
-import javax.swing.Icon;
-import javax.swing.ImageIcon;
+import java.net.URL;
+
 import javax.swing.JComponent;
 
 import com.dframework.swing.command.Command;
@@ -37,8 +37,8 @@ public final class GitPlugin implements DPlugin {
     }
 
     @Override
-    public Icon icon() {
-        return new ImageIcon(GitPlugin.class.getResource("git.gif"));
+    public URL iconUrl() {
+        return GitPlugin.class.getResource("git.gif");
     }
 
     @Override

@@ -80,8 +80,12 @@ DFramework isn't on Maven Central yet. Publish it to your local Maven
 repository:
 
 ```sh
-./gradlew :dframework-swing:publishToMavenLocal
+./gradlew :dframework-core:publishToMavenLocal :dframework-swing:publishToMavenLocal
 ```
+
+Publish both: the Swing library depends on `dframework-core`, which holds
+the logic shared with the JavaFX library (`Validator`, `InputFilter`,
+`CloseAction`, `AuditLog` and others, in `com.dframework.core`).
 
 Then depend on it:
 
@@ -105,13 +109,13 @@ dependencies {
 </dependency>
 ```
 
-DFramework's only dependency is [FlatLaf](https://www.formdev.com/flatlaf/),
-which comes along automatically.
+Besides `dframework-core`, DFramework's only dependency is
+[FlatLaf](https://www.formdev.com/flatlaf/). Both come along automatically.
 
 ### Your first window
 
 ```java
-import com.dframework.swing.CloseAction;
+import com.dframework.core.CloseAction;
 import com.dframework.swing.DFrame;
 import com.dframework.swing.theme.DTheme;
 import com.dframework.swing.theme.ThemeManager;
@@ -174,6 +178,12 @@ Things to try:
   commit to open it in Objects.
 - **Plugins › Time in Java**: press **Run both** on lesson 5 and watch a
   shared `SimpleDateFormat` fall apart, then Page Down through to Einstein.
+
+**The JavaFX showcase.** `./gradlew :dframework-fx-demo:run` opens the JavaFX
+side: a **Showcase** tab (live themes, validated fields), then a tab for each
+JavaFX plugin it finds. So far that's **DNS Dig**, the same tool as in the
+Swing demo. The two share their settings and history, so a lookup run in one
+shows up in the other's "Run this session" list.
 
 ---
 
@@ -832,6 +842,12 @@ DToast.setDefaultDuration(Duration.ofSeconds(5));
 DToast.setAnimated(false);                 // for users who prefer reduced motion
 ```
 
+**In JavaFX**, `com.dframework.fx.notify.DToast` works the same way, given any
+node in a showing window: `DToast.error(node, "dig failed")`, or
+`DToast.builder(node)` with a title, an action, a duration or `sticky()`.
+JavaFX toasts always appear in the bottom-right corner, and follow the window
+when it moves.
+
 ---
 
 ## 14. Switches: `DToggleSwitch`
@@ -1016,9 +1032,15 @@ META-INF/services/com.dframework.swing.plugin.DPlugin
 
 containing the class name, `com.example.hello.HelloPlugin`.
 
-Optional extras: `icon()` (ideally 32×32), `category()` (the navigation
-group; default "Plugins"), and `onShow()`, `onHide()` and `dispose()` for
-the plugin's lifecycle.
+Optional extras: `iconUrl()`, an image ideally 32×32, such as
+`getClass().getResource("hello.png")` (or override `icon()` to draw one in
+code); `category()`, the navigation group (default "Plugins"); and
+`onShow()`, `onHide()` and `dispose()` for the plugin's lifecycle.
+
+Everything except `createView` and `icon()` comes from
+`com.dframework.core.plugin.Plugin`, which the JavaFX plugin interface
+shares (see [Plugins in JavaFX](#plugins-in-javafx-fxplugin-and-fxpluginhost)).
+
 
 ### What a plugin gets: `PluginContext`
 
@@ -1028,7 +1050,13 @@ the plugin's lifecycle.
 | `audit(action, details)` | an audit entry with the plugin's id as the source |
 | `preferences()` | the plugin's own saved settings, kept between runs |
 | `addCommand(command)` | a command in the window's palette |
+| `addCommand(category, name, action)` | the same, in the form both toolkits accept |
 | `ai()` | the host's AI assistant, if one is installed (see below) |
+
+Everything but `component()` and `addCommand(command)` is in
+`PluginServices`, the toolkit-neutral part of the context. A plugin's
+non-UI code, such as its model or its command runner, can take a
+`PluginServices` and so serve both its Swing and JavaFX versions.
 
 ### Hosting plugins
 
@@ -1053,6 +1081,46 @@ Runtime.getRuntime().addShutdownHook(new Thread(host::disposeAll));
 
 > Plugins run with the same permissions as the host application, as ActiveX
 > controls did. Only install plugins you trust.
+
+### Plugins in JavaFX: `FxPlugin` and `FxPluginHost`
+
+A JavaFX plugin implements `FxPlugin`, which has the same `id`, `name`,
+`iconUrl`, `category` and lifecycle as `DPlugin`, but whose `createView`
+returns a JavaFX `Node`:
+
+```java
+public final class HelloFxPlugin implements FxPlugin {
+    public String id()   { return "com.example.hello"; }   // the Swing version's id: shared settings and audit
+    public String name() { return "Hello"; }
+
+    public Node createView(FxPluginContext context) {
+        Button wave = new Button("Wave");
+        wave.setOnAction(e -> context.audit("wave", Map.of("times", 1)));
+        context.addCommand("Hello", "Wave", wave::fire);
+        return wave;
+    }
+}
+```
+
+Register it with `provides com.dframework.fx.plugin.FxPlugin with ...` in
+its `module-info`, or in `META-INF/services/com.dframework.fx.plugin.FxPlugin`
+on the class path. Then host it:
+
+```java
+FxPluginHost host = new FxPluginHost();
+for (FxPlugin plugin : FxPluginHost.discover()) {
+    FxPluginPane pane = host.mount(plugin);
+    pane.setVisible(false);
+    cards.getChildren().add(pane);       // a StackPane: show one card at a time
+}
+stage.setOnHidden(e -> host.disposeAll());
+```
+
+It behaves like the Swing host: a plugin starts the first time its pane is
+on screen (visible, in a showing window), a plugin that fails shows its
+error in its own pane, and settings live in the same place, so a plugin's
+Swing and JavaFX versions share them. JavaFX has no command palette yet, so
+commands that plugins offer collect in `host.getCommands()`.
 
 ### AI assistance: `AiAssistant`
 
@@ -1084,9 +1152,14 @@ if (ai.isPresent() && ai.get().setupHint().isEmpty()) {
 
 ## 19. The DNS Dig plugin
 
-DNS Dig (the `dframework-dig` module) is both a real tool and a worked
-example of a plugin. It runs the standard `dig` command and explains what
-it's doing.
+DNS Dig is both a real tool and a worked example of a plugin. It runs the
+standard `dig` command and explains what it's doing. It comes in two
+toolkits, which share their settings and audit history:
+- **Swing:** the `dframework-dig` module, in the Swing demo's Plugins group;
+- **JavaFX:** the `dframework-dig-fx` module, a tab in the JavaFX showcase.
+
+Both are drawn on top of `dframework-dig-core`, which holds everything that
+isn't the user interface.
 
 **The form**
 - **Name**, **Type** (A, AAAA, MX, NS, TXT, CNAME, SOA, CAA, SRV, PTR, DS,
@@ -1158,6 +1231,11 @@ commands it would run.
 
 To use DNS Dig in your own application, put `dframework-dig` on the runtime
 classpath and host plugins as shown in [chapter 18](#18-plugins-dplugin-and-dpluginhost).
+For JavaFX, put `dframework-dig-fx` on the module path and use
+`FxPluginHost` (see [Plugins in JavaFX](#plugins-in-javafx-fxplugin-and-fxpluginhost)).
+To offer **Explain with AI** there too, add `dframework-ai` and start the
+application with `--add-modules=ALL-MODULE-PATH`: nothing `requires` the
+Anthropic SDK's modules, so Java won't load them otherwise.
 
 ---
 
@@ -1403,6 +1481,22 @@ context.audit("run", Map.of("command", CommandLines.display(environment, command
 > Programs can still treat an argument starting with `-` as an option.
 > Validate what users type, and use the program's end-of-options marker
 > (often `--`) where it has one.
+
+**In JavaFX** the same parts are `FxCommandPane`, `FxExplainPane` and
+`Splits.detailsBelow`. They show the same text and write the same audit
+records as the Swing ones:
+
+```java
+FxCommandPane commands = new FxCommandPane(context.auditLog(), context.plugin().id(), "run");
+commands.setCommand(CommandLines.display(Map.of(), List.of("ping", "-c", "3", "example.com")));
+SplitPane body = Splits.detailsBelow(results, new TitledPane("Under the hood", commands), 0.4);
+
+context.ai().ifPresent(ai -> results.getTabs().add(new Tab("AI explanation",
+        new FxExplainPane(ai, context.auditLog(), context.plugin().id(), context.preferences()))));
+```
+
+Run the command in a `javafx.concurrent.Task`, as you would any slow work, and
+report failures with `DToast.error(body, ...)`.
 
 ---
 

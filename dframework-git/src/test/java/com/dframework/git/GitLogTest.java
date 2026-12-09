@@ -9,9 +9,9 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-import com.dframework.swing.graph.GraphCommit;
-import com.dframework.swing.graph.GraphCommit.Kind;
-import com.dframework.swing.graph.GraphCommit.Ref;
+import com.dframework.core.graph.GraphCommit;
+import com.dframework.core.graph.GraphCommit.Kind;
+import com.dframework.core.graph.GraphCommit.Ref;
 
 class GitLogTest {
 

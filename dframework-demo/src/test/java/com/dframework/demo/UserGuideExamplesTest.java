@@ -31,9 +31,14 @@ class UserGuideExamplesTest {
     private static final Pattern CLASS_DECL = Pattern.compile("^\\s*(public\\s+)?(final\\s+)?class\\s+(\\w+)", Pattern.MULTILINE);
 
     private static final String IMPORTS = """
+            import com.dframework.core.*;
+            import com.dframework.core.ai.*;
+            import com.dframework.core.audit.*;
+            import com.dframework.core.exec.*;
+            import com.dframework.core.field.*;
+            import com.dframework.core.graph.*;
             import com.dframework.swing.*;
             import com.dframework.swing.ai.*;
-            import com.dframework.swing.audit.*;
             import com.dframework.swing.busy.*;
             import com.dframework.swing.button.*;
             import com.dframework.swing.close.*;
@@ -59,6 +64,34 @@ class UserGuideExamplesTest {
             import java.util.prefs.Preferences;
             import javax.swing.*;
             import javax.swing.table.*;
+            """;
+
+    /** A block using a DFramework JavaFX type is compiled with JavaFX imports instead of Swing ones. */
+    private static final Pattern FX_BLOCK = Pattern.compile("\\bFx[A-Z]\\w*");
+
+    private static final String FX_IMPORTS = """
+            import com.dframework.core.audit.*;
+            import com.dframework.core.exec.*;
+            import com.dframework.core.plugin.*;
+            import com.dframework.fx.*;
+            import com.dframework.fx.ai.*;
+            import com.dframework.fx.exec.*;
+            import com.dframework.fx.field.*;
+            import com.dframework.fx.layout.*;
+            import com.dframework.fx.notify.*;
+            import com.dframework.fx.plugin.*;
+            import com.dframework.fx.theme.*;
+            import java.util.List;
+            import java.util.Map;
+            import javafx.scene.Node;
+            import javafx.scene.control.*;
+            import javafx.scene.layout.*;
+            import javafx.stage.Stage;
+            """;
+
+    /** What the guide's JavaFX fragments take as given. */
+    private static final String FX_CONTEXT = """
+                StackPane cards; Stage stage; FxPluginContext context; TabPane results;
             """;
 
     /** What the guide's fragments take as given, with the type a reader would assume. */
@@ -115,22 +148,25 @@ class UserGuideExamplesTest {
 
         List<Path> sources = new ArrayList<>();
         StringBuilder snippets = new StringBuilder(IMPORTS).append("\nclass GuideSnippets {\n").append(CONTEXT);
+        StringBuilder fxSnippets = new StringBuilder(FX_IMPORTS).append("\nclass GuideFxSnippets {\n").append(FX_CONTEXT);
         for (int i = 0; i < blocks.size(); i++) {
             String block = blocks.get(i);
+            boolean fx = FX_BLOCK.matcher(block).find();
             Matcher cls = CLASS_DECL.matcher(block);
             if (cls.find()) {
                 String name = cls.group(3);
-                String source = block.stripLeading().startsWith("import") ? block : IMPORTS + "\n" + block;
+                String source = block.stripLeading().startsWith("import") ? block : (fx ? FX_IMPORTS : IMPORTS) + "\n" + block;
                 if (name.equals("Tracker")) {
                     source += TRACKER_STUBS;
                 }
                 sources.add(Files.writeString(dir.resolve(name + ".java"), source));
             } else {
-                snippets.append("\n    // guide block ").append(i).append("\n    void block").append(i)
+                (fx ? fxSnippets : snippets).append("\n    // guide block ").append(i).append("\n    void block").append(i)
                         .append("() throws Exception {\n").append(block.indent(8)).append("    }\n");
             }
         }
         sources.add(Files.writeString(dir.resolve("GuideSnippets.java"), snippets.append("}\n").toString()));
+        sources.add(Files.writeString(dir.resolve("GuideFxSnippets.java"), fxSnippets.append("}\n").toString()));
 
         JavaCompiler compiler = ToolProvider.getSystemJavaCompiler();
         DiagnosticCollector<JavaFileObject> diagnostics = new DiagnosticCollector<>();

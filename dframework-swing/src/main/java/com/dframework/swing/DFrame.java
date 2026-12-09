@@ -20,6 +20,7 @@ import javax.swing.JRootPane;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 
+import com.dframework.core.CloseAction;
 import com.dframework.swing.close.ConfirmCloser;
 import com.dframework.swing.util.DResources;
 

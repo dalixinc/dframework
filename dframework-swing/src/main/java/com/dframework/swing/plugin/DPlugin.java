@@ -1,12 +1,22 @@
 package com.dframework.swing.plugin;
 
+import java.net.URL;
+
 import javax.swing.Icon;
+import javax.swing.ImageIcon;
 import javax.swing.JComponent;
 
+import com.dframework.core.plugin.Plugin;
+
 /**
- * A self-contained application that a DFramework host can display, in the
- * spirit of an ActiveX control: the host knows only this interface, and the
- * plugin brings its own user interface and behaviour.
+ * A self-contained application that a DFramework Swing host can display, in
+ * the spirit of an ActiveX control: the host knows only this interface, and
+ * the plugin brings its own user interface and behaviour.
+ *
+ * <p>The identity and lifecycle methods ({@code id}, {@code name},
+ * {@code onShow}, {@code dispose} and so on) come from the toolkit-neutral
+ * {@link Plugin}, which the JavaFX {@code FxPlugin} shares; this interface
+ * adds the Swing view.
  *
  * <p>Plugins are found with {@link java.util.ServiceLoader}. To ship one, put
  * the implementation in a jar along with a file
@@ -18,31 +28,15 @@ import javax.swing.JComponent;
  * <p>Each instance is one running copy of the app. Its view is created lazily,
  * the first time the user opens it, and always on the event dispatch thread.
  */
-public interface DPlugin {
+public interface DPlugin extends Plugin {
 
     /**
-     * A stable, unique identifier such as {@code "com.dframework.dig"}. It
-     * names the plugin's saved settings and its audit records, so it shouldn't
-     * change between versions. It must not contain {@code /}.
+     * Icon for navigation, ideally 32×32; {@code null} for none. By default,
+     * the image at {@link #iconUrl()}. Override it to draw one in code.
      */
-    String id();
-
-    /** Display name, e.g. "DNS Dig". */
-    String name();
-
-    /** One line saying what the plugin does. */
-    default String description() {
-        return "";
-    }
-
-    /** Icon for navigation, ideally 32×32; {@code null} for none. */
     default Icon icon() {
-        return null;
-    }
-
-    /** Navigation group the host shows the plugin in. Default "Plugins". */
-    default String category() {
-        return "Plugins";
+        URL url = iconUrl();
+        return url == null ? null : new ImageIcon(url);
     }
 
     /**
@@ -51,16 +45,4 @@ public interface DPlugin {
      * shows the error in place of the plugin and carries on.
      */
     JComponent createView(PluginContext context);
-
-    /** Called each time the plugin's view becomes visible. */
-    default void onShow() {
-    }
-
-    /** Called each time the plugin's view is hidden. */
-    default void onHide() {
-    }
-
-    /** Called when the host shuts the plugin down; release processes, threads and files here. */
-    default void dispose() {
-    }
 }

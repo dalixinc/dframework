@@ -22,8 +22,8 @@ import javax.swing.JTextField;
 import com.dframework.swing.busy.DBusyPanel;
 import com.dframework.swing.field.DTextField;
 import com.dframework.swing.field.FocusHighlighter;
-import com.dframework.swing.field.InputFilter;
-import com.dframework.swing.field.Validator;
+import com.dframework.core.field.InputFilter;
+import com.dframework.core.field.Validator;
 import com.dframework.swing.notify.DToast;
 
 /** Demonstrates {@link DTextField} validation and focus highlighting. */

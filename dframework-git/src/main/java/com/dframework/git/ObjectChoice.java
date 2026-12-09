@@ -5,7 +5,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-import com.dframework.swing.graph.GraphCommit;
+import com.dframework.core.graph.GraphCommit;
 
 /**
  * An entry in the Objects tab's dropdown: what to inspect, and a few words

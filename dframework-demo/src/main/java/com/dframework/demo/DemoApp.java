@@ -22,9 +22,9 @@ import javax.swing.JRadioButtonMenuItem;
 import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
 
-import com.dframework.swing.CloseAction;
+import com.dframework.core.CloseAction;
 import com.dframework.swing.DFrame;
-import com.dframework.swing.DFramework;
+import com.dframework.core.DFramework;
 import com.dframework.swing.WindowMemory;
 import com.dframework.swing.command.Command;
 import com.dframework.swing.command.DCommandPalette;

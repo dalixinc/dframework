@@ -15,10 +15,10 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 import com.anthropic.client.okhttp.AnthropicOkHttpClient;
-import com.dframework.swing.ai.AiAnswer;
-import com.dframework.swing.ai.AiAssistant;
-import com.dframework.swing.ai.AiException;
-import com.dframework.swing.ai.AiPrompt;
+import com.dframework.core.ai.AiAnswer;
+import com.dframework.core.ai.AiAssistant;
+import com.dframework.core.ai.AiException;
+import com.dframework.core.ai.AiPrompt;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 

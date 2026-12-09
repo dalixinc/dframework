@@ -8,7 +8,7 @@ import javax.swing.SwingUtilities;
 
 import org.junit.jupiter.api.Test;
 
-import com.dframework.swing.audit.AuditLog;
+import com.dframework.core.audit.AuditLog;
 
 class DCommandPaneTest {
 

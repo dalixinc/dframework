@@ -6,9 +6,9 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-import com.dframework.swing.graph.GraphCommit;
-import com.dframework.swing.graph.GraphCommit.Kind;
-import com.dframework.swing.graph.GraphCommit.Ref;
+import com.dframework.core.graph.GraphCommit;
+import com.dframework.core.graph.GraphCommit.Kind;
+import com.dframework.core.graph.GraphCommit.Ref;
 
 /**
  * The commit graph's command and the parsing of its output. One read-only

@@ -23,10 +23,10 @@ import com.anthropic.models.beta.messages.BetaOutputConfig;
 import com.anthropic.models.beta.messages.BetaRawMessageStreamEvent;
 import com.anthropic.models.beta.messages.BetaStopReason;
 import com.anthropic.models.beta.messages.MessageCreateParams;
-import com.dframework.swing.ai.AiAnswer;
-import com.dframework.swing.ai.AiAssistant;
-import com.dframework.swing.ai.AiException;
-import com.dframework.swing.ai.AiPrompt;
+import com.dframework.core.ai.AiAnswer;
+import com.dframework.core.ai.AiAssistant;
+import com.dframework.core.ai.AiException;
+import com.dframework.core.ai.AiPrompt;
 
 /**
  * An {@link AiAssistant} backed by Claude, through the Anthropic Java SDK.

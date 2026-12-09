@@ -2,7 +2,7 @@ package com.dframework.git;
 
 import java.util.List;
 
-import com.dframework.swing.ai.AiPrompt;
+import com.dframework.core.ai.AiPrompt;
 
 /**
  * Builds the prompt that asks an AI model to explain git output. The output is

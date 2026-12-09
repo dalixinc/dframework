@@ -24,6 +24,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import com.dframework.core.CloseAction;
 import com.dframework.swing.close.ConfirmCloser;
 import com.dframework.swing.dialog.MessageIcons;
 import com.dframework.swing.dialog.MessageType;

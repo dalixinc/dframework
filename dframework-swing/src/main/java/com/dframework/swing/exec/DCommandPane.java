@@ -7,13 +7,9 @@ import java.awt.Toolkit;
 import java.awt.datatransfer.StringSelection;
 import java.awt.event.MouseEvent;
 import java.io.Serial;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 import java.util.function.Consumer;
 
 import javax.swing.BorderFactory;
@@ -30,7 +26,8 @@ import javax.swing.ToolTipManager;
 import javax.swing.SwingUtilities;
 import javax.swing.table.AbstractTableModel;
 
-import com.dframework.swing.audit.AuditLog;
+import com.dframework.core.audit.AuditLog;
+import com.dframework.core.exec.CommandHistory;
 import com.dframework.swing.notify.DToast;
 import com.dframework.swing.table.DTable;
 
@@ -54,11 +51,8 @@ public class DCommandPane extends JPanel {
     @Serial
     private static final long serialVersionUID = 1L;
 
-    private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("HH:mm:ss").withZone(ZoneId.systemDefault());
-
     private final transient AuditLog log;
-    private final String source;
-    private final transient Set<String> actions;
+    private final transient CommandHistory rules;
     private final JLabel caption = new JLabel("This is the command that runs:");
     private final JTextField command = new JTextField();
     private final HistoryModel history;
@@ -66,9 +60,8 @@ public class DCommandPane extends JPanel {
 
     public DCommandPane(AuditLog log, String source, String... actions) {
         this.log = Objects.requireNonNull(log, "log");
-        this.source = Objects.requireNonNull(source, "source");
-        this.actions = Set.of(actions);
-        this.history = new HistoryModel(actions.length > 1);
+        this.rules = new CommandHistory(Objects.requireNonNull(source, "source"), actions);
+        this.history = new HistoryModel(rules.columns());
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
         setBorder(BorderFactory.createEmptyBorder(4, 18, 4, 4));
 
@@ -96,24 +89,18 @@ public class DCommandPane extends JPanel {
                 return value == null || value.toString().isEmpty() ? null : value.toString();
             }
         };
-        table.setEmptyText("Commands you run appear here.");
+        table.setEmptyText(CommandHistory.EMPTY);
         // The command is what matters: give it the room, and the short columns just enough.
         table.setAutoResizeMode(JTable.AUTO_RESIZE_LAST_COLUMN);
         for (int c = 0; c < history.getColumnCount() - 1; c++) {
-            int width = switch (history.getColumnName(c)) {
-                case "Time" -> 70;
-                case "What" -> 64;
-                case "Result" -> 80;
-                default -> 52;
-            };
+            int width = CommandHistory.preferredWidth(history.getColumnName(c));
             table.getColumnModel().getColumn(c).setPreferredWidth(width);
             table.getColumnModel().getColumn(c).setMaxWidth(width * 2);
         }
         ToolTipManager.sharedInstance().registerComponent(table);
         JScrollPane scroll = new JScrollPane(table);
         scroll.setPreferredSize(new Dimension(400, 92));   // about four rows; the split lets people drag for more
-        String where = log.file().map(Object::toString).orElse("memory only, not saved to a file");
-        JLabel auditNote = new JLabel("Every command run is recorded in the audit log: " + where);
+        JLabel auditNote = new JLabel(CommandHistory.auditNote(log));
         auditNote.setEnabled(false);
         JLabel historyLabel = new JLabel("Run this session:");
 
@@ -130,9 +117,9 @@ public class DCommandPane extends JPanel {
         add(Box.createVerticalStrut(6));
         add(auditNote);
 
-        log.recent(source).stream().filter(e -> this.actions.contains(e.action())).forEach(history::add);
+        rules.existing(log).forEach(history::add);
         listener = entry -> {
-            if (entry.source().equals(source) && this.actions.contains(entry.action())) {
+            if (rules.includes(entry)) {
                 SwingUtilities.invokeLater(() -> history.add(entry));
             }
         };
@@ -157,7 +144,7 @@ public class DCommandPane extends JPanel {
     /** Copies the command to the clipboard and says so. */
     public void copyCommand() {
         Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(command.getText()), null);
-        DToast.info(this, "Command copied. Paste it into a terminal to run it yourself.");
+        DToast.info(this, CommandHistory.COPIED);
     }
 
     /** Commands listed in the history, newest first. */
@@ -176,20 +163,16 @@ public class DCommandPane extends JPanel {
         @Serial
         private static final long serialVersionUID = 1L;
 
-        private final boolean showAction;
+        private final transient List<String> columns;
         private final transient List<AuditLog.Entry> rows = new ArrayList<>();
 
-        HistoryModel(boolean showAction) {
-            this.showAction = showAction;
+        HistoryModel(List<String> columns) {
+            this.columns = columns;
         }
 
         void add(AuditLog.Entry entry) {
             rows.add(0, entry);
             fireTableRowsInserted(0, 0);
-        }
-
-        private List<String> columns() {
-            return showAction ? List.of("Time", "What", "Result", "ms", "Command") : List.of("Time", "Result", "ms", "Command");
         }
 
         @Override
@@ -199,27 +182,17 @@ public class DCommandPane extends JPanel {
 
         @Override
         public int getColumnCount() {
-            return columns().size();
+            return columns.size();
         }
 
         @Override
         public String getColumnName(int column) {
-            return columns().get(column);
+            return columns.get(column);
         }
 
         @Override
         public Object getValueAt(int row, int column) {
-            AuditLog.Entry e = rows.get(row);
-            Map<String, String> d = e.details();
-            String name = columns().get(column);
-            return switch (name) {
-                case "Time" -> CLOCK.format(e.time());
-                case "What" -> e.action();
-                case "Result" -> d.getOrDefault("outcome", "") + (d.get("exitCode") != null && !"0".equals(d.get("exitCode"))
-                        ? " (" + d.get("exitCode") + ")" : "");
-                case "ms" -> d.getOrDefault("durationMs", "");
-                default -> d.getOrDefault("command", "");
-            };
+            return CommandHistory.cell(rows.get(row), columns.get(column));
         }
     }
 }

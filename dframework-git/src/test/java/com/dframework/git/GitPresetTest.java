@@ -9,7 +9,7 @@ import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 
-import com.dframework.swing.exec.CommandLines;
+import com.dframework.core.exec.CommandLines;
 
 class GitPresetTest {
 

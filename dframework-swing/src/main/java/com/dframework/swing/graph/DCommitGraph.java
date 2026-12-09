@@ -39,6 +39,8 @@ import javax.swing.table.AbstractTableModel;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.TableColumn;
 
+import com.dframework.core.graph.CommitGraph;
+import com.dframework.core.graph.GraphCommit;
 import com.dframework.swing.table.DTable;
 
 /**
