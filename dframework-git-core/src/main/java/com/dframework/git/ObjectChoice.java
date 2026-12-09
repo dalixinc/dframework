@@ -14,12 +14,12 @@ import com.dframework.core.graph.GraphCommit;
  * @param spec        what is inspected, such as {@code HEAD}, {@code main} or a commit id
  * @param description shown dimmed after it, such as "branch" or a commit's subject
  */
-record ObjectChoice(String spec, String description) {
+public record ObjectChoice(String spec, String description) {
 
     /** The most recently inspected objects offered. */
-    static final int RECENT = 8;
+    public static final int RECENT = 8;
     /** The most commits from the graph offered. */
-    static final int COMMITS = 50;
+    public static final int COMMITS = 50;
 
     /** What the editor shows when this is chosen. */
     @Override
@@ -28,7 +28,7 @@ record ObjectChoice(String spec, String description) {
     }
 
     /** The text in the list: a commit's short id, anything else in full. */
-    String label() {
+    public String label() {
         return spec.matches("[0-9a-f]{40,64}") ? spec.substring(0, 7) : spec;
     }
 
@@ -40,7 +40,7 @@ record ObjectChoice(String spec, String description) {
      * @param refs    full ref names from {@link GitCommands#refs}
      * @param commits the graph's commits, newest first
      */
-    static List<ObjectChoice> build(List<String> recent, List<String> refs, List<GraphCommit> commits) {
+    public static List<ObjectChoice> build(List<String> recent, List<String> refs, List<GraphCommit> commits) {
         Map<String, ObjectChoice> choices = new LinkedHashMap<>();
         recent.stream().limit(RECENT).forEach(spec -> choices.putIfAbsent(spec, new ObjectChoice(spec, "inspected recently")));
         for (ObjectChoice shortcut : List.of(

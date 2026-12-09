@@ -1,9 +1,10 @@
-package com.dframework.git;
+package com.dframework.git.swing;
 
 import java.net.URL;
 
 import javax.swing.JComponent;
 
+import com.dframework.git.GitInfo;
 import com.dframework.swing.command.Command;
 import com.dframework.swing.plugin.DPlugin;
 import com.dframework.swing.plugin.PluginContext;
@@ -23,33 +24,33 @@ public final class GitPlugin implements DPlugin {
 
     @Override
     public String id() {
-        return "com.dframework.git";
+        return GitInfo.ID;
     }
 
     @Override
     public String name() {
-        return "Git Browser";
+        return GitInfo.NAME;
     }
 
     @Override
     public String description() {
-        return "Explore a git repository, read-only, and see every command that runs.";
+        return GitInfo.DESCRIPTION;
     }
 
     @Override
     public URL iconUrl() {
-        return GitPlugin.class.getResource("git.gif");
+        return GitInfo.iconUrl();
     }
 
     @Override
     public JComponent createView(PluginContext context) {
         view = new GitView(context);
-        context.addCommand(Command.of("Git Browser", "Open Repository", view::openRepository));
-        context.addCommand(Command.of("Git Browser", "Run Command", view::runPreset));
-        context.addCommand(Command.of("Git Browser", "Copy Command", view::copyCommand));
-        context.addCommand(Command.of("Git Browser", "Show or Hide Under the Hood", view::toggleUnderTheHood));
+        context.addCommand(Command.of(GitInfo.NAME, "Open Repository", view::openRepository));
+        context.addCommand(Command.of(GitInfo.NAME, "Run Command", view::runPreset));
+        context.addCommand(Command.of(GitInfo.NAME, "Copy Command", view::copyCommand));
+        context.addCommand(Command.of(GitInfo.NAME, "Show or Hide Under the Hood", view::toggleUnderTheHood));
         if (view.canExplain()) {
-            context.addCommand(Command.of("Git Browser", "Explain Output with AI", view::explainLast));
+            context.addCommand(Command.of(GitInfo.NAME, "Explain Output with AI", view::explainLast));
         }
         return view;
     }

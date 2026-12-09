@@ -1,4 +1,4 @@
-package com.dframework.git;
+package com.dframework.git.swing;
 
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
@@ -16,11 +16,8 @@ import java.io.IOException;
 import java.io.Serial;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.text.NumberFormat;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ExecutionException;
 import java.util.function.Consumer;
@@ -45,12 +42,12 @@ import javax.swing.JTextArea;
 import javax.swing.SpinnerNumberModel;
 import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
+import javax.swing.UIManager;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import javax.swing.table.AbstractTableModel;
 
 import com.dframework.swing.ai.DExplainPane;
-import com.dframework.core.exec.CommandLines;
 import com.dframework.core.exec.CommandRunner;
 import com.dframework.swing.exec.DCommandPane;
 import com.dframework.swing.field.DTextField;
@@ -61,6 +58,15 @@ import com.dframework.swing.nav.DBreadcrumbBar.Crumb;
 import com.dframework.swing.panel.DCollapsiblePane;
 import com.dframework.swing.plugin.PluginContext;
 import com.dframework.swing.table.DTable;
+import com.dframework.git.GitCommands;
+import com.dframework.git.GitExplainPrompt;
+import com.dframework.git.GitInfo;
+import com.dframework.git.GitInput;
+import com.dframework.git.GitLog;
+import com.dframework.git.GitObjects;
+import com.dframework.git.GitPreset;
+import com.dframework.git.GitReport;
+import com.dframework.git.ObjectChoice;
 
 /** The Git Browser user interface. */
 final class GitView extends JPanel {
@@ -70,7 +76,6 @@ final class GitView extends JPanel {
 
     private static final Color GOOD = new Color(0x27AE60);
     private static final Color BAD = new Color(0xE0443E);
-    private static final long LARGEST_BLOB_SHOWN = 2_000_000;
 
     private final transient PluginContext context;
     private final boolean gitAvailable;
@@ -140,7 +145,7 @@ final class GitView extends JPanel {
         this.explainPane = context.ai()
                 .map(ai -> new DExplainPane(ai, context.auditLog(), context.plugin().id(), context.preferences()))
                 .orElse(null);
-        this.commandPane = new DCommandPane(context.auditLog(), context.plugin().id(), "open", "run", "graph", "inspect");
+        this.commandPane = new DCommandPane(context.auditLog(), context.plugin().id(), GitInfo.ACTIONS);
         setBorder(BorderFactory.createEmptyBorder(4, 12, 12, 12));
 
         add(repositoryBar(), BorderLayout.NORTH);
@@ -176,7 +181,7 @@ final class GitView extends JPanel {
 
     private JComponent repositoryBar() {
         repositoryField.setValidator(text -> text.isBlank() ? Optional.of("Choose a folder") : Optional.empty());
-        repositoryField.putClientProperty("JTextField.placeholderText", "a folder inside a git repository");
+        repositoryField.putClientProperty("JTextField.placeholderText", GitReport.REPOSITORY_PROMPT);
         JButton browse = new JButton("Browse…");
         browse.addActionListener(e -> browse());
         JButton open = new JButton("Open");
@@ -197,8 +202,8 @@ final class GitView extends JPanel {
 
         JPanel bar = new JPanel(new BorderLayout(0, 4));
         if (!gitAvailable) {
-            JLabel missing = new JLabel("<html><b>git was not found on this computer's PATH.</b> Install it"
-                    + " (<code>sudo apt install git</code> on Debian and Ubuntu), then reopen this tool.</html>");
+            JLabel missing = new JLabel("<html>" + GitReport.missingGit(t -> "<b>" + t + "</b>",
+                    t -> "<code>" + t + "</code>") + "</html>");
             missing.setForeground(BAD);
             bar.add(missing, BorderLayout.NORTH);
         }
@@ -251,7 +256,7 @@ final class GitView extends JPanel {
         graph.setToolTipText("");   // tooltips come from DCommitGraph.getToolTipText
         graph.addOpenListener(commit -> {
             object.setText(commit.id());
-            trail.setPath(Crumb.of(commit.id().substring(0, Math.min(7, commit.id().length())), commit.id()));
+            trail.setPath(Crumb.of(GitReport.shortId(commit.id(), 7), commit.id()));
             inspect(commit.id(), false);
         });
         allBranches.setToolTipText("Include every branch and tag, not just the current branch's history");
@@ -405,7 +410,7 @@ final class GitView extends JPanel {
     private JComponent objectsTab() {
         object.setInputFilter(GitInput.objectFilter());
         object.setValidator(GitInput.objectValidator());
-        object.putClientProperty("JTextField.placeholderText", "HEAD, HEAD~3, HEAD:README.md, main^{tree} or an object id");
+        object.putClientProperty("JTextField.placeholderText", GitReport.OBJECT_PROMPT);
         objectHeader.setFont(objectHeader.getFont().deriveFont(Font.BOLD));
         objectText.setEditable(false);
         objectText.setFont(monospace(objectText.getFont()));
@@ -442,8 +447,7 @@ final class GitView extends JPanel {
         tab.setBorder(BorderFactory.createEmptyBorder(8, 4, 4, 4));
         tab.add(head, BorderLayout.NORTH);
         tab.add(objectContent, BorderLayout.CENTER);
-        showMessage("Inspect an object to see how git stores it. Commits point to a tree and their parents;"
-                + " trees list files (blobs) and folders (trees). Try HEAD, then follow the links.");
+        showMessage(GitReport.OBJECTS_INTRO);
         return tab;
     }
 
@@ -507,30 +511,31 @@ final class GitView extends JPanel {
             setRepositoryInfo(BAD, "That folder doesn't exist: " + folder);
             return;
         }
-        execute(List.of(new Step("open", GitCommands.topLevel(folder))), outcomes -> {
+        execute(List.of(new Step(GitInfo.OPEN_ACTION, GitCommands.topLevel(folder))), outcomes -> {
             CommandRunner.Outcome top = outcomes.get(0);
             if (top.exitCode() != 0 || top.lines().isEmpty()) {
                 repository = null;
                 if (complain) {
-                    setRepositoryInfo(BAD, "Not a git repository: " + lastLine(top));
+                    setRepositoryInfo(BAD, GitReport.notARepository(top));
                 } else {
                     repositoryField.setText("");
-                    repositoryInfo.setForeground(status.getForeground());
+                    repositoryInfo.setForeground(colour(GitReport.Tone.NEUTRAL));
                     repositoryInfo.setEnabled(false);
-                    repositoryInfo.setText("Choose a folder inside a git repository, then press Open.");
+                    repositoryInfo.setText(GitReport.CHOOSE_REPOSITORY);
                 }
                 updatePreview();
                 return;
             }
             Path root = Path.of(top.lines().get(0).strip());
-            execute(List.of(new Step("open", GitCommands.currentBranch(root)),
-                    new Step("open", GitCommands.refs(root, 200))), more -> {
+            execute(List.of(new Step(GitInfo.OPEN_ACTION, GitCommands.currentBranch(root)),
+                    new Step(GitInfo.OPEN_ACTION, GitCommands.refs(root, 200))), more -> {
                 repository = root;
                 refNames = more.size() > 1 && more.get(1).exitCode() == 0 ? more.get(1).lines() : List.of();
                 refreshChoices();
                 repositoryField.setText(root.toString());
-                String branch = more.get(0).exitCode() == 0 && !more.get(0).lines().isEmpty() ? more.get(0).lines().get(0) : "?";
-                setRepositoryInfo(GOOD, "Open: " + root + "   ·   branch " + branch);
+                Optional<String> branch = more.get(0).exitCode() == 0 && !more.get(0).lines().isEmpty()
+                        ? Optional.of(more.get(0).lines().get(0)) : Optional.empty();
+                setRepositoryInfo(GOOD, GitReport.opened(root, branch));
                 context.preferences().put("repository", root.toString());
                 updatePreview();
                 updateButtons();
@@ -610,25 +615,16 @@ final class GitView extends JPanel {
             setStatus(BAD, invalid.getMessage());
             return;
         }
-        String display = display(command);
+        String display = GitReport.display(command);
         output.setText("$ " + display + "\n\n");
-        setStatus(status.getForeground(), "Running…");
+        setStatus(new GitReport.Status(GitReport.Tone.NEUTRAL, "Running…"));
         tabs.setSelectedComponent(commandsTab);
-        execute(List.of(new Step("run", command, p.label(), output)), outcomes -> {
+        execute(List.of(new Step(GitInfo.RUN_ACTION, command, p.label(), output)), outcomes -> {
             CommandRunner.Outcome outcome = outcomes.get(0);
             lastOutput = new LastOutput(display, outcome.exitCode(), outcome.lines());
+            GitReport.presetNote(p, outcome).ifPresent(output::append);
             output.setCaretPosition(0);
-            if (outcome.cancelled()) {
-                setStatus(BAD, "Stopped after " + outcome.durationMs() + " ms.");
-            } else if (outcome.exitCode() != 0) {
-                setStatus(BAD, "git reported an error (exit code " + outcome.exitCode() + "): " + lastLine(outcome));
-            } else {
-                Optional<String> note = p.note(outcome.lines());
-                note.ifPresent(text -> output.append((outcome.lines().isEmpty() ? "" : "\n") + "(" + text + ")\n"));
-                setStatus(GOOD, p.label() + "  ·  " + note.orElse(count(outcome.lines().size(), "line"))
-                        + "  ·  " + outcome.durationMs() + " ms" + (outcome.truncated()
-                                ? "  ·  output stopped at " + count(outcome.lines().size(), "line") : ""));
-            }
+            setStatus(GitReport.presetFinished(p, outcome));
         });
     }
 
@@ -647,58 +643,35 @@ final class GitView extends JPanel {
             return;
         }
         if (repository == null) {
-            setGraphStatus(BAD, "Open a repository first.");
+            setGraphStatus(new GitReport.Status(GitReport.Tone.BAD, "Open a repository first."));
             return;
         }
         int max = (Integer) graphLimit.getValue();
         List<String> command = GitLog.command(repository, allBranches.isSelected(), max);
         Path repo = repository;
-        setGraphStatus(status.getForeground(), "Reading the history…");
-        execute(List.of(new Step("graph", command, "Commit graph", null)), outcomes -> {
+        setGraphStatus(new GitReport.Status(GitReport.Tone.NEUTRAL, "Reading the history…"));
+        execute(List.of(new Step(GitInfo.GRAPH_ACTION, command, "Commit graph", null)), outcomes -> {
             CommandRunner.Outcome outcome = outcomes.get(0);
             graphShows = repo;
+            List<GraphCommit> commits = outcome.cancelled() || outcome.exitCode() != 0 ? List.of()
+                    : GitLog.parse(outcome.lines());
+            setGraphStatus(GitReport.graphFinished(outcome, commits, max));
             if (outcome.cancelled()) {
-                setGraphStatus(BAD, "Stopped after " + outcome.durationMs() + " ms.");
                 return;
             }
-            if (outcome.exitCode() != 0) {
-                graph.setCommits(List.of());
-                boolean empty = outcome.lines().stream().anyMatch(l -> l.contains("does not have any commits"));
-                setGraphStatus(empty ? status.getForeground() : BAD, empty ? "No commits yet."
-                        : "git reported an error (exit code " + outcome.exitCode() + "): " + lastLine(outcome));
-                return;
-            }
-            List<GraphCommit> commits = GitLog.parse(outcome.lines());
             graph.setCommits(commits);
+            if (outcome.exitCode() != 0) {
+                return;
+            }
             refreshChoices();
-            long merges = commits.stream().filter(GraphCommit::isMerge).count();
-            setGraphStatus(GOOD, count(commits.size(), "commit") + "  ·  " + count((int) merges, "merge")
-                    + "  ·  " + outcome.durationMs() + " ms"
-                    + (commits.size() >= max ? "  ·  limit reached: raise Limit to see older commits" : "")
-                    + "  ·  double-click a commit to inspect it");
-            lastOutput = new LastOutput(display(command), outcome.exitCode(), describe(commits));
+            lastOutput = new LastOutput(GitReport.display(command), outcome.exitCode(), GitReport.describe(commits));
             updateButtons();
         });
     }
 
-    /** The graph as readable lines, for the AI explanation (not the raw separator-delimited output). */
-    private static List<String> describe(List<GraphCommit> commits) {
-        List<String> lines = new ArrayList<>();
-        for (GraphCommit c : commits) {
-            String refs = c.refs().isEmpty() ? ""
-                    : " (" + String.join(", ", c.refs().stream().map(r -> r.kind() == GraphCommit.Kind.TAG ? "tag: " + r.name()
-                            : r.kind() == GraphCommit.Kind.HEAD ? "HEAD -> " + r.name() : r.name()).toList()) + ")";
-            String parents = c.parents().stream().map(id -> id.substring(0, Math.min(7, id.length())))
-                    .reduce((a, b) -> a + " " + b).orElse("none");
-            lines.add(c.id().substring(0, Math.min(7, c.id().length())) + refs + " " + c.subject()
-                    + "  [parents: " + parents + "; " + c.author() + "]");
-        }
-        return lines;
-    }
-
-    private void setGraphStatus(Color colour, String text) {
-        graphStatus.setForeground(colour);
-        graphStatus.setText(text);
+    private void setGraphStatus(GitReport.Status s) {
+        graphStatus.setForeground(colour(s.tone()));
+        graphStatus.setText(s.text());
     }
 
     // ---- objects tab ------------------------------------------------------------------------
@@ -738,30 +711,30 @@ final class GitView extends JPanel {
         links.removeAll();
         Path repo = repository;
         execute(List.of(
-                new Step("inspect", GitCommands.resolve(repo, spec)),
-                new Step("inspect", GitCommands.catFile(repo, "-t", spec)),
-                new Step("inspect", GitCommands.catFile(repo, "-s", spec))), first -> {
+                new Step(GitInfo.INSPECT_ACTION, GitCommands.resolve(repo, spec)),
+                new Step(GitInfo.INSPECT_ACTION, GitCommands.catFile(repo, "-t", spec)),
+                new Step(GitInfo.INSPECT_ACTION, GitCommands.catFile(repo, "-s", spec))), first -> {
                     CommandRunner.Outcome resolved = first.get(0);
                     CommandRunner.Outcome type = first.get(1);
                     CommandRunner.Outcome size = first.get(2);
                     if (resolved.exitCode() != 0 || type.exitCode() != 0) {
                         objectHeader.setForeground(BAD);
-                        objectHeader.setText("No such object: " + spec + "  (" + lastLine(type) + ")");
+                        objectHeader.setText("No such object: " + spec + "  (" + GitReport.lastLine(type) + ")");
                         showMessage(String.join("\n", type.lines()));
                         return;
                     }
                     String id = resolved.lines().get(0).strip();
                     String kind = type.lines().get(0).strip();
                     long bytes = size.exitCode() == 0 ? Long.parseLong(size.lines().get(0).strip()) : -1;
-                    objectHeader.setForeground(status.getForeground());
-                    objectHeader.setText(kind + "   " + id + "   ·   " + NumberFormat.getIntegerInstance().format(bytes) + " bytes");
-                    if (kind.equals("blob") && bytes > LARGEST_BLOB_SHOWN) {
-                        showMessage("This file is " + NumberFormat.getIntegerInstance().format(bytes)
-                                + " bytes, too large to show here. Its id is " + id + ".");
+                    objectHeader.setForeground(colour(GitReport.Tone.NEUTRAL));
+                    objectHeader.setText(GitReport.objectHeader(kind, id, bytes));
+                    if (kind.equals("blob") && bytes > GitReport.LARGEST_BLOB_SHOWN) {
+                        showMessage(GitReport.tooLarge(id, bytes));
                         return;
                     }
                     List<String> pretty = GitCommands.catFile(repo, "-p", id);
-                    execute(List.of(new Step("inspect", pretty)), second -> show(kind, id, display(pretty), second.get(0)));
+                    execute(List.of(new Step(GitInfo.INSPECT_ACTION, pretty)),
+                            second -> show(kind, id, GitReport.display(pretty), second.get(0)));
                 });
     }
 
@@ -793,7 +766,7 @@ final class GitView extends JPanel {
             }
             case "blob" -> {
                 if (GitObjects.looksBinary(content.lines())) {
-                    showMessage("This is a binary file, so it isn't shown as text. Its id is " + id + ".");
+                    showMessage(GitReport.binary(id));
                     lastOutput = null;
                 } else {
                     showContent(content.lines());
@@ -804,7 +777,7 @@ final class GitView extends JPanel {
                 for (GitObjects.Link link : GitObjects.parseLinks(content.lines())) {
                     JButton go = new JButton(link.kind() + " " + link.id().substring(0, 10) + "…");
                     go.setToolTipText("Inspect this " + link.kind() + " (" + link.id() + ")");
-                    go.addActionListener(e -> follow(link.kind() + " " + link.id().substring(0, 7), link.id()));
+                    go.addActionListener(e -> follow(link.kind() + " " + GitReport.shortId(link.id(), 7), link.id()));
                     links.add(go);
                 }
             }
@@ -870,7 +843,7 @@ final class GitView extends JPanel {
                 try {
                     then.accept(get());
                 } catch (ExecutionException e) {
-                    setStatus(BAD, "Could not run git: " + e.getCause().getMessage());
+                    setStatus(new GitReport.Status(GitReport.Tone.BAD, "Could not run git: " + e.getCause().getMessage()));
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
                 }
@@ -880,19 +853,7 @@ final class GitView extends JPanel {
     }
 
     private void audit(Step step, CommandRunner.Outcome outcome) {
-        Map<String, Object> details = new LinkedHashMap<>();
-        details.put("command", display(step.command()));
-        if (step.label() != null) {
-            details.put("preset", step.label());
-        }
-        details.put("outcome", outcome.cancelled() ? "cancelled" : outcome.exitCode() == 0 ? "ok" : "failed");
-        details.put("exitCode", outcome.exitCode());
-        details.put("durationMs", outcome.durationMs());
-        details.put("outputLines", outcome.lines().size());
-        if (outcome.truncated()) {
-            details.put("truncated", true);
-        }
-        context.audit(step.action(), details);
+        context.audit(step.action(), GitReport.auditDetails(step.command(), step.label(), outcome));
     }
 
     void cancel() {
@@ -941,26 +902,18 @@ final class GitView extends JPanel {
 
     /** The command the current tab would run, shown in "Under the hood". */
     String previewCommand() {
-        Path repo = repository != null ? repository
-                : Path.of(repositoryField.getText().isBlank() ? "REPOSITORY" : repositoryField.getText().strip());
+        Path repo = GitReport.previewRepository(repository, repositoryField.getText());
         if (tabs.getSelectedComponent() == graphTab) {
-            commandPane.setCaption("This is the command that draws the graph:");
-            return display(GitLog.command(repo, allBranches.isSelected(), (Integer) graphLimit.getValue()));
+            commandPane.setCaption(GitReport.GRAPH_CAPTION);
+            return GitReport.display(GitLog.command(repo, allBranches.isSelected(), (Integer) graphLimit.getValue()));
         }
         if (tabs.getSelectedComponent() == objectsTab) {
             String spec = object.getText().strip();
-            commandPane.setCaption("This is the command that shows an object's content (Inspect also runs rev-parse"
-                    + " and cat-file -t and -s first):");
-            return display(GitCommands.catFile(repo, "-p", spec.isEmpty() ? "OBJECT" : spec));
+            commandPane.setCaption(GitReport.INSPECT_CAPTION);
+            return GitReport.display(GitCommands.catFile(repo, "-p", spec.isEmpty() ? "OBJECT" : spec));
         }
-        commandPane.setCaption("This is the command that runs when you press Run:");
-        GitPreset p = (GitPreset) preset.getSelectedItem();
-        String v = value.getText().strip();
-        try {
-            return display(p.command(repo, v, (Integer) limit.getValue()));
-        } catch (IllegalArgumentException incomplete) {
-            return display(p.command(repo, p.input() == GitPreset.Input.PATH ? "PATH" : "HEAD", (Integer) limit.getValue()));
-        }
+        commandPane.setCaption(GitReport.RUN_CAPTION);
+        return GitReport.preview((GitPreset) preset.getSelectedItem(), repo, value.getText(), (Integer) limit.getValue());
     }
 
     private void updatePreview() {
@@ -970,6 +923,18 @@ final class GitView extends JPanel {
     private void setStatus(Color colour, String text) {
         status.setForeground(colour);
         status.setText(text);
+    }
+
+    private void setStatus(GitReport.Status s) {
+        setStatus(colour(s.tone()), s.text());
+    }
+
+    private Color colour(GitReport.Tone tone) {
+        return switch (tone) {
+            case GOOD -> GOOD;
+            case BAD -> BAD;
+            case NEUTRAL -> UIManager.getColor("Label.foreground");
+        };
     }
 
     private void restoreSettings() {
@@ -1010,18 +975,6 @@ final class GitView extends JPanel {
 
     void toggleUnderTheHood() {
         underTheHood.setExpanded(!underTheHood.isExpanded());
-    }
-
-    private static String display(List<String> command) {
-        return CommandLines.display(GitCommands.ENVIRONMENT, command);
-    }
-
-    private static String lastLine(CommandRunner.Outcome outcome) {
-        return outcome.lines().isEmpty() ? "no output" : outcome.lines().get(outcome.lines().size() - 1).strip();
-    }
-
-    private static String count(int n, String noun) {
-        return NumberFormat.getIntegerInstance().format(n) + " " + noun + (n == 1 ? "" : "s");
     }
 
     private static Font monospace(Font base) {
