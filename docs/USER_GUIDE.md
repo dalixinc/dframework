@@ -180,10 +180,13 @@ Things to try:
   shared `SimpleDateFormat` fall apart, then Page Down through to Einstein.
 
 **The JavaFX showcase.** `./gradlew :dframework-fx-demo:run` opens the JavaFX
-side: a **Showcase** tab (live themes, validated fields), a **Calls** tab (the
-same 300 calls in a searchable `DTableView`; try `printer -acme status:open`),
-then a tab for each JavaFX plugin it finds. <kbd>Ctrl+Shift+P</kbd> or
-<kbd>F1</kbd> opens the command palette: try `go dig`, then `dracula`. So far that's **DNS Dig**, the same tool as in the
+side, laid out like the Swing demo with an **Outlook bar** on the left.
+*Showcase* holds **Fields** (live themes, validated fields) and **Calls**
+(the same 300 calls in a searchable `DTableView`; try
+`printer -acme status:open`). *Plugins* holds every JavaFX plugin it finds.
+<kbd>Ctrl+Shift+P</kbd> or <kbd>F1</kbd> opens the command palette: try
+`go dig`, then `dracula`. *Theme › Classic Outlook Bar* gives the bar its
+Tracker 2 look, as in Swing. So far that's **DNS Dig**, the same tool as in the
 Swing demo. The two share their settings and history, so a lookup run in one
 shows up in the other's "Run this session" list.
 
@@ -660,7 +663,7 @@ search.onSearch(query -> System.out.println("Filter by " + query));
 search.setSearchDelay(javafx.util.Duration.millis(250));   // Duration.ZERO = every keystroke
 ```
 
-The JavaFX showcase's **Calls** tab shows the same 300 calls as the Swing
+The JavaFX showcase's **Calls** screen shows the same 300 calls as the Swing
 one, and DNS Dig's Answers tab uses a `DTablePane` in both toolkits.
 
 ### `DCommitGraph`: history as a graph
@@ -745,6 +748,28 @@ bar.setContentBackground(color);
 bar.setItemForeground(color);
 bar.setHeaderBackground(color);
 ```
+
+### In JavaFX
+
+`com.dframework.fx.nav.DOutlookBar` is the JavaFX twin, with the same
+groups, items, headers that move and classic style. Items take a JavaFX
+`Image` and a `Runnable`:
+
+```java
+// JavaFX: com.dframework.fx.nav.DOutlookBar
+DOutlookBar bar = new DOutlookBar();
+DOutlookBar.Group showcase = bar.addGroup("Showcase");
+showcase.addItem("Time\nSheet", null, () -> System.out.println("Time sheet"));   // or an Image
+bar.selectedItemProperty().addListener((o, was, now) -> System.out.println("Now on " + now));
+bar.applyClassicStyle();
+```
+
+- Selection is a pair of read-only properties, `selectedGroupProperty()` and
+  `selectedItemProperty()`, rather than property-change events.
+- Colours are JavaFX `Color`s (`setContentBackground`, `setItemForeground`,
+  `setHeaderBackground`); `null` follows the theme.
+- Items take focus: <kbd>Tab</kbd> to one, then <kbd>Enter</kbd> or
+  <kbd>Space</kbd> selects it.
 
 ---
 
@@ -854,10 +879,10 @@ to the menu item. Once the palette is open, any of its shortcuts closes it.
 `CommandSearch`), so the same query finds the same command first.
 
 ```java
-// stage is a javafx.stage.Stage, host an FxPluginHost, tabs a TabPane
+// stage is a javafx.stage.Stage, host an FxPluginHost, nav a DOutlookBar
 DCommandPalette.install(stage)                 // the menu bar's items, read each time it opens
         .addPluginHost(host)                   // every plugin's commands, as plugins start
-        .addTabPane(tabs)                      // "Go to" each tab
+        .addOutlookBar(nav)                    // "Go to" every screen (or addTabPane(tabs) for tabs)
         .addCommand(Command.of("Data", "Refresh", () -> System.out.println("Refreshing")));
 ```
 
@@ -869,7 +894,9 @@ DCommandPalette.install(stage)                 // the menu bar's items, read eac
   `KeyCombination` shortcut. `Command.of(pluginCommand)` turns a command a
   plugin offered into one.
 - A plugin's commands appear once the plugin has started, which is the
-  first time its tab is shown. Its "Go to" command is there from the start.
+  first time its screen is shown. Its "Go to" command is there from the start.
+- Running a check or radio menu item from the palette ticks it, as clicking
+  it in the menu would.
 
 ---
 
@@ -1183,11 +1210,19 @@ for (FxPlugin plugin : FxPluginHost.discover()) {
 stage.setOnHidden(e -> host.disposeAll());
 ```
 
+Or let it fill a JavaFX `DOutlookBar`, as the Swing host does, with each
+plugin in the group named by its `category()`:
+
+```java
+List<FxPluginPane> panes = host.addToOutlookBar(nav, FxPluginHost.discover(), pane -> show(pane));
+```
+
 It behaves like the Swing host: a plugin starts the first time its pane is
 on screen (visible, in a showing window), a plugin that fails shows its
 error in its own pane, and settings live in the same place, so a plugin's
-Swing and JavaFX versions share them. JavaFX has no command palette yet, so
-commands that plugins offer collect in `host.getCommands()`.
+Swing and JavaFX versions share them. Commands that plugins offer collect
+in `host.getCommands()`, which the JavaFX command palette reads
+(`addPluginHost`).
 
 ### AI assistance: `AiAssistant`
 
@@ -1223,7 +1258,7 @@ DNS Dig is both a real tool and a worked example of a plugin. It runs the
 standard `dig` command and explains what it's doing. It comes in two
 toolkits, which share their settings and audit history:
 - **Swing:** the `dframework-dig` module, in the Swing demo's Plugins group;
-- **JavaFX:** the `dframework-dig-fx` module, a tab in the JavaFX showcase.
+- **JavaFX:** the `dframework-dig-fx` module, under *Plugins* in the JavaFX showcase.
 
 Both are drawn on top of `dframework-dig-core`, which holds everything that
 isn't the user interface.

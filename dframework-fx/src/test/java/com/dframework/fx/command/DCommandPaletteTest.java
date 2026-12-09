@@ -30,6 +30,7 @@ import org.junit.jupiter.api.Test;
 
 import com.dframework.core.command.CommandSearch;
 import com.dframework.fx.FxToolkit;
+import com.dframework.fx.nav.DOutlookBar;
 
 class DCommandPaletteTest {
 
@@ -225,6 +226,48 @@ class DCommandPaletteTest {
 
             palette.setQuery("zzzz");
             assertThat(palette.visibleResults()).isEmpty();
+        });
+    }
+
+    @Test
+    void goesToEveryItemOfAnOutlookBar() throws Exception {
+        onFx(() -> {
+            DOutlookBar bar = new DOutlookBar();
+            bar.addGroup("Showcase").addItem("Fields", null, () -> ran.add("fields"));
+            bar.addGroup("Tracker 2").addItem("Time\nSheet", null, () -> ran.add("time sheet"));
+            palette.setIncludeMenuBar(false);
+            palette.addOutlookBar(bar);
+
+            List<Command> commands = palette.allCommands();
+            assertThat(commands).extracting(Command::searchText)
+                    .containsExactly("Go to › Showcase › Fields", "Go to › Tracker 2 › Time Sheet");
+            commands.get(1).action().run();
+            assertThat(bar.getSelectedItem().getText()).isEqualTo("Time\nSheet");
+            assertThat(ran).containsExactly("time sheet");
+        });
+    }
+
+    @Test
+    void runningACheckOrRadioItemTicksItAsAClickWould() throws Exception {
+        onFx(() -> {
+            CheckMenuItem wrap = new CheckMenuItem("Wrap");
+            List<Boolean> seen = new ArrayList<>();
+            wrap.setOnAction(e -> seen.add(wrap.isSelected()));
+            javafx.scene.control.ToggleGroup sizes = new javafx.scene.control.ToggleGroup();
+            javafx.scene.control.RadioMenuItem small = new javafx.scene.control.RadioMenuItem("Small");
+            javafx.scene.control.RadioMenuItem large = new javafx.scene.control.RadioMenuItem("Large");
+            small.setToggleGroup(sizes);
+            large.setToggleGroup(sizes);
+            small.setSelected(true);
+            List<Command> commands = DCommandPalette.menuBarCommands(new MenuBar(new Menu("View", null, wrap, small, large)));
+
+            commands.get(0).action().run();
+            commands.get(0).action().run();
+            commands.get(2).action().run();
+
+            assertThat(seen).as("the handler sees the new state").containsExactly(true, false);
+            assertThat(large.isSelected()).isTrue();
+            assertThat(small.isSelected()).isFalse();
         });
     }
 }

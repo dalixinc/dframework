@@ -22,6 +22,7 @@ import org.junit.jupiter.api.Test;
 import com.dframework.core.audit.AuditLog;
 import com.dframework.core.plugin.PluginCommand;
 import com.dframework.fx.FxToolkit;
+import com.dframework.fx.nav.DOutlookBar;
 
 class FxPluginHostTest {
 
@@ -120,6 +121,32 @@ class FxPluginHostTest {
             host.disposeAll();
             host.disposeAll();
             assertThat(calls).containsExactly("bad:create", "good:create", "good:dispose");
+        });
+    }
+
+    @Test
+    void fillsAnOutlookBarByCategoryWithoutStartingAnything() throws Exception {
+        onFx(() -> {
+            DOutlookBar bar = new DOutlookBar();
+            bar.addGroup("Showcase");
+            FxPlugin tool = new FxPlugin() {
+                public String id() { return "tool"; }
+                public String name() { return "Tool"; }
+                public String category() { return "Showcase"; }
+                public Node createView(FxPluginContext context) { return new Label("tool"); }
+            };
+            List<FxPluginPane> shown = new ArrayList<>();
+
+            List<FxPluginPane> panes = host.addToOutlookBar(bar, List.of(plugin("one", false), tool), shown::add);
+
+            assertThat(bar.getGroups()).extracting(DOutlookBar.Group::getTitle).containsExactly("Showcase", "Plugins");
+            assertThat(bar.getGroups().get(0).getItems()).extracting(DOutlookBar.Item::getText).containsExactly("Tool");
+            assertThat(bar.getGroups().get(1).getItems()).extracting(DOutlookBar.Item::getText)
+                    .containsExactly("Plugin one");
+            assertThat(panes).allMatch(p -> !p.isStarted());
+
+            bar.setSelectedItem(bar.getGroups().get(1).getItems().get(0));
+            assertThat(shown).containsExactly(panes.get(0));
         });
     }
 }

@@ -1,5 +1,7 @@
 package com.dframework.fxdemo;
 
+import java.util.List;
+import java.util.Objects;
 import java.util.prefs.Preferences;
 
 import javafx.application.Application;
@@ -7,24 +9,25 @@ import javafx.beans.binding.Bindings;
 import javafx.beans.binding.BooleanBinding;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.Node;
 import javafx.scene.Parent;
+import javafx.scene.image.Image;
 import javafx.scene.control.Button;
+import javafx.scene.control.CheckMenuItem;
 import javafx.scene.control.Label;
 import javafx.scene.control.Menu;
 import javafx.scene.control.MenuBar;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.RadioMenuItem;
 import javafx.scene.control.Separator;
-import javafx.scene.control.Tab;
-import javafx.scene.control.TabPane;
 import javafx.scene.control.TitledPane;
 import javafx.scene.control.ToggleGroup;
-import javafx.scene.control.Tooltip;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 
@@ -32,7 +35,7 @@ import atlantafx.base.controls.ToggleSwitch;
 
 import com.dframework.fx.DStage;
 import com.dframework.fx.command.DCommandPalette;
-import com.dframework.fx.plugin.FxPlugin;
+import com.dframework.fx.nav.DOutlookBar;
 import com.dframework.fx.plugin.FxPluginHost;
 import com.dframework.fx.plugin.FxPluginPane;
 import com.dframework.fx.field.DTextField;
@@ -67,9 +70,11 @@ public final class FxDemoApp extends Application {
         FxThemeManager.apply(theme);
 
         BorderPane root = new BorderPane();
-        TabPane pages = pages();
-        root.setTop(menus());
-        root.setCenter(pages);
+        StackPane screens = new StackPane();
+        DOutlookBar nav = navigation(screens);
+        root.setTop(menus(nav));
+        root.setLeft(nav);
+        root.setCenter(screens);
         root.setBottom(statusBar());
 
         DStage stage = DStage.builder()
@@ -81,9 +86,9 @@ public final class FxDemoApp extends Application {
                 .rememberBounds("fxdemo.main")
                 .show();
 
-        // Ctrl+Shift+P or F1: the menus, every plugin's commands, and "Go to" each tab.
+        // Ctrl+Shift+P or F1: the menus, every plugin's commands, and "Go to" every screen.
         DCommandPalette.install(stage)
-                .addTabPane(pages)
+                .addOutlookBar(nav)
                 .addPluginHost(host);
     }
 
@@ -92,21 +97,38 @@ public final class FxDemoApp extends Application {
         host.disposeAll();
     }
 
-    /** The showcase and the call log first, then a tab for each plugin found (such as DNS Dig, from dframework-dig-fx). */
-    private TabPane pages() {
-        TabPane tabs = new TabPane(new Tab("Showcase", form()), new Tab("Calls", CallsPage.create()));
-        for (FxPlugin plugin : FxPluginHost.discover()) {
-            FxPluginPane pane = host.mount(plugin);
-            pane.setHeaderVisible(false);   // the tab names it
-            Tab tab = new Tab(plugin.name(), pane);
-            tab.setTooltip(new Tooltip(plugin.description()));
-            tabs.getTabs().add(tab);
-        }
-        tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
-        return tabs;
+    /**
+     * The Outlook bar, as in the Swing demo: the showcase screens, then every
+     * plugin found on the module path (such as DNS Dig, from dframework-dig-fx),
+     * grouped by category. Nothing here names a plugin.
+     */
+    private DOutlookBar navigation(StackPane screens) {
+        DOutlookBar bar = new DOutlookBar();
+        DOutlookBar.Group showcase = bar.addGroup("Showcase");
+        addScreen(showcase, screens, "Fields", "check.GIF", form());
+        addScreen(showcase, screens, "Calls", "BOOK02.GIF", CallsPage.create());
+
+        List<FxPluginPane> panes = host.addToOutlookBar(bar, FxPluginHost.discover(), pane -> show(screens, pane));
+        screens.getChildren().addAll(panes);
+        panes.forEach(pane -> pane.setVisible(false));   // a plugin starts the first time it is shown
+
+        bar.setSelectedItem(showcase.getItems().get(0));
+        return bar;
     }
 
-    private MenuBar menus() {
+    private static void addScreen(DOutlookBar.Group group, StackPane screens, String title, String icon, Node screen) {
+        screens.getChildren().add(screen);
+        screen.setVisible(false);
+        group.addItem(title, new Image(Objects.requireNonNull(FxDemoApp.class.getResource("icons/" + icon), icon)
+                .toExternalForm()), () -> show(screens, screen));
+    }
+
+    /** Shows one screen; the rest stay in place, hidden, keeping their state. */
+    private static void show(StackPane screens, Node screen) {
+        screens.getChildren().forEach(n -> n.setVisible(n == screen));
+    }
+
+    private MenuBar menus(DOutlookBar nav) {
         MenuItem exit = new MenuItem("Exit");
         exit.setOnAction(e -> {
             Stage stage = (Stage) status.getScene().getWindow();
@@ -126,6 +148,15 @@ public final class FxDemoApp extends Application {
             }
             theme.getItems().add(item);
         }
+        CheckMenuItem classic = new CheckMenuItem("Classic Outlook Bar (Tracker 2)");
+        classic.setOnAction(e -> {
+            if (classic.isSelected()) {
+                nav.applyClassicStyle();
+            } else {
+                nav.applyThemeStyle();
+            }
+        });
+        theme.getItems().addAll(new javafx.scene.control.SeparatorMenuItem(), classic);
         return new MenuBar(file, theme);
     }
 

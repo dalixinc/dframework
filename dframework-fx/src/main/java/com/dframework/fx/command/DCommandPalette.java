@@ -41,6 +41,7 @@ import javafx.stage.Popup;
 import javafx.stage.Window;
 
 import com.dframework.core.command.CommandSearch;
+import com.dframework.fx.nav.DOutlookBar;
 import com.dframework.fx.plugin.FxPluginHost;
 
 /**
@@ -56,7 +57,7 @@ import com.dframework.fx.plugin.FxPluginHost;
  * <pre>{@code
  * DCommandPalette palette = DCommandPalette.install(stage);   // already knows the menu bar
  * palette.addPluginHost(host);                                // every plugin's commands
- * palette.addTabPane(tabs);                                   // "Go to" every tab
+ * palette.addOutlookBar(bar);                                // "Go to" every screen
  * palette.addCommand(Command.of("Data", "Refresh", this::refresh));
  * }</pre>
  *
@@ -173,6 +174,11 @@ public final class DCommandPalette {
         return addSource(() -> tabCommands(tabs));
     }
 
+    /** Adds a "Go to" command for every item of {@code bar}, named "Go to › group › item". */
+    public DCommandPalette addOutlookBar(DOutlookBar bar) {
+        return addSource(() -> outlookBarCommands(bar));
+    }
+
     /** Whether the window's menu bar items are included. Default true. */
     public void setIncludeMenuBar(boolean includeMenuBar) {
         this.includeMenuBar = includeMenuBar;
@@ -273,9 +279,23 @@ public final class DCommandPalette {
                         : item instanceof RadioMenuItem radio ? Boolean.valueOf(radio.isSelected()) : null;
                 found.add(new Command(item.getText(), path,
                         item.getGraphic() instanceof ImageView view ? view.getImage() : null,
-                        item.getAccelerator(), checked, item::fire));
+                        item.getAccelerator(), checked, () -> click(item)));
             }
         }
+    }
+
+    /**
+     * Does what clicking the item in its menu does. {@code fire()} alone only
+     * runs the action: the menu's skin is what ticks a check item or selects a
+     * radio item when it is clicked, so that is done here first.
+     */
+    private static void click(MenuItem item) {
+        if (item instanceof CheckMenuItem check) {
+            check.setSelected(!check.isSelected());
+        } else if (item instanceof RadioMenuItem radio) {
+            radio.setSelected(true);
+        }
+        item.fire();
     }
 
     static List<Command> tabCommands(TabPane tabs) {
@@ -283,6 +303,17 @@ public final class DCommandPalette {
         for (Tab tab : tabs.getTabs()) {
             if (!tab.isDisable() && tab.getText() != null && !tab.getText().isBlank()) {
                 found.add(Command.of("Go to", tab.getText(), () -> tabs.getSelectionModel().select(tab)));
+            }
+        }
+        return found;
+    }
+
+    static List<Command> outlookBarCommands(DOutlookBar bar) {
+        List<Command> found = new ArrayList<>();
+        for (DOutlookBar.Group group : bar.getGroups()) {
+            for (DOutlookBar.Item item : group.getItems()) {
+                found.add(new Command(item.getText().replace('\n', ' '), "Go to" + Command.SEPARATOR + group.getTitle(),
+                        item.getIcon(), null, null, () -> bar.setSelectedItem(item)));
             }
         }
         return found;

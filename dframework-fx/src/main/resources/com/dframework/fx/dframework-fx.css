@@ -9,3 +9,41 @@
 .d-table-view.unstriped .table-row-cell:odd {
     -fx-background: -fx-control-inner-background;
 }
+
+/* DOutlookBar. Grey overlays read on every theme, light or dark; custom colours come inline. */
+.d-outlook-bar {
+    -d-highlight: rgba(128, 128, 128, 0.16);
+    -d-selected: rgba(128, 128, 128, 0.32);
+}
+.d-outlook-content {
+    -fx-background-color: rgba(128, 128, 128, 0.10);
+}
+.d-outlook-scroller,
+.d-outlook-scroller > .viewport {
+    -fx-background-color: transparent;
+    -fx-background: transparent;
+    -fx-border-width: 0;
+    -fx-padding: 0;
+}
+.d-outlook-items {
+    -fx-padding: 6 4 6 4;
+}
+.d-outlook-header {
+    -fx-background-radius: 0;
+    -fx-border-radius: 0;
+}
+.d-outlook-header:selected {
+    -fx-font-weight: bold;
+}
+.d-outlook-item {
+    -fx-padding: 6 4 6 4;
+    -fx-background-radius: 6;
+    -fx-cursor: hand;
+}
+.d-outlook-item:hover,
+.d-outlook-item:focused {
+    -fx-background-color: -d-highlight;
+}
+.d-outlook-item:selected {
+    -fx-background-color: -d-selected;
+}

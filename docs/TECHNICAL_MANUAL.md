@@ -163,8 +163,8 @@ graph LR
 | `dframework-demo` | The showcase (`./gradlew :dframework-demo:run`). It's also the integration test bed: every component is used here as an application would use it |
 | `dframework-ai` | `ClaudeAssistant`, an `AiAssistant` backed by the Anthropic Java SDK. Optional, so the library itself carries no SDK dependencies; found through `ServiceLoader`. It depends only on core, so Swing and JavaFX hosts both use it |
 | `dframework-git` | The Git Browser plugin. Like DNS Dig, the demo has it only on its runtime classpath |
-| `dframework-fx` | DFramework for JavaFX, early days: `DStage`, `FxTheme`/`FxThemeManager`, `DTextField`, `DToast`, the searchable table (`DTableView`, `DTablePane`, `DSearchField`), the `DCommandPalette`, the plugin host (`FxPlugin`, `FxPluginHost`, `FxPluginPane`) and the tool panes (`FxCommandPane`, `FxExplainPane`, `Splits.detailsBelow`). A JPMS module that `requires transitive com.dframework.core`, so it shares `Validator`, `InputFilter` and `CloseAction` with Swing without touching the Swing jar |
-| `dframework-fx-demo` | The JavaFX showcase, a JPMS application run from the module path: a Showcase tab, a Calls tab (a `DTablePane`), and it gives each JavaFX plugin it finds a tab, and runs with `--add-modules=ALL-MODULE-PATH` (see [§9](#9-known-limitations)) |
+| `dframework-fx` | DFramework for JavaFX, early days: `DStage`, `FxTheme`/`FxThemeManager`, `DTextField`, `DToast`, the searchable table (`DTableView`, `DTablePane`, `DSearchField`), the `DCommandPalette`, the `DOutlookBar`, the plugin host (`FxPlugin`, `FxPluginHost`, `FxPluginPane`) and the tool panes (`FxCommandPane`, `FxExplainPane`, `Splits.detailsBelow`). A JPMS module that `requires transitive com.dframework.core`, so it shares `Validator`, `InputFilter` and `CloseAction` with Swing without touching the Swing jar |
+| `dframework-fx-demo` | The JavaFX showcase, a JPMS application run from the module path: an Outlook bar with Fields and Calls (a `DTablePane`) screens and every JavaFX plugin it finds, and it runs with `--add-modules=ALL-MODULE-PATH` (see [§9](#9-known-limitations)) |
 | `dframework-time` | The Time in Java plugin, a talk about date and time APIs whose examples are compiled and run live. It brings Joda-Time with it, for the Joda-Time lessons |
 | `dframework-dig-core` | DNS Dig's engine, a JPMS module (`com.dframework.dig`) with no user interface: options, the command line, input rules, the output parser, the AI prompt, and `DigReport` (status text, audit details, saved settings) |
 | `dframework-dig` | DNS Dig for Swing (`com.dframework.dig.swing`). It depends on the library and the engine; the demo has it only on its *runtime* classpath and finds it through `ServiceLoader`, which proves the plugin mechanism end to end |
@@ -776,6 +776,31 @@ so theme changes need no listener. The classic palette, `#ACA899` content,
 `#ECE9D8` headers and white captions, was colour-picked from the 2005
 Tracker 2 screenshots: Windows XP's "control dark" and "button face".
 
+**The JavaFX twin** (`com.dframework.fx.nav.DOutlookBar`).
+- **Structure:** a `BorderPane` with the headers before the open group in
+  a `VBox` at the top and the rest at the bottom. Every group's
+  `ScrollPane` sits in one `StackPane`, and only the open one is visible.
+- **Items aren't buttons.** Each is a focusable `VBox` (icon and wrapped
+  caption) with a `:selected` pseudo-class, an accessible role of toggle
+  button, and Enter or Space to select. Themed toggle buttons would bring
+  each theme's own pressed and selected colours, which fight the bar's
+  background. The bar has the same rules in every theme: semi-transparent
+  grey for hover and focus (16%) and for the selection (32%), over a 10%
+  grey content area. Grey overlays read on light and dark themes alike.
+- **Custom colours** are inline styles. An item foreground also sets the
+  looked-up colours `-d-highlight` and `-d-selected` on each item, as the
+  caption colour at 18% and 32%, so the classic khaki gets white
+  highlights, as in Swing. With no custom colours, the inline styles are
+  cleared and DFramework's stylesheet takes over, so theme changes need no
+  listener.
+- **Scrolling** to a selected or focused item computes the `ScrollPane`'s
+  `vvalue` from the item's bounds, since JavaFX has no
+  `scrollRectToVisible`.
+- **Plugins:** `FxPluginHost.addToOutlookBar` mounts each plugin into the
+  group named by its `category()`, with its `iconUrl()` as the icon, like
+  the Swing host. `DCommandPalette.addOutlookBar` gives every item a
+  "Go to" command.
+
 ### 6.11 `DBreadcrumbBar`
 
 **Custom `doLayout`.** No standard layout manager can fold middle
@@ -923,7 +948,12 @@ unchanged.
   the popup's `onHidden`, so it happens however the popup is closed.
 - **Plugin commands** come from `FxPluginHost.getCommands()`, read each time
   the palette opens. A plugin registers them when it starts, on first show,
-  so they appear after its tab has been visited.
+  so they appear after its screen has been visited.
+- **Check and radio items:** `MenuItem.fire()` only runs the action. In
+  JavaFX the menu's skin is what ticks a `CheckMenuItem` or selects a
+  `RadioMenuItem` when it is clicked, so the palette does that itself
+  before firing. Without it, "Classic Outlook Bar" ran with the box still
+  unticked and did nothing.
 
 ### 6.13 `DToast`
 
@@ -1574,7 +1604,7 @@ wild.
 
 ## 7. Testing strategy
 
-**368 tests**, all run by `./gradlew build`.
+**377 tests**, all run by `./gradlew build`.
 
 ### Headless first
 
@@ -1626,6 +1656,7 @@ static void requireDisplay() {
 | presenting the time talk | `LessonsTest` compiles and runs every example and checks each for the text that makes its point; `SnippetRunnerTest` covers compile errors, warnings, exceptions, imports and the time limit |
 | calling Claude | a local fake Messages API serving server-sent events (`ClaudeAssistantTest`), and stand-in assistants (`DExplainPaneTest`, `FxExplainPaneTest`, which streams, stops and sends nothing without credentials) |
 | JavaFX toasts | `DToast.setAnimated(false)`, then checks where each toast sits on screen (`DToastTest`) |
+| JavaFX Outlook bar | `DOutlookBarTest` fires clicks and key presses at the item nodes, reads the `:selected` pseudo-class, and lays a long group out in a scene that is never shown to check scrolling |
 | JavaFX command palette | keys fired at the `Stage` (`DCommandPaletteTest`), package-private hooks to set the query and read the results, and an extra trip to the JavaFX thread before checking that a command ran |
 | JavaFX tables | `DTableViewTest` lays a table out in a scene without showing a window to check minimum widths, reads the `.d-match` labels to check highlighting, and sets `Duration.ZERO` to take the search box's debounce out |
 
@@ -1653,6 +1684,8 @@ static void requireDisplay() {
   so it could grow but never shrink (`DTableViewTest`; the test fails
   without the fix)
 - JavaFX highlights keeping the old theme's colour after a theme change
+- check and radio menu items run from the JavaFX palette without being
+  ticked (`DCommandPaletteTest`)
 
 ### Visual verification
 
@@ -1675,7 +1708,7 @@ several problems the unit tests couldn't:
   to twice their width. Both were fixed before the first commit
 - the Claude assistant failing to load in the JavaFX demo, because nothing
   `requires` the Anthropic SDK's automatic modules
-- in the JavaFX Calls tab:
+- in the JavaFX Calls screen:
   - dates cut short, because columns were packed in the default font before
     the theme's existed;
   - highlighted cells' text sitting at the top of the row;
@@ -1684,6 +1717,8 @@ several problems the unit tests couldn't:
 - DNS Dig's JavaFX form at the user's 914-pixel width in Cupertino: the
   labels and buttons shrank to "Na…" and "St…" while the text fields kept
   their width. Labels, buttons and pickers now keep their preferred width.
+- the JavaFX demo's *Classic Outlook Bar* menu item, run from the palette,
+  doing nothing: the palette fired the check item without ticking it.
 
 The same harness also reproduced a user report. Launched the way
 `gradlew run` does (from `dframework-demo/`) and at the user's 1000×640
@@ -1764,11 +1799,11 @@ The user's own audit log showed which steps they had taken.
   Rotation, or handing records to the platform's logging, is a possible
   addition.
 - **The JavaFX side is early:** a stage, themes, a text field, toasts, a
-  searchable table, a command palette, a plugin host and the tool panes so
-  far. DNS Dig is the only plugin with a JavaFX view, and it uses
+  searchable table, a command palette, an Outlook bar, a plugin host and
+  the tool panes so far. DNS Dig is the only plugin with a JavaFX view, and it uses
   AtlantaFX's `ToggleSwitch`, which draws only in AtlantaFX themes, until
   DFramework has its own. A plugin's commands reach the JavaFX palette only
-  once the plugin has started (its tab has been shown), as in Swing.
+  once the plugin has started (its screen has been shown), as in Swing.
   JavaFX toasts always appear bottom-right, with no choice of corner as in
   Swing.
   `DTableView` highlights matches only in columns on JavaFX's default
@@ -1812,8 +1847,9 @@ The user's own audit log showed which steps they had taken.
    the JavaFX `DSearchField` are done, December 2026, filtering through
    the same `TableFilter` as Swing. DNS Dig's Answers tab and the
    showcase's new Calls tab use them. The JavaFX `DCommandPalette` is done
-   too, ranking with core's `CommandSearch`, shared with Swing. The Outlook
-   bar and breadcrumbs remain.
+   too, ranking with core's `CommandSearch`, shared with Swing, and so is
+   the JavaFX `DOutlookBar`, which now lays out the JavaFX showcase like
+   the Swing one. Breadcrumbs remain.
 4. **A plugin API shared by both toolkits** and a JavaFX plugin host. Then
    the plugins: DNS Dig first, then Git, then Time in Java. *In progress:*
    the shared API (`com.dframework.core.plugin`) and `FxPluginHost` are
