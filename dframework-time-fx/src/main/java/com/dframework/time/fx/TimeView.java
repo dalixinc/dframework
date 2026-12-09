@@ -11,7 +11,6 @@ import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
-import javafx.scene.control.CheckBox;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
@@ -33,6 +32,7 @@ import javafx.scene.layout.VBox;
 import javafx.stage.Window;
 
 import com.dframework.fx.ai.FxExplainPane;
+import com.dframework.fx.button.DToggleSwitch;
 import com.dframework.fx.exec.FxCommandPane;
 import com.dframework.fx.layout.Splits;
 import com.dframework.fx.plugin.FxPluginContext;
@@ -76,7 +76,7 @@ final class TimeView extends BorderPane {
     private final Button next = new Button("Next  ▶");
     private final Button runBoth = new Button("Run both");
     private final Label position = new Label();
-    private final CheckBox presenter = new CheckBox("Presenter mode");
+    private final DToggleSwitch presenter = new DToggleSwitch("Presenter mode");
     private final Button explain = new Button("Explain with AI");
     private final VBox lessonPanel = new VBox(10);
     private final TabPane tabs = new TabPane();

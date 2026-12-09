@@ -35,8 +35,6 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
-import atlantafx.base.controls.ToggleSwitch;
-
 import com.dframework.core.exec.CommandRunner;
 import com.dframework.dig.DigCommand;
 import com.dframework.dig.DigExplainPrompt;
@@ -46,6 +44,7 @@ import com.dframework.dig.DigOptions;
 import com.dframework.dig.DigOutput;
 import com.dframework.dig.DigReport;
 import com.dframework.fx.ai.FxExplainPane;
+import com.dframework.fx.button.DToggleSwitch;
 import com.dframework.fx.exec.FxCommandPane;
 import com.dframework.fx.field.DTextField;
 import com.dframework.fx.layout.Splits;
@@ -72,7 +71,7 @@ final class DigView extends BorderPane {
     private final ComboBox<String> type = new ComboBox<>(FXCollections.observableArrayList(DigOptions.TYPES));
     private final DTextField server = new DTextField();
     private final Spinner<Integer> timeout = new Spinner<>(1, 30, DigOptions.DEFAULT_TIMEOUT);
-    private final Map<DigOptions.Flag, ToggleSwitch> switches = new EnumMap<>(DigOptions.Flag.class);
+    private final Map<DigOptions.Flag, DToggleSwitch> switches = new EnumMap<>(DigOptions.Flag.class);
     private final Button run = new Button("Dig");
     private final Button stop = new Button("Stop");
     private final Button explain = new Button("Explain with AI");
@@ -186,7 +185,7 @@ final class DigView extends BorderPane {
 
         FlowPane options = new FlowPane(14, 4);
         for (DigOptions.Flag flag : DigOptions.Flag.values()) {
-            ToggleSwitch toggle = new ToggleSwitch(flag.label());
+            DToggleSwitch toggle = new DToggleSwitch(flag.label());
             toggle.setTooltip(new Tooltip(flag.description()));
             switches.put(flag, toggle);
             options.getChildren().add(toggle);
@@ -261,7 +260,7 @@ final class DigView extends BorderPane {
     // ---- behaviour ------------------------------------------------------------------------
 
     private boolean isReverse() {
-        ToggleSwitch reverse = switches.get(DigOptions.Flag.REVERSE);
+        DToggleSwitch reverse = switches.get(DigOptions.Flag.REVERSE);
         return reverse != null && reverse.isSelected();
     }
 

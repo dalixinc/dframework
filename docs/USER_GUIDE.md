@@ -1012,6 +1012,25 @@ wifi.setAnimated(false);                 // no slide
 > like dark mode. Action listeners only fire on real clicks, not when your
 > own code calls `setSelected`, which avoids feedback loops.
 
+### In JavaFX
+
+`com.dframework.fx.button.DToggleSwitch` is the JavaFX twin. It's a
+`ToggleButton`, so `selectedProperty()`, `setOnAction`, toggle groups,
+<kbd>Space</kbd> and accessibility work as usual:
+
+```java
+// JavaFX: com.dframework.fx.button.DToggleSwitch
+DToggleSwitch wifi = new DToggleSwitch("Wi-Fi", true);
+wifi.selectedProperty().addListener((o, was, on) -> network.setDisable(!on));
+wifi.setOnColor(Color.web("#27AE60"));   // a javafx.scene.paint.Color of your own
+wifi.setAnimated(false);                 // no slide
+```
+
+The track takes the theme's accent colour (`FxTheme.accent()`), and the
+switch draws itself, so it looks the same in AtlantaFX's themes and in
+JavaFX's own Modena and Caspian. The same tip applies: `setOnAction` runs
+only for a click or <kbd>Space</kbd>, not for `setSelected`.
+
 ---
 
 ## 15. Background work: `DBusyPanel`

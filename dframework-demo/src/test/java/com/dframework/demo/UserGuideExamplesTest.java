@@ -76,6 +76,7 @@ class UserGuideExamplesTest {
             import com.dframework.core.plugin.*;
             import com.dframework.fx.*;
             import com.dframework.fx.ai.*;
+            import com.dframework.fx.button.*;
             import com.dframework.fx.command.*;
             import com.dframework.fx.exec.*;
             import com.dframework.fx.field.*;
@@ -92,6 +93,7 @@ class UserGuideExamplesTest {
             import javafx.scene.Node;
             import javafx.scene.control.*;
             import javafx.scene.layout.*;
+            import javafx.scene.paint.Color;
             import javafx.stage.Stage;
             """;
 
@@ -101,7 +103,7 @@ class UserGuideExamplesTest {
                 record Call(int number, String customer, String summary, String status) { }
                 ObservableList<Call> callList; FxPluginHost host; TabPane tabs; DOutlookBar nav;
                 void show(Node screen) { }
-                GraphCommit first; GraphCommit next;
+                GraphCommit first; GraphCommit next; Node network;
             """;
 
     /** What the guide's fragments take as given, with the type a reader would assume. */

@@ -175,7 +175,7 @@ graph LR
 | `dframework-git-core` | The Git Browser's engine, a JPMS module (`com.dframework.git`) with no user interface: the presets and other commands, input rules, the log, tree and link parsers, the AI prompt, and `GitReport` (status text, audit details, the graph described for the AI) |
 | `dframework-git` | The Git Browser for Swing (`com.dframework.git.swing`). Like DNS Dig, the demo has it only on its runtime classpath |
 | `dframework-git-fx` | The Git Browser for JavaFX (`com.dframework.git.fx`), a JPMS module that `provides` an `FxPlugin`. Same engine, same plugin id |
-| `dframework-fx` | DFramework for JavaFX, early days: `DStage`, `FxTheme`/`FxThemeManager`, `DTextField`, `DToast`, the searchable table (`DTableView`, `DTablePane`, `DSearchField`), the `DCommandPalette`, the `DOutlookBar` and `DBreadcrumbBar`, the `DCommitGraph`, the plugin host (`FxPlugin`, `FxPluginHost`, `FxPluginPane`) and the tool panes (`FxCommandPane`, `FxExplainPane`, `Splits.detailsBelow`). A JPMS module that `requires transitive com.dframework.core`, so it shares `Validator`, `InputFilter` and `CloseAction` with Swing without touching the Swing jar |
+| `dframework-fx` | DFramework for JavaFX, early days: `DStage`, `FxTheme`/`FxThemeManager`, `DTextField`, `DToast`, `DToggleSwitch`, the searchable table (`DTableView`, `DTablePane`, `DSearchField`), the `DCommandPalette`, the `DOutlookBar` and `DBreadcrumbBar`, the `DCommitGraph`, the plugin host (`FxPlugin`, `FxPluginHost`, `FxPluginPane`) and the tool panes (`FxCommandPane`, `FxExplainPane`, `Splits.detailsBelow`). A JPMS module that `requires transitive com.dframework.core`, so it shares `Validator`, `InputFilter` and `CloseAction` with Swing without touching the Swing jar |
 | `dframework-fx-demo` | The JavaFX showcase, a JPMS application run from the module path: an Outlook bar with Fields and Calls (a `DTablePane`) screens and every JavaFX plugin it finds, and it runs with `--add-modules=ALL-MODULE-PATH` (see [§9](#9-known-limitations)) |
 | `dframework-time-core` | Time in Java's engine, a JPMS module (`com.dframework.time`) with no user interface: the lessons, `SnippetRunner`, `JavaSyntax` (the colouring both views use), the AI prompt, and `TimeReport` (titles, timings, the `javac` command, audit details). It brings Joda-Time with it, for the Joda-Time lessons |
 | `dframework-time` | Time in Java for Swing (`com.dframework.time.swing`), a talk about date and time APIs whose examples are compiled and run live |
@@ -801,6 +801,12 @@ Tracker 2 screenshots: Windows XP's "control dark" and "button face".
   background. The bar has the same rules in every theme: semi-transparent
   grey for hover and focus (16%) and for the selection (32%), over a 10%
   grey content area. Grey overlays read on light and dark themes alike.
+- **Not `-fx-background`.** The scroll panes are made transparent with
+  `-fx-background-color` only. They once set `-fx-background: transparent`
+  as well, but Modena and Caspian pick label colours from `-fx-background`,
+  and a transparent one counts as dark, so the captions came out
+  near-white on the light bar. `DOutlookBarTest` checks the caption colour
+  under Modena.
 - **Custom colours** are inline styles. An item foreground also sets the
   looked-up colours `-d-highlight` and `-d-selected` on each item, as the
   caption colour at 18% and 32%, so the classic khaki gets white
@@ -1059,6 +1065,29 @@ not action events. The demo's dark-mode switch uses an `ActionListener` to
 apply themes and a theme listener to sync its state. With an
 `ItemListener`, syncing would re-apply a theme and loop (or turn Darcula
 into FlatLaf Dark).
+
+**The JavaFX twin** (`com.dframework.fx.button.DToggleSwitch`).
+- **A `ToggleButton` with its own skin.** In JavaFX, a button's behaviour
+  (mouse and keys) lives in its skin, so `DToggleSwitchSkin` handles them
+  itself: press arms, a release inside fires, and Space fires on release.
+  `fire()` still does the toggling, so toggle groups and `onAction` work
+  as usual.
+- **No `toggle-button` style class.** The switch carries only
+  `d-toggle-switch`, so no theme paints a button behind it. The text is a
+  real `Label`, which takes each theme's label colour.
+- **The accent comes from `FxTheme.accent()`.** AtlantaFX themes define
+  `-color-accent-emphasis`, while Modena and Caspian define `-fx-accent`.
+  No colour name is shared, so CSS can't pick the accent in every theme,
+  and each `FxTheme` records its own. The off track is a grey overlay
+  (black at 26% on light themes, white at 30% on dark ones). The skin
+  repaints on theme changes while it's in a scene.
+- **Sizing and motion** follow Swing: track height `max(16, 1.35 × font
+  size)`, width 1.8 × the height, and a 140 ms ease-out slide only when
+  the window is showing, so tests and theme syncs see the final state.
+- **Why not AtlantaFX's `ToggleSwitch`:** it draws only in AtlantaFX
+  themes; under Modena only its label showed. DNS Dig, Time in Java's
+  presenter mode and the showcase's Dark mode now use DFramework's, and
+  `dframework-dig-fx` and the demo no longer depend on AtlantaFX.
 
 ### 6.15 `DBusyPanel`
 
@@ -1726,7 +1755,7 @@ one, with these differences:
 
 ## 7. Testing strategy
 
-**417 tests**, all run by `./gradlew build`.
+**425 tests**, all run by `./gradlew build`.
 
 ### Headless first
 
@@ -1783,6 +1812,7 @@ static void requireDisplay() {
 | JavaFX commit graph | `DCommitGraphTest` lays the graph out in a scene that is never shown and reads the `Path` and `Circle` shapes each row draws, and the badge labels |
 | JavaFX breadcrumbs | `DBreadcrumbBarTest` lays the bar out at its minimum width plus 10 in a scene that is never shown, and finds the "…" menu among the open windows |
 | JavaFX Outlook bar | `DOutlookBarTest` fires clicks and key presses at the item nodes, reads the `:selected` pseudo-class, and lays a long group out in a scene that is never shown to check scrolling |
+| JavaFX toggle switch | `DToggleSwitchTest` fires mouse events at scene coordinates (a fired event's local position is worked out again from them) and Space, reads the track's fill under two themes, and shows a real window to watch the knob slide |
 | JavaFX command palette | keys fired at the `Stage` (`DCommandPaletteTest`), package-private hooks to set the query and read the results, and an extra trip to the JavaFX thread before checking that a command ran |
 | JavaFX tables | `DTableViewTest` lays a table out in a scene without showing a window to check minimum widths, reads the `.d-match` labels to check highlighting, and sets `Duration.ZERO` to take the search box's debounce out |
 
@@ -1930,9 +1960,7 @@ The user's own audit log showed which steps they had taken.
   host, a commit graph and the tool panes so far. All three plugins have
   JavaFX views. Time in Java's JavaFX code is coloured only while it's
   read: the editor is a plain `TextArea`, since JavaFX 21 has no styled
-  text area (see [§6.24](#624-time-in-java-dframework-time-core-dframework-time-dframework-time-fx)). Dig uses AtlantaFX's
-  `ToggleSwitch`, which draws only in AtlantaFX themes, until DFramework
-  has its own. A plugin's commands reach the JavaFX palette only
+  text area (see [§6.24](#624-time-in-java-dframework-time-core-dframework-time-dframework-time-fx)). A plugin's commands reach the JavaFX palette only
   once the plugin has started (its screen has been shown), as in Swing.
   JavaFX toasts always appear bottom-right, with no choice of corner as in
   Swing.
@@ -1971,7 +1999,9 @@ The user's own audit log showed which steps they had taken.
    step 4.
 2. **Foundations:** `DStage`, the theme manager, `DTextField`, toasts, a
    DFramework `DToggleSwitch` for JavaFX, busy overlays and collapsible
-   sections.
+   sections. *In progress:* all but the last two are done; the JavaFX
+   `DToggleSwitch` came in December 2026, with an accent colour per
+   `FxTheme`, and replaced AtlantaFX's switch everywhere.
 3. ~~**Navigation and tables:** the Outlook bar, breadcrumbs, the command
    palette and `DTableView`.~~ Done, December 2026: `DTableView`, `DTablePane` and
    the JavaFX `DSearchField` are done, December 2026, filtering through
@@ -2035,7 +2065,7 @@ from the module path, JavaFX's supported setup. Run it with
 - **AtlantaFX's own controls only draw in AtlantaFX themes.** Its
   `ToggleSwitch` is invisible under Modena; only the label shows. So
   DFramework needs its own JavaFX `DToggleSwitch`, as it has for Swing, to
-  work in every theme.
+  work in every theme. (Done since: see [§6.14](#614-dtoggleswitch).)
 - **Themes switch live in one call.** `Application.setUserAgentStylesheet`
   restyles every window, with no component tree to walk as in Swing's
   `SwingUtilities.updateComponentTreeUI`.
