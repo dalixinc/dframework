@@ -72,12 +72,14 @@ class UserGuideExamplesTest {
     private static final String FX_IMPORTS = """
             import com.dframework.core.audit.*;
             import com.dframework.core.exec.*;
+            import com.dframework.core.graph.*;
             import com.dframework.core.plugin.*;
             import com.dframework.fx.*;
             import com.dframework.fx.ai.*;
             import com.dframework.fx.command.*;
             import com.dframework.fx.exec.*;
             import com.dframework.fx.field.*;
+            import com.dframework.fx.graph.*;
             import com.dframework.fx.layout.*;
             import com.dframework.fx.nav.*;
             import com.dframework.fx.notify.*;
@@ -99,6 +101,7 @@ class UserGuideExamplesTest {
                 record Call(int number, String customer, String summary, String status) { }
                 ObservableList<Call> callList; FxPluginHost host; TabPane tabs; DOutlookBar nav;
                 void show(Node screen) { }
+                GraphCommit first; GraphCommit next;
             """;
 
     /** What the guide's fragments take as given, with the type a reader would assume. */

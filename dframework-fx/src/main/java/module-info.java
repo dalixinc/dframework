@@ -11,6 +11,7 @@ module com.dframework.fx {
     exports com.dframework.fx;
     exports com.dframework.fx.theme;
     exports com.dframework.fx.field;
+    exports com.dframework.fx.graph;
     exports com.dframework.fx.plugin;
     exports com.dframework.fx.exec;
     exports com.dframework.fx.ai;

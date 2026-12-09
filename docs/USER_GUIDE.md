@@ -184,7 +184,8 @@ side, laid out like the Swing demo with an **Outlook bar** on the left.
 *Showcase* holds **Fields** (live themes, validated fields) and **Calls**
 (the same 300 calls in a searchable `DTableView`; try
 `printer -acme status:open`; double-click a call to open it, and the
-breadcrumb trail above follows). *Plugins* holds every JavaFX plugin it finds.
+breadcrumb trail above follows). *Plugins* holds every JavaFX plugin it finds:
+DNS Dig and the Git Browser.
 <kbd>Ctrl+Shift+P</kbd> or <kbd>F1</kbd> opens the command palette: try
 `go dig`, then `dracula`. *Theme › Classic Outlook Bar* gives the bar its
 Tracker 2 look, as in Swing. So far that's **DNS Dig**, the same tool as in the
@@ -701,6 +702,26 @@ JScrollPane scroller = new JScrollPane(graph);
   was cut off, gets a line running off the bottom.
 - **Lane colours:** `setLaneColours` changes the colours the lanes cycle
   through.
+
+### In JavaFX
+
+`com.dframework.fx.graph.DCommitGraph` is the JavaFX twin, a `TableView`
+of `GraphCommit`s laid out by the same code (core's `CommitGraph`). It has
+the same `setCommits`, `getCommits`, `getSelectedCommit`, open listeners
+and lane colours, which are JavaFX `Color`s. Double-click or
+<kbd>Enter</kbd> opens a commit, and <kbd>Ctrl</kbd>+<kbd>C</kbd> copies
+its id.
+
+```java
+// JavaFX: com.dframework.fx.graph.DCommitGraph
+DCommitGraph graph = new DCommitGraph();
+graph.setCommits(List.of(next, first));   // children first
+graph.addOpenListener(commit -> System.out.println(commit.id()));
+```
+
+The columns can't be sorted, as in Swing. The description column takes
+whatever width the others leave, and badges keep their colours in every
+theme.
 
 ---
 
@@ -1368,8 +1389,10 @@ Anthropic SDK's modules, so Java won't load them otherwise.
 
 ## 20. The Git Browser plugin
 
-The Git Browser (the `dframework-git` module) explores a git repository
-**read-only** and shows every git command it runs. It follows the same rules
+The Git Browser explores a git repository **read-only** and shows every
+git command it runs. It comes for Swing (`dframework-git`) and JavaFX
+(`dframework-git-fx`), sharing one engine (`dframework-git-core`), so both
+look and behave alike, and share remembered settings and audit history. It follows the same rules
 as DNS Dig: no shell, validated input, an "Under the hood" pane, an audit
 record for every command, and an optional AI explanation.
 
@@ -1421,7 +1444,8 @@ walk them:
   - the commits in the graph, each with its description.
 
   Arrow keys move through the list. Enter or a click inspects the chosen
-  entry.
+  entry. In JavaFX the list is a menu button beside the box rather than a
+  dropdown inside it, so the box keeps its own filtering and checks.
 - You see its type, full id and size, then its content:
   - **Commits** and **tags** show their text, with buttons to follow their
     **tree** and **parent** (or tagged **object**) links.

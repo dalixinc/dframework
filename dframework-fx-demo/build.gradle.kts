@@ -10,6 +10,7 @@ dependencies {
     implementation(libs.atlantafx)
     // Found at run time through ServiceLoader, like the Swing demo's plugins.
     runtimeOnly(project(":dframework-dig-fx"))
+    runtimeOnly(project(":dframework-git-fx"))
     // The Claude-backed AI assistant, also found at run time (needs ANTHROPIC_API_KEY to answer).
     runtimeOnly(project(":dframework-ai"))
 }

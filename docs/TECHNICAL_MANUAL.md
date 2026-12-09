@@ -136,7 +136,9 @@ graph LR
     swing --> core["dframework-core<br/><i>toolkit-neutral logic</i>"]
     demo -. runtime .-> kunst["libs/kunststoff.jar"]
     demo -. "runtime (ServiceLoader)" .-> dig
-    git["dframework-git<br/><i>Git Browser plugin</i>"] --> swing
+    git["dframework-git<br/><i>Git Browser for Swing</i>"] --> swing
+    git --> gitcore["dframework-git-core<br/><i>Git Browser's engine</i>"]
+    gitcore --> core
     demo -. "runtime (ServiceLoader)" .-> git
     time["dframework-time<br/><i>Time in Java plugin</i>"] --> swing
     time --> joda["Joda-Time 2.14.4"]
@@ -147,6 +149,9 @@ graph LR
     digfx["dframework-dig-fx<br/><i>DNS Dig for JavaFX</i>"] --> fx
     digfx --> digcore
     fxdemo -. "runtime (ServiceLoader)" .-> digfx
+    gitfx["dframework-git-fx<br/><i>Git Browser for JavaFX</i>"] --> fx
+    gitfx --> gitcore
+    fxdemo -. "runtime (ServiceLoader)" .-> gitfx
     ai["dframework-ai<br/><i>Claude assistant</i>"] --> core
     ai --> sdk["Anthropic Java SDK 2.65.0"]
     demo -. "runtime (ServiceLoader)" .-> ai
@@ -162,8 +167,10 @@ graph LR
 | `dframework-swing` | The Swing library, published as `com.dframework:dframework-swing`. It depends on core through `api`, so applications get both |
 | `dframework-demo` | The showcase (`./gradlew :dframework-demo:run`). It's also the integration test bed: every component is used here as an application would use it |
 | `dframework-ai` | `ClaudeAssistant`, an `AiAssistant` backed by the Anthropic Java SDK. Optional, so the library itself carries no SDK dependencies; found through `ServiceLoader`. It depends only on core, so Swing and JavaFX hosts both use it |
-| `dframework-git` | The Git Browser plugin. Like DNS Dig, the demo has it only on its runtime classpath |
-| `dframework-fx` | DFramework for JavaFX, early days: `DStage`, `FxTheme`/`FxThemeManager`, `DTextField`, `DToast`, the searchable table (`DTableView`, `DTablePane`, `DSearchField`), the `DCommandPalette`, the `DOutlookBar` and `DBreadcrumbBar`, the plugin host (`FxPlugin`, `FxPluginHost`, `FxPluginPane`) and the tool panes (`FxCommandPane`, `FxExplainPane`, `Splits.detailsBelow`). A JPMS module that `requires transitive com.dframework.core`, so it shares `Validator`, `InputFilter` and `CloseAction` with Swing without touching the Swing jar |
+| `dframework-git-core` | The Git Browser's engine, a JPMS module (`com.dframework.git`) with no user interface: the presets and other commands, input rules, the log, tree and link parsers, the AI prompt, and `GitReport` (status text, audit details, the graph described for the AI) |
+| `dframework-git` | The Git Browser for Swing (`com.dframework.git.swing`). Like DNS Dig, the demo has it only on its runtime classpath |
+| `dframework-git-fx` | The Git Browser for JavaFX (`com.dframework.git.fx`), a JPMS module that `provides` an `FxPlugin`. Same engine, same plugin id |
+| `dframework-fx` | DFramework for JavaFX, early days: `DStage`, `FxTheme`/`FxThemeManager`, `DTextField`, `DToast`, the searchable table (`DTableView`, `DTablePane`, `DSearchField`), the `DCommandPalette`, the `DOutlookBar` and `DBreadcrumbBar`, the `DCommitGraph`, the plugin host (`FxPlugin`, `FxPluginHost`, `FxPluginPane`) and the tool panes (`FxCommandPane`, `FxExplainPane`, `Splits.detailsBelow`). A JPMS module that `requires transitive com.dframework.core`, so it shares `Validator`, `InputFilter` and `CloseAction` with Swing without touching the Swing jar |
 | `dframework-fx-demo` | The JavaFX showcase, a JPMS application run from the module path: an Outlook bar with Fields and Calls (a `DTablePane`) screens and every JavaFX plugin it finds, and it runs with `--add-modules=ALL-MODULE-PATH` (see [§9](#9-known-limitations)) |
 | `dframework-time` | The Time in Java plugin, a talk about date and time APIs whose examples are compiled and run live. It brings Joda-Time with it, for the Joda-Time lessons |
 | `dframework-dig-core` | DNS Dig's engine, a JPMS module (`com.dframework.dig`) with no user interface: options, the command line, input rules, the output parser, the AI prompt, and `DigReport` (status text, audit details, saved settings) |
@@ -1490,6 +1497,33 @@ as *open*.
 - **Copying from the graph:** `DCommitGraph`'s `TransferHandler` copies the
   selected commit's full id.
 
+**Two toolkits, one engine.** As with DNS Dig, everything but the views
+lives in `dframework-git-core` (`com.dframework.git`), and the Swing plugin
+moved to `com.dframework.git.swing`. `GitInfo` holds the id, name, icon and
+audit actions. `GitReport` holds what both views say: status lines, the
+object header, the audit details of each command, and the graph described
+for the AI. Its own tests (`GitReportTest`) pin that wording once for both.
+
+**The JavaFX view** (`com.dframework.git.fx.GitView`) follows the Swing one
+tab for tab, with these differences:
+- **The Object box** is a `DTextField` with a `MenuButton` of choices beside
+  it, not an editable `ComboBox`. A JavaFX combo box makes its own editor,
+  so the field's filter and validator couldn't apply. The menu is rebuilt
+  each time it opens, so the arrow-key and double-firing problems above
+  don't arise.
+- **Running commands:** a `Task` runs the steps on a daemon thread and
+  streams output to the text area with `Platform.runLater`. Auditing happens
+  back on the JavaFX thread, since "Under the hood" updates from the audit
+  log. A step cut short by Stop leaves its later outcomes as cancelled ones,
+  so the code that reads them never indexes past the end.
+- **The tree** is a bare `DTableView`, without the search box of a
+  `DTablePane`, which would cost two rows of a short tab.
+- **"Under the hood"** takes at most 30% of the height, rather than Dig's
+  40%, since the Objects tab carries four rows above its content.
+- **Neutral status text** uses the theme's colour. The Swing view used to
+  keep the previous status's colour, so "Running…" could show in red after
+  a failure; it now uses the theme's label colour too.
+
 ### 6.23 `DCommitGraph` and `CommitGraph`
 
 **Layout and painting are separate.** `CommitGraph.layout` is a pure
@@ -1534,6 +1568,21 @@ tooltips keep working unchanged.
 
 **No sorting.** Order is meaning in a graph, so the row sorter is removed
 and filtering is not offered.
+
+**The JavaFX twin** (`com.dframework.fx.graph.DCommitGraph`) draws the
+same `CommitGraph` rows:
+- **A plain `TableView`**, not a `DTableView`: filtering and sorting would
+  break the lines, which join neighbouring rows.
+- **Shapes, not painting.** Each graph cell holds a `Region` that adds a
+  `Path` per line (a `CubicCurveTo` for a bend) and a `Circle` for the dot,
+  rebuilt in `layoutChildren` at the cell's height. A fixed cell size of 26
+  keeps every row the same height, so lines meet across rows.
+- **Badges are labels** with a style class per kind (`d-ref-head`,
+  `d-ref-tag`…), so the colours live in the stylesheet and the text keeps
+  the theme's font.
+- **Widths.** The graph column is fixed at the width its lanes need, and at
+  least 60, enough for its "Graph" heading. Author, Date and Commit have
+  caps, so in a wider window the extra goes to the description.
 
 ---
 
@@ -1625,7 +1674,7 @@ wild.
 
 ## 7. Testing strategy
 
-**387 tests**, all run by `./gradlew build`.
+**404 tests**, all run by `./gradlew build`.
 
 ### Headless first
 
@@ -1677,6 +1726,8 @@ static void requireDisplay() {
 | presenting the time talk | `LessonsTest` compiles and runs every example and checks each for the text that makes its point; `SnippetRunnerTest` covers compile errors, warnings, exceptions, imports and the time limit |
 | calling Claude | a local fake Messages API serving server-sent events (`ClaudeAssistantTest`), and stand-in assistants (`DExplainPaneTest`, `FxExplainPaneTest`, which streams, stops and sends nothing without credentials) |
 | JavaFX toasts | `DToast.setAnimated(false)`, then checks where each toast sits on screen (`DToastTest`) |
+| JavaFX Git Browser | `GitPluginTest` mounts the plugin in a real `FxPluginHost`, builds a two-commit repository in a temporary folder, and waits until the view is idle (chained commands included) before checking the output, graph, trail and audit records |
+| JavaFX commit graph | `DCommitGraphTest` lays the graph out in a scene that is never shown and reads the `Path` and `Circle` shapes each row draws, and the badge labels |
 | JavaFX breadcrumbs | `DBreadcrumbBarTest` lays the bar out at its minimum width plus 10 in a scene that is never shown, and finds the "…" menu among the open windows |
 | JavaFX Outlook bar | `DOutlookBarTest` fires clicks and key presses at the item nodes, reads the `:selected` pseudo-class, and lays a long group out in a scene that is never shown to check scrolling |
 | JavaFX command palette | keys fired at the `Stage` (`DCommandPaletteTest`), package-private hooks to set the query and read the results, and an extra trip to the JavaFX thread before checking that a command ran |
@@ -1822,9 +1873,10 @@ The user's own audit log showed which steps they had taken.
   addition.
 - **The JavaFX side is early:** a stage, themes, a text field, toasts, a
   searchable table, a command palette, an Outlook bar, breadcrumbs, a plugin
-  host and the tool panes so far. DNS Dig is the only plugin with a JavaFX
-  view, and it uses AtlantaFX's `ToggleSwitch`, which draws only in
-  AtlantaFX themes, until DFramework has its own. A plugin's commands reach the JavaFX palette only
+  host, a commit graph and the tool panes so far. DNS Dig and the Git
+  Browser have JavaFX views; Time in Java doesn't yet. Dig uses AtlantaFX's
+  `ToggleSwitch`, which draws only in AtlantaFX themes, until DFramework
+  has its own. A plugin's commands reach the JavaFX palette only
   once the plugin has started (its screen has been shown), as in Swing.
   JavaFX toasts always appear bottom-right, with no choice of corner as in
   Swing.
@@ -1879,7 +1931,9 @@ The user's own audit log showed which steps they had taken.
    done, December 2026, and so is DNS Dig, with its engine split out into
    `dframework-dig-core`. It brought `DToast`, `FxCommandPane`,
    `FxExplainPane` and `Splits` into the JavaFX library ahead of step 2.
-   Git and Time in Java are next; step 3, which they needed, is done.
+   The Git Browser followed, the same way: its engine moved to
+   `dframework-git-core`, and the JavaFX view brought a JavaFX
+   `DCommitGraph`. Time in Java is next.
 5. **A JavaFX showcase** like the Swing one, and docs.
 
 ### The JavaFX spike: findings
