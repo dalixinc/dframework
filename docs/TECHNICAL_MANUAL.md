@@ -140,8 +140,10 @@ graph LR
     git --> gitcore["dframework-git-core<br/><i>Git Browser's engine</i>"]
     gitcore --> core
     demo -. "runtime (ServiceLoader)" .-> git
-    time["dframework-time<br/><i>Time in Java plugin</i>"] --> swing
-    time --> joda["Joda-Time 2.14.4"]
+    time["dframework-time<br/><i>Time in Java for Swing</i>"] --> swing
+    time --> timecore["dframework-time-core<br/><i>Time in Java's engine</i>"]
+    timecore --> core
+    timecore --> joda["Joda-Time 2.14.4"]
     demo -. "runtime (ServiceLoader)" .-> time
     fx["dframework-fx<br/><i>JavaFX (early)</i>"] --> core
     fx --> openjfx["OpenJFX 21.0.12 + AtlantaFX 2.1.0"]
@@ -152,6 +154,9 @@ graph LR
     gitfx["dframework-git-fx<br/><i>Git Browser for JavaFX</i>"] --> fx
     gitfx --> gitcore
     fxdemo -. "runtime (ServiceLoader)" .-> gitfx
+    timefx["dframework-time-fx<br/><i>Time in Java for JavaFX</i>"] --> fx
+    timefx --> timecore
+    fxdemo -. "runtime (ServiceLoader)" .-> timefx
     ai["dframework-ai<br/><i>Claude assistant</i>"] --> core
     ai --> sdk["Anthropic Java SDK 2.65.0"]
     demo -. "runtime (ServiceLoader)" .-> ai
@@ -172,7 +177,9 @@ graph LR
 | `dframework-git-fx` | The Git Browser for JavaFX (`com.dframework.git.fx`), a JPMS module that `provides` an `FxPlugin`. Same engine, same plugin id |
 | `dframework-fx` | DFramework for JavaFX, early days: `DStage`, `FxTheme`/`FxThemeManager`, `DTextField`, `DToast`, the searchable table (`DTableView`, `DTablePane`, `DSearchField`), the `DCommandPalette`, the `DOutlookBar` and `DBreadcrumbBar`, the `DCommitGraph`, the plugin host (`FxPlugin`, `FxPluginHost`, `FxPluginPane`) and the tool panes (`FxCommandPane`, `FxExplainPane`, `Splits.detailsBelow`). A JPMS module that `requires transitive com.dframework.core`, so it shares `Validator`, `InputFilter` and `CloseAction` with Swing without touching the Swing jar |
 | `dframework-fx-demo` | The JavaFX showcase, a JPMS application run from the module path: an Outlook bar with Fields and Calls (a `DTablePane`) screens and every JavaFX plugin it finds, and it runs with `--add-modules=ALL-MODULE-PATH` (see [§9](#9-known-limitations)) |
-| `dframework-time` | The Time in Java plugin, a talk about date and time APIs whose examples are compiled and run live. It brings Joda-Time with it, for the Joda-Time lessons |
+| `dframework-time-core` | Time in Java's engine, a JPMS module (`com.dframework.time`) with no user interface: the lessons, `SnippetRunner`, `JavaSyntax` (the colouring both views use), the AI prompt, and `TimeReport` (titles, timings, the `javac` command, audit details). It brings Joda-Time with it, for the Joda-Time lessons |
+| `dframework-time` | Time in Java for Swing (`com.dframework.time.swing`), a talk about date and time APIs whose examples are compiled and run live |
+| `dframework-time-fx` | Time in Java for JavaFX (`com.dframework.time.fx`), a JPMS module that `provides` an `FxPlugin`. Same engine, same plugin id |
 | `dframework-dig-core` | DNS Dig's engine, a JPMS module (`com.dframework.dig`) with no user interface: options, the command line, input rules, the output parser, the AI prompt, and `DigReport` (status text, audit details, saved settings) |
 | `dframework-dig` | DNS Dig for Swing (`com.dframework.dig.swing`). It depends on the library and the engine; the demo has it only on its *runtime* classpath and finds it through `ServiceLoader`, which proves the plugin mechanism end to end |
 | `dframework-dig-fx` | DNS Dig for JavaFX (`com.dframework.dig.fx`), a JPMS module that `provides` an `FxPlugin`. Same engine, same plugin id |
@@ -1593,7 +1600,7 @@ same `CommitGraph` rows:
 
 ---
 
-### 6.24 Time in Java (`dframework-time`)
+### 6.24 Time in Java (`dframework-time-core`, `dframework-time`, `dframework-time-fx`)
 
 **Run the real thing.** A talk about pitfalls is only convincing if the
 pitfalls really happen, in front of the audience. So the examples aren't
@@ -1677,11 +1684,49 @@ usual way the effect is quoted.
 days old, and the project uses versions that have had a few weeks in the
 wild.
 
+**Two toolkits, one engine.** As with DNS Dig and Git, everything but the
+views lives in `dframework-time-core` (`com.dframework.time`): `Lessons`,
+`SnippetRunner`, `JavaSyntax` and the AI prompt. `TimeInfo` holds the id,
+name and icon; `TimeReport` holds what both views say and record: titles,
+the era line, timings, the `javac` command, the whole file and the audit
+details (`TimeReportTest`). The core module `requires` Joda-Time but doesn't
+re-export it, so its automatic module name never leaks into a view's API.
+The lessons use only `java.base` and Joda-Time, so a modular application
+needs nothing else at run time.
+
+**The JavaFX view** (`com.dframework.time.fx.TimeView`) follows the Swing
+one, with these differences:
+- **Coloured code, plain while editing.** JavaFX 21 has no styled text
+  area, and RichTextFX would be a dependency for one feature. So
+  `CodeView` stacks a read-only `TextFlow` of coloured `Text` pieces (from
+  `JavaSyntax.spans`) over a plain `TextArea`. A click maps through
+  `TextFlow.hitTest` to a caret position and swaps to the editor, so the
+  caret lands where the click was. Leaving the editor swaps back. The swap
+  happens on mouse *press*: the reader takes focus first, and a Tab-focus
+  handler deferred with `runLater` only edits if a click hasn't already.
+- **The lesson list** is a column of labels in a `ScrollPane`, not a
+  `ListView`. A list view reuses cells, and rows after an era heading kept
+  the heading's extra height; with 17 lessons there's nothing to
+  virtualise. Rows keep to one line, cut with "…", with the whole title in
+  the tooltip.
+- **Keys:** Page Up, Page Down and Ctrl+Shift+Enter are caught by an event
+  *filter* on the view, so they work even from the editor, which would
+  otherwise use them. Left and Right use a *handler*, so they only arrive
+  when nothing with a caret has used them.
+- **Presenter mode** sets `-fx-font-size` in `em` on the lesson panel and
+  timeline, which scales from the theme's size instead of compounding.
+- **Layout:** a small `Region` places the two examples side by side at
+  1,050 pixels or wider, and reports a minimum height that keeps each
+  example usable (250 pixels, times the presenter scale), so the lesson
+  scrolls in a small window.
+- **Running:** a `Task` per example; results are cached per lesson and
+  side, so going back to a lesson shows what it last printed.
+
 ---
 
 ## 7. Testing strategy
 
-**405 tests**, all run by `./gradlew build`.
+**417 tests**, all run by `./gradlew build`.
 
 ### Headless first
 
@@ -1731,6 +1776,7 @@ static void requireDisplay() {
 | exercising git | a real temporary repository built by the test (`GitIntegrationTest`): every preset, the commit-to-tree-to-blob walk, the index-unchanged check, the refused `--output` injection, and a branch-and-merge history parsed for the graph |
 | checking the graph layout | `CommitGraphTest` asserts lanes and line segments for small hand-written histories, with no painting |
 | presenting the time talk | `LessonsTest` compiles and runs every example and checks each for the text that makes its point; `SnippetRunnerTest` covers compile errors, warnings, exceptions, imports and the time limit |
+| JavaFX Time in Java | `TimePluginTest` mounts the plugin in a real `FxPluginHost`, fires Page Down and arrow keys at the view, waits for both examples' audit records after *Run both*, and reads the coloured `Text` pieces of the code reader |
 | calling Claude | a local fake Messages API serving server-sent events (`ClaudeAssistantTest`), and stand-in assistants (`DExplainPaneTest`, `FxExplainPaneTest`, which streams, stops and sends nothing without credentials) |
 | JavaFX toasts | `DToast.setAnimated(false)`, then checks where each toast sits on screen (`DToastTest`) |
 | JavaFX Git Browser | `GitPluginTest` mounts the plugin in a real `FxPluginHost`, builds a two-commit repository in a temporary folder, and waits until the view is idle (chained commands included) before checking the output, graph, trail and audit records |
@@ -1881,8 +1927,10 @@ The user's own audit log showed which steps they had taken.
   addition.
 - **The JavaFX side is early:** a stage, themes, a text field, toasts, a
   searchable table, a command palette, an Outlook bar, breadcrumbs, a plugin
-  host, a commit graph and the tool panes so far. DNS Dig and the Git
-  Browser have JavaFX views; Time in Java doesn't yet. Dig uses AtlantaFX's
+  host, a commit graph and the tool panes so far. All three plugins have
+  JavaFX views. Time in Java's JavaFX code is coloured only while it's
+  read: the editor is a plain `TextArea`, since JavaFX 21 has no styled
+  text area (see [§6.24](#624-time-in-java-dframework-time-core-dframework-time-dframework-time-fx)). Dig uses AtlantaFX's
   `ToggleSwitch`, which draws only in AtlantaFX themes, until DFramework
   has its own. A plugin's commands reach the JavaFX palette only
   once the plugin has started (its screen has been shown), as in Swing.
@@ -1941,7 +1989,10 @@ The user's own audit log showed which steps they had taken.
    `FxExplainPane` and `Splits` into the JavaFX library ahead of step 2.
    The Git Browser followed, the same way: its engine moved to
    `dframework-git-core`, and the JavaFX view brought a JavaFX
-   `DCommitGraph`. Time in Java is next.
+   `DCommitGraph`. Time in Java came last, done December 2026: its engine
+   moved to `dframework-time-core`, and the JavaFX view brought a coloured
+   code reader that swaps to a plain editor. With it, step 4's plugins are
+   all ported.
 5. **A JavaFX showcase** like the Swing one, and docs.
 
 ### The JavaFX spike: findings

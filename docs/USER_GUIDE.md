@@ -185,12 +185,12 @@ side, laid out like the Swing demo with an **Outlook bar** on the left.
 (the same 300 calls in a searchable `DTableView`; try
 `printer -acme status:open`; double-click a call to open it, and the
 breadcrumb trail above follows). *Plugins* holds every JavaFX plugin it finds:
-DNS Dig and the Git Browser.
+DNS Dig, the Git Browser and Time in Java.
 <kbd>Ctrl+Shift+P</kbd> or <kbd>F1</kbd> opens the command palette: try
 `go dig`, then `dracula`. *Theme › Classic Outlook Bar* gives the bar its
-Tracker 2 look, as in Swing. So far that's **DNS Dig**, the same tool as in the
-Swing demo. The two share their settings and history, so a lookup run in one
-shows up in the other's "Run this session" list.
+Tracker 2 look, as in Swing. Each plugin is the same tool as in the Swing
+demo, and the two share its settings and history: a lookup run in one shows
+up in the other's "Run this session" list.
 
 ---
 
@@ -1503,8 +1503,10 @@ instructions.
 
 ## 21. The Time in Java plugin
 
-**Time in Java** (the `dframework-time` module) is a plugin for giving a
-talk. It shows how hard time is to handle, by walking through Java's own
+**Time in Java** is a plugin for giving a talk. It comes for Swing
+(`dframework-time`) and JavaFX (`dframework-time-fx`), sharing one engine
+(`dframework-time-core`), so both teach the same lessons and remember the
+same place. It shows how hard time is to handle, by walking through Java's own
 attempts: `java.util.Date` (1996), `Calendar` (1997), Joda-Time (2005) and
 `java.time` (2014). Then it goes beyond the calendar, to leap seconds, GPS
 time and Einstein's correction for GPS clocks.
@@ -1571,7 +1573,13 @@ A few highlights:
 - **Remembered:** the lesson you were on and presenter mode, so you can set
   up before the talk.
 - **The command palette** has *Next Lesson*, *Previous Lesson*, *Run Both
-  Examples* and *Presenter Mode On or Off*.
+  Examples*, *Presenter Mode On or Off* and *Show or Hide Under the Hood*.
+
+**In JavaFX** the code is coloured while you read it, and turns plain while
+you edit it: click where you want the caret, type, and the colours come back
+when you click away. JavaFX 21 has no built-in text area that colours text,
+so the view swaps a coloured reader for a plain editor. The keys are the
+same, Page Up and Page Down included while editing.
 
 **Explain with AI** (when an AI assistant is installed) explains the last
 example run: the code, its output, and the lesson it illustrates.
