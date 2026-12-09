@@ -66,8 +66,8 @@ class UserGuideExamplesTest {
             import javax.swing.table.*;
             """;
 
-    /** A block using a DFramework JavaFX type is compiled with JavaFX imports instead of Swing ones. */
-    private static final Pattern FX_BLOCK = Pattern.compile("\\bFx[A-Z]\\w*");
+    /** A block using a DFramework JavaFX type, or naming a javafx package, is compiled with JavaFX imports instead of Swing ones. */
+    private static final Pattern FX_BLOCK = Pattern.compile("\\bFx[A-Z]\\w*|\\bDTableView\\b|\\bDTablePane\\b|\\bjavafx\\.");
 
     private static final String FX_IMPORTS = """
             import com.dframework.core.audit.*;
@@ -80,9 +80,11 @@ class UserGuideExamplesTest {
             import com.dframework.fx.layout.*;
             import com.dframework.fx.notify.*;
             import com.dframework.fx.plugin.*;
+            import com.dframework.fx.table.*;
             import com.dframework.fx.theme.*;
             import java.util.List;
             import java.util.Map;
+            import javafx.collections.*;
             import javafx.scene.Node;
             import javafx.scene.control.*;
             import javafx.scene.layout.*;
@@ -92,6 +94,8 @@ class UserGuideExamplesTest {
     /** What the guide's JavaFX fragments take as given. */
     private static final String FX_CONTEXT = """
                 StackPane cards; Stage stage; FxPluginContext context; TabPane results;
+                record Call(int number, String customer, String summary, String status) { }
+                ObservableList<Call> callList;
             """;
 
     /** What the guide's fragments take as given, with the type a reader would assume. */

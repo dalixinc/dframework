@@ -85,9 +85,9 @@ public final class FxDemoApp extends Application {
         host.disposeAll();
     }
 
-    /** The showcase first, then a tab for each plugin found (such as DNS Dig, from dframework-dig-fx). */
+    /** The showcase and the call log first, then a tab for each plugin found (such as DNS Dig, from dframework-dig-fx). */
     private TabPane pages() {
-        TabPane tabs = new TabPane(new Tab("Showcase", form()));
+        TabPane tabs = new TabPane(new Tab("Showcase", form()), new Tab("Calls", CallsPage.create()));
         for (FxPlugin plugin : FxPluginHost.discover()) {
             FxPluginPane pane = host.mount(plugin);
             pane.setHeaderVisible(false);   // the tab names it

@@ -4,3 +4,8 @@
     -fx-border-width: 1.5;
     -fx-border-radius: 3;
 }
+
+/* DTableView: Modena and Caspian stripe every table; turn it off when asked. AtlantaFX stripes only on request. */
+.d-table-view.unstriped .table-row-cell:odd {
+    -fx-background: -fx-control-inner-background;
+}

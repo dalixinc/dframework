@@ -36,7 +36,7 @@ containing a sortable, searchable table with a live row count.
 6. [Dialog icons: `MessageIcons`](#6-dialog-icons-messageicons)
 7. [Text input: `DTextField`, `Validator`, `InputFilter`](#7-text-input-dtextfield-validator-inputfilter)
 8. [Focus highlighting: `FocusHighlighter`](#8-focus-highlighting-focushighlighter)
-9. [Tables: `DTable`, `DTablePanel`, `DSearchField`](#9-tables-dtable-dtablepanel-dsearchfield)
+9. [Tables: `DTable`, `DTablePanel`, `DSearchField`](#9-tables-dtable-dtablepanel-dsearchfield) (and `DTableView` for JavaFX)
 10. [Navigation: `DOutlookBar`](#10-navigation-doutlookbar)
 11. [Navigation: `DBreadcrumbBar`](#11-navigation-dbreadcrumbbar)
 12. [The command palette: `DCommandPalette`](#12-the-command-palette-dcommandpalette)
@@ -180,8 +180,9 @@ Things to try:
   shared `SimpleDateFormat` fall apart, then Page Down through to Einstein.
 
 **The JavaFX showcase.** `./gradlew :dframework-fx-demo:run` opens the JavaFX
-side: a **Showcase** tab (live themes, validated fields), then a tab for each
-JavaFX plugin it finds. So far that's **DNS Dig**, the same tool as in the
+side: a **Showcase** tab (live themes, validated fields), a **Calls** tab (the
+same 300 calls in a searchable `DTableView`; try `printer -acme status:open`),
+then a tab for each JavaFX plugin it finds. So far that's **DNS Dig**, the same tool as in the
 Swing demo. The two share their settings and history, so a lookup run in one
 shows up in the other's "Run this session" list.
 
@@ -619,6 +620,47 @@ search.setSearchDelay(250);   // milliseconds; 0 = every keystroke
 
 Enter searches straight away. <kbd>Esc</kbd> clears the box, or passes
 through to the dialog when the box is already empty.
+
+### In JavaFX: `DTableView`, `DTablePane`, `DSearchField`
+
+The JavaFX library (`com.dframework.fx.table`) has twins of all three. They
+filter with the same syntax, through the same `TableFilter` class, so a
+query that works in one toolkit works in the other.
+
+```java
+DTableView<Call> table = new DTableView<>(callList);   // an ObservableList; later changes show up
+table.getColumns().add(DTableView.column("Call", Call::number));
+table.getColumns().add(DTableView.column("Customer", Call::customer));
+table.getColumns().add(DTableView.column("Status", Call::status));
+table.packColumns(320);
+
+DTablePane<Call> calls = new DTablePane<>(table);   // search box, row count, Ctrl+F
+table.setFilterText("acme -closed");                 // the search box follows
+```
+
+- **Rows go in `getSourceItems()`**, not `setItems`. The table shows them
+  through a filtered, sorted view of its own, so header sorting and
+  filtering work together, and rows added later are filtered too.
+- **A cell is searched by its value's `toString()`.** `DTableView.column`
+  builds a column from a record accessor, or any function of the row.
+- **Matches are highlighted** in columns using JavaFX's default cells. A
+  column you give your own cell factory draws itself, unhighlighted.
+- **Counts and messages are properties:** `matchingRowCountProperty()`,
+  `totalRowCountProperty()`, `filterTextProperty()`, `setEmptyText`,
+  `setNoMatchesText`. Striping is on by default (`setStriped(false)`).
+- **`packColumns` before the window is showing** waits for the first
+  layout, when the theme's font is known.
+
+The JavaFX `DSearchField` waits for a pause in typing, like the Swing one:
+
+```java
+DSearchField search = new DSearchField("Search customers");
+search.onSearch(query -> System.out.println("Filter by " + query));
+search.setSearchDelay(javafx.util.Duration.millis(250));   // Duration.ZERO = every keystroke
+```
+
+The JavaFX showcase's **Calls** tab shows the same 300 calls as the Swing
+one, and DNS Dig's Answers tab uses a `DTablePane` in both toolkits.
 
 ### `DCommitGraph`: history as a graph
 
