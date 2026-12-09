@@ -32,6 +32,7 @@ import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
 import atlantafx.base.controls.ToggleSwitch;
@@ -174,14 +175,14 @@ final class DigView extends BorderPane {
                     + " explain the last result in plain English"));
             buttons.getChildren().add(explain);
         }
-        grid.addRow(0, new Label("Name"), name, new Label("Type"), type, buttons);
+        grid.addRow(0, label("Name"), name, label("Type"), type, buttons);
         GridPane.setHgrow(name, Priority.ALWAYS);
 
         HBox serverRow = new HBox(4, server, presets);
         HBox.setHgrow(server, Priority.ALWAYS);
         HBox timeoutRow = new HBox(4, timeout, new Label("s"));
         timeoutRow.setAlignment(Pos.CENTER_LEFT);
-        grid.addRow(1, new Label("Server"), serverRow, new Label("Timeout"), timeoutRow);
+        grid.addRow(1, label("Server"), serverRow, label("Timeout"), timeoutRow);
 
         FlowPane options = new FlowPane(14, 4);
         for (DigOptions.Flag flag : DigOptions.Flag.values()) {
@@ -191,7 +192,17 @@ final class DigView extends BorderPane {
             options.getChildren().add(toggle);
         }
         grid.add(options, 0, 2, 5, 1);
+        // In a narrow window the text fields give way, not the labels and buttons.
+        for (Region fixed : List.of(type, run, stop, explain, presets, timeout)) {
+            fixed.setMinWidth(Region.USE_PREF_SIZE);
+        }
         return grid;
+    }
+
+    private static Label label(String text) {
+        Label label = new Label(text);
+        label.setMinWidth(Region.USE_PREF_SIZE);
+        return label;
     }
 
     private DTablePane<DigOutput.DnsRecord> answersView() {

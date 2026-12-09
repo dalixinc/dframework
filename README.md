@@ -35,7 +35,7 @@ build (`UserGuideExamplesTest`), so they can't drift from the API.
 | `dframework-dig` | **DNS Dig**, a plugin for Swing: run `dig` lookups and see exactly what runs |
 | `dframework-dig-fx` | **DNS Dig** for JavaFX: the same tool, settings and audit history as the Swing plugin |
 | `dframework-git` | **Git Browser**, a plugin: explore a repository read-only, with a drawn commit graph and git's raw objects, and see exactly what runs |
-| `dframework-fx` | **DFramework for JavaFX** (early): `DStage`, live AtlantaFX themes, a `DTextField` sharing core's `Validator` and `InputFilter` with Swing, `DToast`, a searchable `DTableView`/`DTablePane`, plugin hosting and the tool panes (`FxCommandPane`, `FxExplainPane`) |
+| `dframework-fx` | **DFramework for JavaFX** (early): `DStage`, live AtlantaFX themes, a `DTextField` sharing core's `Validator` and `InputFilter` with Swing, `DToast`, a searchable `DTableView`/`DTablePane`, the `DCommandPalette`, plugin hosting and the tool panes (`FxCommandPane`, `FxExplainPane`) |
 | `dframework-fx-demo` | The JavaFX showcase, a modular app (`./gradlew :dframework-fx-demo:run`): validated fields, a searchable call log, and a tab for each JavaFX plugin it finds |
 | `dframework-time` | **Time in Java**, a plugin for talks: Java's date and time APIs from 1996 to today, then GPS and Einstein, every example compiled and run live |
 | `dframework-ai` | Claude-backed `AiAssistant` (Anthropic Java SDK), found at runtime in Swing and JavaFX apps alike; powers **Explain with AI** in DNS Dig and the Git Browser |
@@ -177,6 +177,8 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
           .addOutlookBar(nav)                                  // "Go to" every screen
           .addCommand(Command.of("Data", "Refresh", this::refresh));
   ```
+  JavaFX has the same palette, ranked by the same core code, with every
+  plugin's commands and a "Go to" for each tab.
 - **Plugins** (`DPlugin`, `DPluginHost`): self-contained apps that a host
   finds on the classpath and displays, in the spirit of ActiveX controls.
   Each starts only when first opened, a plugin that fails is contained in

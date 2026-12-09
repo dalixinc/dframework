@@ -16,12 +16,9 @@ import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.io.Serial;
-import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
-import java.util.Comparator;
-import java.util.Deque;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -53,7 +50,7 @@ import javax.swing.UIManager;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 
-import com.dframework.core.command.FuzzyMatcher;
+import com.dframework.core.command.CommandSearch;
 import com.dframework.swing.nav.DOutlookBar;
 import com.formdev.flatlaf.FlatClientProperties;
 
@@ -91,14 +88,12 @@ public final class DCommandPalette {
     private static final String CLIENT_KEY = DCommandPalette.class.getName();
     private static final String TOGGLE = "dframework.commandPalette.toggle:";
     private static final String PATH_SEPARATOR = " › ";
-    private static final int MAX_RECENT = 5;
-    private static final double RECENT_BONUS = 3;
     private static final int ICON_SIZE = 16;
 
     private final JRootPane root;
     private final List<Command> commands = new ArrayList<>();
     private final List<Supplier<? extends Collection<Command>>> sources = new ArrayList<>();
-    private final Deque<String> recent = new ArrayDeque<>();
+    private final CommandSearch<Command> ranking = new CommandSearch<>(Command::searchText);
     private final List<KeyStroke> keyStrokes = new ArrayList<>();
     private boolean includeMenuBar = true;
     private int maxVisibleRows = 10;
@@ -331,45 +326,15 @@ public final class DCommandPalette {
 
     /** Results for {@code query}, best first. */
     List<Result> search(String query) {
-        List<Command> all = allCommands();
-        List<Result> results = new ArrayList<>();
-        if (query.isBlank()) {
-            for (String key : recent) {
-                all.stream().filter(c -> c.searchText().equals(key)).findFirst()
-                        .ifPresent(c -> results.add(new Result(c, new int[0], true)));
-            }
-            all.stream()
-                    .filter(c -> !recent.contains(c.searchText()))
-                    .sorted(Comparator.comparing(Command::searchText, String.CASE_INSENSITIVE_ORDER))
-                    .forEach(c -> results.add(new Result(c, new int[0], false)));
-            return results;
-        }
-        record Scored(Result result, double score) {
-        }
-        List<Scored> scored = new ArrayList<>();
-        for (Command command : all) {
-            FuzzyMatcher.Match match = FuzzyMatcher.match(query, command.searchText());
-            if (match != null) {
-                boolean isRecent = recent.contains(command.searchText());
-                scored.add(new Scored(new Result(command, match.positions(), isRecent),
-                        match.score() + (isRecent ? RECENT_BONUS : 0)));
-            }
-        }
-        scored.sort(Comparator.comparingDouble(Scored::score).reversed()
-                .thenComparingInt(s -> s.result().command().searchText().length()));
-        scored.forEach(s -> results.add(s.result()));
-        return results;
+        return ranking.search(query, allCommands()).stream()
+                .map(hit -> new Result(hit.command(), hit.positions(), hit.recent()))
+                .toList();
     }
 
     /** Runs {@code command} after closing the palette, and remembers it as recent. */
     void run(Command command) {
         close();
-        String key = command.searchText();
-        recent.remove(key);
-        recent.addFirst(key);
-        while (recent.size() > MAX_RECENT) {
-            recent.removeLast();
-        }
+        ranking.remember(command);
         // After the palette has gone, so any dialog the command opens gets focus properly.
         SwingUtilities.invokeLater(command.action());
     }

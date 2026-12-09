@@ -31,6 +31,7 @@ import javafx.stage.Stage;
 import atlantafx.base.controls.ToggleSwitch;
 
 import com.dframework.fx.DStage;
+import com.dframework.fx.command.DCommandPalette;
 import com.dframework.fx.plugin.FxPlugin;
 import com.dframework.fx.plugin.FxPluginHost;
 import com.dframework.fx.plugin.FxPluginPane;
@@ -66,11 +67,12 @@ public final class FxDemoApp extends Application {
         FxThemeManager.apply(theme);
 
         BorderPane root = new BorderPane();
+        TabPane pages = pages();
         root.setTop(menus());
-        root.setCenter(pages());
+        root.setCenter(pages);
         root.setBottom(statusBar());
 
-        DStage.builder()
+        DStage stage = DStage.builder()
                 .title("DFramework for JavaFX")
                 .icon(DFramework.appIcon())   // shared with the Swing library
                 .content(root)
@@ -78,6 +80,11 @@ public final class FxDemoApp extends Application {
                 .closeAction(CloseAction.CONFIRM_EXIT)
                 .rememberBounds("fxdemo.main")
                 .show();
+
+        // Ctrl+Shift+P or F1: the menus, every plugin's commands, and "Go to" each tab.
+        DCommandPalette.install(stage)
+                .addTabPane(pages)
+                .addPluginHost(host);
     }
 
     @Override

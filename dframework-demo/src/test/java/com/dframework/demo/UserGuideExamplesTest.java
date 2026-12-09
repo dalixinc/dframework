@@ -75,6 +75,7 @@ class UserGuideExamplesTest {
             import com.dframework.core.plugin.*;
             import com.dframework.fx.*;
             import com.dframework.fx.ai.*;
+            import com.dframework.fx.command.*;
             import com.dframework.fx.exec.*;
             import com.dframework.fx.field.*;
             import com.dframework.fx.layout.*;
@@ -95,7 +96,7 @@ class UserGuideExamplesTest {
     private static final String FX_CONTEXT = """
                 StackPane cards; Stage stage; FxPluginContext context; TabPane results;
                 record Call(int number, String customer, String summary, String status) { }
-                ObservableList<Call> callList;
+                ObservableList<Call> callList; FxPluginHost host; TabPane tabs;
             """;
 
     /** What the guide's fragments take as given, with the type a reader would assume. */

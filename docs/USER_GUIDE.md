@@ -39,7 +39,7 @@ containing a sortable, searchable table with a live row count.
 9. [Tables: `DTable`, `DTablePanel`, `DSearchField`](#9-tables-dtable-dtablepanel-dsearchfield) (and `DTableView` for JavaFX)
 10. [Navigation: `DOutlookBar`](#10-navigation-doutlookbar)
 11. [Navigation: `DBreadcrumbBar`](#11-navigation-dbreadcrumbbar)
-12. [The command palette: `DCommandPalette`](#12-the-command-palette-dcommandpalette)
+12. [The command palette: `DCommandPalette`](#12-the-command-palette-dcommandpalette) (Swing and JavaFX)
 13. [Notifications: `DToast`](#13-notifications-dtoast)
 14. [Switches: `DToggleSwitch`](#14-switches-dtoggleswitch)
 15. [Background work: `DBusyPanel`](#15-background-work-dbusypanel)
@@ -182,7 +182,8 @@ Things to try:
 **The JavaFX showcase.** `./gradlew :dframework-fx-demo:run` opens the JavaFX
 side: a **Showcase** tab (live themes, validated fields), a **Calls** tab (the
 same 300 calls in a searchable `DTableView`; try `printer -acme status:open`),
-then a tab for each JavaFX plugin it finds. So far that's **DNS Dig**, the same tool as in the
+then a tab for each JavaFX plugin it finds. <kbd>Ctrl+Shift+P</kbd> or
+<kbd>F1</kbd> opens the command palette: try `go dig`, then `dracula`. So far that's **DNS Dig**, the same tool as in the
 Swing demo. The two share their settings and history, so a lookup run in one
 shows up in the other's "Run this session" list.
 
@@ -845,6 +846,30 @@ to the menu item. Once the palette is open, any of its shortcuts closes it.
 > still have the keyboard focus. On GNOME, windows started from a terminal
 > often don't take it, and in VS Code's terminal, Ctrl+Shift+P opens VS Code's
 > own palette. Click inside the application first, or use F1.
+
+### In JavaFX
+
+`com.dframework.fx.command.DCommandPalette` works the same way, on a
+`Stage`. It ranks with the same code as the Swing palette (core's
+`CommandSearch`), so the same query finds the same command first.
+
+```java
+// stage is a javafx.stage.Stage, host an FxPluginHost, tabs a TabPane
+DCommandPalette.install(stage)                 // the menu bar's items, read each time it opens
+        .addPluginHost(host)                   // every plugin's commands, as plugins start
+        .addTabPane(tabs)                      // "Go to" each tab
+        .addCommand(Command.of("Data", "Refresh", () -> System.out.println("Refreshing")));
+```
+
+- The keys are <kbd>Shortcut+Shift+P</kbd> (<kbd>Ctrl</kbd>, or
+  <kbd>Cmd</kbd> on a Mac) and <kbd>F1</kbd>. `install(stage, List.of(...))`
+  takes your own `KeyCombination`s. As in Swing, a shortcut steps aside
+  when a menu item already uses it.
+- `Command` is a record like Swing's, with an `Image` icon and a
+  `KeyCombination` shortcut. `Command.of(pluginCommand)` turns a command a
+  plugin offered into one.
+- A plugin's commands appear once the plugin has started, which is the
+  first time its tab is shown. Its "Go to" command is there from the start.
 
 ---
 

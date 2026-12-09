@@ -17,6 +17,7 @@ module com.dframework.fx {
     exports com.dframework.fx.layout;
     exports com.dframework.fx.notify;
     exports com.dframework.fx.table;
+    exports com.dframework.fx.command;
 
     uses com.dframework.fx.plugin.FxPlugin;
 }
