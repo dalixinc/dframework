@@ -1,4 +1,4 @@
-package com.dframework.time;
+package com.dframework.time.swing;
 
 import java.awt.BorderLayout;
 import java.awt.Component;
@@ -11,11 +11,8 @@ import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
 import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
-import java.io.File;
 import java.io.Serial;
-import java.nio.file.Path;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ExecutionException;
@@ -45,6 +42,12 @@ import com.dframework.swing.button.DToggleSwitch;
 import com.dframework.swing.exec.DCommandPane;
 import com.dframework.swing.panel.DCollapsiblePane;
 import com.dframework.swing.plugin.PluginContext;
+import com.dframework.time.Lesson;
+import com.dframework.time.Lessons;
+import com.dframework.time.SnippetRunner;
+import com.dframework.time.TimeExplainPrompt;
+import com.dframework.time.TimeInfo;
+import com.dframework.time.TimeReport;
 
 /**
  * The Time in Java user interface: the era timeline, the list of lessons, and
@@ -101,7 +104,7 @@ final class TimeView extends JPanel {
         this.explainPane = context.ai()
                 .map(ai -> new DExplainPane(ai, context.auditLog(), context.plugin().id(), context.preferences()))
                 .orElse(null);
-        this.commandPane = new DCommandPane(context.auditLog(), context.plugin().id(), "run");
+        this.commandPane = new DCommandPane(context.auditLog(), context.plugin().id(), TimeInfo.RUN_ACTION);
         setBorder(BorderFactory.createEmptyBorder(4, 12, 12, 12));
 
         before = new SnippetPanel(true, () -> run(0), () -> reset(0), () -> showWholeFile(0));
@@ -135,8 +138,7 @@ final class TimeView extends JPanel {
         underTheHood = new DCollapsiblePane("Under the hood", commandPane, false);
         underTheHood.rememberState(context.preferences(), "underTheHood.expanded");
         add(DCollapsiblePane.splitBelow(main, underTheHood), BorderLayout.CENTER);
-        commandPane.setCaption("Each example is compiled in memory by the JDK's own compiler (javax.tools),"
-                + " then its run(out) method is called. The equivalent command:");
+        commandPane.setCaption(TimeReport.COMMAND_CAPTION);
         commandPane.setCommand(javacCommand());
 
         bindKeys();
@@ -337,12 +339,10 @@ final class TimeView extends JPanel {
     }
 
     private void goToEra(Lesson.Era era) {
-        for (int i = 0; i < lessons.size(); i++) {
-            if (lessons.get(i).era() == era) {
-                lessonList.setSelectedIndex(i);
-                lessonList.ensureIndexIsVisible(i);
-                return;
-            }
+        int first = TimeReport.firstOf(lessons, era);
+        if (first >= 0) {
+            lessonList.setSelectedIndex(first);
+            lessonList.ensureIndexIsVisible(first);
         }
     }
 
@@ -356,11 +356,11 @@ final class TimeView extends JPanel {
         context.preferences().putInt("lesson", index);
 
         timeline.setCurrent(lesson.era());
-        eraLabel.setText(lesson.era().year() + "  ·  " + lesson.era().label() + "  ·  " + lesson.era().summary());
-        title.setText((index + 1) + ".  " + lesson.title());
+        eraLabel.setText(TimeReport.eraLine(lesson.era()));
+        title.setText(TimeReport.title(index, lesson));
         story.setText(lesson.story());
         takeaway.setText("<html><b>Takeaway:</b> " + escape(lesson.takeaway()) + "</html>");
-        position.setText((index + 1) + " of " + lessons.size());
+        position.setText(TimeReport.position(index, lessons.size()));
         before.show(lesson.before(), codeFor(index, 0));
         after.show(lesson.after(), codeFor(index, 1));
         showCachedResult(0, before);
@@ -478,26 +478,7 @@ final class TimeView extends JPanel {
     }
 
     private void audit(int lessonIndex, Lesson lesson, Lesson.Snippet snippet, boolean edited, SnippetRunner.Result r) {
-        Map<String, Object> details = new LinkedHashMap<>();
-        details.put("command", (lessonIndex + 1) + ". " + lesson.title() + " › " + snippet.heading());
-        details.put("lesson", lesson.title());
-        details.put("example", snippet.heading());
-        details.put("edited", edited);
-        details.put("outcome", switch (r.status()) {
-            case OK -> "ok";
-            case THREW -> "threw";
-            case COMPILE_ERROR -> "compile error";
-            case TIMED_OUT -> "timed out";
-            case NO_COMPILER -> "no compiler";
-        });
-        details.put("durationMs", r.compileMs() + r.runMs());
-        details.put("compileMs", r.compileMs());
-        details.put("runMs", r.runMs());
-        details.put("outputLines", r.output().size());
-        if (!r.errors().isEmpty()) {
-            details.put("error", r.errors().get(0));
-        }
-        context.audit("run", details);
+        context.audit(TimeInfo.RUN_ACTION, TimeReport.auditDetails(lessonIndex, lesson, snippet, edited, r));
     }
 
     /** Compiles a trivial snippet in the background, so the first Run in front of an audience is quick. */
@@ -517,8 +498,7 @@ final class TimeView extends JPanel {
         Lesson lesson = lessons.get(index);
         String heading = side == 0 ? lesson.before().heading() : lesson.after().heading();
         String code = (side == 0 ? before : after).code();
-        JTextArea text = new JTextArea("// " + javacCommand() + "\n// then Snippet.run(out), where out prints to the panel\n\n"
-                + SnippetRunner.compilationUnit("Snippet", code));
+        JTextArea text = new JTextArea(TimeReport.wholeFile(code, javacCommand()));
         text.setEditable(false);
         text.setFont(new Font(Font.MONOSPACED, Font.PLAIN, Math.round(13 * scale())));
         text.setCaretPosition(0);
@@ -529,15 +509,7 @@ final class TimeView extends JPanel {
 
     /** The command a terminal user would type to do what the plugin does in memory. */
     String javacCommand() {
-        StringBuilder names = new StringBuilder();
-        for (String entry : runner.classPath().split(File.pathSeparator)) {
-            if (!entry.isBlank()) {
-                Path p = Path.of(entry);
-                names.append(names.isEmpty() ? "" : File.pathSeparator)
-                        .append(p.getFileName() != null ? p.getFileName() : p);
-            }
-        }
-        return "javac " + String.join(" ", SnippetRunner.OPTIONS) + " -classpath " + names + " Snippet.java";
+        return TimeReport.javacCommand(runner.classPath());
     }
 
     // ---- AI -----------------------------------------------------------------------------------
@@ -548,7 +520,7 @@ final class TimeView extends JPanel {
         }
         tabs.setSelectedComponent(explainPane);
         if (lastRun == null) {
-            explainPane.showMessage("Run an example first, then ask for an explanation.");
+            explainPane.showMessage(TimeReport.RUN_FIRST);
             return;
         }
         try {
@@ -574,7 +546,7 @@ final class TimeView extends JPanel {
         next.setEnabled(index < lessons.size() - 1);
         explain.setEnabled(lastRun != null && !explaining);
         if (!compilerAvailable) {
-            runBoth.setToolTipText("No Java compiler: run on a JDK, not a JRE, to run the examples");
+            runBoth.setToolTipText(TimeReport.NO_COMPILER);
         }
     }
 
@@ -659,7 +631,7 @@ final class TimeView extends JPanel {
                 boolean focused) {
             super.getListCellRendererComponent(list, value, i, selected, focused);
             Lesson lesson = (Lesson) value;
-            boolean firstOfEra = i == 0 || lessons.get(i - 1).era() != lesson.era();
+            boolean firstOfEra = TimeReport.startsEra(lessons, i);
             String grey = selected ? "" : " color='gray'";
             String era = firstOfEra
                     ? "<div style='margin-top:6px'><font size='-1'" + grey + "><b>" + escape(lesson.era().year()

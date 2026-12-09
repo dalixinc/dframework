@@ -1,4 +1,4 @@
-package com.dframework.time;
+package com.dframework.time.swing;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
@@ -7,7 +7,6 @@ import java.awt.Font;
 import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
 import java.io.Serial;
-import java.text.NumberFormat;
 
 import javax.swing.AbstractAction;
 import javax.swing.BorderFactory;
@@ -23,6 +22,9 @@ import javax.swing.text.BadLocationException;
 import javax.swing.text.SimpleAttributeSet;
 import javax.swing.text.StyleConstants;
 import javax.swing.text.StyledDocument;
+import com.dframework.time.Lesson;
+import com.dframework.time.SnippetRunner;
+import com.dframework.time.TimeReport;
 
 /**
  * One side of a lesson: a heading, the code (editable), Run and Reset, and the
@@ -172,18 +174,9 @@ final class SnippetPanel extends JPanel {
             append(doc, "compiler warning, " + w + "\n", warn, false);
         }
         for (String e : result.errors()) {
-            String label = switch (result.status()) {
-                case THREW -> "threw ";
-                case COMPILE_ERROR -> "compile error, ";
-                default -> "";
-            };
-            append(doc, label + e + "\n", error, true);
+            append(doc, TimeReport.errorLabel(result.status()) + e + "\n", error, true);
         }
-        NumberFormat n = NumberFormat.getIntegerInstance();
-        String timing = result.status() == SnippetRunner.Status.NO_COMPILER ? ""
-                : "compiled in " + n.format(result.compileMs()) + " ms"
-                        + (result.status() == SnippetRunner.Status.COMPILE_ERROR ? "" : ", ran in " + n.format(result.runMs()) + " ms");
-        append(doc, timing, dim, false);
+        append(doc, TimeReport.timing(result), dim, false);
         output.setCaretPosition(0);
         javax.swing.SwingUtilities.invokeLater(this::fitOutput);
     }

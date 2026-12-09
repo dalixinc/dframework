@@ -9,11 +9,11 @@ import java.util.Set;
  * and comments. Simple and forgiving rather than complete: it only has to
  * make short examples readable on a projector.
  */
-final class JavaSyntax {
+public final class JavaSyntax {
 
-    enum Kind { KEYWORD, TYPE, STRING, NUMBER, COMMENT }
+    public enum Kind { KEYWORD, TYPE, STRING, NUMBER, COMMENT }
 
-    record Span(int start, int length, Kind kind) {
+    public record Span(int start, int length, Kind kind) {
     }
 
     private static final Set<String> KEYWORDS = Set.of(
@@ -26,7 +26,7 @@ final class JavaSyntax {
     private JavaSyntax() {
     }
 
-    static List<Span> spans(String text) {
+    public static List<Span> spans(String text) {
         List<Span> spans = new ArrayList<>();
         int i = 0;
         int n = text.length();

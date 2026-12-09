@@ -1,4 +1,4 @@
-package com.dframework.time;
+package com.dframework.time.swing;
 
 import java.awt.BasicStroke;
 import java.awt.Color;
@@ -15,6 +15,7 @@ import javax.swing.JComponent;
 import com.dframework.swing.command.Command;
 import com.dframework.swing.plugin.DPlugin;
 import com.dframework.swing.plugin.PluginContext;
+import com.dframework.time.TimeInfo;
 
 /**
  * Time in Java, a DFramework plugin for talks: a walk through Java's date and
@@ -29,17 +30,17 @@ public final class TimePlugin implements DPlugin {
 
     @Override
     public String id() {
-        return "com.dframework.time";
+        return TimeInfo.ID;
     }
 
     @Override
     public String name() {
-        return "Time in Java";
+        return TimeInfo.NAME;
     }
 
     @Override
     public String description() {
-        return "Why time is hard: Java's date and time APIs from 1996 to today, then GPS and Einstein, run live.";
+        return TimeInfo.DESCRIPTION;
     }
 
     @Override
@@ -50,13 +51,13 @@ public final class TimePlugin implements DPlugin {
     @Override
     public JComponent createView(PluginContext context) {
         view = new TimeView(context);
-        context.addCommand(Command.of("Time in Java", "Next Lesson", view::nextLesson));
-        context.addCommand(Command.of("Time in Java", "Previous Lesson", view::previousLesson));
-        context.addCommand(Command.of("Time in Java", "Run Both Examples", view::runBothExamples));
-        context.addCommand(Command.of("Time in Java", "Presenter Mode On or Off", view::togglePresenterMode));
-        context.addCommand(Command.of("Time in Java", "Show or Hide Under the Hood", view::toggleUnderTheHood));
+        context.addCommand(Command.of(TimeInfo.NAME, "Next Lesson", view::nextLesson));
+        context.addCommand(Command.of(TimeInfo.NAME, "Previous Lesson", view::previousLesson));
+        context.addCommand(Command.of(TimeInfo.NAME, "Run Both Examples", view::runBothExamples));
+        context.addCommand(Command.of(TimeInfo.NAME, "Presenter Mode On or Off", view::togglePresenterMode));
+        context.addCommand(Command.of(TimeInfo.NAME, "Show or Hide Under the Hood", view::toggleUnderTheHood));
         if (view.canExplain()) {
-            context.addCommand(Command.of("Time in Java", "Explain Last Example with AI", view::explainLast));
+            context.addCommand(Command.of(TimeInfo.NAME, "Explain Last Example with AI", view::explainLast));
         }
         return view;
     }

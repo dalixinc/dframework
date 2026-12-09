@@ -1,4 +1,4 @@
-package com.dframework.time;
+package com.dframework.time.swing;
 
 import java.awt.Color;
 import java.awt.Font;
@@ -15,6 +15,7 @@ import javax.swing.text.BadLocationException;
 import javax.swing.text.SimpleAttributeSet;
 import javax.swing.text.StyleConstants;
 import javax.swing.text.StyledDocument;
+import com.dframework.time.JavaSyntax;
 
 /**
  * An editable, syntax-coloured code area for the examples. Lines don't wrap,

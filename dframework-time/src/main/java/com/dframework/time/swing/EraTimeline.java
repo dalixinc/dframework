@@ -1,4 +1,4 @@
-package com.dframework.time;
+package com.dframework.time.swing;
 
 import java.awt.BasicStroke;
 import java.awt.Color;
