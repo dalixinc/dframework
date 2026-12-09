@@ -1,0 +1,72 @@
+package com.dframework.fx.layout;
+
+import javafx.application.Platform;
+import javafx.geometry.Orientation;
+import javafx.scene.Node;
+import javafx.scene.control.SplitPane;
+import javafx.scene.control.TitledPane;
+import javafx.scene.layout.Region;
+
+/**
+ * Split-pane layouts for tools. The JavaFX twin of Swing's
+ * {@code DCollapsiblePane.splitBelow}.
+ */
+public final class Splits {
+
+    /** Room for the main content that the details never take. */
+    private static final double MAIN_MINIMUM = 80;
+
+    private Splits() {
+    }
+
+    /**
+     * Puts collapsible {@code details} (such as "Under the hood") below
+     * {@code main}, with a divider people can drag. The details get their
+     * preferred height but never more than {@code maxShare} of the space, so
+     * they can't crowd out what they describe. Collapsing them gives the room
+     * back, and a resized window refits both parts.
+     *
+     * <pre>{@code
+     * TitledPane underTheHood = new TitledPane("Under the hood", commandPane);
+     * root.setCenter(Splits.detailsBelow(results, underTheHood, 0.4));
+     * }</pre>
+     *
+     * @param maxShare the largest fraction of the height the details take when they open, e.g. 0.4
+     */
+    public static SplitPane detailsBelow(Node main, TitledPane details, double maxShare) {
+        SplitPane split = new SplitPane(main, details);
+        split.setOrientation(Orientation.VERTICAL);
+        details.setAnimated(false);   // so the divider can follow the change at once
+        if (main instanceof Region region) {
+            region.setMinHeight(MAIN_MINIMUM);
+        }
+        SplitPane.setResizableWithParent(details, false);
+        details.expandedProperty().addListener((o, was, now) -> Platform.runLater(() -> fit(split, details, maxShare)));
+        split.heightProperty().addListener((o, was, now) -> fit(split, details, maxShare));
+        return split;
+    }
+
+    /** Places the divider so {@code details} get their preferred height, up to {@code maxShare}. */
+    static void fit(SplitPane split, TitledPane details, double maxShare) {
+        double available = split.getHeight();
+        if (available <= 0) {
+            return;
+        }
+        double width = details.getWidth() > 0 ? details.getWidth() : split.getWidth();
+        Node title = details.lookup(".title");
+        if (title != null) {
+            // Its content's minimum would otherwise hold the divider down; let it shrink to the title bar.
+            details.setMinHeight(title.prefHeight(width));
+        }
+        double wanted;
+        if (details.isExpanded()) {
+            details.setMaxHeight(Region.USE_COMPUTED_SIZE);
+            wanted = Math.min(details.prefHeight(width), available * maxShare);
+        } else {
+            wanted = details.prefHeight(width);   // just the title bar
+            details.setMaxHeight(wanted);          // and no dragging it open again
+        }
+        double mainHeight = Math.max(MAIN_MINIMUM, available - wanted);
+        split.setDividerPositions(Math.min(1, mainHeight / available));
+    }
+}

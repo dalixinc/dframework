@@ -15,8 +15,11 @@ import javafx.scene.control.MenuBar;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.RadioMenuItem;
 import javafx.scene.control.Separator;
+import javafx.scene.control.Tab;
+import javafx.scene.control.TabPane;
 import javafx.scene.control.TitledPane;
 import javafx.scene.control.ToggleGroup;
+import javafx.scene.control.Tooltip;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
@@ -28,21 +31,26 @@ import javafx.stage.Stage;
 import atlantafx.base.controls.ToggleSwitch;
 
 import com.dframework.fx.DStage;
+import com.dframework.fx.plugin.FxPlugin;
+import com.dframework.fx.plugin.FxPluginHost;
+import com.dframework.fx.plugin.FxPluginPane;
 import com.dframework.fx.field.DTextField;
 import com.dframework.fx.theme.FxTheme;
 import com.dframework.fx.theme.FxThemeManager;
 import com.dframework.core.CloseAction;
 import com.dframework.core.DFramework;
+import com.dframework.core.ai.AiAssistant;
 import com.dframework.core.field.InputFilter;
 import com.dframework.core.field.Validator;
 
-/** The JavaFX spike's showcase: a stage, live themes and validated fields. */
+/** The JavaFX showcase: a stage, live themes, validated fields, and every plugin on the module path. */
 public final class FxDemoApp extends Application {
 
     private static final Preferences PREFS = Preferences.userRoot().node("com/dframework/fxdemo");
 
     private final Label status = new Label();
     private final ToggleGroup themes = new ToggleGroup();
+    private final FxPluginHost host = new FxPluginHost();
 
     public static void main(String[] args) {
         launch(args);
@@ -60,7 +68,7 @@ public final class FxDemoApp extends Application {
 
         BorderPane root = new BorderPane();
         root.setTop(menus());
-        root.setCenter(form());
+        root.setCenter(pages());
         root.setBottom(statusBar());
 
         DStage.builder()
@@ -71,6 +79,26 @@ public final class FxDemoApp extends Application {
                 .closeAction(CloseAction.CONFIRM_EXIT)
                 .rememberBounds("fxdemo.main")
                 .show();
+    }
+
+    @Override
+    public void stop() {
+        host.disposeAll();
+    }
+
+    /** The showcase first, then a tab for each plugin found (such as DNS Dig, from dframework-dig-fx). */
+    private TabPane pages() {
+        TabPane tabs = new TabPane(new Tab("Showcase", form()));
+        host.setAiAssistant(AiAssistant.discover().orElse(null));
+        for (FxPlugin plugin : FxPluginHost.discover()) {
+            FxPluginPane pane = host.mount(plugin);
+            pane.setHeaderVisible(false);   // the tab names it
+            Tab tab = new Tab(plugin.name(), pane);
+            tab.setTooltip(new Tooltip(plugin.description()));
+            tabs.getTabs().add(tab);
+        }
+        tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
+        return tabs;
     }
 
     private MenuBar menus() {
