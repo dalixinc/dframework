@@ -93,6 +93,18 @@ class GitReportTest {
     }
 
     @Test
+    void fillsInTheStepsAStopCutShort() {
+        // Stopped during the first of three inspection steps: one outcome came back.
+        List<CommandRunner.Outcome> all = GitReport.everyStep(List.of(CANCELLED), 3);
+
+        assertThat(all).hasSize(3).allMatch(CommandRunner.Outcome::cancelled);
+        assertThat(all.get(0)).isSameAs(CANCELLED);
+        assertThat(GitReport.anyCancelled(all)).isTrue();
+        assertThat(GitReport.everyStep(List.of(ok("x")), 1)).containsExactly(ok("x"));
+        assertThat(GitReport.anyCancelled(List.of(ok(), FAILED))).isFalse();
+    }
+
+    @Test
     void smallWordsAndHeaders() {
         assertThat(GitReport.count(1, "line")).isEqualTo("1 line");
         assertThat(GitReport.count(0, "merge")).isEqualTo("0 merges");

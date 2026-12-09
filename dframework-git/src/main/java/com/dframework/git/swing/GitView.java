@@ -717,6 +717,11 @@ final class GitView extends JPanel {
                     CommandRunner.Outcome resolved = first.get(0);
                     CommandRunner.Outcome type = first.get(1);
                     CommandRunner.Outcome size = first.get(2);
+                    if (GitReport.anyCancelled(first)) {
+                        objectHeader.setForeground(BAD);
+                        objectHeader.setText("Stopped.");
+                        return;
+                    }
                     if (resolved.exitCode() != 0 || type.exitCode() != 0) {
                         objectHeader.setForeground(BAD);
                         objectHeader.setText("No such object: " + spec + "  (" + GitReport.lastLine(type) + ")");
@@ -756,6 +761,11 @@ final class GitView extends JPanel {
     }
 
     private void show(String kind, String id, String command, CommandRunner.Outcome content) {
+        if (content.cancelled()) {
+            objectHeader.setForeground(BAD);
+            objectHeader.setText("Stopped.");
+            return;
+        }
         lastOutput = new LastOutput(command, content.exitCode(), content.lines());
         links.removeAll();
         switch (kind) {
@@ -841,7 +851,7 @@ final class GitView extends JPanel {
                 runner = null;
                 busy = false;
                 try {
-                    then.accept(get());
+                    then.accept(GitReport.everyStep(get(), steps.size()));   // Stop may cut a run short
                 } catch (ExecutionException e) {
                     setStatus(new GitReport.Status(GitReport.Tone.BAD, "Could not run git: " + e.getCause().getMessage()));
                 } catch (InterruptedException e) {

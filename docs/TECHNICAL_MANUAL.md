@@ -1514,8 +1514,7 @@ tab for tab, with these differences:
 - **Running commands:** a `Task` runs the steps on a daemon thread and
   streams output to the text area with `Platform.runLater`. Auditing happens
   back on the JavaFX thread, since "Under the hood" updates from the audit
-  log. A step cut short by Stop leaves its later outcomes as cancelled ones,
-  so the code that reads them never indexes past the end.
+  log.
 - **The tree** is a bare `DTableView`, without the search box of a
   `DTablePane`, which would cost two rows of a short tab.
 - **"Under the hood"** takes at most 30% of the height, rather than Dig's
@@ -1523,6 +1522,14 @@ tab for tab, with these differences:
 - **Neutral status text** uses the theme's colour. The Swing view used to
   keep the previous status's colour, so "Running…" could show in red after
   a failure; it now uses the theme's label colour too.
+
+**Stop mid-inspection.** An inspection is a run of steps, and Stop ends a
+run at the step it interrupts, so fewer outcomes come back than there were
+steps. The Swing view then read the missing ones and threw an
+`IndexOutOfBoundsException` on the event thread, leaving the header at
+"Inspecting…". Both views now pass the outcomes through
+`GitReport.everyStep`, which fills in the missing steps as cancelled, and
+say "Stopped." when any step was (`GitReportTest` covers the filling in).
 
 ### 6.23 `DCommitGraph` and `CommitGraph`
 
@@ -1674,7 +1681,7 @@ wild.
 
 ## 7. Testing strategy
 
-**404 tests**, all run by `./gradlew build`.
+**405 tests**, all run by `./gradlew build`.
 
 ### Headless first
 
@@ -1749,6 +1756,7 @@ static void requireDisplay() {
   left)
 - tag refs from `for-each-ref` (`refs/tags/…`) not recognised as tags
 - empty git output giving no feedback (`GitPreset.note`)
+- Stop during an inspection throwing in the Swing view (`GitReport.everyStep`)
 - snippet line numbers off by one in compile errors and stack traces
 - JavaFX toasts placed by their popup window, which is larger than the toast
   to make room for its shadow (`DToastTest`; toasts are now anchored by their

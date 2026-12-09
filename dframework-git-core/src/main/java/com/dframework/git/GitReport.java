@@ -153,6 +153,24 @@ public final class GitReport {
                 + "  ·  double-click a commit to inspect it");
     }
 
+    /**
+     * The outcomes of a run of {@code steps} commands, one per step. Stop
+     * ends a run early, leaving fewer outcomes than steps; the missing ones
+     * are filled in as cancelled, so a view can read every step's outcome.
+     */
+    public static List<CommandRunner.Outcome> everyStep(List<CommandRunner.Outcome> outcomes, int steps) {
+        List<CommandRunner.Outcome> all = new ArrayList<>(outcomes);
+        while (all.size() < steps) {
+            all.add(new CommandRunner.Outcome(-1, 0, true, false, List.of()));
+        }
+        return List.copyOf(all);
+    }
+
+    /** Whether any of {@code outcomes} was stopped. */
+    public static boolean anyCancelled(List<CommandRunner.Outcome> outcomes) {
+        return outcomes.stream().anyMatch(CommandRunner.Outcome::cancelled);
+    }
+
     /** "git reported an error (exit code 128): …". */
     public static Status failed(CommandRunner.Outcome outcome) {
         return new Status(Tone.BAD, "git reported an error (exit code " + outcome.exitCode() + "): " + lastLine(outcome));

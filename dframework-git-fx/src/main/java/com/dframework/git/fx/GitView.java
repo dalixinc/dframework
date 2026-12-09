@@ -582,7 +582,7 @@ final class GitView extends BorderPane {
                     CommandRunner.Outcome resolved = first.get(0);
                     CommandRunner.Outcome type = first.get(1);
                     CommandRunner.Outcome size = first.get(2);
-                    if (resolved.cancelled() || type.cancelled() || size.cancelled()) {
+                    if (GitReport.anyCancelled(first)) {
                         setObjectHeader(BAD, "Stopped.");
                         return;
                     }
@@ -631,6 +631,10 @@ final class GitView extends BorderPane {
     }
 
     private void show(String kind, String id, String command, CommandRunner.Outcome content) {
+        if (content.cancelled()) {
+            setObjectHeader(BAD, "Stopped.");
+            return;
+        }
         lastOutput = new LastOutput(command, content.exitCode(), content.lines());
         links.getChildren().clear();
         switch (kind) {
@@ -709,12 +713,7 @@ final class GitView extends BorderPane {
                 Step step = steps.get(i);
                 context.audit(step.action(), GitReport.auditDetails(step.command(), step.label(), outcomes.get(i)));
             }
-            // A step cut short leaves fewer outcomes than steps; pad so callers can index safely.
-            List<CommandRunner.Outcome> padded = new ArrayList<>(outcomes);
-            while (padded.size() < steps.size()) {
-                padded.add(new CommandRunner.Outcome(-1, 0, true, false, List.of()));
-            }
-            then.accept(padded);
+            then.accept(GitReport.everyStep(outcomes, steps.size()));   // Stop may cut a run short
             updateButtons();
         });
         task.setOnFailed(e -> {
