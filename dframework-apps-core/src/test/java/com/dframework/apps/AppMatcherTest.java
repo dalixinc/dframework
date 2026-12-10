@@ -56,12 +56,32 @@ class AppMatcherTest {
         App terminal = app(apps, "org.gnome.Terminal.desktop");
         assertThat(terminal.ownPids()).containsExactly(200L);
         assertThat(terminal.started()).extracting(Proc::pid).containsExactly(201L, 202L);
+        assertThat(terminal.contains(202)).isTrue();
         App chrome = app(apps, "google-chrome.desktop");
         assertThat(chrome.ownPids()).containsExactly(300L, 301L);
         assertThat(chrome.roots()).containsExactly(300L);
         assertThat(app(apps, "terminator.desktop").ownPids()).as("a Python script").containsExactly(400L);
         assertThat(apps.stream().filter(a -> a.contains(500))).as("other Python programs aren't Terminator")
                 .isEmpty();
+    }
+
+    @Test
+    void anAppStartedInATerminalStillEndsWithIt() {
+        List<DesktopEntry> entries = List.of(
+                entry("org.gnome.Terminal.desktop", "[Desktop Entry]", "Type=Application", "Name=Terminal",
+                        "Exec=gnome-terminal"),
+                entry("org.gnome.Nautilus.desktop", "[Desktop Entry]", "Type=Application", "Name=Files",
+                        "Exec=nautilus"));
+        List<Proc> procs = List.of(proc(200, 1, "/usr/libexec/gnome-terminal-server"), proc(201, 200, "bash"),
+                proc(300, 201, "/usr/bin/nautilus"), proc(301, 300, "/usr/bin/java -jar app-manager.jar"));
+
+        List<App> apps = matcher.match(entries, procs, Map.of());
+
+        App terminal = app(apps, "org.gnome.Terminal.desktop");
+        assertThat(terminal.started()).as("Files is its own app").extracting(Proc::pid).containsExactly(201L);
+        assertThat(terminal.contains(301)).as("but App Manager, started from Files, ends with the terminal").isTrue();
+        assertThat(AppsReport.quitWarning(terminal, 301)).hasValueSatisfying(w ->
+                assertThat(w).isEqualTo("App Manager itself is running inside Terminal, so it will close too."));
     }
 
     @Test

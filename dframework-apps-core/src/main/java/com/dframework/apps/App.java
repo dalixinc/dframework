@@ -12,8 +12,11 @@ import java.util.List;
  * @param roots   the process ids of the roots: what a polite quit signals
  * @param started processes the app started that run other programs, such
  *                as the shells in a terminal. They usually end with it.
+ * @param below   every process descending from the app's, whoever owns them:
+ *                a program started in a terminal belongs to its own app, but
+ *                still ends when the terminal does
  */
-public record App(DesktopEntry entry, List<Proc> own, List<Long> roots, List<Proc> started) {
+public record App(DesktopEntry entry, List<Proc> own, List<Long> roots, List<Proc> started, java.util.Set<Long> below) {
 
     /** How it's doing, as far as the process table can tell. */
     public enum State {
@@ -33,6 +36,12 @@ public record App(DesktopEntry entry, List<Proc> own, List<Long> roots, List<Pro
         own = List.copyOf(own);
         roots = List.copyOf(roots);
         started = List.copyOf(started);
+        below = java.util.Set.copyOf(below);
+    }
+
+    /** An app whose processes have no descendants beyond those it started. */
+    public App(DesktopEntry entry, List<Proc> own, List<Long> roots, List<Proc> started) {
+        this(entry, own, roots, started, java.util.Set.of());
     }
 
     public static App notRunning(DesktopEntry entry) {
@@ -94,9 +103,13 @@ public record App(DesktopEntry entry, List<Proc> own, List<Long> roots, List<Pro
         return own.stream().anyMatch(p -> SESSION_PROGRAMS.contains(p.programName()));
     }
 
-    /** Whether quitting it would also end {@code pid}, such as the JVM showing App Manager. */
+    /**
+     * Whether quitting it could also end {@code pid}, such as the JVM showing
+     * App Manager: one of its processes, or anything descending from them.
+     */
     public boolean contains(long pid) {
-        return own.stream().anyMatch(p -> p.pid() == pid) || started.stream().anyMatch(p -> p.pid() == pid);
+        return own.stream().anyMatch(p -> p.pid() == pid) || started.stream().anyMatch(p -> p.pid() == pid)
+                || below.contains(pid);
     }
 
     /** Every process id, its own and those it started. */

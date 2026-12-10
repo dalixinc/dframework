@@ -144,9 +144,23 @@ public final class AppMatcher {
                     ordered.add(p);
                 }
             }
-            apps.add(new App(entry, ordered, roots, started(own, owner, children)));
+            apps.add(new App(entry, ordered, roots, started(own, owner, children), below(own, children)));
         }
         return List.copyOf(apps);
+    }
+
+    /** Every descendant of the app's processes, whoever owns them. */
+    private static java.util.Set<Long> below(List<Proc> own, Map<Long, List<Proc>> children) {
+        java.util.Set<Long> below = new java.util.HashSet<>();
+        Deque<Proc> queue = new ArrayDeque<>(own);
+        while (!queue.isEmpty()) {
+            for (Proc child : children.getOrDefault(queue.pop().pid(), List.of())) {
+                if (below.add(child.pid())) {
+                    queue.add(child);
+                }
+            }
+        }
+        return below;
     }
 
     /** Descendants of the app's processes that no app owns: what it started. */
