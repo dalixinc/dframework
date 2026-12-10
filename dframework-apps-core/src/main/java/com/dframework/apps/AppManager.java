@@ -199,8 +199,10 @@ public final class AppManager {
             return CommandLines.display(Service.actionCommand(action.command(), service.unit()));
         }
         if (service.isShellHelper()) {
-            return CommandLines.display(action == ServiceAction.RESTART
-                    ? WindowsApps.forceKillByName(service.unit()) : WindowsApps.start(service.unit()));
+            WindowsApps.Helper helper = WindowsApps.helper(service.unit());
+            return action == ServiceAction.RESTART ? CommandLines.display(WindowsApps.forceKillByName(helper.exe()))
+                    : helper.start().isEmpty() ? previewListing()
+                    : CommandLines.display(WindowsApps.start(helper.start()));
         }
         return CommandLines.display(WindowsApps.serviceCommand(action, service.unit()));
     }
@@ -794,8 +796,12 @@ public final class AppManager {
                             + " next needed." : ""), steps);
                 }
             }
-            Step start = run("Start it", WindowsApps.start(helper.start().isEmpty() ? helper.exe() : helper.start()),
-                    null, listener);
+            if (helper.start().isEmpty()) {
+                // Not on the PATH, and Windows starts it on demand: nothing to run.
+                return Result.of(AppsInfo.SERVICE_ACTION, service.unit(), true, "Windows starts " + helper.exe()
+                        + " when it's next needed (" + helper.description() + ").", steps);
+            }
+            Step start = run("Start it", WindowsApps.start(helper.start()), null, listener);
             steps.add(start);
             return Result.of(AppsInfo.SERVICE_ACTION, service.unit(), start.succeeded(), start.succeeded()
                     ? helper.description() + (action == ServiceAction.RESTART ? " was restarted." : " was started.")

@@ -158,6 +158,12 @@ graph LR
     timefx --> timecore
     fxdemo -. "runtime (ServiceLoader)" .-> timefx
     appscore["dframework-apps-core<br/><i>App Manager's engine</i>"] --> core
+    apps["dframework-apps<br/><i>App Manager for Swing</i>"] --> swing
+    apps --> appscore
+    demo -. "runtime (ServiceLoader)" .-> apps
+    appsfx["dframework-apps-fx<br/><i>App Manager for JavaFX</i>"] --> fx
+    appsfx --> appscore
+    fxdemo -. "runtime (ServiceLoader)" .-> appsfx
     ai["dframework-ai<br/><i>Claude assistant</i>"] --> core
     ai --> sdk["Anthropic Java SDK 2.65.0"]
     demo -. "runtime (ServiceLoader)" .-> ai
@@ -178,7 +184,9 @@ graph LR
 | `dframework-git-fx` | The Git Browser for JavaFX (`com.dframework.git.fx`), a JPMS module that `provides` an `FxPlugin`. Same engine, same plugin id |
 | `dframework-fx` | DFramework for JavaFX, early days: `DStage`, `FxTheme`/`FxThemeManager`, `DTextField`, `DToast`, `DToggleSwitch`, the searchable table (`DTableView`, `DTablePane`, `DSearchField`), the `DCommandPalette`, the `DOutlookBar` and `DBreadcrumbBar`, the `DCommitGraph`, the plugin host (`FxPlugin`, `FxPluginHost`, `FxPluginPane`) and the tool panes (`FxCommandPane`, `FxExplainPane`, `Splits.detailsBelow`). A JPMS module that `requires transitive com.dframework.core`, so it shares `Validator`, `InputFilter` and `CloseAction` with Swing without touching the Swing jar |
 | `dframework-fx-demo` | The JavaFX showcase, a JPMS application run from the module path: an Outlook bar with Fields and Calls (a `DTablePane`) screens and every JavaFX plugin it finds, and it runs with `--add-modules=ALL-MODULE-PATH` (see [§9](#9-known-limitations)) |
-| `dframework-apps-core` | App Manager's engine, a JPMS module (`com.dframework.apps`) with no user interface, for Linux: it reads the installed apps' desktop files, matches the user's processes (`ps`) to them, lists their systemd user services, and quits, restarts, resumes, launches, resets and restores, every command run without a shell and returned for showing and auditing. Reset moves an app's data into a backup rather than deleting it |
+| `dframework-apps-core` | App Manager's engine, a JPMS module (`com.dframework.apps`) with no user interface, for Linux and Windows. On Linux it reads the installed apps' desktop files, matches the user's processes (`ps`) to them and lists their systemd user services; on Windows one PowerShell listing gives the same (`WindowsApps`). It quits, restarts, resumes, launches, resets and restores, every command run without a shell and returned for showing and auditing. On Linux, Reset moves an app's data into a backup rather than deleting it |
+| `dframework-apps` | App Manager for Swing (`com.dframework.apps.swing`) |
+| `dframework-apps-fx` | App Manager for JavaFX (`com.dframework.apps.fx`), a JPMS module that `provides` an `FxPlugin`. Same engine, same plugin id |
 | `dframework-time-core` | Time in Java's engine, a JPMS module (`com.dframework.time`) with no user interface: the lessons, `SnippetRunner`, `JavaSyntax` (the colouring both views use), the AI prompt, and `TimeReport` (titles, timings, the `javac` command, audit details). It brings Joda-Time with it, for the Joda-Time lessons |
 | `dframework-time` | Time in Java for Swing (`com.dframework.time.swing`), a talk about date and time APIs whose examples are compiled and run live |
 | `dframework-time-fx` | Time in Java for JavaFX (`com.dframework.time.fx`), a JPMS module that `provides` an `FxPlugin`. Same engine, same plugin id |
@@ -1753,11 +1761,145 @@ one, with these differences:
 - **Running:** a `Task` per example; results are cached per lesson and
   side, so going back to a lesson shows what it last printed.
 
+### 6.25 App Manager (`dframework-apps-core`, `dframework-apps`, `dframework-apps-fx`)
+
+**An app, not a process.** People think "Firefox is stuck", not "PID 7267
+is stuck", so the unit is the app:
+- an `App` holds a `DesktopEntry`, its own processes (`Proc`), its *roots*
+  (own processes whose parent isn't its own), the processes it *started*,
+  and every pid *below* it;
+- state, memory and uptime are worked out from those.
+
+The engine is `AppManager`. Each action returns a `Result`, which holds
+every `Step` it ran (purpose, command, outcome) and a summary in words. The
+views run actions on a background thread and audit each step as its own
+record, with `command`, `outcome`, `exitCode` and `durationMs`, so
+`CommandHistory` can show it. One more record per action
+(`<action>.result`) holds the summary.
+
+**Matching on Linux (`AppMatcher`).** Desktop entries are read in XDG
+order (`DesktopEntries.dataDirs`), with the first id winning. They are
+matched against `ps -U <uid> -o pid=,ppid=,stat=,rss=,pcpu=,etimes=,args=`.
+Each process goes to the entry with the best score, `strength × 10 +
+preference`:
+
+| Strength | Evidence |
+|---|---|
+| 7 | inside the app's Flatpak sandbox (from `flatpak ps`), or running from `/snap/<name>/` |
+| 6 | the exact path of the entry's program (`Exec`, read with the spec's quoting by `DesktopExec`) |
+| 5 | the program's name; for an interpreter, the script's name |
+| 4 | a launcher name with a suffix (`-server`, `-bin`, `-wrapped`, `-real`…), as in `gnome-terminal-server` |
+| 3 | the same, non-shared folder, or the entry's window class |
+
+Preference breaks ties between entries for the same program:
+- +2 when the entry's id contains the program's name, so `org.gnome.Software`
+  wins over a distribution's shortcut to it;
+- −2 for a `NoDisplay` entry;
+- −1 for an entry with extra arguments.
+
+A process an app started that matches no app is *started by it*: a
+terminal's shells, for instance.
+
+Two rules keep the matcher honest:
+- **Interpreters never match by their own name.** Otherwise every Python
+  program would be Terminator.
+- **Wrappers are seen through.** `env VAR=… prog` and `env -u X prog`
+  count as `prog`; `DesktopExec.program` knows which `env` options take an
+  argument.
+
+**Acting safely.**
+- **Pid reuse:** before any signal, `stillRunning` runs `ps` again and
+  keeps only processes with the same command line, running at least as
+  long as before. A reused pid is never signalled.
+- **Polite before forced:** Quit sends `SIGTERM` to the roots (in a
+  Flatpak, to the first process inside `bwrap`, not the sandbox). It wakes
+  stopped processes with `SIGCONT` so they can act on it, then polls for up
+  to five seconds. A zombie counts as gone.
+- **The desktop itself:** `App.isSessionCritical` refuses GNOME Shell,
+  Plasma, KWin, Xorg and the like. `Service.isSessionCritical` refuses to
+  stop D-Bus, the session and the shells, and the views warn before
+  restarting them.
+- **Itself:** `App.contains(selfPid)` also checks the pids below, so
+  quitting the terminal that started the demo warns that App Manager will
+  close too.
+- **Launching** discards the launcher's output. The app would inherit the
+  pipe, and reading it would wait until the app quit.
+
+**Reset is a move, not a delete.** `AppData` finds candidates by the app's
+id, its id's last part, its Snap name, its program and its window class.
+It never uses the display name, which once offered other apps' data to
+anything called "Files". Denylists keep out what every app
+shares: `gtk-3.0`, `autostart`, `keyrings`, `dconf`, and dconf's
+`/org/gnome/desktop/`.
+- **The backup:** `ResetBackup` writes `backup.properties` beside the moved
+  items, whose names are numbered (`1-config-Code`,
+  `2-dconf-org-gnome-nautilus.ini`).
+- **Folders and files** move with `mv -n -T`, which never replaces
+  anything.
+- **dconf settings** are dumped to a file, then cleared with
+  `dconf reset -f`. Restore feeds the file back to `dconf load` through
+  `CommandRunner`'s new input redirect, which the command display shows as
+  `< 'file'`.
+- **Restore moves the current data aside first,** so it can be undone too.
+  Then it renames the manifest `backup.restored.properties`, so the backup
+  isn't offered again.
+
+**Windows (`WindowsApps`).** The engine checks `isWindows()` and delegates.
+The model types stay the same:
+- **One listing.** A single PowerShell script prints tab-separated lines:
+  - `P` lines: the session's processes, from `Win32_Process`, with
+    `Get-Process` adding windows, titles and responsiveness;
+  - `A` lines: the Start menu's Store apps, from `Get-StartApps` joined to
+    `Get-AppxPackage` for the install folder;
+  - `S` lines: the services.
+
+  A `Proc`'s state is `R` or `H` (hung, *Not responding*), plus `W` when it
+  has a window.
+- **Store apps** own the processes running from their package folder.
+  When a package has several apps, its processes go to the first.
+  `DesktopEntry.windowsPackage` keeps the AUMID in the id (`package:…`), and
+  `packageFamily()` and `packageName()` are worked out from it.
+- **Desktop programs** are the other executables with a window, outside
+  `%SystemRoot%`, grouped by path. Their name comes from the window's file
+  description, else its title.
+- **Commands:**
+  - Quit is `taskkill /PID` (it closes windows) to the processes that have
+    them;
+  - Force quit is `taskkill /F /T`;
+  - Start is `Start-Process`;
+  - Reset is `Reset-AppxPackage`, and exits 2 if the package has gone.
+
+  There's no backup on Windows, and `backups()` returns none.
+- **Shell helpers.** These are listed as `Service`s whose "unit" ends in
+  `.exe`. Restart is `taskkill /F /IM`, then up to four seconds' wait for
+  Windows to respawn it. The engine starts Explorer and `ctfmon` itself if
+  Windows doesn't; the rest start on demand.
+- **No double quotes.** The scripts use `[char]9` for tabs and
+  single-quoted strings (`WindowsApps.quote`): Java's Windows launcher
+  doesn't escape a `"` inside an argument reliably.
+- **Text encoding.** Output is set to UTF-8 without a BOM, and a stray
+  BOM or `\r` is stripped anyway.
+
+**Previews come from the engine.** `previewQuit`, `previewLaunch`,
+`previewService` and `previewListing` return what "Under the hood" shows.
+So the views build no platform's commands themselves, and the Swing and
+JavaFX views stay line-for-line alike.
+
+**The views.** Swing uses `SwingWorker`s; JavaFX uses `Task`s on daemon
+threads.
+- **Questions and the item chooser** are hooks (`answerQuestionsWith`), so
+  tests answer without a dialog.
+- **Reset on JavaFX** finds the data in one task, asks on the JavaFX
+  thread, then resets in a second task. Swing asks with `invokeAndWait`
+  from inside its worker.
+- **After an action,** the views list again but keep the action's result in
+  the status line.
+
 ---
 
 ## 7. Testing strategy
 
-**425 tests**, all run by `./gradlew build`.
+**461 tests**, all run by `./gradlew build`.
 
 ### Headless first
 
@@ -1808,6 +1950,9 @@ static void requireDisplay() {
 | checking the graph layout | `CommitGraphTest` asserts lanes and line segments for small hand-written histories, with no painting |
 | presenting the time talk | `LessonsTest` compiles and runs every example and checks each for the text that makes its point; `SnippetRunnerTest` covers compile errors, warnings, exceptions, imports and the time limit |
 | JavaFX Time in Java | `TimePluginTest` mounts the plugin in a real `FxPluginHost`, fires Page Down and arrow keys at the view, waits for both examples' audit records after *Run both*, and reads the coloured `Text` pieces of the code reader |
+| managing apps | `AppManagerTest` starts a real throwaway app (a shell script that traps `TERM`) from a desktop file in a temporary home, then launches, quits, force-quits, stops and resumes, restarts, resets and restores it, and checks that a reused pid isn't signalled. `AppMatcherTest` and `ParsingTest` use hand-written `ps`, desktop-file and `systemctl` lines |
+| App Manager on Windows | `WindowsAppsTest` reads a sample PowerShell listing (with a BOM, CRLFs and quoted command lines) and checks the Store apps, desktop programs, helpers and services it finds, and that no script contains a double quote |
+| App Manager's views | `AppsPluginTest` (Swing and JavaFX) mounts the plugin on an engine pointed at a throwaway home, answers its questions through hooks, and starts, quits and resets the test app, checking the command preview, the audit records and the status line |
 | calling Claude | a local fake Messages API serving server-sent events (`ClaudeAssistantTest`), and stand-in assistants (`DExplainPaneTest`, `FxExplainPaneTest`, which streams, stops and sends nothing without credentials) |
 | JavaFX toasts | `DToast.setAnimated(false)`, then checks where each toast sits on screen (`DToastTest`) |
 | JavaFX Git Browser | `GitPluginTest` mounts the plugin in a real `FxPluginHost`, builds a two-commit repository in a temporary folder, and waits until the view is idle (chained commands included) before checking the output, graph, trail and audit records |
@@ -1845,6 +1990,13 @@ static void requireDisplay() {
 - JavaFX highlights keeping the old theme's colour after a theme change
 - check and radio menu items run from the JavaFX palette without being
   ticked (`DCommandPaletteTest`)
+- App Manager's result ("Test App was reset…") wiped by the listing that
+  follows every action (`AppsPluginTest`)
+- no warning that quitting a terminal would close App Manager when it was
+  started further down the tree, from a program the terminal launched
+  (`AppMatcherTest`)
+- generic display names ("Files") offering other apps' data for Reset, and
+  `env -u VAR prog` read as the program `VAR` (`AppDataTest`, `ParsingTest`)
 
 ### Visual verification
 
@@ -1878,6 +2030,11 @@ several problems the unit tests couldn't:
   their width. Labels, buttons and pickers now keep their preferred width.
 - the JavaFX demo's *Classic Outlook Bar* menu item, run from the palette,
   doing nothing: the palette fired the check item without ticking it.
+- App Manager at 1000×640:
+  - in Swing, the app list's columns crushed to "…" and the action
+    buttons cut off (they now wrap into two rows);
+  - in JavaFX, "Under the hood" taking almost half the height, and every
+    process column squeezed to fit (the table now scrolls sideways).
 
 The same harness also reproduced a user report. Launched the way
 `gradlew run` does (from `dframework-demo/`) and at the user's 1000×640
@@ -1977,6 +2134,18 @@ The user's own audit log showed which steps they had taken.
   without the flag `ClaudeAssistant` loads and then can't find the SDK's
   classes. An application hosting `dframework-ai` on the module path needs
   the same flag, or `--add-modules` naming the SDK's modules.
+- **App Manager is tested on GNOME** (Zorin OS 18) and, for Windows, only
+  against a sample listing so far. On Linux it sees your own processes and
+  systemd *user* services, and it can't manage system services, which need
+  root. On Windows:
+  - desktop programs are listed only while they run, because Start menu
+    shortcuts aren't read;
+  - there's no *Repair*;
+  - Reset is for Store apps only, with no backup;
+  - most services need an administrator.
+
+  App matching is heuristic: an app with an unusual launcher may show as
+  not running, or a helper may be counted as its app.
 - **Validator and input-filter messages** are English only. The bundle
   is ready for translations.
 
