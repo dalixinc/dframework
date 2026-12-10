@@ -157,6 +157,7 @@ graph LR
     timefx["dframework-time-fx<br/><i>Time in Java for JavaFX</i>"] --> fx
     timefx --> timecore
     fxdemo -. "runtime (ServiceLoader)" .-> timefx
+    appscore["dframework-apps-core<br/><i>App Manager's engine</i>"] --> core
     ai["dframework-ai<br/><i>Claude assistant</i>"] --> core
     ai --> sdk["Anthropic Java SDK 2.65.0"]
     demo -. "runtime (ServiceLoader)" .-> ai
@@ -177,6 +178,7 @@ graph LR
 | `dframework-git-fx` | The Git Browser for JavaFX (`com.dframework.git.fx`), a JPMS module that `provides` an `FxPlugin`. Same engine, same plugin id |
 | `dframework-fx` | DFramework for JavaFX, early days: `DStage`, `FxTheme`/`FxThemeManager`, `DTextField`, `DToast`, `DToggleSwitch`, the searchable table (`DTableView`, `DTablePane`, `DSearchField`), the `DCommandPalette`, the `DOutlookBar` and `DBreadcrumbBar`, the `DCommitGraph`, the plugin host (`FxPlugin`, `FxPluginHost`, `FxPluginPane`) and the tool panes (`FxCommandPane`, `FxExplainPane`, `Splits.detailsBelow`). A JPMS module that `requires transitive com.dframework.core`, so it shares `Validator`, `InputFilter` and `CloseAction` with Swing without touching the Swing jar |
 | `dframework-fx-demo` | The JavaFX showcase, a JPMS application run from the module path: an Outlook bar with Fields and Calls (a `DTablePane`) screens and every JavaFX plugin it finds, and it runs with `--add-modules=ALL-MODULE-PATH` (see [§9](#9-known-limitations)) |
+| `dframework-apps-core` | App Manager's engine, a JPMS module (`com.dframework.apps`) with no user interface, for Linux: it reads the installed apps' desktop files, matches the user's processes (`ps`) to them, lists their systemd user services, and quits, restarts, resumes, launches, resets and restores, every command run without a shell and returned for showing and auditing. Reset moves an app's data into a backup rather than deleting it |
 | `dframework-time-core` | Time in Java's engine, a JPMS module (`com.dframework.time`) with no user interface: the lessons, `SnippetRunner`, `JavaSyntax` (the colouring both views use), the AI prompt, and `TimeReport` (titles, timings, the `javac` command, audit details). It brings Joda-Time with it, for the Joda-Time lessons |
 | `dframework-time` | Time in Java for Swing (`com.dframework.time.swing`), a talk about date and time APIs whose examples are compiled and run live |
 | `dframework-time-fx` | Time in Java for JavaFX (`com.dframework.time.fx`), a JPMS module that `provides` an `FxPlugin`. Same engine, same plugin id |

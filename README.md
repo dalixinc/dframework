@@ -39,6 +39,7 @@ build (`UserGuideExamplesTest`), so they can't drift from the API.
 | `dframework-git-fx` | **Git Browser** for JavaFX: the same tool, settings and audit history as the Swing plugin |
 | `dframework-fx` | **DFramework for JavaFX** (early): `DStage`, live AtlantaFX themes, a `DTextField` sharing core's `Validator` and `InputFilter` with Swing, `DToast`, `DToggleSwitch`, a searchable `DTableView`/`DTablePane`, the `DCommandPalette`, the `DOutlookBar` and `DBreadcrumbBar`, a `DCommitGraph`, plugin hosting and the tool panes (`FxCommandPane`, `FxExplainPane`) |
 | `dframework-fx-demo` | The JavaFX showcase, a modular app (`./gradlew :dframework-fx-demo:run`): an Outlook bar with validated fields, a searchable call log, and every JavaFX plugin it finds |
+| `dframework-apps-core` | App Manager's engine (Linux), with no user interface: which apps and services you're running, and the commands that quit, restart, reset or restore them |
 | `dframework-time-core` | Time in Java's engine, with no user interface: the lessons, the snippet runner (`javax.tools`, in memory), Java syntax colouring and what it reports |
 | `dframework-time` | **Time in Java**, a plugin for talks: Java's date and time APIs from 1996 to today, then GPS and Einstein, every example compiled and run live |
 | `dframework-time-fx` | **Time in Java** for JavaFX: the same lessons, settings and audit history as the Swing plugin |

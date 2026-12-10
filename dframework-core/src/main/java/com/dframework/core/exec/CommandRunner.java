@@ -89,12 +89,29 @@ public final class CommandRunner {
      */
     public Outcome run(List<String> command, Map<String, String> environment, Consumer<String> onLine)
             throws IOException, InterruptedException {
+        return run(command, environment, null, onLine);
+    }
+
+    /**
+     * Runs {@code command} with its standard input read from a file, as a
+     * shell's {@code < file} would, without a shell.
+     *
+     * @param input the file to read, or {@code null} for no input at all
+     * @see CommandLines#display(List, Path)
+     */
+    public Outcome run(List<String> command, Map<String, String> environment, Path input, Consumer<String> onLine)
+            throws IOException, InterruptedException {
         long start = System.nanoTime();
         ProcessBuilder builder = new ProcessBuilder(command).redirectErrorStream(true);
         builder.environment().putAll(environment);
+        if (input != null) {
+            builder.redirectInput(input.toFile());
+        }
         Process p = builder.start();
         process = p;
-        p.getOutputStream().close();   // nothing is ever typed into it
+        if (input == null) {
+            p.getOutputStream().close();   // nothing is ever typed into it
+        }
         List<String> lines = new ArrayList<>();
         boolean truncated = false;
         try (BufferedReader reader = new BufferedReader(new InputStreamReader(p.getInputStream(), StandardCharsets.UTF_8))) {

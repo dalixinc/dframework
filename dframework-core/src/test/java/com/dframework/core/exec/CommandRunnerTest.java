@@ -45,6 +45,18 @@ class CommandRunnerTest {
     }
 
     @Test
+    void readsInputFromAFileWithoutAShell(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws Exception {
+        assumeTrue(CommandRunner.locate("cat").isPresent(), "needs cat");
+        java.nio.file.Path input = dir.resolve("in put.txt");
+        java.nio.file.Files.writeString(input, "first\nsecond\n");
+
+        CommandRunner.Outcome outcome = new CommandRunner().run(List.of("cat"), Map.of(), input, line -> { });
+
+        assertThat(outcome.lines()).containsExactly("first", "second");
+        assertThat(CommandLines.display(List.of("cat"), input)).isEqualTo("cat < '" + input + "'");
+    }
+
+    @Test
     void stopsAProgramThatPrintsTooMuch() throws Exception {
         assumeTrue(CommandRunner.locate("yes").isPresent(), "needs yes");
 
