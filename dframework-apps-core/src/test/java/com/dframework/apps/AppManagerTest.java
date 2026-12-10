@@ -36,7 +36,7 @@ class AppManagerTest {
 
     @BeforeEach
     void installTheTestApp() throws Exception {
-        assumeTrue(AppManager.isSupported(), "needs Linux, ps and kill");
+        assumeTrue(AppManager.isSupported() && !AppManager.isWindows(), "runs a shell script: needs Linux, ps and kill");
         home = root.resolve("home");
         Path bin = Files.createDirectories(root.resolve("bin"));
         Path script = bin.resolve(name);

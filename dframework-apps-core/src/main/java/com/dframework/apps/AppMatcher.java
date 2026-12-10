@@ -212,6 +212,7 @@ public final class AppMatcher {
             case FLATPAK -> flatpakMatcher(entry.flatpakId(), flatpaks, byPid);
             case SNAP -> p -> p.program().startsWith("/snap/" + entry.snapName() + "/") ? 7 : 0;
             case NATIVE -> nativeMatcher(entry);
+            case PACKAGED, PROGRAM -> p -> 0;   // Windows': WindowsApps matches those
         };
     }
 

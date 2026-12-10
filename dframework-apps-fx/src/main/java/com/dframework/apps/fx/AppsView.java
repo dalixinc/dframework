@@ -34,7 +34,6 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 
 import com.dframework.apps.App;
-import com.dframework.apps.AppCommands;
 import com.dframework.apps.AppData;
 import com.dframework.apps.AppManager;
 import com.dframework.apps.AppsExplainPrompt;
@@ -43,7 +42,6 @@ import com.dframework.apps.AppsReport;
 import com.dframework.apps.Proc;
 import com.dframework.apps.ResetBackup;
 import com.dframework.apps.Service;
-import com.dframework.core.exec.CommandLines;
 import com.dframework.fx.ai.FxExplainPane;
 import com.dframework.fx.button.DToggleSwitch;
 import com.dframework.fx.exec.FxCommandPane;
@@ -199,11 +197,11 @@ final class AppsView extends BorderPane {
         reset.setOnAction(e -> resetSelected());
         restore.setOnAction(e -> restoreSelected());
         explainApp.setOnAction(e -> explainSelected());
-        quit.setTooltip(new Tooltip("Ask it to quit, as closing it would (SIGTERM). It may save first."));
-        forceQuit.setTooltip(new Tooltip("End it at once (SIGKILL). Unsaved work is lost."));
+        quit.setTooltip(new Tooltip("Ask it to quit, as closing its windows would. It may save first."));
+        forceQuit.setTooltip(new Tooltip("End it at once, with everything it started. Unsaved work is lost."));
         restart.setTooltip(new Tooltip("Quit it, forcing it if it won't go, and start it again"));
-        resume.setTooltip(new Tooltip("Unfreeze a stopped app (SIGCONT)"));
-        reset.setTooltip(new Tooltip("Move its settings, cache and data into a backup, so it starts as if new"));
+        resume.setTooltip(new Tooltip("Unfreeze a stopped app"));
+        reset.setTooltip(new Tooltip("Clear its settings, cache and data so it starts as if new (on Linux, into a backup)"));
         restore.setTooltip(new Tooltip("Put back what a Reset moved aside"));
         explainApp.setVisible(explainPane != null);
         explainApp.setManaged(explainPane != null);
@@ -241,7 +239,7 @@ final class AppsView extends BorderPane {
         serviceTable.getColumns().add(column("Description", Service::description, 360));
         serviceTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_LAST_COLUMN);
         serviceTable.getStyleClass().add("dense");
-        serviceTable.setEmptyText("No services listed. App Manager lists systemd user services.");
+        serviceTable.setEmptyText("No services listed.");
         serviceTable.getSelectionModel().selectedItemProperty().addListener((o, was, now) -> {
             updateButtons();
             previewCommand();
@@ -375,18 +373,16 @@ final class AppsView extends BorderPane {
     private void previewCommand() {
         boolean onServices = tabs.getSelectionModel().getSelectedItem() == servicesTab;
         if (onServices && selectedService().isPresent()) {
-            Service service = selectedService().get();
-            commandPane.setCommand(CommandLines.display(Service.actionCommand(service.isRunning() ? "restart" : "start",
-                    service.unit())));
+            commandPane.setCommand(engine.previewService(selectedService().get()));
             return;
         }
         Optional<App> app = selectedApp();
         if (app.isPresent() && app.get().isRunning() && !app.get().isSessionCritical()) {
-            commandPane.setCommand(CommandLines.display(AppCommands.kill(AppCommands.Signal.TERM, app.get().roots())));
+            commandPane.setCommand(engine.previewQuit(app.get()));
         } else if (app.isPresent() && !app.get().isRunning()) {
-            commandPane.setCommand(CommandLines.display(AppCommands.launch(app.get().entry(), true, false)));
+            commandPane.setCommand(engine.previewLaunch(app.get().entry()));
         } else {
-            commandPane.setCommand(CommandLines.display(Proc.listCommand(0)).replace("-U 0", "-U $(id -u)"));
+            commandPane.setCommand(engine.previewListing());
         }
     }
 
@@ -467,7 +463,7 @@ final class AppsView extends BorderPane {
                 context.audit(AppsInfo.LIST_ACTION, AppsReport.stepDetails(app.name(), step));
             }
             if (found.items().isEmpty()) {
-                status.setText("Nothing of " + app.name() + "'s was found to reset.");
+                status.setText(AppsReport.nothingToReset(app));
                 return;
             }
             Optional<List<AppData.Item>> chosen = chooseItems.choose(app, found.items());
@@ -604,14 +600,11 @@ final class AppsView extends BorderPane {
     private Optional<List<AppData.Item>> chooseItemsWithDialog(App app, List<AppData.Item> found) {
         Dialog<ButtonType> dialog = new Dialog<>();
         dialog.setTitle("Reset " + app.name());
-        dialog.setHeaderText("Reset " + app.name() + ": move these into a backup, so it starts as if new.\n"
-                + "Nothing is deleted, and Restore puts them back.");
+        dialog.setHeaderText(AppsReport.resetIntro(app, found));
         VBox boxes = new VBox(6);
         List<CheckBox> checks = new ArrayList<>();
         for (AppData.Item item : found) {
-            String size = item.kind() == AppData.Kind.DCONF ? ""
-                    : "  (" + AppsReport.memory(AppData.size(item.path()) / 1024) + ")";
-            CheckBox box = new CheckBox(item.area() + ": " + item.location() + size);
+            CheckBox box = new CheckBox(AppsReport.itemLabel(item));
             box.setSelected(true);
             checks.add(box);
             boxes.getChildren().add(box);

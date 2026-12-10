@@ -34,6 +34,15 @@ public record Service(String unit, String load, String active, String sub, Strin
         return List.of("journalctl", "--user", "-u", unit, "-n", Integer.toString(lines), "--no-pager", "-o", "cat");
     }
 
+    /**
+     * On Windows: one of the shell's own programs (Explorer, the clipboard
+     * panel's host…), listed with the services because restarting one is
+     * the usual fix. Their "unit" is the program's file name.
+     */
+    public boolean isShellHelper() {
+        return unit.toLowerCase(Locale.ROOT).endsWith(".exe");
+    }
+
     public boolean isRunning() {
         return active.equals("active");
     }
@@ -50,6 +59,9 @@ public record Service(String unit, String load, String active, String sub, Strin
      * KDE's clipboard (Klipper runs inside it).
      */
     public boolean isSessionCritical() {
+        if (isShellHelper()) {
+            return true;
+        }
         String u = unit.toLowerCase(Locale.ROOT);
         return u.equals("dbus.service") || u.equals("dbus-broker.service")
                 || u.startsWith("gnome-session") || u.startsWith("org.gnome.shell")

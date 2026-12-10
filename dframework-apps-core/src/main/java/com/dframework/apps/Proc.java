@@ -23,8 +23,16 @@ public record Proc(long pid, long ppid, String state, long rssKb, double cpuPerc
         return List.of("ps", "-U", Long.toString(uid), "-o", "pid=,ppid=,stat=,rss=,pcpu=,etimes=,args=");
     }
 
-    /** The first word of the command line: usually the program's path. */
+    /**
+     * The first word of the command line: usually the program's path. A
+     * quoted first word (Windows' {@code "C:\\Program Files\\…"}) is
+     * taken whole, without its quotes.
+     */
     public String program() {
+        if (args.startsWith("\"")) {
+            int close = args.indexOf('"', 1);
+            return close < 0 ? args.substring(1) : args.substring(1, close);
+        }
         int space = args.indexOf(' ');
         return space < 0 ? args : args.substring(0, space);
     }
@@ -35,10 +43,20 @@ public record Proc(long pid, long ppid, String state, long rssKb, double cpuPerc
         return words.length > 1 ? words[1] : "";
     }
 
-    /** The program's file name, without its folder. */
+    /** The program's file name, without its folder (either kind of slash). */
     public String programName() {
         String program = program();
-        return program.substring(program.lastIndexOf('/') + 1);
+        return program.substring(Math.max(program.lastIndexOf('/'), program.lastIndexOf('\\')) + 1);
+    }
+
+    /** On Windows: not responding to its window messages ({@code H}, for hung), as Task Manager says. */
+    public boolean isNotResponding() {
+        return !state.isEmpty() && state.charAt(0) == 'H';
+    }
+
+    /** On Windows: it has a window of its own ({@code W} in its state). */
+    public boolean hasWindow() {
+        return state.indexOf('W') > 0;
     }
 
     /** Stopped by a signal ({@code T}) or by a debugger ({@code t}): it won't respond until resumed. */

@@ -68,6 +68,7 @@ public record ResetBackup(Path folder, String appId, String appName, Instant tak
     public static String savedName(int number, AppData.Item item) {
         String name = switch (item.kind()) {
             case DCONF -> "dconf" + item.location().replace('/', '-').replaceAll("-+$", "") + ".ini";
+            case PACKAGE -> throw new IllegalArgumentException("Windows resets a package itself: " + item);
             case FOLDER, FILE -> {
                 Path path = item.path();
                 String parent = path.getParent() == null ? "" : path.getParent().getFileName().toString();

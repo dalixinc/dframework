@@ -22,8 +22,9 @@ public final class AppsExplainPrompt {
     static final int MAX_ARGS = 300;
 
     static final String SYSTEM = """
-            You help someone looking after their own Linux desktop understand an app or background \
-            service they're running, as shown by an app manager. They may not be a Linux expert.
+            You help someone looking after their own computer (Linux or Windows: the data says which) \
+            understand an app or background service they're running, as shown by an app manager. They \
+            may not be an expert.
 
             Cover:
             - what it is and what it's for, in plain English
@@ -51,6 +52,7 @@ public final class AppsExplainPrompt {
                 .append("Name: ").append(e.name()).append('\n')
                 .append("Desktop file: ").append(e.id()).append('\n')
                 .append("Installed as: ").append(AppsReport.kind(e)).append('\n')
+                .append("System: ").append(AppManager.isWindows() ? "Windows" : "Linux").append('\n')
                 .append("Starts with: ").append(e.exec()).append('\n');
         if (!e.comment().isEmpty()) {
             data.append("Its description: ").append(e.comment()).append('\n');
@@ -71,6 +73,7 @@ public final class AppsExplainPrompt {
     /** A prompt about one of the user's background services. */
     public static AiPrompt service(Service service, List<String> recentLog) {
         StringBuilder data = new StringBuilder()
+                .append("System: ").append(AppManager.isWindows() ? "Windows" : "Linux").append('\n')
                 .append("Unit: ").append(service.unit()).append('\n')
                 .append("Description: ").append(service.description()).append('\n')
                 .append("State: ").append(AppsReport.serviceState(service)).append(" (")
@@ -80,7 +83,9 @@ public final class AppsExplainPrompt {
             data.append("\nIts recent log:\n");
             recentLog.stream().limit(60).forEach(line -> data.append(cut(line)).append('\n'));
         }
-        String user = "Tell me about this background service (a systemd user unit) and how it's doing.\n\n"
+        String what = service.isShellHelper() ? "part of the Windows shell"
+                : AppManager.isWindows() ? "a Windows service" : "a systemd user unit";
+        String user = "Tell me about this background service (" + what + ") and how it's doing.\n\n"
                 + "<service>\n" + data.toString().strip() + "\n</service>";
         return new AiPrompt(SYSTEM, user);
     }

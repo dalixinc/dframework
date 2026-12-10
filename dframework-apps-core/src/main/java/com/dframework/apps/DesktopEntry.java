@@ -32,12 +32,69 @@ public record DesktopEntry(String id, Path path, String name, String comment, St
         String tryExec, boolean noDisplay, boolean terminal, String startupWmClass, String flatpakId,
         String snapName) {
 
-    /** How the app was installed, which decides how its processes are found and where its data is. */
+    /**
+     * How the app was installed, which decides how its processes are found
+     * and where its data is. {@code PACKAGED} and {@code PROGRAM} are
+     * Windows': a Store (MSIX) app, and a desktop program found by its window.
+     */
     public enum Kind {
-        NATIVE, FLATPAK, SNAP
+        NATIVE, FLATPAK, SNAP, PACKAGED, PROGRAM
+    }
+
+    /** The id prefix of a Windows Store app; the rest is its AUMID ({@code Family!App}). */
+    static final String PACKAGE_PREFIX = "package:";
+    /** The id prefix of a Windows desktop program; the rest is its executable's path. */
+    static final String PROGRAM_PREFIX = "program:";
+
+    /**
+     * A Windows Store (MSIX) app, as {@code Get-StartApps} and
+     * {@code Get-AppxPackage} describe it.
+     *
+     * @param aumid           its application user model id, {@code PackageFamilyName!AppId}
+     * @param installLocation the package's folder, which its processes run from
+     */
+    public static DesktopEntry windowsPackage(String aumid, String name, String installLocation) {
+        return new DesktopEntry(PACKAGE_PREFIX + aumid, Path.of(installLocation), name, "", "",
+                "shell:AppsFolder\\" + aumid, "", false, false, "", "", "");
+    }
+
+    /**
+     * A Windows desktop program, found running with a window.
+     *
+     * @param exe     its executable's full path
+     * @param comment what its window says, or empty
+     */
+    public static DesktopEntry windowsProgram(String exe, String name, String comment) {
+        return new DesktopEntry(PROGRAM_PREFIX + exe, Path.of(exe), name, comment, "", exe, "", false, false, "",
+                "", "");
+    }
+
+    /** A Store app's AUMID ({@code Microsoft.ScreenSketch_8wekyb3d8bbwe!App}), or empty. */
+    public String aumid() {
+        return id.startsWith(PACKAGE_PREFIX) ? id.substring(PACKAGE_PREFIX.length()) : "";
+    }
+
+    /** A Store app's package family name ({@code Microsoft.ScreenSketch_8wekyb3d8bbwe}), or empty. */
+    public String packageFamily() {
+        String aumid = aumid();
+        int bang = aumid.indexOf('!');
+        return bang < 0 ? aumid : aumid.substring(0, bang);
+    }
+
+    /** A Store app's package name ({@code Microsoft.ScreenSketch}), as {@code Get-AppxPackage -Name} takes it. */
+    public String packageName() {
+        String family = packageFamily();
+        int underscore = family.lastIndexOf('_');
+        return underscore < 0 ? family : family.substring(0, underscore);
     }
 
     public Kind kind() {
+        if (id.startsWith(PACKAGE_PREFIX)) {
+            return Kind.PACKAGED;
+        }
+        if (id.startsWith(PROGRAM_PREFIX)) {
+            return Kind.PROGRAM;
+        }
         if (!flatpakId.isEmpty()) {
             return Kind.FLATPAK;
         }

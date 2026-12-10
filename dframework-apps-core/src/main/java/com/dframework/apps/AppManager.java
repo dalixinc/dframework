@@ -155,10 +155,54 @@ public final class AppManager {
                 ProcessHandle.current().pid(), Clock.systemUTC());
     }
 
-    /** Whether App Manager works here: for now, on Linux, which has {@code /proc} and {@code ps}. */
+    /**
+     * Whether App Manager works here: on Windows, or on Linux, which has
+     * {@code /proc} and {@code ps}.
+     */
     public static boolean isSupported() {
-        return System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT).contains("linux")
+        return isWindows() || System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT).contains("linux")
                 && CommandRunner.locate("ps").isPresent() && CommandRunner.locate("kill").isPresent();
+    }
+
+    /** Whether this is Windows, where {@link WindowsApps} does the listing and the commands are Windows'. */
+    public static boolean isWindows() {
+        return System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT).startsWith("windows");
+    }
+
+    private String systemRoot() {
+        return env.getOrDefault("SystemRoot", env.getOrDefault("SYSTEMROOT", "C:\\Windows"));
+    }
+
+    // ---- previews: what the views show under the hood --------------------------------------------
+
+    /** The command that lists processes, as shown before anything is chosen. */
+    public String previewListing() {
+        return isWindows() ? CommandLines.display(WindowsApps.processCommand())
+                : CommandLines.display(Proc.listCommand(0)).replace("-U 0", "-U $(id -u)");
+    }
+
+    /** The command Quit would run first for a running app. */
+    public String previewQuit(App app) {
+        return CommandLines.display(isWindows() ? WindowsApps.close(quitTargets(app, app.own()))
+                : AppCommands.kill(AppCommands.Signal.TERM, quitTargets(app, app.own())));
+    }
+
+    /** The command Start would run. */
+    public String previewLaunch(DesktopEntry entry) {
+        return CommandLines.display(launchCommand(entry));
+    }
+
+    /** The command a service's main action (restart if it's running, start if not) would run. */
+    public String previewService(Service service) {
+        ServiceAction action = service.isRunning() ? ServiceAction.RESTART : ServiceAction.START;
+        if (!isWindows()) {
+            return CommandLines.display(Service.actionCommand(action.command(), service.unit()));
+        }
+        if (service.isShellHelper()) {
+            return CommandLines.display(action == ServiceAction.RESTART
+                    ? WindowsApps.forceKillByName(service.unit()) : WindowsApps.start(service.unit()));
+        }
+        return CommandLines.display(WindowsApps.serviceCommand(action, service.unit()));
     }
 
     private static long currentUid() {
@@ -192,6 +236,11 @@ public final class AppManager {
     /** Lists the installed apps, the user's processes, and their services. */
     public Snapshot snapshot(Listener listener) {
         cancelled = false;
+        if (isWindows()) {
+            Step list = run("List your apps, processes and services", WindowsApps.listCommand(), null, listener);
+            WindowsApps.Listing found = WindowsApps.parse(list.outcome().lines(), systemRoot());
+            return new Snapshot(found.apps(), found.services(), clock.instant(), List.of(list));
+        }
         List<Step> steps = new ArrayList<>();
         List<DesktopEntry> entries = DesktopEntries.scan(DesktopEntries.dataDirs(env, home));
         Step ps = run("List your processes", Proc.listCommand(uid), null, listener);
@@ -316,6 +365,11 @@ public final class AppManager {
 
     private boolean politeQuit(App app, List<Proc> live, List<Step> steps, Listener listener) {
         List<Long> targets = quitTargets(app, live);
+        if (isWindows()) {
+            steps.add(run("Ask it to close its windows", WindowsApps.close(targets), null, listener));
+            listener.note("Waiting up to " + QUIT_WAIT.toSeconds() + " seconds for " + app.name() + " to close…");
+            return waitForExit(pids(live), QUIT_WAIT);
+        }
         steps.add(run("Ask it to quit", AppCommands.kill(AppCommands.Signal.TERM, targets), null, listener));
         List<Proc> stopped = live.stream().filter(Proc::isStopped).toList();
         if (!stopped.isEmpty()) {
@@ -330,7 +384,9 @@ public final class AppManager {
         if (live.isEmpty()) {
             return true;
         }
-        if (app.entry().kind() == DesktopEntry.Kind.FLATPAK && has("flatpak")) {
+        if (isWindows()) {
+            steps.add(run("End all its processes", WindowsApps.forceKill(pids(live)), null, listener));
+        } else if (app.entry().kind() == DesktopEntry.Kind.FLATPAK && has("flatpak")) {
             steps.add(run("End everything in its sandbox", AppCommands.flatpakKill(app.entry().flatpakId()), null,
                     listener));
         } else {
@@ -346,6 +402,11 @@ public final class AppManager {
      */
     static List<Long> quitTargets(App app, List<Proc> live) {
         Set<Long> livePids = new LinkedHashSet<>(pids(live));
+        // On Windows, closing politely means closing windows: ask the processes that have them.
+        List<Long> windowed = isWindows() ? live.stream().filter(Proc::hasWindow).map(Proc::pid).toList() : List.of();
+        if (!windowed.isEmpty()) {
+            return windowed;
+        }
         if (app.entry().kind() == DesktopEntry.Kind.FLATPAK) {
             Map<Long, Proc> byPid = new HashMap<>();
             live.forEach(p -> byPid.put(p.pid(), p));
@@ -375,13 +436,15 @@ public final class AppManager {
         if (!app.isRunning()) {
             return List.of();
         }
-        Step ps = run("Check it's still running", Proc.listCommand(uid), null, listener);
+        Step ps = run("Check it's still running", isWindows() ? WindowsApps.processCommand() : Proc.listCommand(uid),
+                null, listener);
         steps.add(ps);
         if (!ps.succeeded()) {
             return List.of();
         }
         Map<Long, Proc> now = new HashMap<>();
-        Proc.parse(ps.outcome().lines()).forEach(p -> now.put(p.pid(), p));
+        (isWindows() ? WindowsApps.processes(ps.outcome().lines()).stream().map(WindowsApps.WinProc::proc).toList()
+                : Proc.parse(ps.outcome().lines())).forEach(p -> now.put(p.pid(), p));
         List<Proc> live = new ArrayList<>();
         for (Proc before : app.own()) {
             Proc after = now.get(before.pid());
@@ -417,6 +480,9 @@ public final class AppManager {
         if (handle.isEmpty() || !handle.get().isAlive()) {
             return true;
         }
+        if (!Files.isDirectory(Path.of("/proc"))) {
+            return false;   // no /proc (Windows): alive is alive
+        }
         try {
             String stat = Files.readString(Path.of("/proc", Long.toString(pid), "stat"));
             int close = stat.lastIndexOf(')');
@@ -437,7 +503,7 @@ public final class AppManager {
      * launcher's output, and reading it would wait until the app quit.
      */
     private Step launchStep(DesktopEntry entry, Listener listener) {
-        List<String> command = AppCommands.launch(entry, has("gio"), has("gtk-launch"));
+        List<String> command = launchCommand(entry);
         String purpose = "Start " + entry.name();
         listener.started(purpose, CommandLines.display(command));
         long start = System.nanoTime();
@@ -445,7 +511,7 @@ public final class AppManager {
         List<String> lines = new ArrayList<>();
         try {
             Process p = new ProcessBuilder(command).redirectOutput(Redirect.DISCARD).redirectError(Redirect.DISCARD)
-                    .redirectInput(Redirect.from(new java.io.File("/dev/null"))).start();
+                    .redirectInput(Redirect.from(new java.io.File(isWindows() ? "NUL" : "/dev/null"))).start();
             if (p.waitFor(10, TimeUnit.SECONDS)) {
                 exit = p.exitValue();
             } else {
@@ -467,10 +533,19 @@ public final class AppManager {
                 TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start), false, false, List.copyOf(lines)));
     }
 
+    private List<String> launchCommand(DesktopEntry entry) {
+        return isWindows() ? WindowsApps.launch(entry) : AppCommands.launch(entry, has("gio"), has("gtk-launch"));
+    }
+
     // ---- reset and restore ----------------------------------------------------------------------
 
     /** Finds what Reset could move for an app: its folders and files, and its dconf settings. */
     public Found findData(DesktopEntry entry, Listener listener) {
+        if (isWindows()) {
+            // Windows resets a Store app itself; it can't reset a desktop program.
+            return new Found(entry.kind() == DesktopEntry.Kind.PACKAGED ? List.of(new AppData.Item(
+                    AppData.Kind.PACKAGE, entry.packageName(), "Everything it stores")) : List.of(), List.of());
+        }
         List<AppData.Item> items = new ArrayList<>(AppData.files(entry, home));
         List<Step> steps = new ArrayList<>();
         if (has("dconf")) {
@@ -513,6 +588,16 @@ public final class AppManager {
         }
         if (items.isEmpty()) {
             return Result.of(AppsInfo.RESET_ACTION, app.name(), false, "Nothing was chosen to reset.", steps);
+        }
+        Optional<AppData.Item> pkg = items.stream().filter(i -> i.kind() == AppData.Kind.PACKAGE).findFirst();
+        if (pkg.isPresent()) {
+            Step reset = run("Have Windows reset it", WindowsApps.resetPackage(pkg.get().location()), null, listener);
+            steps.add(reset);
+            return Result.of(AppsInfo.RESET_ACTION, app.name(), reset.succeeded(), reset.succeeded()
+                    ? app.name() + " was reset: Windows cleared its data. It starts as if new."
+                    : reset.outcome().exitCode() == 2 ? app.name() + "'s package wasn't found, so it wasn't reset."
+                    : "Windows couldn't reset " + app.name() + ". Settings › Apps › Installed apps › "
+                            + app.name() + " › Advanced options has the same Reset.", steps);
         }
         Optional<ResetBackup> backup = moveAside(app.entry(), items, steps, listener);
         int moved = backup.map(b -> b.items().size()).orElse(0);
@@ -567,6 +652,7 @@ public final class AppManager {
                     steps.add(reset);
                     yield reset.succeeded();
                 }
+                case PACKAGE -> false;   // Windows resets a package itself: reset() handles it before this
             };
             if (!ok) {
                 break;
@@ -587,6 +673,9 @@ public final class AppManager {
 
     /** An app's backups, newest first. */
     public List<ResetBackup> backups(DesktopEntry entry) {
+        if (isWindows()) {
+            return List.of();   // Windows' own reset keeps no backup
+        }
         return ResetBackup.list(home, entry);
     }
 
@@ -674,6 +763,9 @@ public final class AppManager {
             return Result.of(AppsInfo.SERVICE_ACTION, service.unit(), false, service.unit() + " keeps your session"
                     + " running: stopping it could log you out, so App Manager won't.", List.of());
         }
+        if (isWindows()) {
+            return windowsService(action, service, listener);
+        }
         Step step = run(switch (action) {
             case RESTART -> "Restart the service";
             case STOP -> "Stop the service";
@@ -689,9 +781,66 @@ public final class AppManager {
                 List.of(step));
     }
 
-    /** A service's last 60 log lines, for an explanation; empty without journalctl. */
+    private Result windowsService(ServiceAction action, Service service, Listener listener) {
+        if (service.isShellHelper()) {
+            WindowsApps.Helper helper = WindowsApps.helper(service.unit());
+            List<Step> steps = new ArrayList<>();
+            if (action == ServiceAction.RESTART) {
+                steps.add(run("End it", WindowsApps.forceKillByName(helper.exe()), null, listener));
+                listener.note("Waiting for Windows to start " + helper.exe() + " again…");
+                if (waitForProgram(helper.exe(), Duration.ofSeconds(4)) || helper.start().isEmpty()) {
+                    return Result.of(AppsInfo.SERVICE_ACTION, service.unit(), true, helper.description()
+                            + " was restarted." + (helper.start().isEmpty() ? " Windows starts it again when it's"
+                            + " next needed." : ""), steps);
+                }
+            }
+            Step start = run("Start it", WindowsApps.start(helper.start().isEmpty() ? helper.exe() : helper.start()),
+                    null, listener);
+            steps.add(start);
+            return Result.of(AppsInfo.SERVICE_ACTION, service.unit(), start.succeeded(), start.succeeded()
+                    ? helper.description() + (action == ServiceAction.RESTART ? " was restarted." : " was started.")
+                    : "Couldn't start " + helper.exe() + ".", steps);
+        }
+        Step step = run(switch (action) {
+            case RESTART -> "Restart the service";
+            case STOP -> "Stop the service";
+            case START -> "Start the service";
+        }, WindowsApps.serviceCommand(action, service.unit()), null, listener);
+        String denied = step.outcome().lines().stream().anyMatch(l -> l.contains("Cannot open")
+                || l.contains("denied") || l.contains("PermissionDenied"))
+                ? " Changing most services needs an administrator: run App Manager as administrator, or use"
+                        + " the Services app (services.msc)." : "";
+        return Result.of(AppsInfo.SERVICE_ACTION, service.unit(), step.succeeded(), step.succeeded()
+                ? service.description() + " was " + switch (action) {
+                    case RESTART -> "restarted.";
+                    case STOP -> "stopped.";
+                    case START -> "started.";
+                } : "Windows couldn't " + action.command() + " " + service.description() + "." + denied,
+                List.of(step));
+    }
+
+    /** Waits until a program (by file name) is running, or time runs out. */
+    private boolean waitForProgram(String exe, Duration wait) {
+        long deadline = System.nanoTime() + wait.toNanos();
+        while (!cancelled && System.nanoTime() < deadline) {
+            boolean running = ProcessHandle.allProcesses().anyMatch(p -> p.info().command()
+                    .map(c -> Path.of(c).getFileName().toString().equalsIgnoreCase(exe)).orElse(false));
+            if (running) {
+                return true;
+            }
+            try {
+                Thread.sleep(200);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return false;
+            }
+        }
+        return false;
+    }
+
+    /** A service's last 60 log lines, for an explanation; empty without journalctl (and on Windows). */
     public Optional<Step> serviceLog(Service service, Listener listener) {
-        if (!has("journalctl")) {
+        if (isWindows() || !has("journalctl")) {
             return Optional.empty();
         }
         return Optional.of(run("Read the service's recent log", Service.logCommand(service.unit(), 60), null,
