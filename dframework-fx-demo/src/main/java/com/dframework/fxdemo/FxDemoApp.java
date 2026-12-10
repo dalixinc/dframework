@@ -1,5 +1,7 @@
 package com.dframework.fxdemo;
 
+import java.util.List;
+import java.util.Objects;
 import java.util.prefs.Preferences;
 
 import javafx.application.Application;
@@ -7,31 +9,35 @@ import javafx.beans.binding.Bindings;
 import javafx.beans.binding.BooleanBinding;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.Node;
 import javafx.scene.Parent;
+import javafx.scene.image.Image;
 import javafx.scene.control.Button;
+import javafx.scene.control.CheckMenuItem;
 import javafx.scene.control.Label;
 import javafx.scene.control.Menu;
 import javafx.scene.control.MenuBar;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.RadioMenuItem;
 import javafx.scene.control.Separator;
-import javafx.scene.control.Tab;
-import javafx.scene.control.TabPane;
 import javafx.scene.control.TitledPane;
 import javafx.scene.control.ToggleGroup;
-import javafx.scene.control.Tooltip;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 
 import atlantafx.base.controls.ToggleSwitch;
 
 import com.dframework.fx.DStage;
-import com.dframework.fx.plugin.FxPlugin;
+import com.dframework.fx.command.DCommandPalette;
+import com.dframework.fx.nav.DBreadcrumbBar;
+import com.dframework.fx.nav.DBreadcrumbBar.Crumb;
+import com.dframework.fx.nav.DOutlookBar;
 import com.dframework.fx.plugin.FxPluginHost;
 import com.dframework.fx.plugin.FxPluginPane;
 import com.dframework.fx.field.DTextField;
@@ -66,11 +72,16 @@ public final class FxDemoApp extends Application {
         FxThemeManager.apply(theme);
 
         BorderPane root = new BorderPane();
-        root.setTop(menus());
-        root.setCenter(pages());
+        StackPane screens = new StackPane();
+        DBreadcrumbBar crumbs = new DBreadcrumbBar();
+        DOutlookBar nav = navigation(screens, crumbs);
+        linkBreadcrumbs(nav, crumbs);
+        root.setTop(menus(nav));
+        root.setLeft(nav);
+        root.setCenter(new BorderPane(screens, crumbs, null, null, null));
         root.setBottom(statusBar());
 
-        DStage.builder()
+        DStage stage = DStage.builder()
                 .title("DFramework for JavaFX")
                 .icon(DFramework.appIcon())   // shared with the Swing library
                 .content(root)
@@ -78,6 +89,11 @@ public final class FxDemoApp extends Application {
                 .closeAction(CloseAction.CONFIRM_EXIT)
                 .rememberBounds("fxdemo.main")
                 .show();
+
+        // Ctrl+Shift+P or F1: the menus, every plugin's commands, and "Go to" every screen.
+        DCommandPalette.install(stage)
+                .addOutlookBar(nav)
+                .addPluginHost(host);
     }
 
     @Override
@@ -85,21 +101,60 @@ public final class FxDemoApp extends Application {
         host.disposeAll();
     }
 
-    /** The showcase first, then a tab for each plugin found (such as DNS Dig, from dframework-dig-fx). */
-    private TabPane pages() {
-        TabPane tabs = new TabPane(new Tab("Showcase", form()));
-        for (FxPlugin plugin : FxPluginHost.discover()) {
-            FxPluginPane pane = host.mount(plugin);
-            pane.setHeaderVisible(false);   // the tab names it
-            Tab tab = new Tab(plugin.name(), pane);
-            tab.setTooltip(new Tooltip(plugin.description()));
-            tabs.getTabs().add(tab);
-        }
-        tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
-        return tabs;
+    /**
+     * The Outlook bar, as in the Swing demo: the showcase screens, then every
+     * plugin found on the module path (such as DNS Dig, from dframework-dig-fx),
+     * grouped by category. Nothing here names a plugin.
+     */
+    private DOutlookBar navigation(StackPane screens, DBreadcrumbBar crumbs) {
+        DOutlookBar bar = new DOutlookBar();
+        DOutlookBar.Group showcase = bar.addGroup("Showcase");
+        addScreen(showcase, screens, "Fields", "check.GIF", form());
+        addScreen(showcase, screens, "Calls", "BOOK02.GIF", CallsPage.create(crumbs));
+
+        List<FxPluginPane> panes = host.addToOutlookBar(bar, FxPluginHost.discover(), pane -> show(screens, pane));
+        screens.getChildren().addAll(panes);
+        panes.forEach(pane -> pane.setVisible(false));   // a plugin starts the first time it is shown
+
+        return bar;
     }
 
-    private MenuBar menus() {
+    /**
+     * Keeps the trail as DFramework › group › screen, and makes its crumbs
+     * work: DFramework goes to the first screen, a group to its first screen.
+     */
+    private static void linkBreadcrumbs(DOutlookBar nav, DBreadcrumbBar crumbs) {
+        Runnable sync = () -> {
+            DOutlookBar.Item item = nav.getSelectedItem();
+            crumbs.setPath(
+                    Crumb.of("DFramework", nav.getGroups().get(0).getItems().get(0)),
+                    Crumb.of(item.group().getTitle(), item.group().getItems().get(0)),
+                    Crumb.of(item.getText().replace('\n', ' '), item));
+        };
+        nav.selectedItemProperty().addListener(o -> sync.run());
+        crumbs.addCrumbListener(crumb -> {
+            if (crumb.value() instanceof DOutlookBar.Item item && item != nav.getSelectedItem()) {
+                nav.setSelectedItem(item);
+            } else {
+                sync.run();   // already there: put the trail back as it was
+            }
+        });
+        nav.setSelectedItem(nav.getGroups().get(0).getItems().get(0));
+    }
+
+    private static void addScreen(DOutlookBar.Group group, StackPane screens, String title, String icon, Node screen) {
+        screens.getChildren().add(screen);
+        screen.setVisible(false);
+        group.addItem(title, new Image(Objects.requireNonNull(FxDemoApp.class.getResource("icons/" + icon), icon)
+                .toExternalForm()), () -> show(screens, screen));
+    }
+
+    /** Shows one screen; the rest stay in place, hidden, keeping their state. */
+    private static void show(StackPane screens, Node screen) {
+        screens.getChildren().forEach(n -> n.setVisible(n == screen));
+    }
+
+    private MenuBar menus(DOutlookBar nav) {
         MenuItem exit = new MenuItem("Exit");
         exit.setOnAction(e -> {
             Stage stage = (Stage) status.getScene().getWindow();
@@ -119,6 +174,15 @@ public final class FxDemoApp extends Application {
             }
             theme.getItems().add(item);
         }
+        CheckMenuItem classic = new CheckMenuItem("Classic Outlook Bar (Tracker 2)");
+        classic.setOnAction(e -> {
+            if (classic.isSelected()) {
+                nav.applyClassicStyle();
+            } else {
+                nav.applyThemeStyle();
+            }
+        });
+        theme.getItems().addAll(new javafx.scene.control.SeparatorMenuItem(), classic);
         return new MenuBar(file, theme);
     }
 

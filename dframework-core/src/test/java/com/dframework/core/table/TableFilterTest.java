@@ -46,4 +46,17 @@ class TableFilterTest {
         assertThat(TableFilter.matches(TableFilter.parse("status:open", COLUMNS), c -> row[c], n)).isTrue();
         assertThat(TableFilter.matches(TableFilter.parse("status:acme", COLUMNS), c -> row[c], n)).isFalse();
     }
+
+    @Test
+    void highlightsMergeOverlapsAndSkipNegatedAndOtherColumns() {
+        List<TableFilter.Term> terms = TableFilter.parse("print inter -fault status:open", COLUMNS);
+
+        assertThat(TableFilter.highlights(terms, 2, "Printer fault, printer"))
+                .as("'print' and 'inter' overlap into one run; 'fault' is negated")
+                .containsExactly(new TableFilter.Span(0, 7), new TableFilter.Span(15, 22));
+        assertThat(TableFilter.highlights(terms, 2, "Open")).as("status:open marks only Status").isEmpty();
+        assertThat(TableFilter.highlights(terms, 3, "Open")).containsExactly(new TableFilter.Span(0, 4));
+        assertThat(TableFilter.highlights(List.of(), 0, "anything")).isEmpty();
+        assertThat(TableFilter.highlights(terms, 0, null)).isEmpty();
+    }
 }

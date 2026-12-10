@@ -36,10 +36,10 @@ containing a sortable, searchable table with a live row count.
 6. [Dialog icons: `MessageIcons`](#6-dialog-icons-messageicons)
 7. [Text input: `DTextField`, `Validator`, `InputFilter`](#7-text-input-dtextfield-validator-inputfilter)
 8. [Focus highlighting: `FocusHighlighter`](#8-focus-highlighting-focushighlighter)
-9. [Tables: `DTable`, `DTablePanel`, `DSearchField`](#9-tables-dtable-dtablepanel-dsearchfield)
+9. [Tables: `DTable`, `DTablePanel`, `DSearchField`](#9-tables-dtable-dtablepanel-dsearchfield) (and `DTableView` for JavaFX)
 10. [Navigation: `DOutlookBar`](#10-navigation-doutlookbar)
 11. [Navigation: `DBreadcrumbBar`](#11-navigation-dbreadcrumbbar)
-12. [The command palette: `DCommandPalette`](#12-the-command-palette-dcommandpalette)
+12. [The command palette: `DCommandPalette`](#12-the-command-palette-dcommandpalette) (Swing and JavaFX)
 13. [Notifications: `DToast`](#13-notifications-dtoast)
 14. [Switches: `DToggleSwitch`](#14-switches-dtoggleswitch)
 15. [Background work: `DBusyPanel`](#15-background-work-dbusypanel)
@@ -180,8 +180,14 @@ Things to try:
   shared `SimpleDateFormat` fall apart, then Page Down through to Einstein.
 
 **The JavaFX showcase.** `./gradlew :dframework-fx-demo:run` opens the JavaFX
-side: a **Showcase** tab (live themes, validated fields), then a tab for each
-JavaFX plugin it finds. So far that's **DNS Dig**, the same tool as in the
+side, laid out like the Swing demo with an **Outlook bar** on the left.
+*Showcase* holds **Fields** (live themes, validated fields) and **Calls**
+(the same 300 calls in a searchable `DTableView`; try
+`printer -acme status:open`; double-click a call to open it, and the
+breadcrumb trail above follows). *Plugins* holds every JavaFX plugin it finds.
+<kbd>Ctrl+Shift+P</kbd> or <kbd>F1</kbd> opens the command palette: try
+`go dig`, then `dracula`. *Theme › Classic Outlook Bar* gives the bar its
+Tracker 2 look, as in Swing. So far that's **DNS Dig**, the same tool as in the
 Swing demo. The two share their settings and history, so a lookup run in one
 shows up in the other's "Run this session" list.
 
@@ -620,6 +626,47 @@ search.setSearchDelay(250);   // milliseconds; 0 = every keystroke
 Enter searches straight away. <kbd>Esc</kbd> clears the box, or passes
 through to the dialog when the box is already empty.
 
+### In JavaFX: `DTableView`, `DTablePane`, `DSearchField`
+
+The JavaFX library (`com.dframework.fx.table`) has twins of all three. They
+filter with the same syntax, through the same `TableFilter` class, so a
+query that works in one toolkit works in the other.
+
+```java
+DTableView<Call> table = new DTableView<>(callList);   // an ObservableList; later changes show up
+table.getColumns().add(DTableView.column("Call", Call::number));
+table.getColumns().add(DTableView.column("Customer", Call::customer));
+table.getColumns().add(DTableView.column("Status", Call::status));
+table.packColumns(320);
+
+DTablePane<Call> calls = new DTablePane<>(table);   // search box, row count, Ctrl+F
+table.setFilterText("acme -closed");                 // the search box follows
+```
+
+- **Rows go in `getSourceItems()`**, not `setItems`. The table shows them
+  through a filtered, sorted view of its own, so header sorting and
+  filtering work together, and rows added later are filtered too.
+- **A cell is searched by its value's `toString()`.** `DTableView.column`
+  builds a column from a record accessor, or any function of the row.
+- **Matches are highlighted** in columns using JavaFX's default cells. A
+  column you give your own cell factory draws itself, unhighlighted.
+- **Counts and messages are properties:** `matchingRowCountProperty()`,
+  `totalRowCountProperty()`, `filterTextProperty()`, `setEmptyText`,
+  `setNoMatchesText`. Striping is on by default (`setStriped(false)`).
+- **`packColumns` before the window is showing** waits for the first
+  layout, when the theme's font is known.
+
+The JavaFX `DSearchField` waits for a pause in typing, like the Swing one:
+
+```java
+DSearchField search = new DSearchField("Search customers");
+search.onSearch(query -> System.out.println("Filter by " + query));
+search.setSearchDelay(javafx.util.Duration.millis(250));   // Duration.ZERO = every keystroke
+```
+
+The JavaFX showcase's **Calls** screen shows the same 300 calls as the Swing
+one, and DNS Dig's Answers tab uses a `DTablePane` in both toolkits.
+
 ### `DCommitGraph`: history as a graph
 
 A `DTable` that draws a commit history the way `git log --graph` does. It
@@ -703,6 +750,28 @@ bar.setItemForeground(color);
 bar.setHeaderBackground(color);
 ```
 
+### In JavaFX
+
+`com.dframework.fx.nav.DOutlookBar` is the JavaFX twin, with the same
+groups, items, headers that move and classic style. Items take a JavaFX
+`Image` and a `Runnable`:
+
+```java
+// JavaFX: com.dframework.fx.nav.DOutlookBar
+DOutlookBar bar = new DOutlookBar();
+DOutlookBar.Group showcase = bar.addGroup("Showcase");
+showcase.addItem("Time\nSheet", null, () -> System.out.println("Time sheet"));   // or an Image
+bar.selectedItemProperty().addListener((o, was, now) -> System.out.println("Now on " + now));
+bar.applyClassicStyle();
+```
+
+- Selection is a pair of read-only properties, `selectedGroupProperty()` and
+  `selectedItemProperty()`, rather than property-change events.
+- Colours are JavaFX `Color`s (`setContentBackground`, `setItemForeground`,
+  `setHeaderBackground`); `null` follows the theme.
+- Items take focus: <kbd>Tab</kbd> to one, then <kbd>Enter</kbd> or
+  <kbd>Space</kbd> selects it.
+
 ---
 
 ## 11. Navigation: `DBreadcrumbBar`
@@ -740,6 +809,30 @@ crumbs.addPropertyChangeListener(DBreadcrumbBar.PATH_PROPERTY, e -> {
     }
 });
 ```
+
+### In JavaFX
+
+`com.dframework.fx.nav.DBreadcrumbBar` is the JavaFX twin. It has the same
+`push`, `pop`, `setPath`, `truncate`, `select` and crumb listeners, and folds
+long paths the same way, by the same rule (core's `BreadcrumbFolding`). A
+crumb's icon is a JavaFX `Image`, and the path is a read-only property
+holding an unmodifiable list:
+
+```java
+// JavaFX: com.dframework.fx.nav.DBreadcrumbBar
+DBreadcrumbBar crumbs = new DBreadcrumbBar();
+DBreadcrumbBar.Crumb call = DBreadcrumbBar.Crumb.of("Call #1298");
+crumbs.push(call);
+crumbs.pathProperty().addListener((o, was, now) -> {
+    if (!now.contains(call)) {
+        System.out.println("Back to the list");
+    }
+});
+```
+
+Earlier crumbs are `Hyperlink`s in the theme's link colour, and the current
+level is bold. In the JavaFX showcase the trail sits above the screens.
+Double-click a call in **Calls** to add its crumb.
 
 ---
 
@@ -803,6 +896,32 @@ to the menu item. Once the palette is open, any of its shortcuts closes it.
 > still have the keyboard focus. On GNOME, windows started from a terminal
 > often don't take it, and in VS Code's terminal, Ctrl+Shift+P opens VS Code's
 > own palette. Click inside the application first, or use F1.
+
+### In JavaFX
+
+`com.dframework.fx.command.DCommandPalette` works the same way, on a
+`Stage`. It ranks with the same code as the Swing palette (core's
+`CommandSearch`), so the same query finds the same command first.
+
+```java
+// stage is a javafx.stage.Stage, host an FxPluginHost, nav a DOutlookBar
+DCommandPalette.install(stage)                 // the menu bar's items, read each time it opens
+        .addPluginHost(host)                   // every plugin's commands, as plugins start
+        .addOutlookBar(nav)                    // "Go to" every screen (or addTabPane(tabs) for tabs)
+        .addCommand(Command.of("Data", "Refresh", () -> System.out.println("Refreshing")));
+```
+
+- The keys are <kbd>Shortcut+Shift+P</kbd> (<kbd>Ctrl</kbd>, or
+  <kbd>Cmd</kbd> on a Mac) and <kbd>F1</kbd>. `install(stage, List.of(...))`
+  takes your own `KeyCombination`s. As in Swing, a shortcut steps aside
+  when a menu item already uses it.
+- `Command` is a record like Swing's, with an `Image` icon and a
+  `KeyCombination` shortcut. `Command.of(pluginCommand)` turns a command a
+  plugin offered into one.
+- A plugin's commands appear once the plugin has started, which is the
+  first time its screen is shown. Its "Go to" command is there from the start.
+- Running a check or radio menu item from the palette ticks it, as clicking
+  it in the menu would.
 
 ---
 
@@ -1116,11 +1235,19 @@ for (FxPlugin plugin : FxPluginHost.discover()) {
 stage.setOnHidden(e -> host.disposeAll());
 ```
 
+Or let it fill a JavaFX `DOutlookBar`, as the Swing host does, with each
+plugin in the group named by its `category()`:
+
+```java
+List<FxPluginPane> panes = host.addToOutlookBar(nav, FxPluginHost.discover(), pane -> show(pane));
+```
+
 It behaves like the Swing host: a plugin starts the first time its pane is
 on screen (visible, in a showing window), a plugin that fails shows its
 error in its own pane, and settings live in the same place, so a plugin's
-Swing and JavaFX versions share them. JavaFX has no command palette yet, so
-commands that plugins offer collect in `host.getCommands()`.
+Swing and JavaFX versions share them. Commands that plugins offer collect
+in `host.getCommands()`, which the JavaFX command palette reads
+(`addPluginHost`).
 
 ### AI assistance: `AiAssistant`
 
@@ -1156,7 +1283,7 @@ DNS Dig is both a real tool and a worked example of a plugin. It runs the
 standard `dig` command and explains what it's doing. It comes in two
 toolkits, which share their settings and audit history:
 - **Swing:** the `dframework-dig` module, in the Swing demo's Plugins group;
-- **JavaFX:** the `dframework-dig-fx` module, a tab in the JavaFX showcase.
+- **JavaFX:** the `dframework-dig-fx` module, under *Plugins* in the JavaFX showcase.
 
 Both are drawn on top of `dframework-dig-core`, which holds everything that
 isn't the user interface.

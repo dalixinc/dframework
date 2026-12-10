@@ -35,8 +35,8 @@ build (`UserGuideExamplesTest`), so they can't drift from the API.
 | `dframework-dig` | **DNS Dig**, a plugin for Swing: run `dig` lookups and see exactly what runs |
 | `dframework-dig-fx` | **DNS Dig** for JavaFX: the same tool, settings and audit history as the Swing plugin |
 | `dframework-git` | **Git Browser**, a plugin: explore a repository read-only, with a drawn commit graph and git's raw objects, and see exactly what runs |
-| `dframework-fx` | **DFramework for JavaFX** (early): `DStage`, live AtlantaFX themes, a `DTextField` sharing core's `Validator` and `InputFilter` with Swing, `DToast`, plugin hosting and the tool panes (`FxCommandPane`, `FxExplainPane`) |
-| `dframework-fx-demo` | The JavaFX showcase, a modular app (`./gradlew :dframework-fx-demo:run`), with a tab for each JavaFX plugin it finds |
+| `dframework-fx` | **DFramework for JavaFX** (early): `DStage`, live AtlantaFX themes, a `DTextField` sharing core's `Validator` and `InputFilter` with Swing, `DToast`, a searchable `DTableView`/`DTablePane`, the `DCommandPalette`, the `DOutlookBar` and `DBreadcrumbBar`, plugin hosting and the tool panes (`FxCommandPane`, `FxExplainPane`) |
+| `dframework-fx-demo` | The JavaFX showcase, a modular app (`./gradlew :dframework-fx-demo:run`): an Outlook bar with validated fields, a searchable call log, and every JavaFX plugin it finds |
 | `dframework-time` | **Time in Java**, a plugin for talks: Java's date and time APIs from 1996 to today, then GPS and Einstein, every example compiled and run live |
 | `dframework-ai` | Claude-backed `AiAssistant` (Anthropic Java SDK), found at runtime in Swing and JavaFX apps alike; powers **Explain with AI** in DNS Dig and the Git Browser |
 
@@ -44,8 +44,9 @@ JavaFX has begun: a spike (`dframework-fx`) proved the build, themes, shared
 validation and packaging on JavaFX 21 LTS, and the shared logic now lives in
 `dframework-core`, which uses neither toolkit. The first plugin has been
 ported: DNS Dig runs in the JavaFX showcase, sharing its engine, settings and
-audit history with the Swing version. The plan and findings are in the
-Technical Manual's roadmap.
+audit history with the Swing version. JavaFX also has its own searchable
+table, `DTableView`, filtering with the same syntax as `DTable`. The plan and
+findings are in the Technical Manual's roadmap.
 
 ## Quick start
 
@@ -112,6 +113,7 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   bar.addGroup("Logging").addItem("Log Call", icon, e -> cards.show(main, "log"));
   bar.addGroup("Reports").addItem("Customer\nGroups", icon, e -> ...);
   ```
+  JavaFX has its twin, the same bar with `Image` icons and `Runnable` actions.
 - **`DToggleSwitch`**: an animated on/off switch with an optional label.
   It's a `JToggleButton`, so `isSelected()`, listeners, `Action`s and
   keyboard all work as usual. Uses the theme's accent colour unless you call
@@ -136,6 +138,8 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   ```java
   DTablePanel calls = new DTablePanel(new DTable(callModel));
   ```
+  In JavaFX, `DTableView` and `DTablePane` do the same, with the same
+  syntax.
 - **`DCommitGraph`**: a commit history drawn as a graph, like
   `git log --graph` but painted, with coloured lanes, curves at branches and
   merges, and badges for HEAD, branches, remote branches and tags. It isn't
@@ -163,7 +167,7 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   `Home › Reports › Customers`. Each earlier crumb is a link back to its
   level. When the bar is too narrow, middle crumbs fold into a "…" menu.
   `push`, `pop` and `setPath` build the trail; `addCrumbListener` reports
-  clicks.
+  clicks. JavaFX has the same bar, folding by the same rule.
 - **`DCommandPalette`**: <kbd>Ctrl+Shift+P</kbd> or <kbd>F1</kbd> opens a searchable list
   of everything the app can do, as in modern editors. Fuzzy matching means
   `fdark` finds *Theme › FlatLaf Dark*. Recently used commands come first.
@@ -174,6 +178,8 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
           .addOutlookBar(nav)                                  // "Go to" every screen
           .addCommand(Command.of("Data", "Refresh", this::refresh));
   ```
+  JavaFX has the same palette, ranked by the same core code, with every
+  plugin's commands and a "Go to" for each tab.
 - **Plugins** (`DPlugin`, `DPluginHost`): self-contained apps that a host
   finds on the classpath and displays, in the spirit of ActiveX controls.
   Each starts only when first opened, a plugin that fails is contained in

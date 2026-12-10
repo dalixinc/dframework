@@ -8,10 +8,8 @@ import java.util.Set;
 import java.util.function.Function;
 
 import javafx.application.Platform;
-import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
-import javafx.collections.transformation.FilteredList;
 import javafx.concurrent.Task;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -27,7 +25,6 @@ import javafx.scene.control.TabPane;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextArea;
-import javafx.scene.control.TextField;
 import javafx.scene.control.TitledPane;
 import javafx.scene.control.Tooltip;
 import javafx.scene.layout.BorderPane;
@@ -35,12 +32,12 @@ import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
 import atlantafx.base.controls.ToggleSwitch;
 
 import com.dframework.core.exec.CommandRunner;
-import com.dframework.core.table.TableFilter;
 import com.dframework.dig.DigCommand;
 import com.dframework.dig.DigExplainPrompt;
 import com.dframework.dig.DigInfo;
@@ -54,6 +51,8 @@ import com.dframework.fx.field.DTextField;
 import com.dframework.fx.layout.Splits;
 import com.dframework.fx.notify.DToast;
 import com.dframework.fx.plugin.FxPluginContext;
+import com.dframework.fx.table.DTablePane;
+import com.dframework.fx.table.DTableView;
 
 /**
  * The DNS Dig user interface for JavaFX: the form, the results, and "Under
@@ -65,7 +64,6 @@ final class DigView extends BorderPane {
     private static final String GOOD = "#27AE60";
     private static final String WARN = "#D08C00";
     private static final String BAD = "#E0443E";
-    private static final List<String> COLUMNS = List.of("Section", "Name", "TTL", "Class", "Type", "Data");
 
     private final FxPluginContext context;
     private final boolean digAvailable;
@@ -87,9 +85,8 @@ final class DigView extends BorderPane {
     }
 
     private final Label status = new Label(" ");
-    private final ObservableList<DigOutput.DnsRecord> records = FXCollections.observableArrayList();
-    private final FilteredList<DigOutput.DnsRecord> shownRecords = new FilteredList<>(records);
-    private final TableView<DigOutput.DnsRecord> answers = new TableView<>(shownRecords);
+    private final DTableView<DigOutput.DnsRecord> answers = new DTableView<>();
+    private final ObservableList<DigOutput.DnsRecord> records = answers.getSourceItems();
     private final TextArea raw = new TextArea();
     private final TabPane results = new TabPane();
     private final Tab answersTab;
@@ -178,14 +175,14 @@ final class DigView extends BorderPane {
                     + " explain the last result in plain English"));
             buttons.getChildren().add(explain);
         }
-        grid.addRow(0, new Label("Name"), name, new Label("Type"), type, buttons);
+        grid.addRow(0, label("Name"), name, label("Type"), type, buttons);
         GridPane.setHgrow(name, Priority.ALWAYS);
 
         HBox serverRow = new HBox(4, server, presets);
         HBox.setHgrow(server, Priority.ALWAYS);
         HBox timeoutRow = new HBox(4, timeout, new Label("s"));
         timeoutRow.setAlignment(Pos.CENTER_LEFT);
-        grid.addRow(1, new Label("Server"), serverRow, new Label("Timeout"), timeoutRow);
+        grid.addRow(1, label("Server"), serverRow, label("Timeout"), timeoutRow);
 
         FlowPane options = new FlowPane(14, 4);
         for (DigOptions.Flag flag : DigOptions.Flag.values()) {
@@ -195,54 +192,39 @@ final class DigView extends BorderPane {
             options.getChildren().add(toggle);
         }
         grid.add(options, 0, 2, 5, 1);
+        // In a narrow window the text fields give way, not the labels and buttons.
+        for (Region fixed : List.of(type, run, stop, explain, presets, timeout)) {
+            fixed.setMinWidth(Region.USE_PREF_SIZE);
+        }
         return grid;
     }
 
-    private VBox answersView() {
-        TextField filter = new TextField();
-        filter.setPromptText("Filter answers");
-        filter.textProperty().addListener((o, was, query) -> {
-            List<TableFilter.Term> terms = TableFilter.parse(query, COLUMNS);
-            shownRecords.setPredicate(terms.isEmpty() ? null
-                    : r -> TableFilter.matches(terms, c -> cellText(r, c), COLUMNS.size()));
-        });
+    private static Label label(String text) {
+        Label label = new Label(text);
+        label.setMinWidth(Region.USE_PREF_SIZE);
+        return label;
+    }
 
+    private DTablePane<DigOutput.DnsRecord> answersView() {
         answers.getColumns().add(column("Section", DigOutput.DnsRecord::section, 80));
         answers.getColumns().add(column("Name", DigOutput.DnsRecord::name, 200));
-        TableColumn<DigOutput.DnsRecord, Integer> ttl = new TableColumn<>("TTL");
-        ttl.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(c.getValue().ttl()));
-        ttl.setPrefWidth(70);
-        answers.getColumns().add(ttl);
+        answers.getColumns().add(column("TTL", DigOutput.DnsRecord::ttl, 70));
         answers.getColumns().add(column("Class", DigOutput.DnsRecord::dnsClass, 60));
         answers.getColumns().add(column("Type", DigOutput.DnsRecord::type, 70));
         answers.getColumns().add(column("Data", DigOutput.DnsRecord::data, 300));
         answers.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_LAST_COLUMN);   // Data takes what's left
-        answers.setPlaceholder(new Label("No records yet. Enter a name and press Dig."));
-        VBox.setVgrow(answers, Priority.ALWAYS);
+        answers.setEmptyText("No records yet. Enter a name and press Dig.");
 
-        VBox box = new VBox(6, filter, answers);
-        box.setPadding(new Insets(6, 0, 0, 0));
-        return box;
+        DTablePane<DigOutput.DnsRecord> pane = new DTablePane<>(answers, "Filter answers  (try  type:mx  -cname)");
+        pane.setPadding(new Insets(6, 0, 0, 0));
+        return pane;
     }
 
-    private static TableColumn<DigOutput.DnsRecord, String> column(String title,
-            Function<DigOutput.DnsRecord, String> value, double width) {
-        TableColumn<DigOutput.DnsRecord, String> column = new TableColumn<>(title);
-        column.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(value.apply(c.getValue())));
+    private static <V> TableColumn<DigOutput.DnsRecord, V> column(String title,
+            Function<DigOutput.DnsRecord, V> value, double width) {
+        TableColumn<DigOutput.DnsRecord, V> column = DTableView.column(title, value);
         column.setPrefWidth(width);
         return column;
-    }
-
-    private static String cellText(DigOutput.DnsRecord r, int column) {
-        Object value = switch (column) {
-            case 0 -> r.section();
-            case 1 -> r.name();
-            case 2 -> r.ttl();
-            case 3 -> r.dnsClass();
-            case 4 -> r.type();
-            default -> r.data();
-        };
-        return value == null ? "" : value.toString();
     }
 
     private Label missingDigBanner() {

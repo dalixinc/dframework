@@ -163,8 +163,8 @@ graph LR
 | `dframework-demo` | The showcase (`./gradlew :dframework-demo:run`). It's also the integration test bed: every component is used here as an application would use it |
 | `dframework-ai` | `ClaudeAssistant`, an `AiAssistant` backed by the Anthropic Java SDK. Optional, so the library itself carries no SDK dependencies; found through `ServiceLoader`. It depends only on core, so Swing and JavaFX hosts both use it |
 | `dframework-git` | The Git Browser plugin. Like DNS Dig, the demo has it only on its runtime classpath |
-| `dframework-fx` | DFramework for JavaFX, early days: `DStage`, `FxTheme`/`FxThemeManager`, `DTextField`, `DToast`, the plugin host (`FxPlugin`, `FxPluginHost`, `FxPluginPane`) and the tool panes (`FxCommandPane`, `FxExplainPane`, `Splits.detailsBelow`). A JPMS module that `requires transitive com.dframework.core`, so it shares `Validator`, `InputFilter` and `CloseAction` with Swing without touching the Swing jar |
-| `dframework-fx-demo` | The JavaFX showcase, a JPMS application run from the module path. It gives each JavaFX plugin it finds a tab, and runs with `--add-modules=ALL-MODULE-PATH` (see [§9](#9-known-limitations)) |
+| `dframework-fx` | DFramework for JavaFX, early days: `DStage`, `FxTheme`/`FxThemeManager`, `DTextField`, `DToast`, the searchable table (`DTableView`, `DTablePane`, `DSearchField`), the `DCommandPalette`, the `DOutlookBar` and `DBreadcrumbBar`, the plugin host (`FxPlugin`, `FxPluginHost`, `FxPluginPane`) and the tool panes (`FxCommandPane`, `FxExplainPane`, `Splits.detailsBelow`). A JPMS module that `requires transitive com.dframework.core`, so it shares `Validator`, `InputFilter` and `CloseAction` with Swing without touching the Swing jar |
+| `dframework-fx-demo` | The JavaFX showcase, a JPMS application run from the module path: an Outlook bar with Fields and Calls (a `DTablePane`) screens and every JavaFX plugin it finds, and it runs with `--add-modules=ALL-MODULE-PATH` (see [§9](#9-known-limitations)) |
 | `dframework-time` | The Time in Java plugin, a talk about date and time APIs whose examples are compiled and run live. It brings Joda-Time with it, for the Joda-Time lessons |
 | `dframework-dig-core` | DNS Dig's engine, a JPMS module (`com.dframework.dig`) with no user interface: options, the command line, input rules, the output parser, the AI prompt, and `DigReport` (status text, audit details, saved settings) |
 | `dframework-dig` | DNS Dig for Swing (`com.dframework.dig.swing`). It depends on the library and the engine; the demo has it only on its *runtime* classpath and finds it through `ServiceLoader`, which proves the plugin mechanism end to end |
@@ -632,7 +632,7 @@ convert correctly. Matching uses `Entry.getStringValue`, which respects any
 the filter. Both are overridden to re-apply it, guarded against running
 during `JTable`'s constructor.
 
-**Filter grammar** (`TableFilter`, package-private and unit-tested):
+**Filter grammar** (`com.dframework.core.table.TableFilter`, shared by both toolkits and unit-tested):
 
 ```
 query  := token*
@@ -674,6 +674,44 @@ every row after the first odd one. The fix:
 **`packColumns`** samples at most 500 rows, which bounds the cost on big
 models.
 
+**The JavaFX twin: `DTableView`** (`com.dframework.fx.table`).
+- **Pipeline:** the source list feeds a `FilteredList`, which feeds a
+  `SortedList` whose comparator is bound to the table's. That's the
+  pattern JavaFX's sort policy expects, so header sorting works on
+  filtered rows. `setItems` would bypass the filter, so rows go in
+  `getSourceItems()`. `setSourceItems` rebuilds the chain and keeps the
+  filter and sort order.
+- **Columns by position:** terms index the *leaf* columns in declaration
+  order, nested columns flattened, and cells are read with
+  `TableColumn.getCellData(row)`. That avoids a parallel "model" of
+  strings, at the cost of searching `toString()` rather than what a custom
+  cell displays.
+- **Shared highlighting:** `TableFilter.highlights(terms, column, text)`
+  returns merged spans, and both tables now use it. Swing turns the spans
+  into HTML; JavaFX into a row of `Label`s, the matches styled with the
+  same `#FFE873` / `#806A00`. Only columns still on
+  `TableColumn.DEFAULT_CELL_FACTORY` are switched to the highlighting
+  cell, because a custom cell factory is the application's own.
+- **Theme changes:** the marks' colours are chosen when a cell is drawn,
+  so the table listens to `FxThemeManager` and refreshes. It listens only
+  while it is in a scene, so a discarded table isn't kept alive by the
+  static listener list.
+- **Striping:** AtlantaFX stripes only with the `striped` style class,
+  while Modena and Caspian always stripe. The table carries `striped`
+  or `unstriped`, and DFramework's stylesheet turns Modena's stripes off
+  for `unstriped`.
+- **`packColumns`** measures with a `Text` node in the font of a rendered
+  cell. Before the first layout there is no cell, and the default font
+  differs from the theme's (it cut Cupertino's dates short), so the call
+  waits and is replayed from `layoutChildren`.
+- **`setMinWidth(0)`:** packed columns would otherwise raise the table's
+  minimum width, and a `BorderPane` honours minimums, pushing the pane
+  wider than its window.
+
+**`DTablePane`** is the JavaFX `DTablePanel`: a `DSearchField`, a
+"12 of 300 rows" label bound to the count properties, and
+<kbd>Shortcut+F</kbd> caught by an event filter on the pane.
+
 ### 6.9 `DSearchField`
 
 - **Debounce:** a single-shot `Timer`, 150 ms by default.
@@ -684,6 +722,18 @@ models.
 - **<kbd>Esc</kbd> clears the box.** The clear action's `accept()` returns
   `false` when the box is already empty, so the keystroke passes up to a
   dialog's cancel or the palette's close instead of being swallowed.
+
+**The JavaFX twin** has the same debounce (a `PauseTransition`), Enter,
+clearing and <kbd>Esc</kbd> rules; the key filter consumes <kbd>Esc</kbd>
+only when there is text to clear. It extends plain `TextField`, not
+AtlantaFX's `CustomTextField`, because AtlantaFX is an implementation
+dependency of `dframework-fx` and must not appear in its API. Its own
+small skin extends `TextFieldSkin` to place the magnifier and clear
+icons (SVG paths, so no font is needed). The skin overrides
+`computeMinWidth`: `SkinBase` would otherwise report the right edge of
+the clear icon, which sits at the field's current width. The field could
+then grow but never shrink, and it held the Calls page wider than its
+window.
 
 ### 6.10 `DOutlookBar`
 
@@ -726,6 +776,31 @@ so theme changes need no listener. The classic palette, `#ACA899` content,
 `#ECE9D8` headers and white captions, was colour-picked from the 2005
 Tracker 2 screenshots: Windows XP's "control dark" and "button face".
 
+**The JavaFX twin** (`com.dframework.fx.nav.DOutlookBar`).
+- **Structure:** a `BorderPane` with the headers before the open group in
+  a `VBox` at the top and the rest at the bottom. Every group's
+  `ScrollPane` sits in one `StackPane`, and only the open one is visible.
+- **Items aren't buttons.** Each is a focusable `VBox` (icon and wrapped
+  caption) with a `:selected` pseudo-class, an accessible role of toggle
+  button, and Enter or Space to select. Themed toggle buttons would bring
+  each theme's own pressed and selected colours, which fight the bar's
+  background. The bar has the same rules in every theme: semi-transparent
+  grey for hover and focus (16%) and for the selection (32%), over a 10%
+  grey content area. Grey overlays read on light and dark themes alike.
+- **Custom colours** are inline styles. An item foreground also sets the
+  looked-up colours `-d-highlight` and `-d-selected` on each item, as the
+  caption colour at 18% and 32%, so the classic khaki gets white
+  highlights, as in Swing. With no custom colours, the inline styles are
+  cleared and DFramework's stylesheet takes over, so theme changes need no
+  listener.
+- **Scrolling** to a selected or focused item computes the `ScrollPane`'s
+  `vvalue` from the item's bounds, since JavaFX has no
+  `scrollRectToVisible`.
+- **Plugins:** `FxPluginHost.addToOutlookBar` mounts each plugin into the
+  group named by its `category()`, with its `iconUrl()` as the icon, like
+  the Swing host. `DCommandPalette.addOutlookBar` gives every item a
+  "Go to" command.
+
 ### 6.11 `DBreadcrumbBar`
 
 **Custom `doLayout`.** No standard layout manager can fold middle
@@ -749,6 +824,26 @@ to shrink the bar and let it fold.
   so listeners see the final state.
 - **Using `Crumb.value`:** it's opaque by design, and holds whatever the
   application navigates by. The demo uses Outlook bar items.
+
+**Folding is shared.** `BreadcrumbFolding` (`com.dframework.core.nav`)
+holds the rule: hide crumbs 1, 2, 3… until the rest fits, keeping the first
+and last; a separator follows every crumb but the last, and "…" brings its
+own. The Swing bar now asks it how many to hide, and its 7 tests pass
+unchanged.
+
+**The JavaFX twin** (`com.dframework.fx.nav.DBreadcrumbBar`) is a `Region`
+with its own `layoutChildren`, following the Swing `doLayout`:
+- **Folded crumbs** are made invisible rather than given zero bounds.
+- **The last crumb** has a minimum width of 0, so it shortens with "…" when
+  even first › … › last doesn't fit. `computeMinWidth` reports
+  first › … › last, so layouts may shrink the bar and let it fold.
+- **Links** are `Hyperlink`s, whose look comes from the theme. A clicked
+  link is marked unvisited again, since a crumb is navigation, not a
+  visited page.
+- **The path** is a `ReadOnlyObjectProperty<List<Crumb>>`, set to a new
+  unmodifiable list on every change, in place of Swing's `PATH_PROPERTY`
+  event.
+- **The "…" menu** is a `ContextMenu` shown below the link.
 
 ### 6.12 `DCommandPalette` and `FuzzyMatcher`
 
@@ -842,6 +937,43 @@ dialog.
 
 **`Command` is a record.** It's immutable and has value equality, and
 `checked` is a `Boolean` so that `null` can mean "not a toggle".
+
+**Ranking lives in core.** `CommandSearch<C>` (`com.dframework.core.command`)
+holds the recent list and the ranking: recent first for a blank query,
+otherwise `FuzzyMatcher`'s score plus a bonus of 3 for recent commands, ties
+to the shorter text. Commands are keyed by their search text, so ones
+rebuilt each time the palette opens (menu items, sources) still count as
+recent. The Swing palette now delegates to it, and its 12 tests pass
+unchanged.
+
+**The JavaFX twin** (`com.dframework.fx.command.DCommandPalette`):
+- **Keys:** an event filter on the `Window`, so it sees a key before any
+  control or scene accelerator. Shortcuts are `KeyCombination`s with
+  `SHORTCUT_DOWN`, which is Cmd on a Mac. Stepping aside for a menu
+  accelerator compares against the harvested menu items' accelerators,
+  because a window filter runs before the scene's accelerators would.
+- **Overlay:** a `Popup` covering the window's content, rather than a layer
+  inside the scene, so DFramework never has to wrap the application's root.
+  It follows the window when it moves or resizes. Key events reach the
+  popup's search field through JavaFX's event redirection from the owner
+  window. A real Ctrl+Shift+P, typing and Enter were checked in the demo.
+- **Card styling:** the card carries the `context-menu` style class.
+  Every theme, AtlantaFX, Modena and Caspian alike, styles that for
+  floating surfaces, so the palette matches the theme with no colours of
+  its own.
+- **Menu bar:** found with `lookupAll(".menu-bar")` on the scene's root.
+  Check and radio items report `checked`; an `ImageView` graphic becomes the
+  icon.
+- **Closing:** all tidying (listeners, focus back to where it was) is in
+  the popup's `onHidden`, so it happens however the popup is closed.
+- **Plugin commands** come from `FxPluginHost.getCommands()`, read each time
+  the palette opens. A plugin registers them when it starts, on first show,
+  so they appear after its screen has been visited.
+- **Check and radio items:** `MenuItem.fire()` only runs the action. In
+  JavaFX the menu's skin is what ticks a `CheckMenuItem` or selects a
+  `RadioMenuItem` when it is clicked, so the palette does that itself
+  before firing. Without it, "Classic Outlook Bar" ran with the box still
+  unticked and did nothing.
 
 ### 6.13 `DToast`
 
@@ -1262,6 +1394,9 @@ the same logic:
 | `exec.CommandHistory` | which audit entries are a tool's commands, the columns, each cell's text, the audit-log note | `DCommandPane` | `FxCommandPane` |
 | `ai.ExplainReport` | the disclosure, the idle and footer text, and the `explain` audit entry for each outcome | `DExplainPane` | `FxExplainPane` |
 | — | the "Under the hood" split, at most a third (Swing) or 40% (JavaFX) of the height, and none when collapsed | `DCollapsiblePane.splitBelow` | `Splits.detailsBelow` |
+| `table.TableFilter` | the filter grammar, matching, and the spans to highlight | `DTable`, `DTablePanel` | `DTableView`, `DTablePane` |
+| `command.CommandSearch` | the palette's ranking and recently used commands | `DCommandPalette` | `DCommandPalette` |
+| `nav.BreadcrumbFolding` | which middle crumbs fold into "…" | `DBreadcrumbBar` | `DBreadcrumbBar` |
 
 The JavaFX panes run their work in a `javafx.concurrent.Task` where Swing
 uses a `SwingWorker`. JavaFX's `TitledPane` animates its height, so
@@ -1490,7 +1625,7 @@ wild.
 
 ## 7. Testing strategy
 
-**347 tests**, all run by `./gradlew build`.
+**387 tests**, all run by `./gradlew build`.
 
 ### Headless first
 
@@ -1542,6 +1677,10 @@ static void requireDisplay() {
 | presenting the time talk | `LessonsTest` compiles and runs every example and checks each for the text that makes its point; `SnippetRunnerTest` covers compile errors, warnings, exceptions, imports and the time limit |
 | calling Claude | a local fake Messages API serving server-sent events (`ClaudeAssistantTest`), and stand-in assistants (`DExplainPaneTest`, `FxExplainPaneTest`, which streams, stops and sends nothing without credentials) |
 | JavaFX toasts | `DToast.setAnimated(false)`, then checks where each toast sits on screen (`DToastTest`) |
+| JavaFX breadcrumbs | `DBreadcrumbBarTest` lays the bar out at its minimum width plus 10 in a scene that is never shown, and finds the "…" menu among the open windows |
+| JavaFX Outlook bar | `DOutlookBarTest` fires clicks and key presses at the item nodes, reads the `:selected` pseudo-class, and lays a long group out in a scene that is never shown to check scrolling |
+| JavaFX command palette | keys fired at the `Stage` (`DCommandPaletteTest`), package-private hooks to set the query and read the results, and an extra trip to the JavaFX thread before checking that a command ran |
+| JavaFX tables | `DTableViewTest` lays a table out in a scene without showing a window to check minimum widths, reads the `.d-match` labels to check highlighting, and sets `Duration.ZERO` to take the search box's debounce out |
 
 ### Regression tests pin every bug found
 
@@ -1563,6 +1702,12 @@ static void requireDisplay() {
 - JavaFX toasts placed by their popup window, which is larger than the toast
   to make room for its shadow (`DToastTest`; toasts are now anchored by their
   own corner)
+- the JavaFX search box's minimum width ratcheting up to its current width,
+  so it could grow but never shrink (`DTableViewTest`; the test fails
+  without the fix)
+- JavaFX highlights keeping the old theme's colour after a theme change
+- check and radio menu items run from the JavaFX palette without being
+  ticked (`DCommandPaletteTest`)
 
 ### Visual verification
 
@@ -1585,6 +1730,17 @@ several problems the unit tests couldn't:
   to twice their width. Both were fixed before the first commit
 - the Claude assistant failing to load in the JavaFX demo, because nothing
   `requires` the Anthropic SDK's automatic modules
+- in the JavaFX Calls screen:
+  - dates cut short, because columns were packed in the default font before
+    the theme's existed;
+  - highlighted cells' text sitting at the top of the row;
+  - the pane held wider than the window, cutting off the row count;
+  - light-yellow highlights left behind after switching to Dracula.
+- DNS Dig's JavaFX form at the user's 914-pixel width in Cupertino: the
+  labels and buttons shrank to "Na…" and "St…" while the text fields kept
+  their width. Labels, buttons and pickers now keep their preferred width.
+- the JavaFX demo's *Classic Outlook Bar* menu item, run from the palette,
+  doing nothing: the palette fired the check item without ticking it.
 
 The same harness also reproduced a user report. Launched the way
 `gradlew run` does (from `dframework-demo/`) and at the user's 1000×640
@@ -1665,12 +1821,16 @@ The user's own audit log showed which steps they had taken.
   Rotation, or handing records to the platform's logging, is a possible
   addition.
 - **The JavaFX side is early:** a stage, themes, a text field, toasts, a
-  plugin host and the tool panes so far. DNS Dig is the only plugin with a
-  JavaFX view, and it uses AtlantaFX's `ToggleSwitch`, which draws only in
-  AtlantaFX themes, until DFramework has its own. JavaFX has no command
-  palette, so plugins' commands are registered but can't be reached yet.
+  searchable table, a command palette, an Outlook bar, breadcrumbs, a plugin
+  host and the tool panes so far. DNS Dig is the only plugin with a JavaFX
+  view, and it uses AtlantaFX's `ToggleSwitch`, which draws only in
+  AtlantaFX themes, until DFramework has its own. A plugin's commands reach the JavaFX palette only
+  once the plugin has started (its screen has been shown), as in Swing.
   JavaFX toasts always appear bottom-right, with no choice of corner as in
   Swing.
+  `DTableView` highlights matches only in columns on JavaFX's default
+  cells, and searches a value's `toString()`, not what a custom cell
+  shows.
   Apps outside this build must pin JavaFX to 21 themselves.
 - **The JavaFX demo resolves every module on its module path**
   (`--add-modules=ALL-MODULE-PATH`). Plugins and the AI assistant are found
@@ -1704,16 +1864,22 @@ The user's own audit log showed which steps they had taken.
 2. **Foundations:** `DStage`, the theme manager, `DTextField`, toasts, a
    DFramework `DToggleSwitch` for JavaFX, busy overlays and collapsible
    sections.
-3. **Navigation and tables:** the Outlook bar, breadcrumbs, the command
-   palette and `DTableView`.
+3. ~~**Navigation and tables:** the Outlook bar, breadcrumbs, the command
+   palette and `DTableView`.~~ Done, December 2026: `DTableView`, `DTablePane` and
+   the JavaFX `DSearchField` are done, December 2026, filtering through
+   the same `TableFilter` as Swing. DNS Dig's Answers tab and the
+   showcase's new Calls tab use them. The JavaFX `DCommandPalette` is done
+   too, ranking with core's `CommandSearch`, shared with Swing, and so is
+   the JavaFX `DOutlookBar`, which now lays out the JavaFX showcase like
+   the Swing one, and the JavaFX `DBreadcrumbBar`, folding by core's
+   `BreadcrumbFolding`.
 4. **A plugin API shared by both toolkits** and a JavaFX plugin host. Then
    the plugins: DNS Dig first, then Git, then Time in Java. *In progress:*
    the shared API (`com.dframework.core.plugin`) and `FxPluginHost` are
    done, December 2026, and so is DNS Dig, with its engine split out into
    `dframework-dig-core`. It brought `DToast`, `FxCommandPane`,
    `FxExplainPane` and `Splits` into the JavaFX library ahead of step 2.
-   Git and Time in Java are next, and need step 3's navigation and palette
-   first.
+   Git and Time in Java are next; step 3, which they needed, is done.
 5. **A JavaFX showcase** like the Swing one, and docs.
 
 ### The JavaFX spike: findings

@@ -9,7 +9,6 @@ import java.awt.RenderingHints;
 import java.io.Serial;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
 
 import javax.swing.DefaultRowSorter;
@@ -240,21 +239,8 @@ public class DTable extends JTable {
 
     /** HTML for {@code text} with filter matches marked, or {@code null} if nothing matches. */
     private String highlight(String text, int modelColumn, boolean selected) {
-        String lower = text.toLowerCase(Locale.ROOT);
-        boolean[] marked = new boolean[text.length()];
-        boolean any = false;
-        for (TableFilter.Term term : terms) {
-            if (term.negated() || term.column() >= 0 && term.column() != modelColumn) {
-                continue;
-            }
-            for (int at = lower.indexOf(term.text()); at >= 0; at = lower.indexOf(term.text(), at + 1)) {
-                for (int i = at; i < at + term.text().length(); i++) {
-                    marked[i] = true;
-                }
-                any = true;
-            }
-        }
-        if (!any) {
+        List<TableFilter.Span> spans = TableFilter.highlights(terms, modelColumn, text);
+        if (spans.isEmpty()) {
             return null;
         }
         String open = selected
@@ -262,10 +248,20 @@ public class DTable extends JTable {
                 : "<span style='background-color:" + hex(highlightColor()) + "'>";
         String close = selected ? "</u></b>" : "</span>";
         StringBuilder html = new StringBuilder("<html><nobr>");
-        for (int i = 0; i < text.length(); i++) {
-            if (marked[i] && (i == 0 || !marked[i - 1])) {
-                html.append(open);
-            }
+        int at = 0;
+        for (TableFilter.Span span : spans) {
+            escape(html, text, at, span.start());
+            html.append(open);
+            escape(html, text, span.start(), span.end());
+            html.append(close);
+            at = span.end();
+        }
+        escape(html, text, at, text.length());
+        return html.append("</nobr></html>").toString();
+    }
+
+    private static void escape(StringBuilder html, String text, int from, int to) {
+        for (int i = from; i < to; i++) {
             char ch = text.charAt(i);
             html.append(switch (ch) {
                 case '<' -> "&lt;";
@@ -273,11 +269,7 @@ public class DTable extends JTable {
                 case '&' -> "&amp;";
                 default -> String.valueOf(ch);
             });
-            if (marked[i] && (i == text.length() - 1 || !marked[i + 1])) {
-                html.append(close);
-            }
         }
-        return html.append("</nobr></html>").toString();
     }
 
     private Color highlightColor() {

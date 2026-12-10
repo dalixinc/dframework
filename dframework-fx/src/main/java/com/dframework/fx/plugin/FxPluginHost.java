@@ -1,20 +1,26 @@
 package com.dframework.fx.plugin;
 
+import java.net.URL;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.ServiceLoader;
+import java.util.function.Consumer;
 import java.util.prefs.Preferences;
 
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.scene.Node;
+import javafx.scene.image.Image;
 
 import com.dframework.core.ai.AiAssistant;
 import com.dframework.core.audit.AuditLog;
 import com.dframework.core.plugin.PluginCommand;
 import com.dframework.core.plugin.PluginEnvironment;
+import com.dframework.fx.nav.DOutlookBar;
 
 /**
  * Finds {@link FxPlugin}s and hosts them: the JavaFX twin of Swing's
@@ -89,6 +95,28 @@ public final class FxPluginHost {
     /** The AI assistant offered to plugins, if any. */
     public Optional<AiAssistant> getAiAssistant() {
         return environment.ai();
+    }
+
+    /**
+     * Mounts each plugin and adds it to {@code bar}, in the group named by its
+     * {@link FxPlugin#category()} (created if needed), with its icon.
+     * Selecting the item calls {@code show} with the plugin's pane, which the
+     * application puts in its main area.
+     *
+     * @return the mounted panes, in order
+     */
+    public List<FxPluginPane> addToOutlookBar(DOutlookBar bar, List<FxPlugin> plugins, Consumer<FxPluginPane> show) {
+        Map<String, DOutlookBar.Group> groups = new LinkedHashMap<>();
+        bar.getGroups().forEach(g -> groups.put(g.getTitle(), g));
+        List<FxPluginPane> mounted = new ArrayList<>();
+        for (FxPlugin plugin : plugins) {
+            FxPluginPane pane = mount(plugin);
+            DOutlookBar.Group group = groups.computeIfAbsent(plugin.category(), bar::addGroup);
+            URL icon = plugin.iconUrl();
+            group.addItem(plugin.name(), icon == null ? null : new Image(icon.toExternalForm()), () -> show.accept(pane));
+            mounted.add(pane);
+        }
+        return mounted;
     }
 
     /** Every pane this host has mounted. */

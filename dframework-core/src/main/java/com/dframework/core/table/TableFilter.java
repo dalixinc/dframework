@@ -100,6 +100,47 @@ public final class TableFilter {
         return true;
     }
 
+    /** A run of characters, {@code start} inclusive and {@code end} exclusive. */
+    public record Span(int start, int end) {
+    }
+
+    /**
+     * Where the terms match in one cell's text, for highlighting: merged,
+     * in order, and empty if nothing matches. Negated terms are not shown,
+     * and a column term only marks its own column.
+     *
+     * @param column  the cell's model column index
+     */
+    public static List<Span> highlights(List<Term> terms, int column, String text) {
+        if (text == null || text.isEmpty() || terms.isEmpty()) {
+            return List.of();
+        }
+        String lower = text.toLowerCase(Locale.ROOT);
+        boolean[] marked = new boolean[text.length()];
+        for (Term term : terms) {
+            if (term.negated() || term.column() >= 0 && term.column() != column) {
+                continue;
+            }
+            for (int at = lower.indexOf(term.text()); at >= 0; at = lower.indexOf(term.text(), at + 1)) {
+                // Lower-casing can change the length (e.g. "İ"); never mark past the text.
+                for (int i = at; i < Math.min(text.length(), at + term.text().length()); i++) {
+                    marked[i] = true;
+                }
+            }
+        }
+        List<Span> spans = new ArrayList<>();
+        for (int i = 0; i < marked.length; i++) {
+            if (marked[i]) {
+                int start = i;
+                while (i < marked.length && marked[i]) {
+                    i++;
+                }
+                spans.add(new Span(start, i));
+            }
+        }
+        return spans;
+    }
+
     private static boolean contains(String cell, String lowerText) {
         return cell != null && cell.toLowerCase(Locale.ROOT).contains(lowerText);
     }
