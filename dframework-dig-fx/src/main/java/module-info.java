@@ -5,7 +5,6 @@
 module com.dframework.dig.fx {
     requires com.dframework.fx;
     requires com.dframework.dig;
-    requires atlantafx.base;
 
     provides com.dframework.fx.plugin.FxPlugin with com.dframework.dig.fx.DigPlugin;
 }

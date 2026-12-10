@@ -49,10 +49,11 @@ containing a sortable, searchable table with a live row count.
 19. [The DNS Dig plugin](#19-the-dns-dig-plugin)
 20. [The Git Browser plugin](#20-the-git-browser-plugin)
 21. [The Time in Java plugin](#21-the-time-in-java-plugin)
-22. [Building tool plugins: `CommandRunner`, `DCommandPane`, `DExplainPane`](#22-building-tool-plugins-commandrunner-dcommandpane-dexplainpane)
-23. [Resources: `DResources`](#23-resources-dresources)
-24. [Putting it together](#24-putting-it-together)
-25. [Tips, rules and FAQ](#25-tips-rules-and-faq)
+22. [The App Manager plugin](#22-the-app-manager-plugin)
+23. [Building tool plugins: `CommandRunner`, `DCommandPane`, `DExplainPane`](#23-building-tool-plugins-commandrunner-dcommandpane-dexplainpane)
+24. [Resources: `DResources`](#24-resources-dresources)
+25. [Putting it together](#25-putting-it-together)
+26. [Tips, rules and FAQ](#26-tips-rules-and-faq)
 
 ---
 
@@ -158,6 +159,7 @@ Run it and try closing the window. You'll be asked first.
 | **Plugins** | DNS Dig | A plugin found at runtime: run `dig` lookups, see the parsed answers, and see exactly which command runs |
 | | Git Browser | Explore a git repository read-only: common commands from a dropdown, a drawn commit graph, and git's raw objects (commits, trees, blobs) |
 | | Time in Java | A talk in a plugin: Java's date and time APIs from 1996 to today, then GPS and Einstein, every example compiled and run live |
+| | App Manager | The apps you're running, with Quit, Force quit, Restart and Reset, and the background services behind sound and the clipboard (Linux and Windows) |
 
 Things to try:
 
@@ -178,18 +180,23 @@ Things to try:
   commit to open it in Objects.
 - **Plugins › Time in Java**: press **Run both** on lesson 5 and watch a
   shared `SimpleDateFormat` fall apart, then Page Down through to Einstein.
+- **Plugins › App Manager**: choose an app and watch *Under the hood*
+  change to the command Quit would run. Turn off *Running only*, choose an
+  app that isn't running, and press **Reset…** to see what it keeps; then
+  Cancel.
 
 **The JavaFX showcase.** `./gradlew :dframework-fx-demo:run` opens the JavaFX
 side, laid out like the Swing demo with an **Outlook bar** on the left.
 *Showcase* holds **Fields** (live themes, validated fields) and **Calls**
 (the same 300 calls in a searchable `DTableView`; try
 `printer -acme status:open`; double-click a call to open it, and the
-breadcrumb trail above follows). *Plugins* holds every JavaFX plugin it finds.
+breadcrumb trail above follows). *Plugins* holds every JavaFX plugin it finds:
+DNS Dig, the Git Browser, Time in Java and App Manager.
 <kbd>Ctrl+Shift+P</kbd> or <kbd>F1</kbd> opens the command palette: try
 `go dig`, then `dracula`. *Theme › Classic Outlook Bar* gives the bar its
-Tracker 2 look, as in Swing. So far that's **DNS Dig**, the same tool as in the
-Swing demo. The two share their settings and history, so a lookup run in one
-shows up in the other's "Run this session" list.
+Tracker 2 look, as in Swing. Each plugin is the same tool as in the Swing
+demo, and the two share its settings and history: a lookup run in one shows
+up in the other's "Run this session" list.
 
 ---
 
@@ -702,6 +709,26 @@ JScrollPane scroller = new JScrollPane(graph);
 - **Lane colours:** `setLaneColours` changes the colours the lanes cycle
   through.
 
+### In JavaFX
+
+`com.dframework.fx.graph.DCommitGraph` is the JavaFX twin, a `TableView`
+of `GraphCommit`s laid out by the same code (core's `CommitGraph`). It has
+the same `setCommits`, `getCommits`, `getSelectedCommit`, open listeners
+and lane colours, which are JavaFX `Color`s. Double-click or
+<kbd>Enter</kbd> opens a commit, and <kbd>Ctrl</kbd>+<kbd>C</kbd> copies
+its id.
+
+```java
+// JavaFX: com.dframework.fx.graph.DCommitGraph
+DCommitGraph graph = new DCommitGraph();
+graph.setCommits(List.of(next, first));   // children first
+graph.addOpenListener(commit -> System.out.println(commit.id()));
+```
+
+The columns can't be sorted, as in Swing. The description column takes
+whatever width the others leave, and badges keep their colours in every
+theme.
+
 ---
 
 ## 10. Navigation: `DOutlookBar`
@@ -990,6 +1017,25 @@ wifi.setAnimated(false);                 // no slide
 > **Tip:** use an `ActionListener` when the switch drives something global,
 > like dark mode. Action listeners only fire on real clicks, not when your
 > own code calls `setSelected`, which avoids feedback loops.
+
+### In JavaFX
+
+`com.dframework.fx.button.DToggleSwitch` is the JavaFX twin. It's a
+`ToggleButton`, so `selectedProperty()`, `setOnAction`, toggle groups,
+<kbd>Space</kbd> and accessibility work as usual:
+
+```java
+// JavaFX: com.dframework.fx.button.DToggleSwitch
+DToggleSwitch wifi = new DToggleSwitch("Wi-Fi", true);
+wifi.selectedProperty().addListener((o, was, on) -> network.setDisable(!on));
+wifi.setOnColor(Color.web("#27AE60"));   // a javafx.scene.paint.Color of your own
+wifi.setAnimated(false);                 // no slide
+```
+
+The track takes the theme's accent colour (`FxTheme.accent()`), and the
+switch draws itself, so it looks the same in AtlantaFX's themes and in
+JavaFX's own Modena and Caspian. The same tip applies: `setOnAction` runs
+only for a click or <kbd>Space</kbd>, not for `setSelected`.
 
 ---
 
@@ -1368,8 +1414,10 @@ Anthropic SDK's modules, so Java won't load them otherwise.
 
 ## 20. The Git Browser plugin
 
-The Git Browser (the `dframework-git` module) explores a git repository
-**read-only** and shows every git command it runs. It follows the same rules
+The Git Browser explores a git repository **read-only** and shows every
+git command it runs. It comes for Swing (`dframework-git`) and JavaFX
+(`dframework-git-fx`), sharing one engine (`dframework-git-core`), so both
+look and behave alike, and share remembered settings and audit history. It follows the same rules
 as DNS Dig: no shell, validated input, an "Under the hood" pane, an audit
 record for every command, and an optional AI explanation.
 
@@ -1421,7 +1469,8 @@ walk them:
   - the commits in the graph, each with its description.
 
   Arrow keys move through the list. Enter or a click inspects the chosen
-  entry.
+  entry. In JavaFX the list is a menu button beside the box rather than a
+  dropdown inside it, so the box keeps its own filtering and checks.
 - You see its type, full id and size, then its content:
   - **Commits** and **tags** show their text, with buttons to follow their
     **tree** and **parent** (or tagged **object**) links.
@@ -1479,8 +1528,10 @@ instructions.
 
 ## 21. The Time in Java plugin
 
-**Time in Java** (the `dframework-time` module) is a plugin for giving a
-talk. It shows how hard time is to handle, by walking through Java's own
+**Time in Java** is a plugin for giving a talk. It comes for Swing
+(`dframework-time`) and JavaFX (`dframework-time-fx`), sharing one engine
+(`dframework-time-core`), so both teach the same lessons and remember the
+same place. It shows how hard time is to handle, by walking through Java's own
 attempts: `java.util.Date` (1996), `Calendar` (1997), Joda-Time (2005) and
 `java.time` (2014). Then it goes beyond the calendar, to leap seconds, GPS
 time and Einstein's correction for GPS clocks.
@@ -1547,7 +1598,13 @@ A few highlights:
 - **Remembered:** the lesson you were on and presenter mode, so you can set
   up before the talk.
 - **The command palette** has *Next Lesson*, *Previous Lesson*, *Run Both
-  Examples* and *Presenter Mode On or Off*.
+  Examples*, *Presenter Mode On or Off* and *Show or Hide Under the Hood*.
+
+**In JavaFX** the code is coloured while you read it, and turns plain while
+you edit it: click where you want the caret, type, and the colours come back
+when you click away. JavaFX 21 has no built-in text area that colours text,
+so the view swaps a coloured reader for a plain editor. The keys are the
+same, Page Up and Page Down included while editing.
 
 **Explain with AI** (when an AI assistant is installed) explains the last
 example run: the code, its output, and the lesson it illustrates.
@@ -1568,7 +1625,207 @@ update ever changes a result, the build fails rather than your demo.
 
 ---
 
-## 22. Building tool plugins: `CommandRunner`, `DCommandPane`, `DExplainPane`
+## 22. The App Manager plugin
+
+**App Manager** is for when an app misbehaves: it stops responding, a
+shortcut stops working, or the clipboard goes strange. It's modelled on
+Windows 11's *Settings › Apps*, and it works on Linux and Windows. It lists
+the apps you're running and offers the fixes that usually work: quit, force
+quit, restart and reset, plus restarting the background services behind
+sound, the clipboard and screenshots.
+
+It isn't a task manager. It thinks in apps, not processes, so Firefox with
+its twenty processes is one row. And like DNS Dig and the Git Browser, it
+shows exactly which command each action runs.
+
+It comes for Swing (`dframework-apps`) and JavaFX (`dframework-apps-fx`).
+Both share one engine (`dframework-apps-core`) and one plugin id, so they
+share settings and audit history. In either demo, it's under
+**Plugins › App Manager**.
+
+### The apps
+
+- **Refresh** lists everything again. App Manager also lists again after
+  every action.
+- **Running only** is on at first. Turn it off to see every installed app,
+  so you can **Start** one.
+- **Show helpers** (Linux) adds the entries hidden from menus: portals, URL
+  handlers and the like.
+
+The table shows each app's **Name**, **State**, **Memory** and number of
+**Processes**. The filter box takes the usual table syntax: try
+`state:stopped` or `memory:GB`.
+
+Choose an app to see its details:
+- how it was installed (a Flatpak, a Snap, a Microsoft Store app…);
+- how long it's been running, and with how much memory;
+- what it says about itself;
+- a warning if quitting it would close other programs, or App Manager
+  itself;
+- its processes: PID, state, memory, CPU, how long each has run, and the
+  command line. CPU is an average over each process's lifetime, as `ps`
+  reports it.
+
+**How it finds an app's processes:**
+- **On Linux**, it reads the desktop entries, the files that put apps in
+  your menu, and matches your processes (from `ps`) to them:
+  - a Flatpak by its sandbox (`flatpak ps`);
+  - a Snap by its `/snap/<name>/` folder;
+  - anything else by its program's path or name. A script counts by its
+    own name, so `python3 /usr/bin/terminator` is Terminator.
+
+  A program an app started that belongs to no app of its own, such as a
+  terminal's shells, is listed as *started by it*.
+- **On Windows**, a Store app owns every process running from its package's
+  folder, as *Settings › Apps* sees it. Any other program with a window is a
+  *desktop program*, along with every process running the same `.exe`.
+
+### The actions
+
+| Action | On Linux | On Windows |
+|---|---|---|
+| **Quit** | `kill -TERM` to its main processes | `taskkill /PID`, which asks its windows to close |
+| **Force quit** | `kill -KILL` to every process (`flatpak kill` for a Flatpak) | `taskkill /F /T`: the same as *Settings*' **Terminate** |
+| **Restart** | Quit (forcing it if it won't go), then Start | the same |
+| **Resume** | `kill -CONT`, for an app that's *Stopped* (by Ctrl+Z in a terminal, or a debugger) | not needed |
+| **Start** | `gio launch` the desktop file (or `gtk-launch`, or its command) | `Start-Process`, with `shell:AppsFolder\…` for a Store app |
+| **Reset…** | moves its settings, data and cache into a backup | `Reset-AppxPackage`, Store apps only. There's no backup |
+| **Restore…** | puts a backup back | not available |
+
+**Quit** waits five seconds for the app to close. It may ask you to save
+something; if it's still there after that, App Manager says so, and
+**Force quit** ends it at once. Force quit asks first, because unsaved work
+is lost.
+
+**What App Manager won't do:**
+- **Quit the desktop itself.** GNOME Shell, Plasma, KWin and Xorg are
+  refused, because ending them could end your session.
+- **Signal a process that's no longer the same one.** Before each signal
+  it lists processes again and only acts on those with the same command
+  line, running at least as long as before. A process id reused in the
+  meantime is left alone.
+- **Reset or restore a running app.** It would write its settings straight
+  back.
+
+It also warns when quitting an app would close App Manager itself. That
+happens if you started the demo from a terminal and then quit the terminal,
+and it works however far down the tree App Manager is.
+
+### Reset and Restore (Linux)
+
+**Reset** gathers what the app keeps, shows every item with its size, and
+moves the ones you leave ticked into a backup:
+- its folders under `~/.config`, `~/.local/share`, `~/.local/state` and
+  `~/.cache`;
+- `~/.var/app/<id>` for a Flatpak, and `~/snap/<name>` for a Snap;
+- `<name>rc` and `<name>.conf` files;
+- its dconf settings, such as `/org/gnome/nautilus/`.
+
+App Manager matches these by the app's id, program and window class,
+**never its display name**: "Files" or "Calendar" could be anything's. It
+never offers folders that every app shares, such as `gtk-3.0`, `autostart`
+or `keyrings`.
+
+The backup goes in
+`~/.local/share/dframework/app-manager/backups/<app>/<date and time>/`,
+with a `backup.properties` file saying what came from where:
+- folders and files are moved there with `mv -n -T`, which never
+  overwrites anything;
+- dconf settings are saved with `dconf dump`, then cleared with
+  `dconf reset -f`.
+
+**Restore** offers the app's backups, newest first:
+- **It's undoable.** What the app has made since the reset is moved into a
+  new backup first, so a restore can be undone too.
+- **A used backup isn't offered again.** Once restored, its manifest is
+  renamed `backup.restored.properties`.
+
+On Windows, **Reset** is Windows' own: it clears a Store app's data, exactly
+as *Settings › Apps › Advanced options › Reset* does. The dialog says
+plainly that there's no backup. Windows can't reset a desktop program, so
+App Manager says that, and suggests looking in the program's own options.
+
+### Services
+
+The **Services** tab lists what runs in the background, with **Restart**,
+**Stop** and **Start**. Try `state:failed` in its filter.
+
+- **On Linux**, these are your systemd user services
+  (`systemctl --user`): PipeWire for sound, the desktop portals behind
+  screenshots and file pickers, the keyring, and so on. App Manager won't
+  stop the ones your session depends on (D-Bus, GNOME Shell, Plasma), and
+  it warns before restarting them. On KDE the clipboard (Klipper) lives
+  inside Plasma's shell, so restarting `plasma-plasmashell.service` should
+  fix it.
+- **On Windows**, the shell's own helpers come first. Restarting one is the
+  usual fix, and it needs no administrator:
+
+  | Helper | What it does |
+  |---|---|
+  | `explorer.exe` | the taskbar, desktop and file windows |
+  | `TextInputHost.exe` | the clipboard history, emoji and touch keyboard panels (Win+V, Win+.) |
+  | `ScreenClippingHost.exe` | the screen snipping overlay (Win+Shift+S) |
+  | `StartMenuExperienceHost.exe` | the Start menu |
+  | `SearchHost.exe` | Windows Search |
+  | `ShellExperienceHost.exe` | notifications, quick settings and the calendar |
+  | `ctfmon.exe` | keyboard layouts and input methods |
+
+  **Restart** ends the helper (`taskkill /F /IM`), and Windows starts it
+  again. Explorer and `ctfmon` are the exceptions: if Windows hasn't
+  brought them back within four seconds, App Manager starts them itself.
+  The other helpers come back when they're next needed. The helpers can be
+  restarted but never just stopped.
+
+  Below the helpers are the Windows services (`Restart-Service` and
+  friends). Changing most of them needs an administrator. When Windows
+  refuses, App Manager says so and suggests running it as administrator,
+  or the Services app (`services.msc`).
+
+### Fixes worth knowing
+
+| Problem | Try |
+|---|---|
+| An app is frozen, or *Not responding* | **Quit**, then **Force quit** if it won't go |
+| An app is *Stopped* | **Resume** |
+| An app misbehaves every time it starts | **Reset** (on Linux, **Restore** undoes it) |
+| Snipping Tool ignores Win+Shift+S | **Force quit** Snipping Tool, or restart `ScreenClippingHost.exe` |
+| Win+V's clipboard history won't open or is stuck | restart `TextInputHost.exe` |
+| The taskbar or Start button stops responding | restart `explorer.exe` |
+| No sound (Linux) | restart `pipewire.service`, `pipewire-pulse.service` and `wireplumber.service` |
+| Screenshots or file pickers fail in a Flatpak app (Linux) | restart `xdg-desktop-portal.service` |
+
+### Under the hood, and AI
+
+**Under the hood** shows the command the main action would run for what
+you've chosen: `kill -TERM 4572` for a running app, `gio launch …` for one
+that isn't, `systemctl --user restart …` for a service. **Copy** puts it on
+the clipboard. *Run this session* lists every action's commands, with their
+results and times.
+
+Everything is recorded in the audit log:
+- **each command** as a record of its own: the command line, what it was
+  for, its outcome, exit code and duration;
+- **each action's result** as one more record (`quit.result`,
+  `reset.result`, …), with its summary.
+
+Listings are audited too, but kept out of *Run this session*, because they
+happen after every action.
+
+With an assistant set up (see [chapter 18](#ai-assistance-aiassistant)),
+**Explain with AI** describes the chosen app or service. It sends:
+- an app's processes (up to 40, with command lines cut to 300 characters);
+- or a service's state and, on Linux, its last 60 log lines.
+
+The answer says what it is, whether it looks normal, and what to try,
+gentlest first.
+
+The command palette has **Refresh Apps**, **Quit Selected App**, **Restart
+Selected App**, **Show Services**, **Show or Hide Under the Hood** and, with
+an assistant, **Explain Selected App with AI**.
+
+---
+
+## 23. Building tool plugins: `CommandRunner`, `DCommandPane`, `DExplainPane`
 
 DNS Dig and the Git Browser are built from three library components, ready
 for your own command-line tools.
@@ -1627,7 +1884,7 @@ report failures with `DToast.error(body, ...)`.
 
 ---
 
-## 23. Resources: `DResources`
+## 24. Resources: `DResources`
 
 Icons and text load from the **classpath**, so they work the same from an
 IDE, a jar or an installer:
@@ -1657,7 +1914,7 @@ been through the build, it reads `development`.
 
 ---
 
-## 24. Putting it together
+## 25. Putting it together
 
 A small but complete application using most of the framework:
 
@@ -1717,7 +1974,7 @@ public final class Tracker {
 
 ---
 
-## 25. Tips, rules and FAQ
+## 26. Tips, rules and FAQ
 
 **Do I have to use the Swing event thread?**
 Yes, as with all Swing: create and change components on the event dispatch

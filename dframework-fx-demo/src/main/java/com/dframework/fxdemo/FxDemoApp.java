@@ -31,9 +31,8 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 
-import atlantafx.base.controls.ToggleSwitch;
-
 import com.dframework.fx.DStage;
+import com.dframework.fx.button.DToggleSwitch;
 import com.dframework.fx.command.DCommandPalette;
 import com.dframework.fx.nav.DBreadcrumbBar;
 import com.dframework.fx.nav.DBreadcrumbBar.Crumb;
@@ -222,7 +221,7 @@ public final class FxDemoApp extends Application {
         submit.disableProperty().bind(allValid.not());   // a binding, where Swing needed a listener per field
         submit.setOnAction(e -> result.setText("Submitted: " + name.getText() + ", " + age.getText()));
 
-        ToggleSwitch dark = new ToggleSwitch("Dark mode");   // an AtlantaFX control, on JavaFX 21
+        DToggleSwitch dark = new DToggleSwitch("Dark mode");
         dark.setSelected(FxThemeManager.current().map(FxTheme::isDark).orElse(false));
         dark.selectedProperty().addListener((o, was, on) -> {
             // Only a change by the user: when a theme chosen from the menu flips the switch, leave it be.

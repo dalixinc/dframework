@@ -11,17 +11,21 @@ import javafx.css.PseudoClass;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import com.dframework.fx.FxToolkit;
+import com.dframework.fx.theme.FxTheme;
+import com.dframework.fx.theme.FxThemeManager;
 
 class DOutlookBarTest {
 
@@ -44,7 +48,7 @@ class DOutlookBarTest {
     }
 
     private static List<String> headers(Node box) {
-        return ((javafx.scene.layout.VBox) box).getChildren().stream().map(n -> ((Button) n).getText()).toList();
+        return ((VBox) box).getChildren().stream().map(n -> ((Button) n).getText()).toList();
     }
 
     private static boolean selected(Node node) {
@@ -67,7 +71,7 @@ class DOutlookBarTest {
     void clickingAHeaderOpensItsGroupAndMovesLaterHeadersDown() throws Exception {
         onFx(() -> {
             DOutlookBar bar = bar();
-            Button tracker = (Button) ((javafx.scene.layout.VBox) bar.getBottom()).getChildren().get(0);
+            Button tracker = (Button) ((VBox) bar.getBottom()).getChildren().get(0);
             tracker.fire();
 
             assertThat(bar.getSelectedGroup().getTitle()).isEqualTo("Tracker 2");
@@ -152,7 +156,7 @@ class DOutlookBarTest {
             assertThat(bar.getCenter().getStyle()).contains("rgba(172, 168, 153");
             Node caption = bar.getGroups().get(0).getItems().get(0).node().getChildren().get(0);
             assertThat(caption.getStyle()).contains("rgba(255, 255, 255");
-            assertThat(((Button) ((javafx.scene.layout.VBox) bar.getTop()).getChildren().get(0)).getStyle())
+            assertThat(((Button) ((VBox) bar.getTop()).getChildren().get(0)).getStyle())
                     .contains("rgba(236, 233, 216").contains("-fx-text-fill: rgba(0, 0, 0");
 
             bar.applyThemeStyle();
@@ -161,6 +165,27 @@ class DOutlookBarTest {
             assertThat(bar.getItemForeground()).isNull();
             bar.setContentBackground(Color.NAVY);
             assertThat(bar.getCenter().getStyle()).contains("rgba(0, 0, 128");
+        });
+    }
+
+    @Test
+    void captionsAreDarkTextOnTheLightBarInJavaFxsOwnTheme() throws Exception {
+        onFx(() -> {
+            // Modena picks label colours from -fx-background; the bar once set it transparent,
+            // which reads as dark and gave near-white captions.
+            FxThemeManager.apply(FxTheme.MODENA);
+            try {
+                DOutlookBar bar = bar();
+                new Scene(bar, 200, 400);
+                bar.applyCss();
+                bar.layout();
+                Node calls = bar.getGroups().get(0).getItems().get(1).node();
+                List<Node> parts = ((VBox) calls).getChildren();
+                Label caption = (Label) parts.get(parts.size() - 1);
+                assertThat(((Color) caption.getTextFill()).getBrightness()).isLessThan(0.5);
+            } finally {
+                FxThemeManager.apply(FxTheme.CUPERTINO_LIGHT);
+            }
         });
     }
 }

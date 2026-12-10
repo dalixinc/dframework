@@ -34,17 +34,25 @@ build (`UserGuideExamplesTest`), so they can't drift from the API.
 | `dframework-dig-core` | DNS Dig's engine, with no user interface: the command line, input rules, the output parser and what it reports |
 | `dframework-dig` | **DNS Dig**, a plugin for Swing: run `dig` lookups and see exactly what runs |
 | `dframework-dig-fx` | **DNS Dig** for JavaFX: the same tool, settings and audit history as the Swing plugin |
-| `dframework-git` | **Git Browser**, a plugin: explore a repository read-only, with a drawn commit graph and git's raw objects, and see exactly what runs |
-| `dframework-fx` | **DFramework for JavaFX** (early): `DStage`, live AtlantaFX themes, a `DTextField` sharing core's `Validator` and `InputFilter` with Swing, `DToast`, a searchable `DTableView`/`DTablePane`, the `DCommandPalette`, the `DOutlookBar` and `DBreadcrumbBar`, plugin hosting and the tool panes (`FxCommandPane`, `FxExplainPane`) |
+| `dframework-git-core` | The Git Browser's engine, with no user interface: its read-only commands, input rules, parsers and what it reports |
+| `dframework-git` | **Git Browser**, a plugin for Swing: explore a repository read-only, with a drawn commit graph and git's raw objects, and see exactly what runs |
+| `dframework-git-fx` | **Git Browser** for JavaFX: the same tool, settings and audit history as the Swing plugin |
+| `dframework-fx` | **DFramework for JavaFX** (early): `DStage`, live AtlantaFX themes, a `DTextField` sharing core's `Validator` and `InputFilter` with Swing, `DToast`, `DToggleSwitch`, a searchable `DTableView`/`DTablePane`, the `DCommandPalette`, the `DOutlookBar` and `DBreadcrumbBar`, a `DCommitGraph`, plugin hosting and the tool panes (`FxCommandPane`, `FxExplainPane`) |
 | `dframework-fx-demo` | The JavaFX showcase, a modular app (`./gradlew :dframework-fx-demo:run`): an Outlook bar with validated fields, a searchable call log, and every JavaFX plugin it finds |
+| `dframework-apps-core` | App Manager's engine (Linux and Windows), with no user interface: which apps and services you're running, and the commands that quit, restart, reset or restore them |
+| `dframework-apps` | **App Manager**, a plugin for Swing, like Windows 11's *Settings › Apps*: quit, force quit, restart or reset a misbehaving app, and restart the services behind sound and the clipboard |
+| `dframework-apps-fx` | **App Manager** for JavaFX: the same tool, settings and audit history as the Swing plugin |
+| `dframework-time-core` | Time in Java's engine, with no user interface: the lessons, the snippet runner (`javax.tools`, in memory), Java syntax colouring and what it reports |
 | `dframework-time` | **Time in Java**, a plugin for talks: Java's date and time APIs from 1996 to today, then GPS and Einstein, every example compiled and run live |
-| `dframework-ai` | Claude-backed `AiAssistant` (Anthropic Java SDK), found at runtime in Swing and JavaFX apps alike; powers **Explain with AI** in DNS Dig and the Git Browser |
+| `dframework-time-fx` | **Time in Java** for JavaFX: the same lessons, settings and audit history as the Swing plugin |
+| `dframework-ai` | Claude-backed `AiAssistant` (Anthropic Java SDK), found at runtime in Swing and JavaFX apps alike; powers **Explain with AI** in the plugins |
 
 JavaFX has begun: a spike (`dframework-fx`) proved the build, themes, shared
 validation and packaging on JavaFX 21 LTS, and the shared logic now lives in
-`dframework-core`, which uses neither toolkit. The first plugin has been
-ported: DNS Dig runs in the JavaFX showcase, sharing its engine, settings and
-audit history with the Swing version. JavaFX also has its own searchable
+`dframework-core`, which uses neither toolkit. All three plugins have been
+ported: DNS Dig, the Git Browser and Time in Java run in the JavaFX showcase,
+each sharing its engine, settings and audit history with its Swing version.
+App Manager, the fourth, was built for both toolkits from the start. JavaFX also has its own searchable
 table, `DTableView`, filtering with the same syntax as `DTable`. The plan and
 findings are in the Technical Manual's roadmap.
 
@@ -114,7 +122,7 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   bar.addGroup("Reports").addItem("Customer\nGroups", icon, e -> ...);
   ```
   JavaFX has its twin, the same bar with `Image` icons and `Runnable` actions.
-- **`DToggleSwitch`**: an animated on/off switch with an optional label.
+- **`DToggleSwitch`**: an animated on/off switch with an optional label, for Swing and JavaFX.
   It's a `JToggleButton`, so `isSelected()`, listeners, `Action`s and
   keyboard all work as usual. Uses the theme's accent colour unless you call
   `setOnColor(...)`.
@@ -145,6 +153,7 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   merges, and badges for HEAD, branches, remote branches and tags. It isn't
   tied to git: give it `GraphCommit`s (id, parents, refs, subject, author,
   time). Double-click or Enter opens a commit; Ctrl+C copies its id.
+  JavaFX has the same graph, laid out by the same code.
   ```java
   DCommitGraph graph = new DCommitGraph();
   graph.setCommits(commits);                          // children first
@@ -194,6 +203,11 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   correction for GPS clocks. Each sets the pitfall beside its fix, and both
   are compiled and run live, so the presenter can edit them in front of an
   audience.
+  **App Manager** is for apps that misbehave, on Linux and Windows. It
+  lists what you're running and offers the usual fixes: quit, force quit,
+  restart and reset (on Linux into a backup you can restore). It also
+  restarts the background services behind sound, the clipboard and
+  screenshots, and it won't touch the desktop itself.
   Plugins can also use an AI assistant (`AiAssistant`): with `dframework-ai`
   and an `ANTHROPIC_API_KEY`, Claude explains a result in plain English.
   The plugin API is shared by both toolkits: identity, lifecycle, settings,

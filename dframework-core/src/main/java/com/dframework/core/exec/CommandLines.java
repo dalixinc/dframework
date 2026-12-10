@@ -38,6 +38,14 @@ public final class CommandLines {
         return line.toString().strip();
     }
 
+    /**
+     * As {@link #display(List)}, reading its input from a file:
+     * {@code command < file}, as {@link CommandRunner} runs it.
+     */
+    public static String display(List<String> command, java.nio.file.Path input) {
+        return display(command) + " < " + quote(input.toString());
+    }
+
     /** Quotes one argument for a POSIX shell, if it needs it. */
     public static String quote(String arg) {
         if (!arg.isEmpty() && SAFE.matcher(arg).matches()) {

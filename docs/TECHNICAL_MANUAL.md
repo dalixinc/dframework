@@ -136,10 +136,14 @@ graph LR
     swing --> core["dframework-core<br/><i>toolkit-neutral logic</i>"]
     demo -. runtime .-> kunst["libs/kunststoff.jar"]
     demo -. "runtime (ServiceLoader)" .-> dig
-    git["dframework-git<br/><i>Git Browser plugin</i>"] --> swing
+    git["dframework-git<br/><i>Git Browser for Swing</i>"] --> swing
+    git --> gitcore["dframework-git-core<br/><i>Git Browser's engine</i>"]
+    gitcore --> core
     demo -. "runtime (ServiceLoader)" .-> git
-    time["dframework-time<br/><i>Time in Java plugin</i>"] --> swing
-    time --> joda["Joda-Time 2.14.4"]
+    time["dframework-time<br/><i>Time in Java for Swing</i>"] --> swing
+    time --> timecore["dframework-time-core<br/><i>Time in Java's engine</i>"]
+    timecore --> core
+    timecore --> joda["Joda-Time 2.14.4"]
     demo -. "runtime (ServiceLoader)" .-> time
     fx["dframework-fx<br/><i>JavaFX (early)</i>"] --> core
     fx --> openjfx["OpenJFX 21.0.12 + AtlantaFX 2.1.0"]
@@ -147,6 +151,19 @@ graph LR
     digfx["dframework-dig-fx<br/><i>DNS Dig for JavaFX</i>"] --> fx
     digfx --> digcore
     fxdemo -. "runtime (ServiceLoader)" .-> digfx
+    gitfx["dframework-git-fx<br/><i>Git Browser for JavaFX</i>"] --> fx
+    gitfx --> gitcore
+    fxdemo -. "runtime (ServiceLoader)" .-> gitfx
+    timefx["dframework-time-fx<br/><i>Time in Java for JavaFX</i>"] --> fx
+    timefx --> timecore
+    fxdemo -. "runtime (ServiceLoader)" .-> timefx
+    appscore["dframework-apps-core<br/><i>App Manager's engine</i>"] --> core
+    apps["dframework-apps<br/><i>App Manager for Swing</i>"] --> swing
+    apps --> appscore
+    demo -. "runtime (ServiceLoader)" .-> apps
+    appsfx["dframework-apps-fx<br/><i>App Manager for JavaFX</i>"] --> fx
+    appsfx --> appscore
+    fxdemo -. "runtime (ServiceLoader)" .-> appsfx
     ai["dframework-ai<br/><i>Claude assistant</i>"] --> core
     ai --> sdk["Anthropic Java SDK 2.65.0"]
     demo -. "runtime (ServiceLoader)" .-> ai
@@ -162,10 +179,17 @@ graph LR
 | `dframework-swing` | The Swing library, published as `com.dframework:dframework-swing`. It depends on core through `api`, so applications get both |
 | `dframework-demo` | The showcase (`./gradlew :dframework-demo:run`). It's also the integration test bed: every component is used here as an application would use it |
 | `dframework-ai` | `ClaudeAssistant`, an `AiAssistant` backed by the Anthropic Java SDK. Optional, so the library itself carries no SDK dependencies; found through `ServiceLoader`. It depends only on core, so Swing and JavaFX hosts both use it |
-| `dframework-git` | The Git Browser plugin. Like DNS Dig, the demo has it only on its runtime classpath |
-| `dframework-fx` | DFramework for JavaFX, early days: `DStage`, `FxTheme`/`FxThemeManager`, `DTextField`, `DToast`, the searchable table (`DTableView`, `DTablePane`, `DSearchField`), the `DCommandPalette`, the `DOutlookBar` and `DBreadcrumbBar`, the plugin host (`FxPlugin`, `FxPluginHost`, `FxPluginPane`) and the tool panes (`FxCommandPane`, `FxExplainPane`, `Splits.detailsBelow`). A JPMS module that `requires transitive com.dframework.core`, so it shares `Validator`, `InputFilter` and `CloseAction` with Swing without touching the Swing jar |
+| `dframework-git-core` | The Git Browser's engine, a JPMS module (`com.dframework.git`) with no user interface: the presets and other commands, input rules, the log, tree and link parsers, the AI prompt, and `GitReport` (status text, audit details, the graph described for the AI) |
+| `dframework-git` | The Git Browser for Swing (`com.dframework.git.swing`). Like DNS Dig, the demo has it only on its runtime classpath |
+| `dframework-git-fx` | The Git Browser for JavaFX (`com.dframework.git.fx`), a JPMS module that `provides` an `FxPlugin`. Same engine, same plugin id |
+| `dframework-fx` | DFramework for JavaFX, early days: `DStage`, `FxTheme`/`FxThemeManager`, `DTextField`, `DToast`, `DToggleSwitch`, the searchable table (`DTableView`, `DTablePane`, `DSearchField`), the `DCommandPalette`, the `DOutlookBar` and `DBreadcrumbBar`, the `DCommitGraph`, the plugin host (`FxPlugin`, `FxPluginHost`, `FxPluginPane`) and the tool panes (`FxCommandPane`, `FxExplainPane`, `Splits.detailsBelow`). A JPMS module that `requires transitive com.dframework.core`, so it shares `Validator`, `InputFilter` and `CloseAction` with Swing without touching the Swing jar |
 | `dframework-fx-demo` | The JavaFX showcase, a JPMS application run from the module path: an Outlook bar with Fields and Calls (a `DTablePane`) screens and every JavaFX plugin it finds, and it runs with `--add-modules=ALL-MODULE-PATH` (see [§9](#9-known-limitations)) |
-| `dframework-time` | The Time in Java plugin, a talk about date and time APIs whose examples are compiled and run live. It brings Joda-Time with it, for the Joda-Time lessons |
+| `dframework-apps-core` | App Manager's engine, a JPMS module (`com.dframework.apps`) with no user interface, for Linux and Windows. On Linux it reads the installed apps' desktop files, matches the user's processes (`ps`) to them and lists their systemd user services; on Windows one PowerShell listing gives the same (`WindowsApps`). It quits, restarts, resumes, launches, resets and restores, every command run without a shell and returned for showing and auditing. On Linux, Reset moves an app's data into a backup rather than deleting it |
+| `dframework-apps` | App Manager for Swing (`com.dframework.apps.swing`) |
+| `dframework-apps-fx` | App Manager for JavaFX (`com.dframework.apps.fx`), a JPMS module that `provides` an `FxPlugin`. Same engine, same plugin id |
+| `dframework-time-core` | Time in Java's engine, a JPMS module (`com.dframework.time`) with no user interface: the lessons, `SnippetRunner`, `JavaSyntax` (the colouring both views use), the AI prompt, and `TimeReport` (titles, timings, the `javac` command, audit details). It brings Joda-Time with it, for the Joda-Time lessons |
+| `dframework-time` | Time in Java for Swing (`com.dframework.time.swing`), a talk about date and time APIs whose examples are compiled and run live |
+| `dframework-time-fx` | Time in Java for JavaFX (`com.dframework.time.fx`), a JPMS module that `provides` an `FxPlugin`. Same engine, same plugin id |
 | `dframework-dig-core` | DNS Dig's engine, a JPMS module (`com.dframework.dig`) with no user interface: options, the command line, input rules, the output parser, the AI prompt, and `DigReport` (status text, audit details, saved settings) |
 | `dframework-dig` | DNS Dig for Swing (`com.dframework.dig.swing`). It depends on the library and the engine; the demo has it only on its *runtime* classpath and finds it through `ServiceLoader`, which proves the plugin mechanism end to end |
 | `dframework-dig-fx` | DNS Dig for JavaFX (`com.dframework.dig.fx`), a JPMS module that `provides` an `FxPlugin`. Same engine, same plugin id |
@@ -787,6 +811,12 @@ Tracker 2 screenshots: Windows XP's "control dark" and "button face".
   background. The bar has the same rules in every theme: semi-transparent
   grey for hover and focus (16%) and for the selection (32%), over a 10%
   grey content area. Grey overlays read on light and dark themes alike.
+- **Not `-fx-background`.** The scroll panes are made transparent with
+  `-fx-background-color` only. They once set `-fx-background: transparent`
+  as well, but Modena and Caspian pick label colours from `-fx-background`,
+  and a transparent one counts as dark, so the captions came out
+  near-white on the light bar. `DOutlookBarTest` checks the caption colour
+  under Modena.
 - **Custom colours** are inline styles. An item foreground also sets the
   looked-up colours `-d-highlight` and `-d-selected` on each item, as the
   caption colour at 18% and 32%, so the classic khaki gets white
@@ -1045,6 +1075,29 @@ not action events. The demo's dark-mode switch uses an `ActionListener` to
 apply themes and a theme listener to sync its state. With an
 `ItemListener`, syncing would re-apply a theme and loop (or turn Darcula
 into FlatLaf Dark).
+
+**The JavaFX twin** (`com.dframework.fx.button.DToggleSwitch`).
+- **A `ToggleButton` with its own skin.** In JavaFX, a button's behaviour
+  (mouse and keys) lives in its skin, so `DToggleSwitchSkin` handles them
+  itself: press arms, a release inside fires, and Space fires on release.
+  `fire()` still does the toggling, so toggle groups and `onAction` work
+  as usual.
+- **No `toggle-button` style class.** The switch carries only
+  `d-toggle-switch`, so no theme paints a button behind it. The text is a
+  real `Label`, which takes each theme's label colour.
+- **The accent comes from `FxTheme.accent()`.** AtlantaFX themes define
+  `-color-accent-emphasis`, while Modena and Caspian define `-fx-accent`.
+  No colour name is shared, so CSS can't pick the accent in every theme,
+  and each `FxTheme` records its own. The off track is a grey overlay
+  (black at 26% on light themes, white at 30% on dark ones). The skin
+  repaints on theme changes while it's in a scene.
+- **Sizing and motion** follow Swing: track height `max(16, 1.35 × font
+  size)`, width 1.8 × the height, and a 140 ms ease-out slide only when
+  the window is showing, so tests and theme syncs see the final state.
+- **Why not AtlantaFX's `ToggleSwitch`:** it draws only in AtlantaFX
+  themes; under Modena only its label showed. DNS Dig, Time in Java's
+  presenter mode and the showcase's Dark mode now use DFramework's, and
+  `dframework-dig-fx` and the demo no longer depend on AtlantaFX.
 
 ### 6.15 `DBusyPanel`
 
@@ -1490,6 +1543,40 @@ as *open*.
 - **Copying from the graph:** `DCommitGraph`'s `TransferHandler` copies the
   selected commit's full id.
 
+**Two toolkits, one engine.** As with DNS Dig, everything but the views
+lives in `dframework-git-core` (`com.dframework.git`), and the Swing plugin
+moved to `com.dframework.git.swing`. `GitInfo` holds the id, name, icon and
+audit actions. `GitReport` holds what both views say: status lines, the
+object header, the audit details of each command, and the graph described
+for the AI. Its own tests (`GitReportTest`) pin that wording once for both.
+
+**The JavaFX view** (`com.dframework.git.fx.GitView`) follows the Swing one
+tab for tab, with these differences:
+- **The Object box** is a `DTextField` with a `MenuButton` of choices beside
+  it, not an editable `ComboBox`. A JavaFX combo box makes its own editor,
+  so the field's filter and validator couldn't apply. The menu is rebuilt
+  each time it opens, so the arrow-key and double-firing problems above
+  don't arise.
+- **Running commands:** a `Task` runs the steps on a daemon thread and
+  streams output to the text area with `Platform.runLater`. Auditing happens
+  back on the JavaFX thread, since "Under the hood" updates from the audit
+  log.
+- **The tree** is a bare `DTableView`, without the search box of a
+  `DTablePane`, which would cost two rows of a short tab.
+- **"Under the hood"** takes at most 30% of the height, rather than Dig's
+  40%, since the Objects tab carries four rows above its content.
+- **Neutral status text** uses the theme's colour. The Swing view used to
+  keep the previous status's colour, so "Running…" could show in red after
+  a failure; it now uses the theme's label colour too.
+
+**Stop mid-inspection.** An inspection is a run of steps, and Stop ends a
+run at the step it interrupts, so fewer outcomes come back than there were
+steps. The Swing view then read the missing ones and threw an
+`IndexOutOfBoundsException` on the event thread, leaving the header at
+"Inspecting…". Both views now pass the outcomes through
+`GitReport.everyStep`, which fills in the missing steps as cancelled, and
+say "Stopped." when any step was (`GitReportTest` covers the filling in).
+
 ### 6.23 `DCommitGraph` and `CommitGraph`
 
 **Layout and painting are separate.** `CommitGraph.layout` is a pure
@@ -1535,9 +1622,24 @@ tooltips keep working unchanged.
 **No sorting.** Order is meaning in a graph, so the row sorter is removed
 and filtering is not offered.
 
+**The JavaFX twin** (`com.dframework.fx.graph.DCommitGraph`) draws the
+same `CommitGraph` rows:
+- **A plain `TableView`**, not a `DTableView`: filtering and sorting would
+  break the lines, which join neighbouring rows.
+- **Shapes, not painting.** Each graph cell holds a `Region` that adds a
+  `Path` per line (a `CubicCurveTo` for a bend) and a `Circle` for the dot,
+  rebuilt in `layoutChildren` at the cell's height. A fixed cell size of 26
+  keeps every row the same height, so lines meet across rows.
+- **Badges are labels** with a style class per kind (`d-ref-head`,
+  `d-ref-tag`…), so the colours live in the stylesheet and the text keeps
+  the theme's font.
+- **Widths.** The graph column is fixed at the width its lanes need, and at
+  least 60, enough for its "Graph" heading. Author, Date and Commit have
+  caps, so in a wider window the extra goes to the description.
+
 ---
 
-### 6.24 Time in Java (`dframework-time`)
+### 6.24 Time in Java (`dframework-time-core`, `dframework-time`, `dframework-time-fx`)
 
 **Run the real thing.** A talk about pitfalls is only convincing if the
 pitfalls really happen, in front of the audience. So the examples aren't
@@ -1621,11 +1723,183 @@ usual way the effect is quoted.
 days old, and the project uses versions that have had a few weeks in the
 wild.
 
+**Two toolkits, one engine.** As with DNS Dig and Git, everything but the
+views lives in `dframework-time-core` (`com.dframework.time`): `Lessons`,
+`SnippetRunner`, `JavaSyntax` and the AI prompt. `TimeInfo` holds the id,
+name and icon; `TimeReport` holds what both views say and record: titles,
+the era line, timings, the `javac` command, the whole file and the audit
+details (`TimeReportTest`). The core module `requires` Joda-Time but doesn't
+re-export it, so its automatic module name never leaks into a view's API.
+The lessons use only `java.base` and Joda-Time, so a modular application
+needs nothing else at run time.
+
+**The JavaFX view** (`com.dframework.time.fx.TimeView`) follows the Swing
+one, with these differences:
+- **Coloured code, plain while editing.** JavaFX 21 has no styled text
+  area, and RichTextFX would be a dependency for one feature. So
+  `CodeView` stacks a read-only `TextFlow` of coloured `Text` pieces (from
+  `JavaSyntax.spans`) over a plain `TextArea`. A click maps through
+  `TextFlow.hitTest` to a caret position and swaps to the editor, so the
+  caret lands where the click was. Leaving the editor swaps back. The swap
+  happens on mouse *press*: the reader takes focus first, and a Tab-focus
+  handler deferred with `runLater` only edits if a click hasn't already.
+- **The lesson list** is a column of labels in a `ScrollPane`, not a
+  `ListView`. A list view reuses cells, and rows after an era heading kept
+  the heading's extra height; with 17 lessons there's nothing to
+  virtualise. Rows keep to one line, cut with "…", with the whole title in
+  the tooltip.
+- **Keys:** Page Up, Page Down and Ctrl+Shift+Enter are caught by an event
+  *filter* on the view, so they work even from the editor, which would
+  otherwise use them. Left and Right use a *handler*, so they only arrive
+  when nothing with a caret has used them.
+- **Presenter mode** sets `-fx-font-size` in `em` on the lesson panel and
+  timeline, which scales from the theme's size instead of compounding.
+- **Layout:** a small `Region` places the two examples side by side at
+  1,050 pixels or wider, and reports a minimum height that keeps each
+  example usable (250 pixels, times the presenter scale), so the lesson
+  scrolls in a small window.
+- **Running:** a `Task` per example; results are cached per lesson and
+  side, so going back to a lesson shows what it last printed.
+
+### 6.25 App Manager (`dframework-apps-core`, `dframework-apps`, `dframework-apps-fx`)
+
+**An app, not a process.** People think "Firefox is stuck", not "PID 7267
+is stuck", so the unit is the app:
+- an `App` holds a `DesktopEntry`, its own processes (`Proc`), its *roots*
+  (own processes whose parent isn't its own), the processes it *started*,
+  and every pid *below* it;
+- state, memory and uptime are worked out from those.
+
+The engine is `AppManager`. Each action returns a `Result`, which holds
+every `Step` it ran (purpose, command, outcome) and a summary in words. The
+views run actions on a background thread and audit each step as its own
+record, with `command`, `outcome`, `exitCode` and `durationMs`, so
+`CommandHistory` can show it. One more record per action
+(`<action>.result`) holds the summary.
+
+**Matching on Linux (`AppMatcher`).** Desktop entries are read in XDG
+order (`DesktopEntries.dataDirs`), with the first id winning. They are
+matched against `ps -U <uid> -o pid=,ppid=,stat=,rss=,pcpu=,etimes=,args=`.
+Each process goes to the entry with the best score, `strength × 10 +
+preference`:
+
+| Strength | Evidence |
+|---|---|
+| 7 | inside the app's Flatpak sandbox (from `flatpak ps`), or running from `/snap/<name>/` |
+| 6 | the exact path of the entry's program (`Exec`, read with the spec's quoting by `DesktopExec`) |
+| 5 | the program's name; for an interpreter, the script's name |
+| 4 | a launcher name with a suffix (`-server`, `-bin`, `-wrapped`, `-real`…), as in `gnome-terminal-server` |
+| 3 | the same, non-shared folder, or the entry's window class |
+
+Preference breaks ties between entries for the same program:
+- +2 when the entry's id contains the program's name, so `org.gnome.Software`
+  wins over a distribution's shortcut to it;
+- −2 for a `NoDisplay` entry;
+- −1 for an entry with extra arguments.
+
+A process an app started that matches no app is *started by it*: a
+terminal's shells, for instance.
+
+Two rules keep the matcher honest:
+- **Interpreters never match by their own name.** Otherwise every Python
+  program would be Terminator.
+- **Wrappers are seen through.** `env VAR=… prog` and `env -u X prog`
+  count as `prog`; `DesktopExec.program` knows which `env` options take an
+  argument.
+
+**Acting safely.**
+- **Pid reuse:** before any signal, `stillRunning` runs `ps` again and
+  keeps only processes with the same command line, running at least as
+  long as before. A reused pid is never signalled.
+- **Polite before forced:** Quit sends `SIGTERM` to the roots (in a
+  Flatpak, to the first process inside `bwrap`, not the sandbox). It wakes
+  stopped processes with `SIGCONT` so they can act on it, then polls for up
+  to five seconds. A zombie counts as gone.
+- **The desktop itself:** `App.isSessionCritical` refuses GNOME Shell,
+  Plasma, KWin, Xorg and the like. `Service.isSessionCritical` refuses to
+  stop D-Bus, the session and the shells, and the views warn before
+  restarting them.
+- **Itself:** `App.contains(selfPid)` also checks the pids below, so
+  quitting the terminal that started the demo warns that App Manager will
+  close too.
+- **Launching** discards the launcher's output. The app would inherit the
+  pipe, and reading it would wait until the app quit.
+
+**Reset is a move, not a delete.** `AppData` finds candidates by the app's
+id, its id's last part, its Snap name, its program and its window class.
+It never uses the display name, which once offered other apps' data to
+anything called "Files". Denylists keep out what every app
+shares: `gtk-3.0`, `autostart`, `keyrings`, `dconf`, and dconf's
+`/org/gnome/desktop/`.
+- **The backup:** `ResetBackup` writes `backup.properties` beside the moved
+  items, whose names are numbered (`1-config-Code`,
+  `2-dconf-org-gnome-nautilus.ini`).
+- **Folders and files** move with `mv -n -T`, which never replaces
+  anything.
+- **dconf settings** are dumped to a file, then cleared with
+  `dconf reset -f`. Restore feeds the file back to `dconf load` through
+  `CommandRunner`'s new input redirect, which the command display shows as
+  `< 'file'`.
+- **Restore moves the current data aside first,** so it can be undone too.
+  Then it renames the manifest `backup.restored.properties`, so the backup
+  isn't offered again.
+
+**Windows (`WindowsApps`).** The engine checks `isWindows()` and delegates.
+The model types stay the same:
+- **One listing.** A single PowerShell script prints tab-separated lines:
+  - `P` lines: the session's processes, from `Win32_Process`, with
+    `Get-Process` adding windows, titles and responsiveness;
+  - `A` lines: the Start menu's Store apps, from `Get-StartApps` joined to
+    `Get-AppxPackage` for the install folder;
+  - `S` lines: the services.
+
+  A `Proc`'s state is `R` or `H` (hung, *Not responding*), plus `W` when it
+  has a window.
+- **Store apps** own the processes running from their package folder.
+  When a package has several apps, its processes go to the first.
+  `DesktopEntry.windowsPackage` keeps the AUMID in the id (`package:…`), and
+  `packageFamily()` and `packageName()` are worked out from it.
+- **Desktop programs** are the other executables with a window, outside
+  `%SystemRoot%`, grouped by path. Their name comes from the window's file
+  description, else its title.
+- **Commands:**
+  - Quit is `taskkill /PID` (it closes windows) to the processes that have
+    them;
+  - Force quit is `taskkill /F /T`;
+  - Start is `Start-Process`;
+  - Reset is `Reset-AppxPackage`, and exits 2 if the package has gone.
+
+  There's no backup on Windows, and `backups()` returns none.
+- **Shell helpers.** These are listed as `Service`s whose "unit" ends in
+  `.exe`. Restart is `taskkill /F /IM`, then up to four seconds' wait for
+  Windows to respawn it. The engine starts Explorer and `ctfmon` itself if
+  Windows doesn't; the rest start on demand.
+- **No double quotes.** The scripts use `[char]9` for tabs and
+  single-quoted strings (`WindowsApps.quote`): Java's Windows launcher
+  doesn't escape a `"` inside an argument reliably.
+- **Text encoding.** Output is set to UTF-8 without a BOM, and a stray
+  BOM or `\r` is stripped anyway.
+
+**Previews come from the engine.** `previewQuit`, `previewLaunch`,
+`previewService` and `previewListing` return what "Under the hood" shows.
+So the views build no platform's commands themselves, and the Swing and
+JavaFX views stay line-for-line alike.
+
+**The views.** Swing uses `SwingWorker`s; JavaFX uses `Task`s on daemon
+threads.
+- **Questions and the item chooser** are hooks (`answerQuestionsWith`), so
+  tests answer without a dialog.
+- **Reset on JavaFX** finds the data in one task, asks on the JavaFX
+  thread, then resets in a second task. Swing asks with `invokeAndWait`
+  from inside its worker.
+- **After an action,** the views list again but keep the action's result in
+  the status line.
+
 ---
 
 ## 7. Testing strategy
 
-**387 tests**, all run by `./gradlew build`.
+**461 tests**, all run by `./gradlew build`.
 
 ### Headless first
 
@@ -1675,10 +1949,17 @@ static void requireDisplay() {
 | exercising git | a real temporary repository built by the test (`GitIntegrationTest`): every preset, the commit-to-tree-to-blob walk, the index-unchanged check, the refused `--output` injection, and a branch-and-merge history parsed for the graph |
 | checking the graph layout | `CommitGraphTest` asserts lanes and line segments for small hand-written histories, with no painting |
 | presenting the time talk | `LessonsTest` compiles and runs every example and checks each for the text that makes its point; `SnippetRunnerTest` covers compile errors, warnings, exceptions, imports and the time limit |
+| JavaFX Time in Java | `TimePluginTest` mounts the plugin in a real `FxPluginHost`, fires Page Down and arrow keys at the view, waits for both examples' audit records after *Run both*, and reads the coloured `Text` pieces of the code reader |
+| managing apps | `AppManagerTest` starts a real throwaway app (a shell script that traps `TERM`) from a desktop file in a temporary home, then launches, quits, force-quits, stops and resumes, restarts, resets and restores it, and checks that a reused pid isn't signalled. `AppMatcherTest` and `ParsingTest` use hand-written `ps`, desktop-file and `systemctl` lines |
+| App Manager on Windows | `WindowsAppsTest` reads a sample PowerShell listing (with a BOM, CRLFs and quoted command lines) and checks the Store apps, desktop programs, helpers and services it finds, and that no script contains a double quote |
+| App Manager's views | `AppsPluginTest` (Swing and JavaFX) mounts the plugin on an engine pointed at a throwaway home, answers its questions through hooks, and starts, quits and resets the test app, checking the command preview, the audit records and the status line |
 | calling Claude | a local fake Messages API serving server-sent events (`ClaudeAssistantTest`), and stand-in assistants (`DExplainPaneTest`, `FxExplainPaneTest`, which streams, stops and sends nothing without credentials) |
 | JavaFX toasts | `DToast.setAnimated(false)`, then checks where each toast sits on screen (`DToastTest`) |
+| JavaFX Git Browser | `GitPluginTest` mounts the plugin in a real `FxPluginHost`, builds a two-commit repository in a temporary folder, and waits until the view is idle (chained commands included) before checking the output, graph, trail and audit records |
+| JavaFX commit graph | `DCommitGraphTest` lays the graph out in a scene that is never shown and reads the `Path` and `Circle` shapes each row draws, and the badge labels |
 | JavaFX breadcrumbs | `DBreadcrumbBarTest` lays the bar out at its minimum width plus 10 in a scene that is never shown, and finds the "…" menu among the open windows |
 | JavaFX Outlook bar | `DOutlookBarTest` fires clicks and key presses at the item nodes, reads the `:selected` pseudo-class, and lays a long group out in a scene that is never shown to check scrolling |
+| JavaFX toggle switch | `DToggleSwitchTest` fires mouse events at scene coordinates (a fired event's local position is worked out again from them) and Space, reads the track's fill under two themes, and shows a real window to watch the knob slide |
 | JavaFX command palette | keys fired at the `Stage` (`DCommandPaletteTest`), package-private hooks to set the query and read the results, and an extra trip to the JavaFX thread before checking that a command ran |
 | JavaFX tables | `DTableViewTest` lays a table out in a scene without showing a window to check minimum widths, reads the `.d-match` labels to check highlighting, and sets `Duration.ZERO` to take the search box's debounce out |
 
@@ -1698,6 +1979,7 @@ static void requireDisplay() {
   left)
 - tag refs from `for-each-ref` (`refs/tags/…`) not recognised as tags
 - empty git output giving no feedback (`GitPreset.note`)
+- Stop during an inspection throwing in the Swing view (`GitReport.everyStep`)
 - snippet line numbers off by one in compile errors and stack traces
 - JavaFX toasts placed by their popup window, which is larger than the toast
   to make room for its shadow (`DToastTest`; toasts are now anchored by their
@@ -1708,6 +1990,13 @@ static void requireDisplay() {
 - JavaFX highlights keeping the old theme's colour after a theme change
 - check and radio menu items run from the JavaFX palette without being
   ticked (`DCommandPaletteTest`)
+- App Manager's result ("Test App was reset…") wiped by the listing that
+  follows every action (`AppsPluginTest`)
+- no warning that quitting a terminal would close App Manager when it was
+  started further down the tree, from a program the terminal launched
+  (`AppMatcherTest`)
+- generic display names ("Files") offering other apps' data for Reset, and
+  `env -u VAR prog` read as the program `VAR` (`AppDataTest`, `ParsingTest`)
 
 ### Visual verification
 
@@ -1741,6 +2030,11 @@ several problems the unit tests couldn't:
   their width. Labels, buttons and pickers now keep their preferred width.
 - the JavaFX demo's *Classic Outlook Bar* menu item, run from the palette,
   doing nothing: the palette fired the check item without ticking it.
+- App Manager at 1000×640:
+  - in Swing, the app list's columns crushed to "…" and the action
+    buttons cut off (they now wrap into two rows);
+  - in JavaFX, "Under the hood" taking almost half the height, and every
+    process column squeezed to fit (the table now scrolls sideways).
 
 The same harness also reproduced a user report. Launched the way
 `gradlew run` does (from `dframework-demo/`) and at the user's 1000×640
@@ -1822,9 +2116,10 @@ The user's own audit log showed which steps they had taken.
   addition.
 - **The JavaFX side is early:** a stage, themes, a text field, toasts, a
   searchable table, a command palette, an Outlook bar, breadcrumbs, a plugin
-  host and the tool panes so far. DNS Dig is the only plugin with a JavaFX
-  view, and it uses AtlantaFX's `ToggleSwitch`, which draws only in
-  AtlantaFX themes, until DFramework has its own. A plugin's commands reach the JavaFX palette only
+  host, a commit graph and the tool panes so far. All three plugins have
+  JavaFX views. Time in Java's JavaFX code is coloured only while it's
+  read: the editor is a plain `TextArea`, since JavaFX 21 has no styled
+  text area (see [§6.24](#624-time-in-java-dframework-time-core-dframework-time-dframework-time-fx)). A plugin's commands reach the JavaFX palette only
   once the plugin has started (its screen has been shown), as in Swing.
   JavaFX toasts always appear bottom-right, with no choice of corner as in
   Swing.
@@ -1839,6 +2134,18 @@ The user's own audit log showed which steps they had taken.
   without the flag `ClaudeAssistant` loads and then can't find the SDK's
   classes. An application hosting `dframework-ai` on the module path needs
   the same flag, or `--add-modules` naming the SDK's modules.
+- **App Manager is tested on GNOME** (Zorin OS 18) and, for Windows, only
+  against a sample listing so far. On Linux it sees your own processes and
+  systemd *user* services, and it can't manage system services, which need
+  root. On Windows:
+  - desktop programs are listed only while they run, because Start menu
+    shortcuts aren't read;
+  - there's no *Repair*;
+  - Reset is for Store apps only, with no backup;
+  - most services need an administrator.
+
+  App matching is heuristic: an app with an unusual launcher may show as
+  not running, or a helper may be counted as its app.
 - **Validator and input-filter messages** are English only. The bundle
   is ready for translations.
 
@@ -1863,7 +2170,9 @@ The user's own audit log showed which steps they had taken.
    step 4.
 2. **Foundations:** `DStage`, the theme manager, `DTextField`, toasts, a
    DFramework `DToggleSwitch` for JavaFX, busy overlays and collapsible
-   sections.
+   sections. *In progress:* all but the last two are done; the JavaFX
+   `DToggleSwitch` came in December 2026, with an accent colour per
+   `FxTheme`, and replaced AtlantaFX's switch everywhere.
 3. ~~**Navigation and tables:** the Outlook bar, breadcrumbs, the command
    palette and `DTableView`.~~ Done, December 2026: `DTableView`, `DTablePane` and
    the JavaFX `DSearchField` are done, December 2026, filtering through
@@ -1879,7 +2188,12 @@ The user's own audit log showed which steps they had taken.
    done, December 2026, and so is DNS Dig, with its engine split out into
    `dframework-dig-core`. It brought `DToast`, `FxCommandPane`,
    `FxExplainPane` and `Splits` into the JavaFX library ahead of step 2.
-   Git and Time in Java are next; step 3, which they needed, is done.
+   The Git Browser followed, the same way: its engine moved to
+   `dframework-git-core`, and the JavaFX view brought a JavaFX
+   `DCommitGraph`. Time in Java came last, done December 2026: its engine
+   moved to `dframework-time-core`, and the JavaFX view brought a coloured
+   code reader that swaps to a plain editor. With it, step 4's plugins are
+   all ported.
 5. **A JavaFX showcase** like the Swing one, and docs.
 
 ### The JavaFX spike: findings
@@ -1922,7 +2236,7 @@ from the module path, JavaFX's supported setup. Run it with
 - **AtlantaFX's own controls only draw in AtlantaFX themes.** Its
   `ToggleSwitch` is invisible under Modena; only the label shows. So
   DFramework needs its own JavaFX `DToggleSwitch`, as it has for Swing, to
-  work in every theme.
+  work in every theme. (Done since: see [§6.14](#614-dtoggleswitch).)
 - **Themes switch live in one call.** `Application.setUserAgentStylesheet`
   restyles every window, with no component tree to walk as in Swing's
   `SwingUtilities.updateComponentTreeUI`.

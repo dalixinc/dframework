@@ -1,0 +1,56 @@
+/* Time in Java for JavaFX. Colours that must read on light and dark themes are set in code. */
+
+/* The coloured code: the theme's text-box look outside, nothing painted inside. */
+.d-code-reader > .viewport,
+.d-code-reader > .viewport > * {
+    -fx-background-color: transparent;
+}
+.d-code-reader {
+    -fx-padding: 0;
+    -fx-cursor: text;
+}
+
+/* An example: a coloured bar on the left, red for the old way, green for the new. */
+.d-example {
+    -fx-border-width: 0 0 0 4;
+    -fx-padding: 2 2 2 8;
+}
+.d-example.d-pitfall { -fx-border-color: transparent transparent transparent #D9534F; }
+.d-example.d-fix { -fx-border-color: transparent transparent transparent #2DA44E; }
+.d-example-heading { -fx-font-weight: bold; -fx-font-size: 1.1em; }
+.d-pitfall .d-example-heading { -fx-text-fill: #D9534F; }
+.d-fix .d-example-heading { -fx-text-fill: #2DA44E; }
+
+.d-output {
+    -fx-padding: 6 8 6 8;
+}
+
+/* The takeaway: an accent bar, as in Swing. */
+.d-takeaway {
+    -fx-border-color: transparent transparent transparent #3B82F6;
+    -fx-border-width: 0 0 0 4;
+    -fx-padding: 4 4 4 10;
+}
+
+.d-lesson-title { -fx-font-weight: bold; -fx-font-size: 1.55em; }
+.d-lesson-era, .d-lesson-position { -fx-opacity: 0.65; }
+.d-lesson-story, .d-takeaway { -fx-font-size: 1.08em; }
+
+/* The lesson list: an era heading above each era's first lesson. */
+.d-era-heading { -fx-font-size: 0.85em; -fx-font-weight: bold; -fx-opacity: 0.6; }
+
+/* The era timeline. */
+.d-era-station { -fx-cursor: hand; }
+.d-era-year { -fx-font-weight: bold; }
+.d-era-later { -fx-opacity: 0.55; }
+.d-era-current .d-era-year { -fx-text-fill: #3B82F6; }
+.d-era-current .d-era-label { -fx-font-weight: bold; }
+
+/* The lesson list: grey overlays, so selection and hover read on every theme. */
+.d-lesson-list > .viewport { -fx-background-color: transparent; }
+.d-lesson-column { -fx-padding: 2 0 6 0; }
+.d-lesson-column > .d-era-heading { -fx-padding: 8 8 2 8; }
+.d-lesson-row { -fx-padding: 3 8 3 16; -fx-text-overrun: ellipsis; -fx-cursor: hand; }
+.d-lesson-row:hover { -fx-background-color: rgba(128, 128, 128, 0.12); }
+.d-lesson-row:selected { -fx-background-color: rgba(128, 128, 128, 0.28); }
+.d-lesson-list:focused .d-lesson-row:selected { -fx-background-color: rgba(59, 130, 246, 0.30); }

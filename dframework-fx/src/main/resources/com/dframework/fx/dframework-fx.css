@@ -18,10 +18,11 @@
 .d-outlook-content {
     -fx-background-color: rgba(128, 128, 128, 0.10);
 }
+/* Not -fx-background: Modena and Caspian pick label text colours from it, and a transparent
+   one reads as dark, which turned the captions near-white on the light bar. */
 .d-outlook-scroller,
 .d-outlook-scroller > .viewport {
     -fx-background-color: transparent;
-    -fx-background: transparent;
     -fx-border-width: 0;
     -fx-padding: 0;
 }
@@ -60,4 +61,29 @@
 .d-crumb-separator {
     -fx-opacity: 0.55;
     -fx-padding: 0 4 0 4;
+}
+
+/* DCommitGraph: ref badges in the Swing graph's colours, white text on every theme. */
+.d-ref-badge {
+    -fx-text-fill: white;
+    -fx-font-size: 0.92em;
+    -fx-padding: 0 5 0 5;
+    -fx-background-radius: 4;
+}
+.d-ref-head { -fx-background-color: #1F883D; -fx-font-weight: bold; }
+.d-ref-branch { -fx-background-color: #2DA44E; }
+.d-ref-remote { -fx-background-color: #8250DF; }
+.d-ref-tag { -fx-background-color: #BF8700; }
+.d-ref-other { -fx-background-color: #6E7781; }
+.d-commit-graph .table-row-cell .d-ref-badge { -fx-text-fill: white; }
+
+/* DToggleSwitch draws its own track and knob (colours come from the theme's accent, in Java);
+   no button background, and faded when disabled, as JavaFX's own controls are. */
+.d-toggle-switch {
+    -fx-background-color: transparent;
+    -fx-padding: 2;
+    -fx-cursor: hand;
+}
+.d-toggle-switch:disabled {
+    -fx-opacity: 0.45;
 }
