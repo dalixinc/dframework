@@ -130,7 +130,7 @@ class AppsPluginTest {
 
     @Test
     void startsQuitsAndResetsAnAppAuditingEveryCommand() throws Exception {
-        assumeTrue(AppManager.isSupported(), "needs Linux, ps and kill");
+        assumeTrue(AppManager.isSupported() && !AppManager.isWindows(), "runs a shell script: needs Linux, ps and kill");
         AppManager engine = throwawayEngine();
         Path settingsDir = Files.createDirectories(engine.home().resolve(".config").resolve(name));
         AppsView view = onFx(() -> {

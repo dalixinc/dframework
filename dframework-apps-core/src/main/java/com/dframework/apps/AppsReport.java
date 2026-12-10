@@ -17,7 +17,8 @@ public final class AppsReport {
     /** The caption over "Under the hood". */
     public static final String COMMAND_CAPTION = "These are the commands App Manager runs. Copy one to run it yourself:";
 
-    public static final String NOT_SUPPORTED = "App Manager works on Linux for now: it needs ps, kill and /proc."
+    public static final String NOT_SUPPORTED = "App Manager works on Linux and Windows: on Linux it needs ps,"
+            + " kill and /proc."
             + " Windows support is planned.";
 
     public static final String NOTHING_SELECTED = "Choose an app to see what it's running and what you can do.";
@@ -63,6 +64,7 @@ public final class AppsReport {
             case NOT_RUNNING -> "Not running";
             case RUNNING -> "Running";
             case STOPPED -> "Stopped (frozen until resumed)";
+            case NOT_RESPONDING -> "Not responding";
             case WAITING_ON_DEVICE -> "Waiting on a disk or device";
             case ZOMBIE -> "Exited, not yet collected";
         };
@@ -84,7 +86,37 @@ public final class AppsReport {
             case FLATPAK -> "Flatpak (" + entry.flatpakId() + ")";
             case SNAP -> "Snap (" + entry.snapName() + ")";
             case NATIVE -> "Installed with the system";
+            case PACKAGED -> "Microsoft Store app (" + entry.packageFamily() + ")";
+            case PROGRAM -> "Desktop program (" + entry.path() + ")";
         };
+    }
+
+    /** What the reset dialog says above the found items. */
+    public static String resetIntro(App app, List<AppData.Item> items) {
+        if (items.stream().anyMatch(i -> i.kind() == AppData.Kind.PACKAGE)) {
+            return "Reset " + app.name() + ": Windows clears everything it has stored (settings, sign-ins"
+                    + " and data), as Settings › Apps › Reset does.\nThere's no backup: this can't be undone.";
+        }
+        return "Reset " + app.name() + ": move these into a backup, so it starts as if new.\n"
+                + "Nothing is deleted, and Restore puts them back.";
+    }
+
+    /** One found item, as the reset dialog lists it: what it is, where, and how big. */
+    public static String itemLabel(AppData.Item item) {
+        return switch (item.kind()) {
+            case FOLDER, FILE -> item.area() + ": " + item.location() + "  (" + memory(AppData.size(item.path())
+                    / 1024) + ")";
+            case DCONF, PACKAGE -> item.area() + ": " + item.location();
+        };
+    }
+
+    /** Why there's nothing to reset. */
+    public static String nothingToReset(App app) {
+        if (app.entry().kind() == DesktopEntry.Kind.PROGRAM) {
+            return "Windows can only reset Store apps. " + app.name() + " is a desktop program: its own settings"
+                    + " (often under Options or Preferences) may offer a reset.";
+        }
+        return "Nothing of " + app.name() + "'s was found to reset.";
     }
 
     /**
@@ -122,6 +154,10 @@ public final class AppsReport {
 
     /** The question before a service is stopped or restarted, warning about the desktop's own. */
     public static Optional<String> serviceWarning(AppManager.ServiceAction action, Service service) {
+        if (action == AppManager.ServiceAction.RESTART && service.isShellHelper()) {
+            return Optional.of("Restart " + service.description() + " (" + service.unit() + ")? It's part of"
+                    + " Windows itself: the taskbar or a panel may vanish for a moment while it restarts.");
+        }
         if (action == AppManager.ServiceAction.RESTART && service.restartNeedsWarning()) {
             return Optional.of("Restart " + service.unit() + "? It's part of your desktop: windows may flicker"
                     + " or close while it restarts, and on some systems it ends the session.");

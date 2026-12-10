@@ -29,7 +29,6 @@ import javax.swing.SwingWorker;
 import javax.swing.table.AbstractTableModel;
 
 import com.dframework.apps.App;
-import com.dframework.apps.AppCommands;
 import com.dframework.apps.AppData;
 import com.dframework.apps.AppManager;
 import com.dframework.apps.AppsExplainPrompt;
@@ -38,7 +37,6 @@ import com.dframework.apps.AppsReport;
 import com.dframework.apps.Proc;
 import com.dframework.apps.ResetBackup;
 import com.dframework.apps.Service;
-import com.dframework.core.exec.CommandLines;
 import com.dframework.swing.ai.DExplainPane;
 import com.dframework.swing.button.DToggleSwitch;
 import com.dframework.swing.exec.DCommandPane;
@@ -186,11 +184,11 @@ final class AppsView extends JPanel {
         reset.addActionListener(e -> resetSelected());
         restore.addActionListener(e -> restoreSelected());
         explainApp.addActionListener(e -> explainSelected());
-        quit.setToolTipText("Ask it to quit, as closing it would (SIGTERM). It may save first.");
-        forceQuit.setToolTipText("End it at once (SIGKILL). Unsaved work is lost.");
+        quit.setToolTipText("Ask it to quit, as closing its windows would. It may save first.");
+        forceQuit.setToolTipText("End it at once, with everything it started. Unsaved work is lost.");
         restart.setToolTipText("Quit it, forcing it if it won't go, and start it again");
-        resume.setToolTipText("Unfreeze a stopped app (SIGCONT)");
-        reset.setToolTipText("Move its settings, cache and data into a backup, so it starts as if new");
+        resume.setToolTipText("Unfreeze a stopped app");
+        reset.setToolTipText("Clear its settings, cache and data so it starts as if new (on Linux, into a backup)");
         restore.setToolTipText("Put back what a Reset moved aside");
         explainApp.setVisible(explainPane != null);
 
@@ -243,7 +241,7 @@ final class AppsView extends JPanel {
     }
 
     private JComponent servicesTab() {
-        serviceTable.setEmptyText("No services listed. App Manager lists systemd user services.");
+        serviceTable.setEmptyText("No services listed.");
         serviceTable.getSelectionModel().setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         serviceTable.getSelectionModel().addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting()) {
@@ -400,18 +398,16 @@ final class AppsView extends JPanel {
     private void previewCommand() {
         boolean onServices = tabs.getSelectedIndex() == 1;
         if (onServices && selectedService().isPresent()) {
-            Service service = selectedService().get();
-            commandPane.setCommand(CommandLines.display(Service.actionCommand(service.isRunning() ? "restart" : "start",
-                    service.unit())));
+            commandPane.setCommand(engine.previewService(selectedService().get()));
             return;
         }
         Optional<App> app = selectedApp();
         if (app.isPresent() && app.get().isRunning() && !app.get().isSessionCritical()) {
-            commandPane.setCommand(CommandLines.display(AppCommands.kill(AppCommands.Signal.TERM, app.get().roots())));
+            commandPane.setCommand(engine.previewQuit(app.get()));
         } else if (app.isPresent() && !app.get().isRunning()) {
-            commandPane.setCommand(CommandLines.display(AppCommands.launch(app.get().entry(), true, false)));
+            commandPane.setCommand(engine.previewLaunch(app.get().entry()));
         } else {
-            commandPane.setCommand(CommandLines.display(Proc.listCommand(0)).replace("-U 0", "-U $(id -u)"));
+            commandPane.setCommand(engine.previewListing());
         }
     }
 
@@ -492,7 +488,7 @@ final class AppsView extends JPanel {
                     : chooseItems.choose(app, found.items())).orElse(List.of());
             if (chosen.isEmpty()) {
                 return new AppManager.Result(AppsInfo.RESET_ACTION, app.name(), false, found.items().isEmpty()
-                        ? "Nothing of " + app.name() + "'s was found to reset." : "Reset cancelled.",
+                        ? AppsReport.nothingToReset(app) : "Reset cancelled.",
                         found.steps(), Optional.empty());
             }
             AppManager.Result result = engine.reset(app, chosen, l);
@@ -631,14 +627,13 @@ final class AppsView extends JPanel {
     private Optional<List<AppData.Item>> chooseItemsWithDialog(App app, List<AppData.Item> found) {
         JPanel panel = new JPanel();
         panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
-        panel.add(new JLabel("Reset " + app.name() + ": move these into a backup, so it starts as if new."));
-        panel.add(new JLabel("Nothing is deleted, and Restore puts them back."));
+        for (String line : AppsReport.resetIntro(app, found).split("\n")) {
+            panel.add(new JLabel(line));
+        }
         panel.add(Box.createVerticalStrut(8));
         List<JCheckBox> boxes = new ArrayList<>();
         for (AppData.Item item : found) {
-            String size = item.kind() == AppData.Kind.DCONF ? "" : "  (" + AppsReport.memory(
-                    AppData.size(item.path()) / 1024) + ")";
-            JCheckBox box = new JCheckBox(item.area() + ": " + item.location() + size, true);
+            JCheckBox box = new JCheckBox(AppsReport.itemLabel(item), true);
             boxes.add(box);
             panel.add(box);
         }

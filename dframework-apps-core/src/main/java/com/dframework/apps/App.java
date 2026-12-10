@@ -26,6 +26,8 @@ public record App(DesktopEntry entry, List<Proc> own, List<Long> roots, List<Pro
         RUNNING,
         /** Stopped by a signal or debugger: frozen until resumed. */
         STOPPED,
+        /** On Windows: a window isn't responding. */
+        NOT_RESPONDING,
         /** Waiting on the disk or a driver, which can look like a hang. */
         WAITING_ON_DEVICE,
         /** Exited, but its parent hasn't collected it. */
@@ -80,6 +82,9 @@ public record App(DesktopEntry entry, List<Proc> own, List<Long> roots, List<Pro
         }
         if (own.stream().anyMatch(Proc::isStopped)) {
             return State.STOPPED;
+        }
+        if (own.stream().anyMatch(Proc::isNotResponding)) {
+            return State.NOT_RESPONDING;
         }
         if (rootProcs.stream().anyMatch(Proc::isUninterruptible)) {
             return State.WAITING_ON_DEVICE;

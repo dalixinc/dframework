@@ -36,7 +36,9 @@ public final class AppData {
 
     /** What a found item is. */
     public enum Kind {
-        FOLDER, FILE, DCONF
+        FOLDER, FILE, DCONF,
+        /** A Windows Store app's package, which Windows itself resets. */
+        PACKAGE
     }
 
     /**
@@ -49,8 +51,8 @@ public final class AppData {
     public record Item(Kind kind, String location, String area) {
 
         public Path path() {
-            if (kind == Kind.DCONF) {
-                throw new IllegalStateException("A dconf path isn't a file: " + location);
+            if (kind == Kind.DCONF || kind == Kind.PACKAGE) {
+                throw new IllegalStateException("Not a file or folder: " + location);
             }
             return Path.of(location);
         }
