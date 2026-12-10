@@ -99,7 +99,10 @@ class AppManagerTest {
         assertThat(quit.succeeded()).as(quit.summary()).isTrue();
         assertThat(quit.steps()).extracting(AppManager.Step::display)
                 .contains("kill -TERM " + app.own().get(0).pid());
-        assertThat(AppsReport.auditDetails(quit)).containsEntry("result", "done").containsKey("command.2");
+        assertThat(AppsReport.resultDetails(quit)).containsEntry("outcome", "done").containsEntry("commands", 2);
+        assertThat(AppsReport.stepDetails(app.name(), quit.steps().get(1))).containsEntry("command",
+                "kill -TERM " + app.own().get(0).pid()).containsEntry("purpose", "Ask it to quit")
+                .containsEntry("outcome", "ok").containsEntry("exitCode", 0);
         assertThat(await(a -> !a.isRunning()).isRunning()).isFalse();
 
         App again = launched();

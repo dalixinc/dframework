@@ -6,6 +6,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 
+import com.dframework.core.exec.CommandRunner;
+
 /**
  * What App Manager says, in one place, so the Swing and JavaFX views word
  * everything alike and audit the same details.
@@ -150,31 +152,42 @@ public final class AppsReport {
         };
     }
 
-    /** The details an action is audited with: what it was done to, how it went, and every command. */
-    public static Map<String, String> auditDetails(AppManager.Result result) {
-        Map<String, String> details = new LinkedHashMap<>();
+    /**
+     * The details one command is audited with, in the fields "Under the
+     * hood" shows ({@code command}, {@code outcome}, {@code exitCode},
+     * {@code durationMs}), plus what it was for and what it was done to.
+     * Every command an action runs is audited on its own, under the
+     * action's name.
+     */
+    public static Map<String, Object> stepDetails(String subject, AppManager.Step step) {
+        CommandRunner.Outcome outcome = step.outcome();
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("command", step.display());
+        details.put("subject", subject);
+        details.put("purpose", step.purpose());
+        details.put("outcome", outcome.cancelled() ? "cancelled" : outcome.exitCode() != 0 ? "failed" : "ok");
+        details.put("exitCode", outcome.exitCode());
+        details.put("durationMs", outcome.durationMs());
+        return details;
+    }
+
+    /**
+     * The details an action's result is audited with, once its commands
+     * are: what it was done to, whether it worked, and any backup made.
+     */
+    public static Map<String, Object> resultDetails(AppManager.Result result) {
+        Map<String, Object> details = new LinkedHashMap<>();
         details.put("subject", result.subject());
-        details.put("result", result.succeeded() ? "done" : "not done");
+        details.put("outcome", result.succeeded() ? "done" : "not done");
         details.put("summary", result.summary());
-        for (int i = 0; i < result.steps().size(); i++) {
-            AppManager.Step step = result.steps().get(i);
-            details.put("command." + (i + 1), step.display() + "  [exit " + step.outcome().exitCode() + "]");
-        }
+        details.put("commands", result.steps().size());
         result.backup().ifPresent(b -> details.put("backup", b.folder().toString()));
         return details;
     }
 
-    /** The details a refresh is audited with: the listing commands and what they found. */
-    public static Map<String, String> listDetails(AppManager.Snapshot snapshot) {
-        Map<String, String> details = new LinkedHashMap<>();
-        long running = snapshot.apps().stream().filter(App::isRunning).count();
-        details.put("apps running", Long.toString(running));
-        details.put("services", Integer.toString(snapshot.services().size()));
-        for (int i = 0; i < snapshot.steps().size(); i++) {
-            AppManager.Step step = snapshot.steps().get(i);
-            details.put("command." + (i + 1), step.display() + "  [exit " + step.outcome().exitCode() + "]");
-        }
-        return details;
+    /** The audit action an action's overall result is recorded as: its own, with {@code .result}. */
+    public static String resultAction(AppManager.Result result) {
+        return result.action() + ".result";
     }
 
     private static String programNames(List<Proc> procs) {
