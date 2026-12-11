@@ -87,3 +87,37 @@
 .d-toggle-switch:disabled {
     -fx-opacity: 0.45;
 }
+
+/* DBusyPane: the content dimmed towards the theme's background, a card in the middle. Colours are
+   set here rather than looked up, because Modena and AtlantaFX name theirs differently. */
+.d-busy-overlay {
+    -fx-background-color: rgba(255, 255, 255, 0.66);
+}
+.d-busy-overlay:dark {
+    -fx-background-color: rgba(14, 16, 22, 0.62);
+}
+.d-busy-card {
+    -fx-background-color: white;
+    -fx-background-radius: 10;
+    -fx-border-color: rgba(0, 0, 0, 0.14);
+    -fx-border-radius: 10;
+    -fx-padding: 18 26 16 26;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.18), 18, 0, 0, 4);
+}
+.d-busy-overlay:dark .d-busy-card {
+    -fx-background-color: #2a2d35;
+    -fx-border-color: rgba(255, 255, 255, 0.12);
+}
+.d-busy-message {
+    -fx-text-fill: #1f2328;
+    -fx-text-alignment: center;
+}
+.d-busy-hint {
+    -fx-text-fill: #6e7781;
+}
+.d-busy-overlay:dark .d-busy-message {
+    -fx-text-fill: #e6edf3;
+}
+.d-busy-overlay:dark .d-busy-hint {
+    -fx-text-fill: #9aa4b2;
+}

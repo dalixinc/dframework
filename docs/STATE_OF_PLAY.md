@@ -355,7 +355,7 @@ In core (shared): `AuditLog` keeps an append-only record, one JSON object (a com
 |---|---|---|
 | 0 | **Spike:** `dframework-fx` with `DStage`, live themes and `DTextField`, and a modular demo | Done, October 2026 |
 | 1 | **`dframework-core`:** toolkit-neutral module with a `module-info` | Done, October 2026. Two items wait: the preferences logic in `WindowMemory` (still in Swing), and the Git and Time engines (they split out with step 4). |
-| 2 | **Foundations:** `DStage`, theme manager, `DTextField`, toasts, a DFramework `DToggleSwitch` for JavaFX, busy overlays, collapsible sections | Partly done: stage, themes, text field, toasts, the toggle switch and `DCollapsiblePane` exist. The busy overlay is missing. |
+| 2 | **Foundations:** `DStage`, theme manager, `DTextField`, toasts, a DFramework `DToggleSwitch` for JavaFX, busy overlays, collapsible sections | Done, December 2026: stage, themes, text field, toasts, the toggle switch, the busy overlay (`DBusyPane`) and collapsible sections (`DCollapsiblePane`). |
 | 3 | **Navigation and tables:** Outlook bar, breadcrumbs, command palette, `DTableView` | **Done, December 2026**, on the stacked branches (PRs #2 to #5). Not yet on `main`. |
 | 4 | **Shared plugin API and JavaFX plugin host; then the plugins:** DNS Dig, Git, Time in Java | In progress: shared API, `FxPluginHost` and DNS Dig done (on `main`). Git and Time in Java next. |
 | 5 | **A JavaFX showcase** like the Swing one, and docs | The JavaFX showcase exists and now uses the Outlook bar, breadcrumbs and palette; docs are updated with each branch. |

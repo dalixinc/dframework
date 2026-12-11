@@ -9,7 +9,9 @@ import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.KeyEventDispatcher;
 import java.awt.KeyboardFocusManager;
+import java.awt.Window;
 import java.awt.RenderingHints;
 import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
@@ -236,6 +238,9 @@ public class DBusyPanel extends JPanel {
         private String message;
         private int progress = -1;
         private transient Runnable cancel;
+        // Esc is caught for the whole window, because focus is usually outside the panel:
+        // on the button that started the work.
+        private final transient KeyEventDispatcher escape = this::escapeCancels;
 
         BusyUI() {
             showDelay = new Timer(200, e -> reveal());
@@ -253,6 +258,7 @@ public class DBusyPanel extends JPanel {
         @Override
         public void uninstallUI(JComponent c) {
             ((JLayer<?>) c).setLayerEventMask(0);
+            KeyboardFocusManager.getCurrentKeyboardFocusManager().removeKeyEventDispatcher(escape);
             showDelay.stop();
             animation.stop();
             super.uninstallUI(c);
@@ -281,6 +287,7 @@ public class DBusyPanel extends JPanel {
                 fade = 0;
                 animation.stop();
                 cancel = null;
+                KeyboardFocusManager.getCurrentKeyboardFocusManager().removeKeyEventDispatcher(escape);
                 l.repaint();
             }
         }
@@ -298,8 +305,25 @@ public class DBusyPanel extends JPanel {
                     layer.requestFocusInWindow();
                 }
             }
+            KeyboardFocusManager.getCurrentKeyboardFocusManager().addKeyEventDispatcher(escape);
             animation.start();
             layer.repaint();
+        }
+
+        private boolean escapeCancels(KeyEvent e) {
+            if (!visible || cancel == null || layer == null || e.getID() != KeyEvent.KEY_PRESSED
+                    || e.getKeyCode() != KeyEvent.VK_ESCAPE) {
+                return false;
+            }
+            Window window = SwingUtilities.getWindowAncestor(layer);
+            if (window == null || SwingUtilities.getWindowAncestor(e.getComponent()) != window
+                    && e.getComponent() != window) {
+                return false;
+            }
+            Runnable c = cancel;
+            cancel = null;
+            c.run();
+            return true;
         }
 
         private void tick() {
@@ -307,15 +331,6 @@ public class DBusyPanel extends JPanel {
             fade = Math.min(1f, fade + animation.getDelay() / (float) FADE_MS);
             if (layer != null) {
                 layer.repaint();
-            }
-        }
-
-        @Override
-        protected void processKeyEvent(KeyEvent e, JLayer<? extends JComponent> l) {
-            if (visible && cancel != null && e.getID() == KeyEvent.KEY_PRESSED && e.getKeyCode() == KeyEvent.VK_ESCAPE) {
-                Runnable c = cancel;
-                cancel = null;
-                c.run();
             }
         }
 

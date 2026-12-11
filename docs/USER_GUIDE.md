@@ -190,7 +190,8 @@ side, laid out like the Swing demo with an **Outlook bar** on the left.
 *Showcase* holds **Fields** (live themes, validated fields) and **Calls**
 (the same 300 calls in a searchable `DTableView`; try
 `printer -acme status:open`; double-click a call to open it, and the
-breadcrumb trail above follows). *Plugins* holds every JavaFX plugin it finds:
+breadcrumb trail above follows; **Refresh** shows the busy overlay with a
+progress ring, and Esc cancels it). *Plugins* holds every JavaFX plugin it finds:
 DNS Dig, the Git Browser, Time in Java and App Manager.
 <kbd>Ctrl+Shift+P</kbd> or <kbd>F1</kbd> opens the command palette: try
 `go dig`, then `dracula`. *Theme › Classic Outlook Bar* gives the bar its
@@ -1088,6 +1089,33 @@ busy.stop();
 Starts can overlap. The overlay stays until every `start` has had its
 `stop`. It also waits a moment (`setShowDelay`, default 200 ms) before
 appearing, so quick jobs don't flash it.
+
+Esc cancels from anywhere in the window, not only from inside the panel.
+That matters because focus is usually on the button that started the work.
+
+### In JavaFX: `DBusyPane`
+
+JavaFX has the same overlay, `com.dframework.fx.busy.DBusyPane`, with the
+same methods. The work type is called `Work` rather than `Task`, so it
+doesn't clash with JavaFX's own `javafx.concurrent.Task`, which `run`
+returns:
+
+```java
+DBusyPane busy = new DBusyPane(tablePane);       // put busy where tablePane would go
+
+busy.run("Loading calls…", true,                  // true = Esc cancels
+        progress -> {
+            progress.setProgress(50);              // a ring with a percentage
+            return repository.loadCalls();         // background thread
+        },
+        calls -> table.getItems().setAll(calls),   // back on the JavaFX thread
+        error -> DToast.error(table, error.getMessage()));
+```
+
+Every method can be called from any thread. The overlay dims towards the
+theme's background, light or dark, and while it shows, clicks, scrolling,
+keys and focus can't reach the content. Tab from outside skips over it.
+Try it with **Refresh** on the JavaFX showcase's **Calls** screen.
 
 ---
 
