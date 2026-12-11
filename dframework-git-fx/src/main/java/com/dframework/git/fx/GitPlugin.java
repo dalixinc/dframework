@@ -44,6 +44,11 @@ public final class GitPlugin implements FxPlugin {
     }
 
     @Override
+    public String iconId() {
+        return GitInfo.ICON_ID;
+    }
+
+    @Override
     public Node createView(FxPluginContext context) {
         view = new GitView(context);
         context.addCommand(GitInfo.NAME, "Open Repository", view::openRepository);

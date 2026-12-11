@@ -56,6 +56,11 @@ public final class AppsPlugin implements FxPlugin {
     }
 
     @Override
+    public String iconId() {
+        return AppsInfo.ICON_ID;
+    }
+
+    @Override
     public Node createView(FxPluginContext context) {
         view = new AppsView(context, engine.get());
         context.addCommand(AppsInfo.NAME, "Refresh Apps", view::refresh);

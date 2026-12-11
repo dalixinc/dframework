@@ -208,10 +208,11 @@ graph LR
 | `ai` | `AiAssistant`, `AiPrompt`, `AiAnswer`, `AiException` |
 | `exec` | `CommandRunner`, `CommandLines` |
 | `plugin` | `Plugin`, `PluginServices`, `PluginRuntime` (the lifecycle), `PluginEnvironment` (discovery, settings, AI), `PluginCommand` |
+| `icon` | `DIcons` (the icon packs, by id), `IconSet` |
 
 Resources live under `com/dframework/core/`: `messages.properties` (all
-user-facing text), `version.properties` (stamped at build time) and
-`app.gif`.
+user-facing text), `version.properties` (stamped at build time),
+`app.gif`, and `icons/`, Erin's two icon packs ([§6.26](#626-icons-dicons-swingicons-fxicons)).
 
 ### Packages (`com.dframework.swing`)
 
@@ -527,6 +528,9 @@ picks up `MessageIcons.ANIMATED` when it's on, with no special-casing.
 - **Mechanism:** see [§5.2](#52-global-state-lives-in-uimanager-developer-defaults).
 - **Mapping:** the four `MessageType`s map to the classic GIFs: QUESTION,
   INFO, POINT (the stop sign) and dangerCLR.
+- **`Style.SPECTRUM`:** the flat `info`, `warning`, `error` and `help` icons
+  at 32 pixels. A theme listener reinstalls them after every theme change,
+  because the light and dark versions differ; the GIFs never needed that.
 - **Animation:** it works because `JOptionPane` shows its icon in a
   `JLabel`, which repaints itself as each animated GIF frame arrives.
 
@@ -1940,11 +1944,64 @@ threads.
 - **After an action,** the views list again but keep the action's result in
   the status line.
 
+### 6.26 Icons (`DIcons`, `SwingIcons`, `FxIcons`)
+
+**Icons: Spectrum Jewels and Spectrum Collection, original artwork by Erin,
+Image 7 Synthetics.**
+
+- **The packs:** 22 jewels (48, 64, 96 and 128 pixels) for Outlook bars, and
+  51 flat icons (16, 24, 32, 48 and 64 pixels, light and dark) for
+  everything else. All are PNGs with transparency, 598 files in all, under
+  `com/dframework/core/icons/{jewels,spectrum}/` in `dframework-core`, with
+  Erin's `manifest.json` beside each. The folders are named by number
+  (`48`, `light/16`), which aren't valid package names, so JPMS doesn't
+  encapsulate them and other modules can load them.
+- **Three layers:** `DIcons` (core) knows the ids and sizes and returns
+  `URL`s, so it works for either toolkit and for tests. `SwingIcons` and
+  `FxIcons` turn those into an `Icon` or an `Image`, choose light or dark
+  from the theme, and cache what they read.
+- **Sizes:** a request between sizes takes the next size up and scales
+  down, which looks better than scaling up. The largest is used for
+  anything bigger.
+- **HiDPI:** Swing gets a `BaseMultiResolutionImage` holding the size asked
+  for and the file twice as big, so Java 2D picks the sharper one on a
+  scaled screen. JavaFX loads the file for `size × Screen.getOutputScaleX()`
+  and lets the `ImageView` fit it to the logical size.
+- **Icon sets:** `IconSet.JEWELS` (the default), `SPECTRUM` and `CLASSIC`
+  are one application-wide setting, `DIcons.setIconSet`, with listeners.
+  `large(...)` gives the set's picture for a large place (a jewel, a flat
+  icon, or empty for Classic), and `small(...)` gives a flat icon or empty
+  for Classic. Empty means "keep your own", so every caller passes its old
+  icon as the fallback and Classic restores the 2001 look exactly.
+  `barIconSize` is 48 for jewels, which Erin drew for 48 and up, and 32
+  otherwise.
+- **Changing at runtime:** `onChange(Runnable)` listens to both the icon set
+  and the theme and runs on the toolkit's thread. The listeners are never
+  removed. That's fine for the application's own screens, which last as
+  long as it does, but a short-lived dialog that called it would stay in
+  memory.
+- **Plugins:** `Plugin.iconId()` names an icon, and `iconUrl()` / `icon()`
+  stay as the plugin's own picture, used under Classic. Hosts, not plugins,
+  pick the size and set, so a plugin can't get HiDPI or dark-theme handling
+  wrong. The four tool plugins' ids are their `*Info.ICON_ID` constants.
+- **Outlook bars:** an `Item` can change its icon (`setIcon`) and have a
+  separate `paletteIcon`, so the command palette shows a crisp 16-pixel flat
+  icon rather than a shrunken 48-pixel jewel. In JavaFX, `iconSize` sets the
+  size items are drawn at, whatever the image's own size.
+- **Where they're used:** the demos' bars, menus and breadcrumb root; the
+  plugin hosts, plugin headers and the palette; toasts and `MessageIcons`;
+  App Manager's buttons and tabs. The five business jewels (`stock-control`,
+  `point-of-sale` and others) are bundled but not used yet. The old GIFs, the
+  Window Icon menu and `app.gif` are unchanged.
+- **Tests:** `DIconsTest` loads every id the code asks for in every place,
+  and checks that every bundled icon exists at every size, light and dark,
+  with the right dimensions and transparency.
+
 ---
 
 ## 7. Testing strategy
 
-**474 tests**, all run by `./gradlew build`.
+**488 tests**, all run by `./gradlew build`.
 
 ### Headless first
 
@@ -2138,6 +2195,13 @@ The user's own audit log showed which steps they had taken.
 - **Kunststoff's licence** is believed to be LGPL, which permits
   redistribution, but this hasn't been verified against the original
   distribution.
+- **Icon listeners are never removed.** `SwingIcons.onChange` and
+  `FxIcons.onChange` keep what they're given for the life of the
+  application, so they suit screens that last as long as the app, not
+  short-lived dialogs. A `remove` returning a handle is a possible
+  refinement.
+- **The icon set is one per application.** `DIcons.setIconSet` is global,
+  like the theme; two windows can't use different sets.
 - **Plugins are trusted code.** They share the host's class loader and
   permissions, with no sandbox. They also can't be unloaded, and two
   plugins needing different versions of the same library would conflict.

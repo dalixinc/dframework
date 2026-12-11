@@ -11,6 +11,9 @@ public final class DigInfo {
     /** The plugin id in both toolkits: names its settings node and its audit records. */
     public static final String ID = "com.dframework.dig";
 
+    /** Its picture among DFramework\'s icons (DIcons): the jewel and the flat icon of this id. */
+    public static final String ICON_ID = "dns-dig";
+
     public static final String NAME = "DNS Dig";
 
     public static final String DESCRIPTION = "Look up DNS records with dig, and see exactly what runs.";

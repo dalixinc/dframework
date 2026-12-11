@@ -44,6 +44,19 @@ public interface Plugin {
         return null;
     }
 
+    /**
+     * The plugin's id among DFramework's icons ({@link com.dframework.core.icon.DIcons}),
+     * such as {@code "dns-dig"}; {@code null}, the default, for none. When it
+     * names an icon and the application's icon set isn't
+     * {@link com.dframework.core.icon.IconSet#CLASSIC Classic}, hosts show that
+     * icon (a jewel on the Outlook bar, a flat icon in small places) and use
+     * {@link #iconUrl()} for Classic. A new plugin can borrow one, such as
+     * {@code "database"}, or name one of the business jewels.
+     */
+    default String iconId() {
+        return null;
+    }
+
     /** Called each time the plugin's view becomes visible. */
     default void onShow() {
     }

@@ -11,6 +11,9 @@ public final class AppsInfo {
     /** The plugin id in both toolkits: names its settings node and its audit records. */
     public static final String ID = "com.dframework.apps";
 
+    /** Its picture among DFramework\'s icons (DIcons): the jewel and the flat icon of this id. */
+    public static final String ICON_ID = "app-manager";
+
     public static final String NAME = "App Manager";
 
     public static final String DESCRIPTION =

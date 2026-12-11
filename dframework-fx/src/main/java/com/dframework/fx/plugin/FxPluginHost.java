@@ -1,6 +1,5 @@
 package com.dframework.fx.plugin;
 
-import java.net.URL;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -18,8 +17,10 @@ import javafx.scene.image.Image;
 
 import com.dframework.core.ai.AiAssistant;
 import com.dframework.core.audit.AuditLog;
+import com.dframework.core.icon.DIcons;
 import com.dframework.core.plugin.PluginCommand;
 import com.dframework.core.plugin.PluginEnvironment;
+import com.dframework.fx.FxIcons;
 import com.dframework.fx.nav.DOutlookBar;
 
 /**
@@ -112,11 +113,27 @@ public final class FxPluginHost {
         for (FxPlugin plugin : plugins) {
             FxPluginPane pane = mount(plugin);
             DOutlookBar.Group group = groups.computeIfAbsent(plugin.category(), bar::addGroup);
-            URL icon = plugin.iconUrl();
-            group.addItem(plugin.name(), icon == null ? null : new Image(icon.toExternalForm()), () -> show.accept(pane));
+            DOutlookBar.Item item = group.addItem(plugin.name(), barIcon(plugin, bar), () -> show.accept(pane));
+            item.setPaletteIcon(paletteIcon(plugin));
+            // Follow the icon set and the theme (flat icons have light and dark versions).
+            FxIcons.onChange(() -> {
+                item.setIcon(barIcon(plugin, bar));
+                item.setPaletteIcon(paletteIcon(plugin));
+            });
             mounted.add(pane);
         }
         return mounted;
+    }
+
+    /** The plugin's Outlook bar icon in the application's icon set, for the bar's icon size. */
+    static Image barIcon(FxPlugin plugin, DOutlookBar bar) {
+        return FxIcons.forPlugin(plugin, (int) Math.round(Math.max(bar.getIconSize(), DIcons.barIconSize(DIcons.iconSet()))));
+    }
+
+    /** The plugin's 16-pixel flat icon for the command palette, or {@code null} to shrink the bar's. */
+    static Image paletteIcon(FxPlugin plugin) {
+        String id = plugin.iconId();
+        return id == null ? null : FxIcons.small(id, 16).orElse(null);
     }
 
     /** Every pane this host has mounted. */

@@ -390,7 +390,7 @@ public final class DCommandPalette {
         for (DOutlookBar.Group group : bar.getGroups()) {
             for (DOutlookBar.Item item : group.getItems()) {
                 list.add(new Command(item.getText().replace('\n', ' '), "Go to" + PATH_SEPARATOR + group.getTitle(),
-                        item.getIcon(), null, null, () -> bar.setSelectedItem(item)));
+                        item.getPaletteIcon(), null, null, () -> bar.setSelectedItem(item)));
             }
         }
         return list;

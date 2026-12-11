@@ -41,6 +41,7 @@ import com.dframework.apps.AppsReport;
 import com.dframework.apps.Proc;
 import com.dframework.apps.ResetBackup;
 import com.dframework.apps.Service;
+import com.dframework.fx.FxIcons;
 import com.dframework.fx.ai.FxExplainPane;
 import com.dframework.fx.button.DToggleSwitch;
 import com.dframework.fx.exec.FxCommandPane;
@@ -154,6 +155,8 @@ final class AppsView extends BorderPane {
         tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
         tabs.getSelectionModel().selectedItemProperty().addListener((o, was, now) -> previewCommand());
 
+        applyIcons();
+        FxIcons.onChange(this::applyIcons);
         underTheHood = new DCollapsiblePane("Under the hood", commandPane, true);
         underTheHood.rememberState(context.preferences(), "underTheHood.expanded");
         // Less room below than Dig gives it: here the tables are the point.
@@ -745,5 +748,32 @@ final class AppsView extends BorderPane {
             return new ProcRow(p.pid(), p.state() + (startedByIt ? " (started by it)" : ""), new Memory(p.rssKb()),
                     AppsReport.cpu(p.cpuPercent()), AppsReport.uptime(p.elapsedSec()), p.args());
         }
+    }
+
+    /**
+     * Erin's flat icons on the buttons and the Services tab, light or dark to
+     * suit the theme; none under the Classic icon set. Reset and Restore have
+     * no icon in the set, so they stay as text.
+     */
+    private void applyIcons() {
+        icon(refresh, "refresh");
+        icon(quit, "exit");
+        icon(forceQuit, "exit");
+        icon(restart, "refresh");
+        icon(resume, "run");
+        icon(start, "run");
+        icon(explainApp, "ai-explanation");
+        icon(restartService, "refresh");
+        icon(stopService, "stop");
+        icon(startService, "run");
+        icon(explainService, "ai-explanation");
+        servicesTab.setGraphic(FxIcons.view(FxIcons.small("services", 16), 16));
+        if (explainTab != null) {
+            explainTab.setGraphic(FxIcons.view(FxIcons.small("ai-explanation", 16), 16));
+        }
+    }
+
+    private static void icon(Button button, String id) {
+        button.setGraphic(FxIcons.view(FxIcons.small(id, 16), 16));
     }
 }

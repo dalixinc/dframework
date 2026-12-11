@@ -37,6 +37,7 @@ class UserGuideExamplesTest {
             import com.dframework.core.exec.*;
             import com.dframework.core.field.*;
             import com.dframework.core.graph.*;
+            import com.dframework.core.icon.*;
             import com.dframework.swing.*;
             import com.dframework.swing.ai.*;
             import com.dframework.swing.busy.*;
@@ -73,6 +74,7 @@ class UserGuideExamplesTest {
             import com.dframework.core.audit.*;
             import com.dframework.core.exec.*;
             import com.dframework.core.graph.*;
+            import com.dframework.core.icon.*;
             import com.dframework.core.plugin.*;
             import com.dframework.fx.*;
             import com.dframework.fx.ai.*;
@@ -103,7 +105,7 @@ class UserGuideExamplesTest {
     private static final String FX_CONTEXT = """
                 StackPane cards; Stage stage; FxPluginContext context; TabPane results;
                 record Call(int number, String customer, String summary, String status) { }
-                ObservableList<Call> callList; FxPluginHost host; TabPane tabs; DOutlookBar nav;
+                ObservableList<Call> callList; FxPluginHost host; TabPane tabs; DOutlookBar nav; Button saveButton;
                 void show(Node screen) { }
                 GraphCommit first; GraphCommit next; Node network;
                 Node commandPane; void updateTitle() { }
@@ -122,7 +124,7 @@ class UserGuideExamplesTest {
                 DOutlookBar navBar; Action undoAction; DCommandPalette palette; JComponent network; DToggleSwitch wifi;
                 JComponent callsScreen; Repository repository; DBusyPanel busy; List<String> rows;
                 JComponent commandPanel; DOutlookBar nav; CardLayout cards; JPanel screens;
-                PluginContext context; String output;
+                PluginContext context; String output; JButton saveButton; Icon myOldIcon;
 
                 interface Session { void logout(); }
                 interface CustomerList { void filter(String query); }

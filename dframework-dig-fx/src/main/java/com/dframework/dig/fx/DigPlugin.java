@@ -44,6 +44,11 @@ public final class DigPlugin implements FxPlugin {
     }
 
     @Override
+    public String iconId() {
+        return DigInfo.ICON_ID;
+    }
+
+    @Override
     public Node createView(FxPluginContext context) {
         view = new DigView(context);
         context.addCommand(DigInfo.NAME, "Run Lookup", view::run);

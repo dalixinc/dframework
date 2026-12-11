@@ -1,0 +1,299 @@
+{
+  "name": "DFramework Spectrum Collection",
+  "palette": {
+    "red": "#F04450",
+    "yellow": "#F5C542",
+    "green": "#48C774",
+    "cyan": "#22C9E8"
+  },
+  "themes": {
+    "light": {
+      "ink": "#243B50",
+      "mark": "#243B50",
+      "paper": "#F8FBFD",
+      "soft": "#E2EBF2",
+      "muted": "#70879B",
+      "red": "#F04450",
+      "yellow": "#F5C542",
+      "green": "#48C774",
+      "cyan": "#22C9E8"
+    },
+    "dark": {
+      "ink": "#D9E7F2",
+      "mark": "#243B50",
+      "paper": "#273746",
+      "soft": "#394D60",
+      "muted": "#91A8BB",
+      "red": "#FF6671",
+      "yellow": "#FFD35B",
+      "green": "#59D78A",
+      "cyan": "#44D9F3"
+    }
+  },
+  "sizes": [
+    16,
+    24,
+    32,
+    48,
+    64,
+    96,
+    128
+  ],
+  "icons": [
+    {
+      "id": "controls",
+      "label": "Controls",
+      "group": "Navigation"
+    },
+    {
+      "id": "fields",
+      "label": "Fields",
+      "group": "Navigation"
+    },
+    {
+      "id": "toasts",
+      "label": "Toasts",
+      "group": "Navigation"
+    },
+    {
+      "id": "table",
+      "label": "Table",
+      "group": "Navigation"
+    },
+    {
+      "id": "notes",
+      "label": "Notes",
+      "group": "Navigation"
+    },
+    {
+      "id": "users",
+      "label": "Users",
+      "group": "Navigation"
+    },
+    {
+      "id": "theme",
+      "label": "Theme",
+      "group": "Navigation"
+    },
+    {
+      "id": "app-manager",
+      "label": "App Manager",
+      "group": "Navigation"
+    },
+    {
+      "id": "dns-dig",
+      "label": "DNS Dig",
+      "group": "Navigation"
+    },
+    {
+      "id": "git-browser",
+      "label": "Git Browser",
+      "group": "Navigation"
+    },
+    {
+      "id": "time-in-java",
+      "label": "Time in Java",
+      "group": "Navigation"
+    },
+    {
+      "id": "about",
+      "label": "About DFramework",
+      "group": "Navigation"
+    },
+    {
+      "id": "showcase",
+      "label": "Showcase",
+      "group": "Navigation"
+    },
+    {
+      "id": "tracker",
+      "label": "Tracker 2",
+      "group": "Navigation"
+    },
+    {
+      "id": "admin",
+      "label": "Admin",
+      "group": "Navigation"
+    },
+    {
+      "id": "plugins",
+      "label": "Plugins",
+      "group": "Navigation"
+    },
+    {
+      "id": "dframework",
+      "label": "DFramework",
+      "group": "Navigation"
+    },
+    {
+      "id": "new",
+      "label": "New",
+      "group": "Actions"
+    },
+    {
+      "id": "open",
+      "label": "Open",
+      "group": "Actions"
+    },
+    {
+      "id": "save",
+      "label": "Save",
+      "group": "Actions"
+    },
+    {
+      "id": "edit",
+      "label": "Edit",
+      "group": "Actions"
+    },
+    {
+      "id": "delete",
+      "label": "Delete",
+      "group": "Actions"
+    },
+    {
+      "id": "copy",
+      "label": "Copy",
+      "group": "Actions"
+    },
+    {
+      "id": "paste",
+      "label": "Paste",
+      "group": "Actions"
+    },
+    {
+      "id": "search",
+      "label": "Search",
+      "group": "Actions"
+    },
+    {
+      "id": "filter",
+      "label": "Filter",
+      "group": "Actions"
+    },
+    {
+      "id": "refresh",
+      "label": "Refresh",
+      "group": "Actions"
+    },
+    {
+      "id": "settings",
+      "label": "Settings",
+      "group": "Actions"
+    },
+    {
+      "id": "run",
+      "label": "Run / Start",
+      "group": "Actions"
+    },
+    {
+      "id": "stop",
+      "label": "Stop",
+      "group": "Actions"
+    },
+    {
+      "id": "pause",
+      "label": "Pause",
+      "group": "Actions"
+    },
+    {
+      "id": "terminal",
+      "label": "Terminal",
+      "group": "Actions"
+    },
+    {
+      "id": "command-palette",
+      "label": "Command Palette",
+      "group": "Actions"
+    },
+    {
+      "id": "lock",
+      "label": "Lock",
+      "group": "Actions"
+    },
+    {
+      "id": "unlock",
+      "label": "Unlock",
+      "group": "Actions"
+    },
+    {
+      "id": "help",
+      "label": "Help",
+      "group": "Actions"
+    },
+    {
+      "id": "success",
+      "label": "Success",
+      "group": "Status"
+    },
+    {
+      "id": "warning",
+      "label": "Warning",
+      "group": "Status"
+    },
+    {
+      "id": "error",
+      "label": "Error",
+      "group": "Status"
+    },
+    {
+      "id": "info",
+      "label": "Information",
+      "group": "Status"
+    },
+    {
+      "id": "network",
+      "label": "Network",
+      "group": "Utilities"
+    },
+    {
+      "id": "database",
+      "label": "Database",
+      "group": "Utilities"
+    },
+    {
+      "id": "services",
+      "label": "Services",
+      "group": "Utilities"
+    },
+    {
+      "id": "logs",
+      "label": "Logs",
+      "group": "Utilities"
+    },
+    {
+      "id": "ai-explanation",
+      "label": "AI Explanation",
+      "group": "Utilities"
+    },
+    {
+      "id": "export",
+      "label": "Export",
+      "group": "Actions"
+    },
+    {
+      "id": "import",
+      "label": "Import",
+      "group": "Actions"
+    },
+    {
+      "id": "window",
+      "label": "Window",
+      "group": "Actions"
+    },
+    {
+      "id": "folder",
+      "label": "Folder",
+      "group": "Utilities"
+    },
+    {
+      "id": "file",
+      "label": "File",
+      "group": "Utilities"
+    },
+    {
+      "id": "exit",
+      "label": "Exit",
+      "group": "Actions"
+    }
+  ]
+}

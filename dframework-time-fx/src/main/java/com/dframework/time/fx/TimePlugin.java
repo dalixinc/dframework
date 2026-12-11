@@ -43,6 +43,11 @@ public final class TimePlugin implements FxPlugin {
     }
 
     @Override
+    public String iconId() {
+        return TimeInfo.ICON_ID;
+    }
+
+    @Override
     public Node createView(FxPluginContext context) {
         view = new TimeView(context);
         context.addCommand(TimeInfo.NAME, "Next Lesson", view::nextLesson);
