@@ -2001,7 +2001,7 @@ Image 7 Synthetics.**
 
 ## 7. Testing strategy
 
-**487 tests**, all run by `./gradlew build`.
+**488 tests**, all run by `./gradlew build`.
 
 ### Headless first
 
