@@ -21,6 +21,7 @@ module com.dframework.fx {
     exports com.dframework.fx.command;
     exports com.dframework.fx.nav;
     exports com.dframework.fx.button;
+    exports com.dframework.fx.busy;
 
     uses com.dframework.fx.plugin.FxPlugin;
 }
