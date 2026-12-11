@@ -67,7 +67,7 @@ class UserGuideExamplesTest {
             """;
 
     /** A block using a DFramework JavaFX type, or naming a javafx or com.dframework.fx package, is compiled with JavaFX imports instead of Swing ones. */
-    private static final Pattern FX_BLOCK = Pattern.compile("\\bFx[A-Z]\\w*|\\bDTableView\\b|\\bDTablePane\\b|\\bjavafx\\.|\\bcom\\.dframework\\.fx\\.");
+    private static final Pattern FX_BLOCK = Pattern.compile("\\bFx[A-Z]\\w*|\\bDTableView\\b|\\bDTablePane\\b|\\bSplitPane\\b|\\bjavafx\\.|\\bcom\\.dframework\\.fx\\.");
 
     private static final String FX_IMPORTS = """
             import com.dframework.core.audit.*;
@@ -89,6 +89,7 @@ class UserGuideExamplesTest {
             import com.dframework.fx.theme.*;
             import java.util.List;
             import java.util.Map;
+            import java.util.prefs.Preferences;
             import javafx.collections.*;
             import javafx.scene.Node;
             import javafx.scene.control.*;
@@ -104,6 +105,7 @@ class UserGuideExamplesTest {
                 ObservableList<Call> callList; FxPluginHost host; TabPane tabs; DOutlookBar nav;
                 void show(Node screen) { }
                 GraphCommit first; GraphCommit next; Node network;
+                Node commandPane; void updateTitle() { }
             """;
 
     /** What the guide's fragments take as given, with the type a reader would assume. */

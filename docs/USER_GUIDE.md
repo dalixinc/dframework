@@ -1120,6 +1120,25 @@ Collapsing it gives its room back to the main content, so the details never
 squeeze the results they describe. Resizing the window places the divider
 again. DNS Dig and the Git Browser are laid out this way.
 
+### In JavaFX
+
+JavaFX's `com.dframework.fx.layout.DCollapsiblePane` is a `TitledPane`, so
+it looks right in every theme and has `expandedProperty()`. It adds the same
+`rememberState` and `splitBelow` as Swing, and a header tooltip that says
+what a click will do ("Hide under the hood"):
+
+```java
+DCollapsiblePane underTheHood = new DCollapsiblePane("Under the hood", commandPane);
+underTheHood.rememberState(Preferences.userRoot().node("myapp"), "underTheHood");
+underTheHood.expandedProperty().addListener((o, was, open) -> updateTitle());
+SplitPane layout = DCollapsiblePane.splitBelow(results, underTheHood);
+```
+
+`splitBelow` gives the section up to a third of the height, as in Swing.
+For another share, use `Splits.detailsBelow(main, details, 0.4)`. All four
+JavaFX plugins use it for "Under the hood", and the JavaFX showcase's
+**Your details** section remembers whether you left it open.
+
 ---
 
 ## 17. The audit log: `AuditLog`
