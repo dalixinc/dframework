@@ -18,7 +18,6 @@ import javafx.scene.control.SplitPane;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
 import javafx.scene.control.TextArea;
-import javafx.scene.control.TitledPane;
 import javafx.scene.control.Tooltip;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyCodeCombination;
@@ -34,6 +33,7 @@ import javafx.stage.Window;
 import com.dframework.fx.ai.FxExplainPane;
 import com.dframework.fx.button.DToggleSwitch;
 import com.dframework.fx.exec.FxCommandPane;
+import com.dframework.fx.layout.DCollapsiblePane;
 import com.dframework.fx.layout.Splits;
 import com.dframework.fx.plugin.FxPluginContext;
 import com.dframework.time.Lesson;
@@ -83,7 +83,7 @@ final class TimeView extends BorderPane {
     private final Tab explainTab;
     private final FxExplainPane explainPane;
     private final FxCommandPane commandPane;
-    private final TitledPane underTheHood;
+    private final DCollapsiblePane underTheHood;
 
     private int index = -1;
     /** The code on each side of each lesson, as edited; absent means the original. */
@@ -133,10 +133,8 @@ final class TimeView extends BorderPane {
             main = lessonScroll;   // with no AI assistant there'd be one lonely tab
         }
         // Collapsed at first: in a talk the examples are the point. Opened once, it stays open.
-        underTheHood = new TitledPane("Under the hood", commandPane);
-        underTheHood.setExpanded(context.preferences().getBoolean("underTheHood.expanded", false));
-        underTheHood.expandedProperty().addListener((o, was, now) ->
-                context.preferences().putBoolean("underTheHood.expanded", now));
+        underTheHood = new DCollapsiblePane("Under the hood", commandPane, false);
+        underTheHood.rememberState(context.preferences(), "underTheHood.expanded");
         commandPane.setCaption(TimeReport.COMMAND_CAPTION);
         commandPane.setCommand(javacCommand());
         SplitPane body = Splits.detailsBelow(main, underTheHood, 0.3);

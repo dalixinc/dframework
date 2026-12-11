@@ -28,7 +28,6 @@ import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
 import javafx.scene.control.TableRow;
 import javafx.scene.control.TextArea;
-import javafx.scene.control.TitledPane;
 import javafx.scene.control.Tooltip;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.FlowPane;
@@ -46,6 +45,7 @@ import com.dframework.fx.ai.FxExplainPane;
 import com.dframework.fx.exec.FxCommandPane;
 import com.dframework.fx.field.DTextField;
 import com.dframework.fx.graph.DCommitGraph;
+import com.dframework.fx.layout.DCollapsiblePane;
 import com.dframework.fx.layout.Splits;
 import com.dframework.fx.nav.DBreadcrumbBar;
 import com.dframework.fx.nav.DBreadcrumbBar.Crumb;
@@ -120,7 +120,7 @@ final class GitView extends BorderPane {
     private final Button explain = new Button("Explain with AI");
     private final FxExplainPane explainPane;
     private final FxCommandPane commandPane;
-    private final TitledPane underTheHood;
+    private final DCollapsiblePane underTheHood;
 
     private CommandRunner runner;
     private boolean busy;
@@ -157,10 +157,8 @@ final class GitView extends BorderPane {
             loadGraphIfNeeded();
         });
 
-        underTheHood = new TitledPane("Under the hood", commandPane);
-        underTheHood.setExpanded(context.preferences().getBoolean("underTheHood.expanded", true));
-        underTheHood.expandedProperty().addListener((o, was, now) ->
-                context.preferences().putBoolean("underTheHood.expanded", now));
+        underTheHood = new DCollapsiblePane("Under the hood", commandPane, true);
+        underTheHood.rememberState(context.preferences(), "underTheHood.expanded");
         // A split, so the details never squeeze the results; collapsing gives the room back.
         // At most 30%: the tabs here carry more above their content than Dig's do.
         SplitPane body = Splits.detailsBelow(tabs, underTheHood, 0.3);

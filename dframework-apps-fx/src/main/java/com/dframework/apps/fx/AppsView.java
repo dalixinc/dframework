@@ -26,7 +26,6 @@ import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
-import javafx.scene.control.TitledPane;
 import javafx.scene.control.Tooltip;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.FlowPane;
@@ -45,6 +44,7 @@ import com.dframework.apps.Service;
 import com.dframework.fx.ai.FxExplainPane;
 import com.dframework.fx.button.DToggleSwitch;
 import com.dframework.fx.exec.FxCommandPane;
+import com.dframework.fx.layout.DCollapsiblePane;
 import com.dframework.fx.layout.Splits;
 import com.dframework.fx.plugin.FxPluginContext;
 import com.dframework.fx.table.DTablePane;
@@ -108,7 +108,7 @@ final class AppsView extends BorderPane {
 
     private final FxExplainPane explainPane;
     private final FxCommandPane commandPane;
-    private final TitledPane underTheHood;
+    private final DCollapsiblePane underTheHood;
 
     AppsView(FxPluginContext context, AppManager engine) {
         this.context = context;
@@ -154,10 +154,8 @@ final class AppsView extends BorderPane {
         tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
         tabs.getSelectionModel().selectedItemProperty().addListener((o, was, now) -> previewCommand());
 
-        underTheHood = new TitledPane("Under the hood", commandPane);
-        underTheHood.setExpanded(context.preferences().getBoolean("underTheHood.expanded", true));
-        underTheHood.expandedProperty().addListener((o, was, now) ->
-                context.preferences().putBoolean("underTheHood.expanded", now));
+        underTheHood = new DCollapsiblePane("Under the hood", commandPane, true);
+        underTheHood.rememberState(context.preferences(), "underTheHood.expanded");
         // Less room below than Dig gives it: here the tables are the point.
         SplitPane body = Splits.detailsBelow(tabs, underTheHood, 0.3);
         BorderPane.setMargin(body, new Insets(8, 0, 0, 0));

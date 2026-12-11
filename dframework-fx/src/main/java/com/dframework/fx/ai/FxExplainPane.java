@@ -10,7 +10,6 @@ import javafx.concurrent.Task;
 import javafx.geometry.Insets;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextArea;
-import javafx.scene.control.TitledPane;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.VBox;
 
@@ -19,6 +18,7 @@ import com.dframework.core.ai.AiAssistant;
 import com.dframework.core.ai.AiPrompt;
 import com.dframework.core.ai.ExplainReport;
 import com.dframework.core.audit.AuditLog;
+import com.dframework.fx.layout.DCollapsiblePane;
 
 /**
  * Shows an AI assistant's explanation of a result as it streams in, with
@@ -71,10 +71,9 @@ public class FxExplainPane extends BorderPane {
         sent.setWrapText(true);
         sent.setStyle("-fx-font-family: monospace;");
         sent.setPrefRowCount(8);
-        TitledPane sentPane = new TitledPane(ExplainReport.sentTitle(ai), sent);
-        sentPane.setExpanded(preferences != null && preferences.getBoolean("explain.sent.expanded", false));
+        DCollapsiblePane sentPane = new DCollapsiblePane(ExplainReport.sentTitle(ai), sent, false);
         if (preferences != null) {
-            sentPane.expandedProperty().addListener((o, was, now) -> preferences.putBoolean("explain.sent.expanded", now));
+            sentPane.rememberState(preferences, "explain.sent.expanded");
         }
         footer.setOpacity(0.65);
         VBox south = new VBox(4, sentPane, footer);

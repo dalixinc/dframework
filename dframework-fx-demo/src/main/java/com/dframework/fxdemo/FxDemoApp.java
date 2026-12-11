@@ -20,7 +20,6 @@ import javafx.scene.control.MenuBar;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.RadioMenuItem;
 import javafx.scene.control.Separator;
-import javafx.scene.control.TitledPane;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.GridPane;
@@ -34,12 +33,13 @@ import javafx.stage.Stage;
 import com.dframework.fx.DStage;
 import com.dframework.fx.button.DToggleSwitch;
 import com.dframework.fx.command.DCommandPalette;
-import com.dframework.fx.nav.DBreadcrumbBar;
+import com.dframework.fx.field.DTextField;
+import com.dframework.fx.layout.DCollapsiblePane;
 import com.dframework.fx.nav.DBreadcrumbBar.Crumb;
+import com.dframework.fx.nav.DBreadcrumbBar;
 import com.dframework.fx.nav.DOutlookBar;
 import com.dframework.fx.plugin.FxPluginHost;
 import com.dframework.fx.plugin.FxPluginPane;
-import com.dframework.fx.field.DTextField;
 import com.dframework.fx.theme.FxTheme;
 import com.dframework.fx.theme.FxThemeManager;
 import com.dframework.core.CloseAction;
@@ -235,8 +235,8 @@ public final class FxDemoApp extends Application {
         actions.setAlignment(Pos.CENTER_LEFT);
 
         VBox fields = new VBox(14, grid, actions);
-        TitledPane details = new TitledPane("Your details", fields);
-        details.setCollapsible(true);
+        DCollapsiblePane details = new DCollapsiblePane("Your details", fields);
+        details.rememberState(PREFS, "fields.details.expanded");   // reopens as you left it
 
         Label heading = new Label("DFramework, now in JavaFX");
         heading.setStyle("-fx-font-size: 1.6em; -fx-font-weight: bold;");

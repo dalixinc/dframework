@@ -182,7 +182,7 @@ graph LR
 | `dframework-git-core` | The Git Browser's engine, a JPMS module (`com.dframework.git`) with no user interface: the presets and other commands, input rules, the log, tree and link parsers, the AI prompt, and `GitReport` (status text, audit details, the graph described for the AI) |
 | `dframework-git` | The Git Browser for Swing (`com.dframework.git.swing`). Like DNS Dig, the demo has it only on its runtime classpath |
 | `dframework-git-fx` | The Git Browser for JavaFX (`com.dframework.git.fx`), a JPMS module that `provides` an `FxPlugin`. Same engine, same plugin id |
-| `dframework-fx` | DFramework for JavaFX, early days: `DStage`, `FxTheme`/`FxThemeManager`, `DTextField`, `DToast`, `DToggleSwitch`, `DBusyPane`, the searchable table (`DTableView`, `DTablePane`, `DSearchField`), the `DCommandPalette`, the `DOutlookBar` and `DBreadcrumbBar`, the `DCommitGraph`, the plugin host (`FxPlugin`, `FxPluginHost`, `FxPluginPane`) and the tool panes (`FxCommandPane`, `FxExplainPane`, `Splits.detailsBelow`). A JPMS module that `requires transitive com.dframework.core`, so it shares `Validator`, `InputFilter` and `CloseAction` with Swing without touching the Swing jar |
+| `dframework-fx` | DFramework for JavaFX, early days: `DStage`, `FxTheme`/`FxThemeManager`, `DTextField`, `DToast`, `DToggleSwitch`, `DBusyPane`, `DCollapsiblePane`, the searchable table (`DTableView`, `DTablePane`, `DSearchField`), the `DCommandPalette`, the `DOutlookBar` and `DBreadcrumbBar`, the `DCommitGraph`, the plugin host (`FxPlugin`, `FxPluginHost`, `FxPluginPane`) and the tool panes (`FxCommandPane`, `FxExplainPane`, `Splits.detailsBelow`). A JPMS module that `requires transitive com.dframework.core`, so it shares `Validator`, `InputFilter` and `CloseAction` with Swing without touching the Swing jar |
 | `dframework-fx-demo` | The JavaFX showcase, a JPMS application run from the module path: an Outlook bar with Fields and Calls (a `DTablePane`) screens and every JavaFX plugin it finds, and it runs with `--add-modules=ALL-MODULE-PATH` (see [§9](#9-known-limitations)) |
 | `dframework-apps-core` | App Manager's engine, a JPMS module (`com.dframework.apps`) with no user interface, for Linux and Windows. On Linux it reads the installed apps' desktop files, matches the user's processes (`ps`) to them and lists their systemd user services; on Windows one PowerShell listing gives the same (`WindowsApps`). It quits, restarts, resumes, launches, resets and restores, every command run without a shell and returned for showing and auditing. On Linux, Reset moves an app's data into a backup rather than deleting it |
 | `dframework-apps` | App Manager for Swing (`com.dframework.apps.swing`) |
@@ -1193,6 +1193,22 @@ back.
   or closes. A drag lasts until the next resize. That's simpler than
   telling the user's drags apart from layout changes.
 
+**The JavaFX twin** (`com.dframework.fx.layout.DCollapsiblePane`).
+- **A `TitledPane`,** rather than a header button of our own. JavaFX's
+  titled pane already folds, takes the keyboard, reports its state to screen
+  readers and is drawn by every theme. A hand-made header would have had to
+  match AtlantaFX, Modena and Caspian.
+- **What it adds** is what the plugins each wrote by hand before: saving the
+  open state (`rememberState`, which restores before it starts saving, as in
+  Swing), a tooltip saying what a click will do, and `splitBelow`.
+- **The tooltip goes on the header only.** `setTooltip` on a titled pane
+  would also pop up over its content. The skin's title node is found among
+  the pane's own children, not with `lookup(".title")`, which could match a
+  titled pane inside the content.
+- **`splitBelow`** calls `Splits.detailsBelow` with a third, Swing's share.
+  The plugins keep their own shares (0.3, or 0.4 for DNS Dig) through
+  `Splits`.
+
 ### 6.17 `AuditLog`
 
 **Format.** One JSON object per line ("JSON Lines").
@@ -1475,7 +1491,7 @@ the same logic:
 |---|---|---|---|
 | `exec.CommandHistory` | which audit entries are a tool's commands, the columns, each cell's text, the audit-log note | `DCommandPane` | `FxCommandPane` |
 | `ai.ExplainReport` | the disclosure, the idle and footer text, and the `explain` audit entry for each outcome | `DExplainPane` | `FxExplainPane` |
-| — | the "Under the hood" split, at most a third (Swing) or 40% (JavaFX) of the height, and none when collapsed | `DCollapsiblePane.splitBelow` | `Splits.detailsBelow` |
+| — | the collapsible section, its remembered state, and the "Under the hood" split: at most a third of the height by default (the JavaFX plugins pass 0.3 or 0.4), and none when collapsed | `DCollapsiblePane`, `splitBelow` | `DCollapsiblePane`, `splitBelow`, `Splits.detailsBelow` |
 | `table.TableFilter` | the filter grammar, matching, and the spans to highlight | `DTable`, `DTablePanel` | `DTableView`, `DTablePane` |
 | `command.CommandSearch` | the palette's ranking and recently used commands | `DCommandPalette` | `DCommandPalette` |
 | `nav.BreadcrumbFolding` | which middle crumbs fold into "…" | `DBreadcrumbBar` | `DBreadcrumbBar` |
@@ -1928,7 +1944,7 @@ threads.
 
 ## 7. Testing strategy
 
-**469 tests**, all run by `./gradlew build`.
+**474 tests**, all run by `./gradlew build`.
 
 ### Headless first
 
@@ -1989,6 +2005,7 @@ static void requireDisplay() {
 | JavaFX breadcrumbs | `DBreadcrumbBarTest` lays the bar out at its minimum width plus 10 in a scene that is never shown, and finds the "…" menu among the open windows |
 | JavaFX Outlook bar | `DOutlookBarTest` fires clicks and key presses at the item nodes, reads the `:selected` pseudo-class, and lays a long group out in a scene that is never shown to check scrolling |
 | JavaFX busy overlay | `DBusyPaneTest` runs work through `run` and waits on latches, fires Esc at a button outside the pane, and shows a real window to check that focus can't reach the content while it's blocked |
+| JavaFX collapsible sections | `DCollapsiblePaneTest` saves and restores the open state in a throwaway preferences node, finds the tooltip on the skin's title node rather than the content, and lays out a split in a scene that is never shown to check the third |
 | JavaFX toggle switch | `DToggleSwitchTest` fires mouse events at scene coordinates (a fired event's local position is worked out again from them) and Space, reads the track's fill under two themes, and shows a real window to watch the knob slide |
 | JavaFX command palette | keys fired at the `Stage` (`DCommandPaletteTest`), package-private hooks to set the query and read the results, and an extra trip to the JavaFX thread before checking that a command ran |
 | JavaFX tables | `DTableViewTest` lays a table out in a scene without showing a window to check minimum widths, reads the `.d-match` labels to check highlighting, and sets `Duration.ZERO` to take the search box's debounce out |
@@ -2204,12 +2221,13 @@ The user's own audit log showed which steps they had taken.
    plugins' engines (`DigOutput`, `GitLog`/`GitObjects`, `SnippetRunner`),
    which sit in plugin modules that depend on Swing and split out with
    step 4.
-2. **Foundations:** `DStage`, the theme manager, `DTextField`, toasts, a
+2. ~~**Foundations:** `DStage`, the theme manager, `DTextField`, toasts, a
    DFramework `DToggleSwitch` for JavaFX, busy overlays and collapsible
-   sections. *In progress:* all but collapsible sections are done. The
-   JavaFX `DToggleSwitch` came in December 2026, with an accent colour per
-   `FxTheme`, and replaced AtlantaFX's switch everywhere. `DBusyPane`
-   followed the same month.
+   sections.~~ Done, December 2026. The JavaFX
+   `DToggleSwitch` came first, with an accent colour per `FxTheme`, and
+   replaced AtlantaFX's switch everywhere. `DBusyPane` and
+   `DCollapsiblePane` followed the same month; the four JavaFX plugins and
+   the AI pane now use the collapsible sections.
 3. ~~**Navigation and tables:** the Outlook bar, breadcrumbs, the command
    palette and `DTableView`.~~ Done, December 2026: `DTableView`, `DTablePane` and
    the JavaFX `DSearchField` are done, December 2026, filtering through
