@@ -7,6 +7,7 @@ import java.util.Random;
 
 import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
+import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -14,12 +15,16 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TitledPane;
+import javafx.scene.control.Tooltip;
 import javafx.scene.layout.GridPane;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
+import com.dframework.fx.busy.DBusyPane;
 import com.dframework.fx.nav.DBreadcrumbBar;
 import com.dframework.fx.nav.DBreadcrumbBar.Crumb;
+import com.dframework.fx.notify.DToast;
 import com.dframework.fx.table.DTablePane;
 import com.dframework.fx.table.DTableView;
 
@@ -80,7 +85,28 @@ final class CallsPage {
         table.getColumns().setAll(columns);
         table.setColumnResizePolicy(TableView.UNCONSTRAINED_RESIZE_POLICY);
         table.packColumns(320);
-        DTablePane<Call> list = new DTablePane<>(table);
+        DTablePane<Call> tablePane = new DTablePane<>(table);
+        DBusyPane busy = new DBusyPane(tablePane);
+        Button refresh = new Button("Refresh");
+        refresh.setTooltip(new Tooltip("Pretend to reload from the Tracker 2 database"));
+        refresh.setOnAction(e -> busy.run("Loading calls from tracker2sqlb…", true, progress -> {
+            for (int step = 0; step <= 20; step++) {
+                if (progress.isCancelled()) {
+                    return null;
+                }
+                progress.setProgress(step * 5);
+                Thread.sleep(80);
+            }
+            return CALLS;
+        }, count -> DToast.success(refresh, "Refreshed " + count + " calls."),
+                error -> DToast.error(refresh, "Refresh failed: " + error.getMessage())));
+        Label hint = new Label("Double-click a call to open it");
+        hint.setDisable(true);
+        HBox toolbar = new HBox(8, refresh, hint);
+        toolbar.setAlignment(Pos.CENTER_LEFT);
+        toolbar.setPadding(new Insets(8, 8, 0, 8));
+        VBox.setVgrow(busy, javafx.scene.layout.Priority.ALWAYS);   // not our Priority enum
+        VBox list = new VBox(toolbar, busy);
         StackPane screen = new StackPane(list);
 
         Crumb[] open = new Crumb[1];

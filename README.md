@@ -37,7 +37,7 @@ build (`UserGuideExamplesTest`), so they can't drift from the API.
 | `dframework-git-core` | The Git Browser's engine, with no user interface: its read-only commands, input rules, parsers and what it reports |
 | `dframework-git` | **Git Browser**, a plugin for Swing: explore a repository read-only, with a drawn commit graph and git's raw objects, and see exactly what runs |
 | `dframework-git-fx` | **Git Browser** for JavaFX: the same tool, settings and audit history as the Swing plugin |
-| `dframework-fx` | **DFramework for JavaFX** (early): `DStage`, live AtlantaFX themes, a `DTextField` sharing core's `Validator` and `InputFilter` with Swing, `DToast`, `DToggleSwitch`, a searchable `DTableView`/`DTablePane`, the `DCommandPalette`, the `DOutlookBar` and `DBreadcrumbBar`, a `DCommitGraph`, plugin hosting and the tool panes (`FxCommandPane`, `FxExplainPane`) |
+| `dframework-fx` | **DFramework for JavaFX** (early): `DStage`, live AtlantaFX themes, a `DTextField` sharing core's `Validator` and `InputFilter` with Swing, `DToast`, `DToggleSwitch`, a `DBusyPane` overlay for background work, a searchable `DTableView`/`DTablePane`, the `DCommandPalette`, the `DOutlookBar` and `DBreadcrumbBar`, a `DCommitGraph`, plugin hosting and the tool panes (`FxCommandPane`, `FxExplainPane`) |
 | `dframework-fx-demo` | The JavaFX showcase, a modular app (`./gradlew :dframework-fx-demo:run`): an Outlook bar with validated fields, a searchable call log, and every JavaFX plugin it finds |
 | `dframework-apps-core` | App Manager's engine (Linux and Windows), with no user interface: which apps and services you're running, and the commands that quit, restart, reset or restore them |
 | `dframework-apps` | **App Manager**, a plugin for Swing, like Windows 11's *Settings › Apps*: quit, force quit, restart or reset a misbehaving app, and restart the services behind sound and the clipboard |
@@ -171,7 +171,8 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   ```
   The work runs on a background thread, and the result is passed back on the
   Swing event thread. Esc can cancel it. The overlay waits briefly before
-  appearing, so quick jobs don't flicker.
+  appearing, so quick jobs don't flicker. JavaFX has the same overlay as
+  `DBusyPane`, with the same `run`, `start` and `stop`.
 - **`DBreadcrumbBar`**: a breadcrumb trail such as
   `Home › Reports › Customers`. Each earlier crumb is a link back to its
   level. When the bar is too narrow, middle crumbs fold into a "…" menu.

@@ -1,12 +1,18 @@
 package com.dframework.swing.busy;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assumptions.assumeFalse;
 
+import java.awt.BorderLayout;
+import java.awt.GraphicsEnvironment;
+import java.awt.KeyboardFocusManager;
+import java.awt.event.KeyEvent;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
 import javax.swing.JButton;
+import javax.swing.JFrame;
 import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
 
@@ -116,5 +122,45 @@ class DBusyPanelTest {
         assertThat(sawCancel).hasValue(true);
         assertThat(succeeded).hasValue(false);
         assertThat(busy.isBusy()).isFalse();
+    }
+
+    @Test
+    void escCancelsEvenWhenFocusIsOutsideThePanel() throws Exception {
+        assumeFalse(GraphicsEnvironment.isHeadless(), "needs a display");
+        JButton refresh = new JButton("Refresh");
+        JFrame[] frame = new JFrame[1];
+        SwingUtilities.invokeAndWait(() -> {
+            frame[0] = new JFrame();
+            frame[0].add(refresh, BorderLayout.NORTH);
+            frame[0].add(busy, BorderLayout.CENTER);
+            frame[0].pack();
+        });
+        try {
+            busy.setShowDelay(0);
+            CountDownLatch started = new CountDownLatch(1);
+            AtomicReference<Boolean> succeeded = new AtomicReference<>(false);
+            SwingWorker<String, Void> worker = busy.run("Long job", true, progress -> {
+                started.countDown();
+                while (!progress.isCancelled()) {
+                    Thread.onSpinWait();
+                }
+                return "never used";
+            }, value -> succeeded.set(true), null);
+            assertThat(started.await(5, TimeUnit.SECONDS)).isTrue();
+            SwingUtilities.invokeAndWait(() -> { });
+
+            // Esc pressed on the button that started the work, as it usually is.
+            SwingUtilities.invokeAndWait(() -> KeyboardFocusManager.getCurrentKeyboardFocusManager().dispatchEvent(
+                    new KeyEvent(refresh, KeyEvent.KEY_PRESSED, System.currentTimeMillis(), 0,
+                            KeyEvent.VK_ESCAPE, KeyEvent.CHAR_UNDEFINED)));
+            Thread.sleep(200);
+            SwingUtilities.invokeAndWait(() -> { });
+
+            assertThat(worker.isCancelled()).isTrue();
+            assertThat(succeeded).hasValue(false);
+            assertThat(busy.isBusy()).isFalse();
+        } finally {
+            SwingUtilities.invokeAndWait(frame[0]::dispose);
+        }
     }
 }

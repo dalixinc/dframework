@@ -182,7 +182,7 @@ graph LR
 | `dframework-git-core` | The Git Browser's engine, a JPMS module (`com.dframework.git`) with no user interface: the presets and other commands, input rules, the log, tree and link parsers, the AI prompt, and `GitReport` (status text, audit details, the graph described for the AI) |
 | `dframework-git` | The Git Browser for Swing (`com.dframework.git.swing`). Like DNS Dig, the demo has it only on its runtime classpath |
 | `dframework-git-fx` | The Git Browser for JavaFX (`com.dframework.git.fx`), a JPMS module that `provides` an `FxPlugin`. Same engine, same plugin id |
-| `dframework-fx` | DFramework for JavaFX, early days: `DStage`, `FxTheme`/`FxThemeManager`, `DTextField`, `DToast`, `DToggleSwitch`, the searchable table (`DTableView`, `DTablePane`, `DSearchField`), the `DCommandPalette`, the `DOutlookBar` and `DBreadcrumbBar`, the `DCommitGraph`, the plugin host (`FxPlugin`, `FxPluginHost`, `FxPluginPane`) and the tool panes (`FxCommandPane`, `FxExplainPane`, `Splits.detailsBelow`). A JPMS module that `requires transitive com.dframework.core`, so it shares `Validator`, `InputFilter` and `CloseAction` with Swing without touching the Swing jar |
+| `dframework-fx` | DFramework for JavaFX, early days: `DStage`, `FxTheme`/`FxThemeManager`, `DTextField`, `DToast`, `DToggleSwitch`, `DBusyPane`, the searchable table (`DTableView`, `DTablePane`, `DSearchField`), the `DCommandPalette`, the `DOutlookBar` and `DBreadcrumbBar`, the `DCommitGraph`, the plugin host (`FxPlugin`, `FxPluginHost`, `FxPluginPane`) and the tool panes (`FxCommandPane`, `FxExplainPane`, `Splits.detailsBelow`). A JPMS module that `requires transitive com.dframework.core`, so it shares `Validator`, `InputFilter` and `CloseAction` with Swing without touching the Swing jar |
 | `dframework-fx-demo` | The JavaFX showcase, a JPMS application run from the module path: an Outlook bar with Fields and Calls (a `DTablePane`) screens and every JavaFX plugin it finds, and it runs with `--add-modules=ALL-MODULE-PATH` (see [§9](#9-known-limitations)) |
 | `dframework-apps-core` | App Manager's engine, a JPMS module (`com.dframework.apps`) with no user interface, for Linux and Windows. On Linux it reads the installed apps' desktop files, matches the user's processes (`ps`) to them and lists their systemd user services; on Windows one PowerShell listing gives the same (`WindowsApps`). It quits, restarts, resumes, launches, resets and restores, every command run without a shell and returned for showing and auditing. On Linux, Reset moves an app's data into a backup rather than deleting it |
 | `dframework-apps` | App Manager for Swing (`com.dframework.apps.swing`) |
@@ -330,6 +330,7 @@ background or startup code, so they **marshal themselves** onto the EDT:
 | `ThemeManager.apply` | `invokeAndWait` (or direct if already on the EDT) | Called from `main` before any UI exists; the caller should see the theme installed when it returns, and get any `ThemeException` |
 | `DToast` builder `show()` | `invokeLater` | Notifications are often raised from worker threads; blocking them would be wrong |
 | `DBusyPanel` `start`/`stop`/`setProgress`/`setMessage`/`run` | `invokeLater` | Called from inside running tasks |
+| `DBusyPane` (JavaFX), the same methods | `Platform.runLater` (or direct on the JavaFX thread) | The same reason |
 
 Everything else assumes the EDT, as Swing does.
 
@@ -1106,9 +1107,13 @@ is therefore a `JPanel` holding a `JLayer` with a private `LayerUI`.
 
 **Blocking input.**
 - **Swallowing events:** the layer's event mask covers mouse, motion,
-  wheel and key events. `eventDispatched` first lets `processKeyEvent` see
-  <kbd>Esc</kbd>, then consumes every input event while the overlay is
-  visible.
+  wheel and key events. `eventDispatched` consumes every input event while
+  the overlay is visible.
+- **Esc for the whole window:** while cancellable work shows, a
+  `KeyEventDispatcher` catches <kbd>Esc</kbd> anywhere in the panel's
+  window. It used to be caught only inside the layer, so it did nothing
+  while focus was still on the button that started the work, which is the
+  usual case. The JavaFX visual check found this, and a test now pins it.
 - **Removing focus:** when the overlay appears, focus is moved off any
   descendant of the wrapped component, so typing can't land in a blocked
   field.
@@ -1126,6 +1131,30 @@ is therefore a `JPanel` holding a `JLayer` with a private `LayerUI`.
   failure handler, so handlers see an unblocked UI.
 - **Cancellation:** cancelling (Esc → `cancel(true)`) produces a
   `CancellationException`, which is deliberately silent.
+
+**The JavaFX twin** (`com.dframework.fx.busy.DBusyPane`).
+- **A `StackPane`:** the content, with an overlay pane on top that is
+  hidden until the show delay (a `PauseTransition`) has passed. A
+  `FadeTransition` brings it in over 160 ms.
+- **Mouse and scroll:** the overlay covers the content and consumes them.
+- **Keys:** an event filter on the pane consumes every key aimed inside it.
+  <kbd>Esc</kbd> is caught by a filter on the scene, for the same reason as
+  in Swing.
+- **Focus:** while blocking, a listener on the scene's focus owner moves
+  focus off the content, however it arrived: a click before the overlay
+  showed, Tab from outside, or code. The move is deferred with
+  `runLater`, because changing focus from inside a focus change confuses
+  the scene.
+- **Indicator:** JavaFX's own `ProgressIndicator`, which already draws a
+  spinner and a percentage ring in each theme's accent.
+- **Colours from CSS, light or dark:** Modena and AtlantaFX name their
+  colours differently, so no looked-up colour works in both. The overlay
+  gets a `:dark` pseudo-class from `FxTheme.isDark()`, and the stylesheet
+  sets the dim and the card for each.
+- **`run`:** a `javafx.concurrent.Task` on a daemon thread. The handlers
+  are added with `addEventHandler`, not `setOnSucceeded`, so callers can
+  still set their own on the returned task. The work type is `Work`, not
+  `Task`, to avoid the clash.
 
 **A recursion pitfall.** The `Progress` adapter is an anonymous class
 inside an anonymous `SwingWorker`. Inside it, a bare `isCancelled()`
@@ -1899,7 +1928,7 @@ threads.
 
 ## 7. Testing strategy
 
-**461 tests**, all run by `./gradlew build`.
+**469 tests**, all run by `./gradlew build`.
 
 ### Headless first
 
@@ -1959,6 +1988,7 @@ static void requireDisplay() {
 | JavaFX commit graph | `DCommitGraphTest` lays the graph out in a scene that is never shown and reads the `Path` and `Circle` shapes each row draws, and the badge labels |
 | JavaFX breadcrumbs | `DBreadcrumbBarTest` lays the bar out at its minimum width plus 10 in a scene that is never shown, and finds the "…" menu among the open windows |
 | JavaFX Outlook bar | `DOutlookBarTest` fires clicks and key presses at the item nodes, reads the `:selected` pseudo-class, and lays a long group out in a scene that is never shown to check scrolling |
+| JavaFX busy overlay | `DBusyPaneTest` runs work through `run` and waits on latches, fires Esc at a button outside the pane, and shows a real window to check that focus can't reach the content while it's blocked |
 | JavaFX toggle switch | `DToggleSwitchTest` fires mouse events at scene coordinates (a fired event's local position is worked out again from them) and Space, reads the track's fill under two themes, and shows a real window to watch the knob slide |
 | JavaFX command palette | keys fired at the `Stage` (`DCommandPaletteTest`), package-private hooks to set the query and read the results, and an extra trip to the JavaFX thread before checking that a command ran |
 | JavaFX tables | `DTableViewTest` lays a table out in a scene without showing a window to check minimum widths, reads the `.d-match` labels to check highlighting, and sets `Duration.ZERO` to take the search box's debounce out |
@@ -1997,6 +2027,9 @@ static void requireDisplay() {
   (`AppMatcherTest`)
 - generic display names ("Files") offering other apps' data for Reset, and
   `env -u VAR prog` read as the program `VAR` (`AppDataTest`, `ParsingTest`)
+- <kbd>Esc</kbd> not cancelling busy work while focus was outside the
+  overlay, on the button that started it (`DBusyPanelTest`, which fails
+  without the fix, and `DBusyPaneTest`)
 
 ### Visual verification
 
@@ -2035,6 +2068,9 @@ several problems the unit tests couldn't:
     buttons cut off (they now wrap into two rows);
   - in JavaFX, "Under the hood" taking almost half the height, and every
     process column squeezed to fit (the table now scrolls sideways).
+- the JavaFX busy overlay on the showcase's Calls screen: the card said
+  "Press Esc to cancel", but Esc did nothing, because focus was still on
+  Refresh. The same gap was in Swing.
 
 The same harness also reproduced a user report. Launched the way
 `gradlew run` does (from `dframework-demo/`) and at the user's 1000×640
@@ -2170,9 +2206,10 @@ The user's own audit log showed which steps they had taken.
    step 4.
 2. **Foundations:** `DStage`, the theme manager, `DTextField`, toasts, a
    DFramework `DToggleSwitch` for JavaFX, busy overlays and collapsible
-   sections. *In progress:* all but the last two are done; the JavaFX
-   `DToggleSwitch` came in December 2026, with an accent colour per
-   `FxTheme`, and replaced AtlantaFX's switch everywhere.
+   sections. *In progress:* all but collapsible sections are done. The
+   JavaFX `DToggleSwitch` came in December 2026, with an accent colour per
+   `FxTheme`, and replaced AtlantaFX's switch everywhere. `DBusyPane`
+   followed the same month.
 3. ~~**Navigation and tables:** the Outlook bar, breadcrumbs, the command
    palette and `DTableView`.~~ Done, December 2026: `DTableView`, `DTablePane` and
    the JavaFX `DSearchField` are done, December 2026, filtering through
