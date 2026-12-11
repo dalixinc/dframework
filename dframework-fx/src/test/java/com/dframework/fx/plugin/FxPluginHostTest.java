@@ -20,6 +20,8 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import com.dframework.core.audit.AuditLog;
+import com.dframework.core.icon.DIcons;
+import com.dframework.core.icon.IconSet;
 import com.dframework.core.plugin.PluginCommand;
 import com.dframework.fx.FxToolkit;
 import com.dframework.fx.nav.DOutlookBar;
@@ -147,6 +149,34 @@ class FxPluginHostTest {
 
             bar.setSelectedItem(bar.getGroups().get(1).getItems().get(0));
             assertThat(shown).containsExactly(panes.get(0));
+        });
+    }
+
+    @Test
+    void pluginsGetTheirJewelOnTheBarAndFollowTheIconSet() throws Exception {
+        FxToolkit.onFx(() -> {
+            DOutlookBar bar = new DOutlookBar();
+            host.addToOutlookBar(bar, List.of(new FxPlugin() {
+                public String id() { return "dig"; }
+                public String name() { return "DNS Dig"; }
+                public String iconId() { return "dns-dig"; }
+                public Node createView(FxPluginContext context) { return new Label(); }
+            }), pane -> { });
+            DOutlookBar.Item item = bar.getGroups().get(0).getItems().get(0);
+            try {
+                assertThat(item.getIcon().getUrl()).contains("/jewels/");
+                assertThat(item.getPaletteIcon().getUrl()).contains("/spectrum/").contains("/dns-dig.png");
+
+                DIcons.setIconSet(IconSet.SPECTRUM);
+                assertThat(item.getIcon().getUrl()).contains("/spectrum/");
+
+                DIcons.setIconSet(IconSet.CLASSIC);
+                assertThat(item.getIcon()).as("the plugin's own, here none").isNull();
+                assertThat(item.getPaletteIcon()).isNull();
+            } finally {
+                DIcons.setIconSet(IconSet.JEWELS);
+            }
+            return null;
         });
     }
 }

@@ -46,6 +46,9 @@ import com.dframework.core.CloseAction;
 import com.dframework.core.DFramework;
 import com.dframework.core.field.InputFilter;
 import com.dframework.core.field.Validator;
+import com.dframework.core.icon.DIcons;
+import com.dframework.core.icon.IconSet;
+import com.dframework.fx.FxIcons;
 
 /** The JavaFX showcase: a stage, live themes, validated fields, and every plugin on the module path. */
 public final class FxDemoApp extends Application {
@@ -69,6 +72,7 @@ public final class FxDemoApp extends Application {
             // keep the default
         }
         FxThemeManager.apply(theme);
+        DIcons.setIconSet(savedIconSet());
 
         BorderPane root = new BorderPane();
         StackPane screens = new StackPane();
@@ -107,9 +111,12 @@ public final class FxDemoApp extends Application {
      */
     private DOutlookBar navigation(StackPane screens, DBreadcrumbBar crumbs) {
         DOutlookBar bar = new DOutlookBar();
+        // Jewels are drawn for 48 pixels and up; the flat and classic icons for 32.
+        bar.setIconSize(DIcons.barIconSize(DIcons.iconSet()));
+        DIcons.addIconSetListener(set -> bar.setIconSize(DIcons.barIconSize(set)));
         DOutlookBar.Group showcase = bar.addGroup("Showcase");
-        addScreen(showcase, screens, "Fields", "check.GIF", form());
-        addScreen(showcase, screens, "Calls", "BOOK02.GIF", CallsPage.create(crumbs));
+        addScreen(showcase, screens, "Fields", "check.GIF", "fields", form());
+        addScreen(showcase, screens, "Calls", "BOOK02.GIF", "table", CallsPage.create(crumbs));
 
         List<FxPluginPane> panes = host.addToOutlookBar(bar, FxPluginHost.discover(), pane -> show(screens, pane));
         screens.getChildren().addAll(panes);
@@ -126,11 +133,13 @@ public final class FxDemoApp extends Application {
         Runnable sync = () -> {
             DOutlookBar.Item item = nav.getSelectedItem();
             crumbs.setPath(
-                    Crumb.of("DFramework", nav.getGroups().get(0).getItems().get(0)),
+                    new Crumb("DFramework", FxIcons.small("dframework", 16).orElse(null),
+                            nav.getGroups().get(0).getItems().get(0)),
                     Crumb.of(item.group().getTitle(), item.group().getItems().get(0)),
                     Crumb.of(item.getText().replace('\n', ' '), item));
         };
         nav.selectedItemProperty().addListener(o -> sync.run());
+        FxIcons.onChange(sync);   // the home crumb's icon follows the icon set and theme
         crumbs.addCrumbListener(crumb -> {
             if (crumb.value() instanceof DOutlookBar.Item item && item != nav.getSelectedItem()) {
                 nav.setSelectedItem(item);
@@ -141,11 +150,26 @@ public final class FxDemoApp extends Application {
         nav.setSelectedItem(nav.getGroups().get(0).getItems().get(0));
     }
 
-    private static void addScreen(DOutlookBar.Group group, StackPane screens, String title, String icon, Node screen) {
+    /**
+     * Adds a screen and its Outlook bar item. The item shows {@code iconId}'s
+     * jewel or flat icon, or the {@code classic} GIF under the Classic icon set.
+     */
+    private static void addScreen(DOutlookBar.Group group, StackPane screens, String title, String classic,
+            String iconId, Node screen) {
         screens.getChildren().add(screen);
         screen.setVisible(false);
-        group.addItem(title, new Image(Objects.requireNonNull(FxDemoApp.class.getResource("icons/" + icon), icon)
-                .toExternalForm()), () -> show(screens, screen));
+        Image old = new Image(Objects.requireNonNull(FxDemoApp.class.getResource("icons/" + classic), classic)
+                .toExternalForm());
+        DOutlookBar.Item item = group.addItem(title, barIcon(iconId, old), () -> show(screens, screen));
+        item.setPaletteIcon(FxIcons.small(iconId, 16).orElse(null));
+        FxIcons.onChange(() -> {
+            item.setIcon(barIcon(iconId, old));
+            item.setPaletteIcon(FxIcons.small(iconId, 16).orElse(null));
+        });
+    }
+
+    private static Image barIcon(String iconId, Image classic) {
+        return FxIcons.large(iconId, DIcons.barIconSize(DIcons.iconSet())).orElse(classic);
     }
 
     /** Shows one screen; the rest stay in place, hidden, keeping their state. */
@@ -160,6 +184,9 @@ public final class FxDemoApp extends Application {
             stage.fireEvent(new javafx.stage.WindowEvent(stage, javafx.stage.WindowEvent.WINDOW_CLOSE_REQUEST));
         });
         Menu file = new Menu("File", null, exit);
+        Runnable menuIcons = () -> exit.setGraphic(FxIcons.view(FxIcons.small("exit", 16), 16));
+        menuIcons.run();
+        FxIcons.onChange(menuIcons);
 
         Menu theme = new Menu("Theme");
         for (FxTheme t : FxTheme.values()) {
@@ -181,8 +208,33 @@ public final class FxDemoApp extends Application {
                 nav.applyThemeStyle();
             }
         });
-        theme.getItems().addAll(new javafx.scene.control.SeparatorMenuItem(), classic);
+        theme.getItems().addAll(new javafx.scene.control.SeparatorMenuItem(), classic, iconSetMenu());
         return new MenuBar(file, theme);
+    }
+
+    /** Theme › Icon Set: Erin's Spectrum Jewels, her flat Spectrum Collection, or the classic icons. */
+    private static Menu iconSetMenu() {
+        Menu menu = new Menu("Icon Set");
+        ToggleGroup sets = new ToggleGroup();
+        for (IconSet set : IconSet.values()) {
+            RadioMenuItem item = new RadioMenuItem(set.displayName());
+            item.setToggleGroup(sets);
+            item.setSelected(DIcons.iconSet() == set);
+            item.setOnAction(e -> {
+                DIcons.setIconSet(set);
+                PREFS.put("iconSet", set.name());
+            });
+            menu.getItems().add(item);
+        }
+        return menu;
+    }
+
+    private static IconSet savedIconSet() {
+        try {
+            return IconSet.valueOf(PREFS.get("iconSet", IconSet.JEWELS.name()));
+        } catch (IllegalArgumentException unknown) {
+            return IconSet.JEWELS;
+        }
     }
 
     private void applyTheme(FxTheme t) {

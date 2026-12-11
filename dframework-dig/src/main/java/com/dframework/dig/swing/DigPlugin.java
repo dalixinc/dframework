@@ -42,6 +42,11 @@ public final class DigPlugin implements DPlugin {
     }
 
     @Override
+    public String iconId() {
+        return DigInfo.ICON_ID;
+    }
+
+    @Override
     public JComponent createView(PluginContext context) {
         view = new DigView(context);
         context.addCommand(Command.of("DNS Dig", "Run Lookup", view::run));

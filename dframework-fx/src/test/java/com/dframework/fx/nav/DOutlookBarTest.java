@@ -13,6 +13,9 @@ import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import javafx.scene.image.WritableImage;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
@@ -187,5 +190,41 @@ class DOutlookBarTest {
                 FxThemeManager.apply(FxTheme.CUPERTINO_LIGHT);
             }
         });
+    }
+
+    @Test
+    void anItemsIconCanChangeSizeAndThePaletteCanHaveItsOwn() throws Exception {
+        onFx(() -> {
+            DOutlookBar bar = bar();
+            DOutlookBar.Item item = bar.getGroups().get(0).getItems().get(0);
+            new Scene(bar, 140, 300);
+            bar.applyCss();   // builds the scroll pane's skin, which holds the items
+            Node node = bar.lookupAll(".d-outlook-item").iterator().next();
+            assertThat(bar.getIconSize()).isEqualTo(DOutlookBar.DEFAULT_ICON_SIZE);
+            assertThat(views(node)).isEmpty();   // no icon, no picture
+
+            Image jewel = new WritableImage(96, 96);
+            Image flat = new WritableImage(16, 16);
+            item.setIcon(jewel);
+            bar.setIconSize(48);
+            assertThat(item.getIcon()).isSameAs(jewel);
+            assertThat(views(node)).singleElement().satisfies(view -> {
+                assertThat(view.getImage()).isSameAs(jewel);
+                assertThat(view.getFitWidth()).isEqualTo(48);   // drawn at the bar's size, whatever the image's
+            });
+            assertThat(item.getPaletteIcon()).as("falls back to the bar's").isSameAs(jewel);
+
+            item.setPaletteIcon(flat);
+            assertThat(item.getPaletteIcon()).isSameAs(flat);
+
+            item.setIcon(null);
+            assertThat(views(node)).isEmpty();
+            return null;
+        });
+    }
+
+    private static List<ImageView> views(Node item) {
+        return ((VBox) item).getChildren().stream()
+                .filter(ImageView.class::isInstance).map(ImageView.class::cast).toList();
     }
 }

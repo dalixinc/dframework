@@ -5,9 +5,11 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 
+import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
+import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.css.PseudoClass;
 import javafx.geometry.Pos;
@@ -51,7 +53,8 @@ public class DOutlookBar extends BorderPane {
     private static final PseudoClass SELECTED = PseudoClass.getPseudoClass("selected");
     private static final Color CLASSIC_CONTENT = Color.web("#ACA899");
     private static final Color CLASSIC_HEADER = Color.web("#ECE9D8");
-    private static final double ICON_SIZE = 32;
+    /** The usual item icon size; {@link #setIconSize} changes it, e.g. to 48 for jewels. */
+    public static final double DEFAULT_ICON_SIZE = 32;
     private static final String STYLESHEET = Objects.requireNonNull(
             DOutlookBar.class.getResource("/com/dframework/fx/dframework-fx.css"), "dframework-fx.css").toExternalForm();
 
@@ -64,6 +67,7 @@ public class DOutlookBar extends BorderPane {
     private final ObjectProperty<Color> contentBackground = new SimpleObjectProperty<>(this, "contentBackground");
     private final ObjectProperty<Color> itemForeground = new SimpleObjectProperty<>(this, "itemForeground");
     private final ObjectProperty<Color> headerBackground = new SimpleObjectProperty<>(this, "headerBackground");
+    private final DoubleProperty iconSize = new SimpleDoubleProperty(this, "iconSize", DEFAULT_ICON_SIZE);
 
     public DOutlookBar() {
         getStyleClass().add("d-outlook-bar");
@@ -108,6 +112,20 @@ public class DOutlookBar extends BorderPane {
     }
 
     /** Opens {@code group}, moving the headers below it to the bottom of the bar. */
+    /** The size, in pixels, every item's icon is drawn at. {@value #DEFAULT_ICON_SIZE} by default. */
+    public final DoubleProperty iconSizeProperty() {
+        return iconSize;
+    }
+
+    public final double getIconSize() {
+        return iconSize.get();
+    }
+
+    /** Draws every item's icon at {@code size} pixels, e.g. 48 for DFramework's jewels. */
+    public final void setIconSize(double size) {
+        iconSize.set(size);
+    }
+
     public void setSelectedGroup(Group group) {
         requireOwn(group);
         groups.forEach(g -> g.scroller.setVisible(g == group));
@@ -290,7 +308,8 @@ public class DOutlookBar extends BorderPane {
          * Adds an item. A {@code \n} in {@code text} breaks the caption, as in
          * "Time\nSheet".
          *
-         * @param icon   the picture above the caption, shown at 32 pixels; may be {@code null}
+         * @param icon   the picture above the caption, shown at the bar's {@linkplain #setIconSize icon size}
+         *               (32 pixels unless changed); may be {@code null}
          * @param action what selecting the item does
          */
         public Item addItem(String text, Image icon, Runnable action) {
@@ -313,9 +332,11 @@ public class DOutlookBar extends BorderPane {
 
         private final Group group;
         private final String text;
-        private final Image icon;
+        private Image icon;
+        private Image paletteIcon;
         private final Runnable action;
         private final VBox node = new VBox(4);
+        private final ImageView view = new ImageView();
         private final Label caption;
 
         private Item(Group group, String text, Image icon, Runnable action) {
@@ -329,14 +350,11 @@ public class DOutlookBar extends BorderPane {
             node.setFocusTraversable(true);
             node.setAccessibleRole(AccessibleRole.TOGGLE_BUTTON);
             node.setAccessibleText(text.replace('\n', ' '));
-            if (icon != null) {
-                ImageView view = new ImageView(icon);
-                view.setFitWidth(ICON_SIZE);
-                view.setFitHeight(ICON_SIZE);
-                view.setPreserveRatio(true);
-                view.setSmooth(true);
-                node.getChildren().add(view);
-            }
+            view.setPreserveRatio(true);
+            view.setSmooth(true);
+            view.fitWidthProperty().bind(iconSize);
+            view.fitHeightProperty().bind(iconSize);
+            showIcon();
             caption = new Label(text);
             caption.setWrapText(true);
             caption.setTextAlignment(TextAlignment.CENTER);
@@ -369,6 +387,38 @@ public class DOutlookBar extends BorderPane {
 
         public Image getIcon() {
             return icon;
+        }
+
+        /** Changes the picture above the caption; {@code null} for none. */
+        public void setIcon(Image icon) {
+            this.icon = icon;
+            showIcon();
+        }
+
+        /**
+         * The picture the command palette shows for this item, at 16 pixels:
+         * the one set with {@link #setPaletteIcon}, or else {@link #getIcon()}.
+         */
+        public Image getPaletteIcon() {
+            return paletteIcon != null ? paletteIcon : icon;
+        }
+
+        /**
+         * A picture for the command palette, where icons are 16 pixels; {@code null},
+         * the default, uses {@link #getIcon()}. Set one when the bar's icon doesn't
+         * shrink well, such as a glossy jewel.
+         */
+        public void setPaletteIcon(Image icon) {
+            this.paletteIcon = icon;
+        }
+
+        private void showIcon() {
+            view.setImage(icon);
+            if (icon == null) {
+                node.getChildren().remove(view);
+            } else if (!node.getChildren().contains(view)) {
+                node.getChildren().add(0, view);
+            }
         }
 
         /** Whether this is the bar's selected item. */

@@ -49,6 +49,11 @@ public final class TimePlugin implements DPlugin {
     }
 
     @Override
+    public String iconId() {
+        return TimeInfo.ICON_ID;
+    }
+
+    @Override
     public JComponent createView(PluginContext context) {
         view = new TimeView(context);
         context.addCommand(Command.of(TimeInfo.NAME, "Next Lesson", view::nextLesson));

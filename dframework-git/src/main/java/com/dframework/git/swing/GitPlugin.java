@@ -43,6 +43,11 @@ public final class GitPlugin implements DPlugin {
     }
 
     @Override
+    public String iconId() {
+        return GitInfo.ICON_ID;
+    }
+
+    @Override
     public JComponent createView(PluginContext context) {
         view = new GitView(context);
         context.addCommand(Command.of(GitInfo.NAME, "Open Repository", view::openRepository));

@@ -347,6 +347,7 @@ public class DOutlookBar extends JPanel {
         private final String text;
         private final ActionListener listener;
         private final ItemButton button;
+        private Icon paletteIcon;
 
         private Item(Group group, String text, Icon icon, ActionListener listener) {
             this.group = group;
@@ -366,6 +367,30 @@ public class DOutlookBar extends JPanel {
 
         public Icon getIcon() {
             return button.getIcon();
+        }
+
+        /** Changes the picture above the caption; {@code null} for none. */
+        public void setIcon(Icon icon) {
+            button.setIcon(icon);
+            DOutlookBar.this.revalidate();
+            DOutlookBar.this.repaint();
+        }
+
+        /**
+         * The picture the command palette shows for this item, at 16 pixels:
+         * the one set with {@link #setPaletteIcon}, or else {@link #getIcon()}.
+         */
+        public Icon getPaletteIcon() {
+            return paletteIcon != null ? paletteIcon : getIcon();
+        }
+
+        /**
+         * A picture for the command palette, where icons are 16 pixels; {@code null},
+         * the default, uses {@link #getIcon()}. Set one when the bar's icon doesn't
+         * shrink well, such as a glossy jewel.
+         */
+        public void setPaletteIcon(Icon icon) {
+            this.paletteIcon = icon;
         }
 
         @Override

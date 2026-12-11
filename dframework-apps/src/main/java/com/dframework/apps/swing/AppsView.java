@@ -44,6 +44,7 @@ import com.dframework.swing.panel.DCollapsiblePane;
 import com.dframework.swing.plugin.PluginContext;
 import com.dframework.swing.table.DTable;
 import com.dframework.swing.table.DTablePanel;
+import com.dframework.swing.util.SwingIcons;
 
 /**
  * App Manager's Swing view: the apps (with the chosen one's details,
@@ -147,6 +148,8 @@ final class AppsView extends JPanel {
             explainPane.setOnStateChange(this::updateButtons);
         }
         tabs.addChangeListener(e -> previewCommand());
+        applyIcons();
+        SwingIcons.onChange(this::applyIcons);
         underTheHood = new DCollapsiblePane("Under the hood", commandPane);
         underTheHood.rememberState(context.preferences(), "underTheHood.expanded");
         add(DCollapsiblePane.splitBelow(tabs, underTheHood), BorderLayout.CENTER);
@@ -894,5 +897,32 @@ final class AppsView extends JPanel {
                 default -> s.description();
             };
         }
+    }
+
+    /**
+     * Erin's flat icons on the buttons and the Services tab, light or dark to
+     * suit the theme; none under the Classic icon set. Reset and Restore have
+     * no icon in the set, so they stay as text.
+     */
+    private void applyIcons() {
+        icon(refresh, "refresh");
+        icon(quit, "exit");
+        icon(forceQuit, "exit");
+        icon(restart, "refresh");
+        icon(resume, "run");
+        icon(start, "run");
+        icon(explainApp, "ai-explanation");
+        icon(restartService, "refresh");
+        icon(stopService, "stop");
+        icon(startService, "run");
+        icon(explainService, "ai-explanation");
+        tabs.setIconAt(1, SwingIcons.small("services", 16).orElse(null));
+        if (tabs.getTabCount() > 2) {
+            tabs.setIconAt(2, SwingIcons.small("ai-explanation", 16).orElse(null));
+        }
+    }
+
+    private static void icon(JButton button, String id) {
+        button.setIcon(SwingIcons.small(id, 16).orElse(null));
     }
 }

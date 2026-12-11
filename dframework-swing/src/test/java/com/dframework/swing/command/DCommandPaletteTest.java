@@ -4,11 +4,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
+import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 
+import javax.swing.Icon;
+import javax.swing.ImageIcon;
 import javax.swing.JCheckBoxMenuItem;
 import javax.swing.JComponent;
 import javax.swing.JInternalFrame;
@@ -224,5 +227,17 @@ class DCommandPaletteTest {
         AtomicReference<T> result = new AtomicReference<>();
         SwingUtilities.invokeAndWait(() -> result.set(supplier.get()));
         return result.get();
+    }
+
+    @Test
+    void outlookBarItemsShowTheirPaletteIconElseTheirBarIcon() {
+        Icon jewel = new ImageIcon(new BufferedImage(48, 48, BufferedImage.TYPE_INT_ARGB));
+        Icon flat = new ImageIcon(new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB));
+        DOutlookBar bar = new DOutlookBar();
+        DOutlookBar.Group group = bar.addGroup("Showcase");
+        group.addItem("Table", jewel, e -> { });
+        group.addItem("Notes", jewel, e -> { }).setPaletteIcon(flat);
+
+        assertThat(DCommandPalette.outlookBarCommands(bar)).extracting(Command::icon).containsExactly(jewel, flat);
     }
 }

@@ -11,6 +11,9 @@ public final class TimeInfo {
     /** The plugin id in both toolkits: names its settings node and its audit records. */
     public static final String ID = "com.dframework.time";
 
+    /** Its picture among DFramework\'s icons (DIcons): the jewel and the flat icon of this id. */
+    public static final String ICON_ID = "time-in-java";
+
     public static final String NAME = "Time in Java";
 
     public static final String DESCRIPTION =
