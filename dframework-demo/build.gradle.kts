@@ -14,10 +14,13 @@ dependencies {
     runtimeOnly(project(":dframework-git"))
     runtimeOnly(project(":dframework-time"))
     runtimeOnly(project(":dframework-apps"))
+    runtimeOnly(project(":dframework-serve"))
     // The Claude-backed AI assistant, also found at runtime (needs ANTHROPIC_API_KEY to answer).
     runtimeOnly(project(":dframework-ai"))
     // Only so the User Guide's JavaFX examples can be compiled by the test.
     testImplementation(project(":dframework-fx"))
+    // And the D Server chapter's engine example.
+    testImplementation(project(":dframework-serve-core"))
 }
 
 // The User Guide's examples are compiled by a test, so it must re-run when the guide changes.

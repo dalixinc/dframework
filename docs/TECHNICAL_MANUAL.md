@@ -164,6 +164,13 @@ graph LR
     appsfx["dframework-apps-fx<br/><i>App Manager for JavaFX</i>"] --> fx
     appsfx --> appscore
     fxdemo -. "runtime (ServiceLoader)" .-> appsfx
+    servecore["dframework-serve-core<br/><i>the D Server's engine</i>"] --> core
+    serve["dframework-serve<br/><i>D Server for Swing</i>"] --> swing
+    serve --> servecore
+    demo -. "runtime (ServiceLoader)" .-> serve
+    servefx["dframework-serve-fx<br/><i>D Server for JavaFX</i>"] --> fx
+    servefx --> servecore
+    fxdemo -. "runtime (ServiceLoader)" .-> servefx
     ai["dframework-ai<br/><i>Claude assistant</i>"] --> core
     ai --> sdk["Anthropic Java SDK 2.65.0"]
     demo -. "runtime (ServiceLoader)" .-> ai
@@ -187,6 +194,9 @@ graph LR
 | `dframework-apps-core` | App Manager's engine, a JPMS module (`com.dframework.apps`) with no user interface, for Linux and Windows. On Linux it reads the installed apps' desktop files, matches the user's processes (`ps`) to them and lists their systemd user services; on Windows one PowerShell listing gives the same (`WindowsApps`). It quits, restarts, resumes, launches, resets and restores, every command run without a shell and returned for showing and auditing. On Linux, Reset moves an app's data into a backup rather than deleting it |
 | `dframework-apps` | App Manager for Swing (`com.dframework.apps.swing`) |
 | `dframework-apps-fx` | App Manager for JavaFX (`com.dframework.apps.fx`), a JPMS module that `provides` an `FxPlugin`. Same engine, same plugin id |
+| `dframework-serve-core` | The D Server's engine, a JPMS module (`com.dframework.serve`) with no user interface: serves a folder with the JDK's own file server (`jdk.httpserver`'s `SimpleFileServer`, the one behind `jwebserver`), reports each request, and gives the equivalent `jwebserver` command |
+| `dframework-serve` | The D Server for Swing (`com.dframework.serve.swing`) |
+| `dframework-serve-fx` | The D Server for JavaFX (`com.dframework.serve.fx`), a JPMS module that `provides` an `FxPlugin`. Same engine, same plugin id |
 | `dframework-time-core` | Time in Java's engine, a JPMS module (`com.dframework.time`) with no user interface: the lessons, `SnippetRunner`, `JavaSyntax` (the colouring both views use), the AI prompt, and `TimeReport` (titles, timings, the `javac` command, audit details). It brings Joda-Time with it, for the Joda-Time lessons |
 | `dframework-time` | Time in Java for Swing (`com.dframework.time.swing`), a talk about date and time APIs whose examples are compiled and run live |
 | `dframework-time-fx` | Time in Java for JavaFX (`com.dframework.time.fx`), a JPMS module that `provides` an `FxPlugin`. Same engine, same plugin id |
@@ -1983,7 +1993,8 @@ Image 7 Synthetics.**
 - **Plugins:** `Plugin.iconId()` names an icon, and `iconUrl()` / `icon()`
   stay as the plugin's own picture, used under Classic. Hosts, not plugins,
   pick the size and set, so a plugin can't get HiDPI or dark-theme handling
-  wrong. The four tool plugins' ids are their `*Info.ICON_ID` constants.
+  wrong. The tool plugins' ids are their `*Info.ICON_ID` constants. An id
+  with no jewel (the D Server's `network`) shows its flat icon under Jewels.
 - **Outlook bars:** an `Item` can change its icon (`setIcon`) and have a
   separate `paletteIcon`, so the command palette shows a crisp 16-pixel flat
   icon rather than a shrunken 48-pixel jewel. In JavaFX, `iconSize` sets the
@@ -1997,11 +2008,61 @@ Image 7 Synthetics.**
   and checks that every bundled icon exists at every size, light and dark,
   with the right dimensions and transparency.
 
+### 6.27 The D Server (`dframework-serve-core`, `dframework-serve`, `dframework-serve-fx`)
+
+The fifth plugin, and the first that serves rather than inspects. It began
+as "a D server based on `Serve.java`" in our plans; no `Serve.java` was ever
+written, so it's built on the JDK instead.
+
+- **The JDK's file server, not our own.** `DServer` creates an
+  `HttpServer` with `SimpleFileServer.createFileHandler` (JDK 18 and later),
+  the handler behind `jwebserver`. That's why *Under the hood* can show
+  `jwebserver -b 127.0.0.1 -p 8000 -d /path` and mean it: the same code
+  serves the same files the same way. A hand-written server would have
+  needed its own checks for every trap below.
+- **What it refuses**, checked by `DServerTest`: hidden files (`.env`,
+  `.git`), symbolic links, and `..` or `%2e%2e` paths out of the folder,
+  all as 404; and anything but `GET` and `HEAD`.
+- **Safe by default.** It binds to the loopback address unless *Share on
+  my network* is on (`0.0.0.0`). Both views ask before sharing on the
+  network, and before serving the home folder or a disk's root
+  (`ServeReport.folderWarning`). The question goes through an `Ask` seam,
+  so the tests answer it without a dialog.
+- **Requests.** Two filters on the context, `beforeHandler` noting the
+  time and `afterHandler` reporting a `ServeRequest` (client, method, raw
+  path, status, size from `Content-length`, time taken). The listener runs
+  on a server thread, so the views hop to their toolkit's thread. The
+  server runs on virtual threads. A listener that throws can't break
+  serving. The tables keep the newest 2,000.
+- **Audit.** Starting and stopping are recorded as `serve` and
+  `stop-serving`, not `start` and `stop`: the plugin host already records
+  those when it starts and stops the plugin itself, and the two mixed up
+  in *Under the hood*'s history. Requests aren't audited one by one; the
+  stop record carries the count.
+- **Opening a browser** goes through `Browser.open`, which hands the
+  address to `xdg-open`, `open` or Windows' URL handler. A JavaFX plugin
+  has no `HostServices`, and AWT's `Desktop` would pull `java.desktop` into
+  a JavaFX module; this works the same from both. Only `http` and `https`
+  addresses are opened.
+- **AI.** `ServeExplainPrompt` sends the last 200 requests inside
+  `<requests>` tags, marked as data: request paths come from the network
+  and can say anything.
+- **No jewel yet.** Its icon id is `network`, a flat icon. `DIcons.large`
+  now falls back to the flat icon when a jewel is missing, rather than to
+  the plugin's Classic icon.
+
+**A layout catch found on the way.** In JavaFX, *Under the hood*'s history
+table reported a larger minimum height once it had rows. The split had
+sized the pane from the earlier minimum, so the audit-log note slid over
+the first row. `FxCommandPane` now fixes the table's minimum at a header
+and one row (72 pixels), and a test checks the pane's minimum doesn't
+change as commands arrive.
+
 ---
 
 ## 7. Testing strategy
 
-**488 tests**, all run by `./gradlew build`.
+**512 tests**, all run by `./gradlew build`.
 
 ### Headless first
 
@@ -2200,6 +2261,9 @@ The user's own audit log showed which steps they had taken.
   application, so they suit screens that last as long as the app, not
   short-lived dialogs. A `remove` returning a handle is a possible
   refinement.
+- **The D Server is plain HTTP.** No TLS, no passwords and no upload. It's
+  for this computer and trusted networks, which is why sharing on the
+  network is off by default and asked about each time.
 - **The icon set is one per application.** `DIcons.setIconSet` is global,
   like the theme; two windows can't use different sets.
 - **Plugins are trusted code.** They share the host's class loader and

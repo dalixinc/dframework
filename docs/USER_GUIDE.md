@@ -50,10 +50,11 @@ containing a sortable, searchable table with a live row count.
 20. [The Git Browser plugin](#20-the-git-browser-plugin)
 21. [The Time in Java plugin](#21-the-time-in-java-plugin)
 22. [The App Manager plugin](#22-the-app-manager-plugin)
-23. [Building tool plugins: `CommandRunner`, `DCommandPane`, `DExplainPane`](#23-building-tool-plugins-commandrunner-dcommandpane-dexplainpane)
-24. [Resources: `DResources`](#24-resources-dresources)
-25. [Putting it together](#25-putting-it-together)
-26. [Tips, rules and FAQ](#26-tips-rules-and-faq)
+23. [The D Server plugin](#23-the-d-server-plugin)
+24. [Building tool plugins: `CommandRunner`, `DCommandPane`, `DExplainPane`](#24-building-tool-plugins-commandrunner-dcommandpane-dexplainpane)
+25. [Resources: `DResources`](#25-resources-dresources)
+26. [Putting it together](#26-putting-it-together)
+27. [Tips, rules and FAQ](#27-tips-rules-and-faq)
 
 ---
 
@@ -145,7 +146,7 @@ Run it and try closing the window. You'll be asked first.
 
 `./gradlew :dframework-demo:run` opens a tour of the whole framework. The
 **Outlook bar** on the left switches between screens, each with one of Erin's
-Spectrum Jewels ([§24](#icons-dicons-swingicons-fxicons)):
+Spectrum Jewels ([§25](#icons-dicons-swingicons-fxicons)):
 
 | Group | Screen | Shows |
 |---|---|---|
@@ -161,6 +162,7 @@ Spectrum Jewels ([§24](#icons-dicons-swingicons-fxicons)):
 | | Git Browser | Explore a git repository read-only: common commands from a dropdown, a drawn commit graph, and git's raw objects (commits, trees, blobs) |
 | | Time in Java | A talk in a plugin: Java's date and time APIs from 1996 to today, then GPS and Einstein, every example compiled and run live |
 | | App Manager | The apps you're running, with Quit, Force quit, Restart and Reset, and the background services behind sound and the clipboard (Linux and Windows) |
+| | D Server | Serve a folder over HTTP and watch each request arrive, with the `jwebserver` command that does the same |
 
 Things to try:
 
@@ -191,6 +193,9 @@ Things to try:
   change to the command Quit would run. Turn off *Running only*, choose an
   app that isn't running, and press **Reset…** to see what it keeps; then
   Cancel.
+- **Plugins › D Server**: choose a folder with a web page in it, press
+  **Start**, then **Open in browser**. Ask for a file that isn't there, and
+  filter the requests with `status:404`.
 
 **The JavaFX showcase.** `./gradlew :dframework-fx-demo:run` opens the JavaFX
 side, laid out like the Swing demo with an **Outlook bar** on the left.
@@ -199,7 +204,7 @@ side, laid out like the Swing demo with an **Outlook bar** on the left.
 `printer -acme status:open`; double-click a call to open it, and the
 breadcrumb trail above follows; **Refresh** shows the busy overlay with a
 progress ring, and Esc cancels it). *Plugins* holds every JavaFX plugin it finds:
-DNS Dig, the Git Browser, Time in Java and App Manager.
+DNS Dig, the Git Browser, Time in Java, App Manager and the D Server.
 <kbd>Ctrl+Shift+P</kbd> or <kbd>F1</kbd> opens the command palette: try
 `go dig`, then `dracula`. *Theme › Classic Outlook Bar* gives the bar its
 Tracker 2 look, as in Swing, and *Theme › Icon Set* switches between the
@@ -1266,7 +1271,7 @@ META-INF/services/com.dframework.swing.plugin.DPlugin
 containing the class name, `com.example.hello.HelloPlugin`.
 
 Optional extras: `iconId()`, the id of one of DFramework's own icons
-([§24](#icons-dicons-swingicons-fxicons)), such as `"dns-dig"`, so the
+([§25](#icons-dicons-swingicons-fxicons)), such as `"dns-dig"`, so the
 plugin shows that jewel or flat icon to suit the application's icon set;
 `iconUrl()`, an image ideally 32×32, such as
 `getClass().getResource("hello.png")` (or override `icon()` to draw one in
@@ -1897,7 +1902,76 @@ an assistant, **Explain Selected App with AI**.
 
 ---
 
-## 23. Building tool plugins: `CommandRunner`, `DCommandPane`, `DExplainPane`
+## 23. The D Server plugin
+
+**The D Server** serves a folder over HTTP, so you can look at a web page
+you're making in a real browser, or hand files to a phone or another
+computer on your network. Press **Start** and each request appears in a
+table as it arrives: who asked, for what, and what they got.
+
+It uses the JDK's own file server, the one behind `jwebserver` (JDK 18 and
+later), so *Under the hood* shows a `jwebserver` command that does exactly
+the same, not an approximation. Copy it to serve the folder without the D
+Server.
+
+It comes for Swing (`dframework-serve`) and JavaFX (`dframework-serve-fx`).
+Both share one engine (`dframework-serve-core`) and one plugin id, so they
+share settings and audit history. In either demo, it's under
+**Plugins › D Server**.
+
+### Serving a folder
+
+- **Folder**: type it, or press **Browse…**. `~` means your home folder.
+- **Port**: 8000 at first. If it's taken, the D Server says so; try 8080
+  or any other number above 1023 (lower ones need administrator rights).
+- **Share on my network** is off at first: only this computer can see the
+  folder, at `http://127.0.0.1:8000/`. Turn it on to serve every device on
+  your network; the D Server asks first, and shows the address to use from
+  the others.
+- **Start** and **Stop**. While it's serving, **Open in browser** opens the
+  address and **Copy address** copies it.
+
+The **Requests** table shows each request's **Time**, **From**, **Method**,
+**Path**, **Status** and **Size**. Filter it with the usual table syntax:
+try `status:404` to see what's missing.
+
+### What it won't serve
+
+The file server is careful, and the D Server keeps it that way:
+
+- it only reads, answering `GET` and `HEAD` and nothing that changes files;
+- hidden files and folders (`.env`, `.git`, `.ssh`) get *404 Not Found*;
+- so do symbolic links, and paths that try to climb out with `..`;
+- it asks before serving your whole home folder or the whole disk, and
+  before sharing anything on your network.
+
+It's plain HTTP, with no passwords and no encryption. It's for your own
+computer and a network you trust, not for the internet.
+
+### Under the hood, and AI
+
+*Under the hood* shows the equivalent command, such as
+`jwebserver -b 127.0.0.1 -p 8000 -d /home/you/site`, and this session's
+starts and stops. Both go in the audit log, with how long it served and
+how many requests it answered; the requests themselves don't, so a busy
+page doesn't flood it.
+
+With an AI assistant set up, **Explain with AI** explains the requests so
+far: why a page got a 404, which device asked for what, and anything that
+looks like probing for admin pages or secrets.
+
+```java
+// The engine, without a user interface:
+try (DServer server = DServer.start(new ServeOptions("~/site", 8000, false), request ->
+        System.out.println(request.method() + " " + request.path() + " -> " + request.statusText()))) {
+    System.out.println("Serving at " + server.url());
+    Thread.sleep(60_000);
+}
+```
+
+---
+
+## 24. Building tool plugins: `CommandRunner`, `DCommandPane`, `DExplainPane`
 
 DNS Dig and the Git Browser are built from three library components, ready
 for your own command-line tools.
@@ -1956,7 +2030,7 @@ report failures with `DToast.error(body, ...)`.
 
 ---
 
-## 24. Resources: `DResources`
+## 25. Resources: `DResources`
 
 Icons and text load from the **classpath**, so they work the same from an
 IDE, a jar or an installer:
@@ -2029,7 +2103,7 @@ what each icon is for.
 
 ---
 
-## 25. Putting it together
+## 26. Putting it together
 
 A small but complete application using most of the framework:
 
@@ -2089,7 +2163,7 @@ public final class Tracker {
 
 ---
 
-## 26. Tips, rules and FAQ
+## 27. Tips, rules and FAQ
 
 **Do I have to use the Swing event thread?**
 Yes, as with all Swing: create and change components on the event dispatch

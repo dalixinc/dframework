@@ -38,6 +38,9 @@ import com.dframework.fx.notify.DToast;
  */
 public class FxCommandPane extends VBox {
 
+    /** The history table's minimum height: its header and one row. */
+    static final double HISTORY_MIN_HEIGHT = 72;
+
     private final AuditLog log;
     private final CommandHistory rules;
     private final Label caption = new Label("This is the command that runs:");
@@ -79,6 +82,9 @@ public class FxCommandPane extends VBox {
         history.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_LAST_COLUMN);
         history.setPlaceholder(new Label(CommandHistory.EMPTY));
         history.setPrefHeight(110);   // about three rows; the split lets people drag for more
+        // A fixed minimum: a table's own grows once it has rows (and is too small before it's first
+        // laid out), and a minimum that changes underneath a split let the audit note cover the rows.
+        history.setMinHeight(HISTORY_MIN_HEIGHT);
         history.setRowFactory(table -> new TableRow<>() {
             @Override
             protected void updateItem(AuditLog.Entry entry, boolean empty) {
