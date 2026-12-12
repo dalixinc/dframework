@@ -54,6 +54,11 @@ public final class AppsPlugin implements DPlugin {
     }
 
     @Override
+    public String iconId() {
+        return AppsInfo.ICON_ID;
+    }
+
+    @Override
     public JComponent createView(PluginContext context) {
         view = new AppsView(context, engine.get());
         context.addCommand(AppsInfo.NAME, "Refresh Apps", view::refresh);

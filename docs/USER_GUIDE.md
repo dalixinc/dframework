@@ -144,7 +144,8 @@ Run it and try closing the window. You'll be asked first.
 ## 2. The showcase demo
 
 `./gradlew :dframework-demo:run` opens a tour of the whole framework. The
-**Outlook bar** on the left switches between screens:
+**Outlook bar** on the left switches between screens, each with one of Erin's
+Spectrum Jewels ([§24](#icons-dicons-swingicons-fxicons)):
 
 | Group | Screen | Shows |
 |---|---|---|
@@ -155,7 +156,7 @@ Run it and try closing the window. You'll be asked first.
 | | Notes | A plain text area |
 | **Tracker 2** | My Calls | The call log pre-filtered to `engineer:dale -closed`. **Refresh** shows a cancellable progress ring; double-click a call to drill in |
 | | Log Call, Open Call, Time Sheet | Placeholders honouring the 2005 VB6 original |
-| **Admin** | Users, Settings, Backup, About | Placeholders, and an About box with a spinning sign, the DFramework version, the Java version and the theme |
+| **Admin** | Users, Settings, Backup, About | Placeholders, and an About box with the DFramework version, the Java version and the theme |
 | **Plugins** | DNS Dig | A plugin found at runtime: run `dig` lookups, see the parsed answers, and see exactly which command runs |
 | | Git Browser | Explore a git repository read-only: common commands from a dropdown, a drawn commit graph, and git's raw objects (commits, trees, blobs) |
 | | Time in Java | A talk in a plugin: Java's date and time APIs from 1996 to today, then GPS and Einstein, every example compiled and run live |
@@ -165,8 +166,14 @@ Things to try:
 
 - **Theme menu**: switch between 13 themes, live. Tick *Classic Outlook Bar*
   for the Windows XP look of Tracker 2.
-- **Dialogs menu**: the classic animated road-sign icons on real
-  `JOptionPane`s.
+- **Theme › Icon Set**: *Spectrum Jewels* (the default), Erin's flat
+  *Spectrum Collection*, or *Classic*, the original GIFs. The bar, the
+  palette, the menus, toasts, dialogs and App Manager's buttons all change,
+  and the choice is remembered. Switch to a dark theme and the flat icons
+  turn light.
+- **Dialogs menu**: Spectrum icons, the classic animated road signs, or the
+  theme's own, on real `JOptionPane`s. Choosing *Classic* as the icon set
+  brings back the road signs.
 - **Window Icon menu**: aliens, skulls, a burger, a flying saucer…
 - **Ctrl+Shift+P** or **F1**: the command palette. Type `fdark`,
   `go toast` or `forget`.
@@ -195,7 +202,8 @@ progress ring, and Esc cancels it). *Plugins* holds every JavaFX plugin it finds
 DNS Dig, the Git Browser, Time in Java and App Manager.
 <kbd>Ctrl+Shift+P</kbd> or <kbd>F1</kbd> opens the command palette: try
 `go dig`, then `dracula`. *Theme › Classic Outlook Bar* gives the bar its
-Tracker 2 look, as in Swing. Each plugin is the same tool as in the Swing
+Tracker 2 look, as in Swing, and *Theme › Icon Set* switches between the
+jewels, the flat icons and the classic GIFs. Each plugin is the same tool as in the Swing
 demo, and the two share its settings and history: a lookup run in one shows
 up in the other's "Run this session" list.
 
@@ -410,10 +418,12 @@ including ones you already have:
 
 ```java
 MessageIcons.use(MessageIcons.Style.ANIMATED);       // wow
+MessageIcons.use(MessageIcons.Style.SPECTRUM);       // Erin's flat icons, light or dark
 MessageIcons.use(MessageIcons.Style.LOOK_AND_FEEL);  // back to the theme's icons
 ```
 
-They stay in place when the theme changes. They're a bit much for
+They stay in place when the theme changes, and the Spectrum ones swap
+between their light and dark versions to suit it. They're a bit much for
 everyday use, but they make an impression in a demo.
 
 ```java
@@ -762,7 +772,12 @@ frame.add(bar, BorderLayout.WEST);
 bar.setSelectedItem(item);     // as if clicked: opens its group and runs its action
 bar.getSelectedItem();         // Optional<Item>
 bar.addPropertyChangeListener(DOutlookBar.SELECTED_ITEM_PROPERTY, e -> updateTitle());
+item.setIcon(someSwingIcon);   // change an item's picture, e.g. when the icon set changes
+item.setPaletteIcon(SwingIcons.small("table", 16).orElse(null));   // a 16-pixel one for the command palette
 ```
+
+The command palette shows each item's palette icon. Without one, it shrinks
+the bar's.
 
 ### Classic style
 
@@ -791,7 +806,10 @@ DOutlookBar.Group showcase = bar.addGroup("Showcase");
 showcase.addItem("Time\nSheet", null, () -> System.out.println("Time sheet"));   // or an Image
 bar.selectedItemProperty().addListener((o, was, now) -> System.out.println("Now on " + now));
 bar.applyClassicStyle();
+bar.setIconSize(48);   // item icons are drawn at this size, 32 unless set; jewels look best at 48
 ```
+
+Items have `setIcon` and `setPaletteIcon` here too.
 
 - Selection is a pair of read-only properties, `selectedGroupProperty()` and
   `selectedItemProperty()`, rather than property-change events.
@@ -978,6 +996,9 @@ DToast.builder(frame)
         .show();
 ```
 
+- Each type has its own colour and Spectrum icon (info, success, warning,
+  error), light or dark to suit the theme. Under the Classic icon set, Swing
+  draws its own simple icons and JavaFX shows just the colour.
 - Several toasts stack neatly, sharing a width.
 - Hovering pauses the countdown; clicking closes the toast.
 - They're drawn inside the window, so they move with it.
@@ -1244,9 +1265,13 @@ META-INF/services/com.dframework.swing.plugin.DPlugin
 
 containing the class name, `com.example.hello.HelloPlugin`.
 
-Optional extras: `iconUrl()`, an image ideally 32×32, such as
+Optional extras: `iconId()`, the id of one of DFramework's own icons
+([§24](#icons-dicons-swingicons-fxicons)), such as `"dns-dig"`, so the
+plugin shows that jewel or flat icon to suit the application's icon set;
+`iconUrl()`, an image ideally 32×32, such as
 `getClass().getResource("hello.png")` (or override `icon()` to draw one in
-code); `category()`, the navigation group (default "Plugins"); and
+code), used under the Classic icon set or when there's no `iconId`;
+`category()`, the navigation group (default "Plugins"); and
 `onShow()`, `onHide()` and `dispose()` for the plugin's lifecycle.
 
 Everything except `createView` and `icon()` comes from
@@ -1958,6 +1983,49 @@ always matches the library in use. It's also in the jar manifest as
 `Implementation-Version`. The demo shows it at the right of its status bar
 and in **Admin › About DFramework**. When running from sources that haven't
 been through the build, it reads `development`.
+
+### Icons: `DIcons`, `SwingIcons`, `FxIcons`
+
+DFramework comes with two icon packs by Erin, Image 7 Synthetics:
+
+- **Spectrum Jewels**: 22 glossy icons for Outlook bars and other large
+  places, at 48, 64, 96 and 128 pixels;
+- **Spectrum Collection**: 51 flat icons for menus, buttons, toasts and
+  dialogs, at 16, 24, 32, 48 and 64 pixels, each in a light and a dark
+  version.
+
+Ask for an icon by its id, such as `save`, `dns-dig` or `warning`. You get
+the right picture for the current theme, sharp on HiDPI screens:
+
+```java
+saveButton.setIcon(SwingIcons.small("save", 16).orElse(null));
+Optional<Icon> jewel = SwingIcons.jewel("dns-dig", 48);   // a jewel, whatever the set
+```
+
+```java
+// JavaFX
+saveButton.setGraphic(FxIcons.view(FxIcons.small("save", 16), 16));
+```
+
+The application chooses an **icon set**: `IconSet.JEWELS` (the default),
+`SPECTRUM` or `CLASSIC`. `large` gives the set's picture for big places
+(a jewel, a flat icon, or nothing under Classic), and `small` gives a flat
+icon (or nothing under Classic), so your own icons stay in charge:
+
+```java
+DIcons.setIconSet(IconSet.SPECTRUM);   // everything that listens changes
+item.setIcon(SwingIcons.large("table", DIcons.barIconSize(DIcons.iconSet())).orElse(myOldIcon));
+SwingIcons.onChange(() -> saveButton.setIcon(SwingIcons.small("save", 16).orElse(null)));
+```
+
+`onChange` runs again when the icon set or the theme changes, on the
+toolkit's own thread. The plugin hosts, the command palette, toasts,
+`MessageIcons.Style.SPECTRUM` and App Manager already use it.
+
+`DIcons` (in `dframework-core`) has the lists of ids (`jewelIds()`,
+`spectrumIds()`) and gives `URL`s, for any toolkit. Each pack's
+`manifest.json`, beside its PNGs under `com/dframework/core/icons/`, lists
+what each icon is for.
 
 ---
 

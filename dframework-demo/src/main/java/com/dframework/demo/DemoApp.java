@@ -4,7 +4,10 @@ import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Image;
 import java.awt.event.KeyEvent;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.prefs.Preferences;
 
 import javax.swing.BorderFactory;
 import javax.swing.ButtonGroup;
@@ -21,10 +24,14 @@ import javax.swing.JPanel;
 import javax.swing.JRadioButtonMenuItem;
 import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
+import javax.swing.event.MenuEvent;
+import javax.swing.event.MenuListener;
 
 import com.dframework.core.CloseAction;
 import com.dframework.swing.DFrame;
 import com.dframework.core.DFramework;
+import com.dframework.core.icon.DIcons;
+import com.dframework.core.icon.IconSet;
 import com.dframework.swing.WindowMemory;
 import com.dframework.swing.command.Command;
 import com.dframework.swing.command.DCommandPalette;
@@ -38,6 +45,7 @@ import com.dframework.swing.plugin.DPluginPane;
 import com.dframework.swing.theme.DTheme;
 import com.dframework.swing.theme.ThemeManager;
 import com.dframework.swing.util.DResources;
+import com.dframework.swing.util.SwingIcons;
 
 /**
  * Showcase for DFramework: an Outlook bar navigating between demo screens,
@@ -49,6 +57,7 @@ public final class DemoApp {
     }
 
     private static final String ICONS = "com/dframework/demo/icons/";
+    private static final Preferences PREFS = Preferences.userRoot().node("com/dframework/demo");
 
     /** The classic DFramework window icons, offered in the Window Icon menu. */
     private static final String[][] WINDOW_ICONS = {
@@ -62,8 +71,10 @@ public final class DemoApp {
 
     public static void main(String[] args) {
         ThemeManager.applyOrFallback(DTheme.FLAT_LIGHT, DTheme.SYSTEM);
-        // Spinning road signs on every dialog: a bit much, but this is a demo.
-        MessageIcons.use(MessageIcons.Style.ANIMATED);
+        DIcons.setIconSet(savedIconSet());
+        // Erin's flat icons on every dialog, or under Classic the spinning road signs:
+        // a bit much, but this is a demo.
+        MessageIcons.use(dialogStyle(DIcons.iconSet()));
         SwingUtilities.invokeLater(DemoApp::createAndShow);
     }
 
@@ -117,14 +128,16 @@ public final class DemoApp {
      * crumb navigate: the root goes to the first screen, a group to its first item.
      */
     private static void linkBreadcrumbs(DOutlookBar nav, DBreadcrumbBar crumbs) {
-        Icon home = new ImageIcon(DResources.load(ICONS + "alien10.gif").orElseThrow()
+        Icon alien = new ImageIcon(DResources.load(ICONS + "alien10.gif").orElseThrow()
                 .getImage().getScaledInstance(16, 16, Image.SCALE_SMOOTH));
         Runnable sync = () -> nav.getSelectedItem().ifPresent(item -> crumbs.setPath(
-                new Crumb("DFramework", home, nav.getGroups().get(0).getItems().get(0)),
+                new Crumb("DFramework", SwingIcons.small("dframework", 16).orElse(alien),
+                        nav.getGroups().get(0).getItems().get(0)),
                 Crumb.of(item.group().getTitle(), item.group().getItems().get(0)),
                 Crumb.of(item.getText().replace('\n', ' '), item)));
         nav.addPropertyChangeListener(DOutlookBar.SELECTED_ITEM_PROPERTY, e -> sync.run());
         sync.run();
+        SwingIcons.onChange(sync);   // the home crumb's icon follows the icon set and theme
         crumbs.addCrumbListener(crumb -> {
             if (crumb.value() instanceof DOutlookBar.Item item) {
                 nav.setSelectedItem(item);
@@ -136,46 +149,64 @@ public final class DemoApp {
         DOutlookBar bar = new DOutlookBar();
 
         DOutlookBar.Group showcase = bar.addGroup("Showcase");
-        addScreen(showcase, screens, cards, "Controls", "ScreenPos.GIF", ShowcaseScreens.controls());
-        addScreen(showcase, screens, cards, "Fields", "check.GIF", FieldsScreen.create());
-        addScreen(showcase, screens, cards, "Toasts", "food24.gif", ToastsScreen.create());
-        addScreen(showcase, screens, cards, "Table", "BOOK02.GIF", CallsScreen.create("", crumbs));
-        addScreen(showcase, screens, cards, "Notes", "Log.gif", ShowcaseScreens.notes());
+        addScreen(showcase, screens, cards, "Controls", "ScreenPos.GIF", "controls", ShowcaseScreens.controls());
+        addScreen(showcase, screens, cards, "Fields", "check.GIF", "fields", FieldsScreen.create());
+        addScreen(showcase, screens, cards, "Toasts", "food24.gif", "toasts", ToastsScreen.create());
+        addScreen(showcase, screens, cards, "Table", "BOOK02.GIF", "table", CallsScreen.create("", crumbs));
+        addScreen(showcase, screens, cards, "Notes", "Log.gif", "notes", ShowcaseScreens.notes());
 
         // A tribute to the VB6 bar this control is modelled on.
         DOutlookBar.Group tracker = bar.addGroup("Tracker 2");
-        addPlaceholder(tracker, screens, cards, "Log Call", "FILM01.GIF");
-        addPlaceholder(tracker, screens, cards, "Open Call", "cdrom1.gif");
-        addScreen(tracker, screens, cards, "My Calls", "company.gif", CallsScreen.create("engineer:dale -closed", crumbs));
-        addPlaceholder(tracker, screens, cards, "Time\nSheet", "food25.gif");
+        // Tracker 2's items have no jewels of their own, so they share the group's.
+        addPlaceholder(tracker, screens, cards, "Log Call", "FILM01.GIF", "tracker");
+        addPlaceholder(tracker, screens, cards, "Open Call", "cdrom1.gif", "tracker");
+        addScreen(tracker, screens, cards, "My Calls", "company.gif", "tracker",
+                CallsScreen.create("engineer:dale -closed", crumbs));
+        addPlaceholder(tracker, screens, cards, "Time\nSheet", "food25.gif", "tracker");
 
         DOutlookBar.Group admin = bar.addGroup("Admin");
-        addPlaceholder(admin, screens, cards, "Users", "chgpwd.GIF");
-        addPlaceholder(admin, screens, cards, "Settings", "palette.GIF");
-        addPlaceholder(admin, screens, cards, "Backup", "COflp16.gif");
-        admin.addItem("About\nDFramework", icon("alien10.gif"), e -> JOptionPane.showMessageDialog(bar,
+        addPlaceholder(admin, screens, cards, "Users", "chgpwd.GIF", "users");
+        addPlaceholder(admin, screens, cards, "Settings", "palette.GIF", "admin");
+        addPlaceholder(admin, screens, cards, "Backup", "COflp16.gif", "admin");
+        DOutlookBar.Item about = admin.addItem("About\nDFramework", icon("alien10.gif"), e -> JOptionPane.showMessageDialog(bar,
                 "<html><b style='font-size:120%'>" + DFramework.nameAndVersion() + "</b><br><br>"
                         + "Swing, with a better experience out of the box.<br>"
                         + "First written 2001, revived 2026.<br><br>"
                         + "<font color='gray'>Java " + Runtime.version()
                         + ThemeManager.current().map(t -> "  ·  " + t.displayName()).orElse("") + "</font></html>",
                 "About DFramework", JOptionPane.INFORMATION_MESSAGE));
+        themed(about, "alien10.gif", "about");
 
         bar.setSelectedItem(showcase.getItems().get(0));
         return bar;
     }
 
+    /**
+     * Adds a screen and its Outlook bar item. The item shows {@code iconId}'s
+     * jewel or flat icon, or the {@code classic} GIF under the Classic icon set.
+     */
     private static void addScreen(DOutlookBar.Group group, JPanel screens, CardLayout cards,
-            String title, String icon, JComponent screen) {
+            String title, String classic, String iconId, JComponent screen) {
         String card = group.getTitle() + "/" + title;
         screens.add(screen, card);
-        group.addItem(title, icon(icon), e -> cards.show(screens, card));
+        themed(group.addItem(title, icon(classic), e -> cards.show(screens, card)), classic, iconId);
     }
 
     private static void addPlaceholder(DOutlookBar.Group group, JPanel screens, CardLayout cards,
-            String title, String icon) {
-        addScreen(group, screens, cards, title, icon,
-                ShowcaseScreens.placeholder(group.getTitle(), title, icon(icon)));
+            String title, String classic, String iconId) {
+        addScreen(group, screens, cards, title, classic, iconId,
+                ShowcaseScreens.placeholder(group.getTitle(), title, icon(classic)));
+    }
+
+    /** Gives {@code item} the icon set's picture for {@code iconId}, and keeps it up to date. */
+    private static void themed(DOutlookBar.Item item, String classic, String iconId) {
+        Runnable apply = () -> {
+            item.setIcon(SwingIcons.large(iconId, DIcons.barIconSize(DIcons.iconSet())).orElse(icon(classic)));
+            // The palette's icons are 16 pixels: a flat icon reads better there than a shrunken jewel.
+            item.setPaletteIcon(SwingIcons.small(iconId, 16).orElse(null));
+        };
+        apply.run();
+        SwingIcons.onChange(apply);
     }
 
     private static Icon icon(String name) {
@@ -223,6 +254,12 @@ public final class DemoApp {
         // The same closer as the window's close button, so both ask the same question.
         frame.getCloser().ifPresent(exit::addActionListener);
         file.add(exit);
+        Runnable menuIcons = () -> {
+            commands.setIcon(SwingIcons.small("command-palette", 16).orElse(null));
+            exit.setIcon(SwingIcons.small("exit", 16).orElse(null));
+        };
+        menuIcons.run();
+        SwingIcons.onChange(menuIcons);
 
         JMenu theme = new JMenu("Theme");
         theme.setMnemonic(KeyEvent.VK_T);
@@ -244,6 +281,7 @@ public final class DemoApp {
             }
         });
         theme.add(classic);
+        theme.add(iconSetMenu());
 
         JMenuBar bar = new JMenuBar();
         bar.add(file);
@@ -253,15 +291,67 @@ public final class DemoApp {
         return bar;
     }
 
+    /** Theme › Icon Set: Erin's Spectrum Jewels, her flat Spectrum Collection, or the classic icons. */
+    private static JMenu iconSetMenu() {
+        JMenu menu = new JMenu("Icon Set");
+        ButtonGroup group = new ButtonGroup();
+        for (IconSet set : IconSet.values()) {
+            JRadioButtonMenuItem item = new JRadioButtonMenuItem(set.displayName(), DIcons.iconSet() == set);
+            item.addActionListener(e -> {
+                DIcons.setIconSet(set);
+                PREFS.put("iconSet", set.name());
+                MessageIcons.use(dialogStyle(set));
+            });
+            group.add(item);
+            menu.add(item);
+        }
+        return menu;
+    }
+
+    private static IconSet savedIconSet() {
+        try {
+            return IconSet.valueOf(PREFS.get("iconSet", IconSet.JEWELS.name()));
+        } catch (IllegalArgumentException unknown) {
+            return IconSet.JEWELS;
+        }
+    }
+
+    /** Dialogs follow the icon set: Erin's flat icons, or the classic spinning signs. */
+    private static MessageIcons.Style dialogStyle(IconSet set) {
+        return set == IconSet.CLASSIC ? MessageIcons.Style.ANIMATED : MessageIcons.Style.SPECTRUM;
+    }
+
     private static JMenu dialogsMenu(DFrame frame) {
         JMenu menu = new JMenu("Dialogs");
         menu.setMnemonic(KeyEvent.VK_D);
 
-        JCheckBoxMenuItem animated = new JCheckBoxMenuItem("Animated Icons",
-                MessageIcons.current() == MessageIcons.Style.ANIMATED);
-        animated.addActionListener(e -> MessageIcons.use(
-                animated.isSelected() ? MessageIcons.Style.ANIMATED : MessageIcons.Style.LOOK_AND_FEEL));
-        menu.add(animated);
+        // Which icons dialogs show. Changing the icon set picks one too, so tick the one in use on opening.
+        Map<MessageIcons.Style, JRadioButtonMenuItem> styles = new LinkedHashMap<>();   // in menu order
+        ButtonGroup group = new ButtonGroup();
+        styles.put(MessageIcons.Style.SPECTRUM, new JRadioButtonMenuItem("Spectrum Icons"));
+        styles.put(MessageIcons.Style.ANIMATED, new JRadioButtonMenuItem("Animated Icons"));
+        styles.put(MessageIcons.Style.LOOK_AND_FEEL, new JRadioButtonMenuItem("Theme's Own Icons"));
+        styles.forEach((style, item) -> {
+            item.addActionListener(e -> MessageIcons.use(style));
+            group.add(item);
+            menu.add(item);
+        });
+        menu.addMenuListener(new MenuListener() {
+            @Override
+            public void menuSelected(MenuEvent e) {
+                styles.get(MessageIcons.current()).setSelected(true);
+            }
+
+            @Override
+            public void menuDeselected(MenuEvent e) {
+                // nothing to do
+            }
+
+            @Override
+            public void menuCanceled(MenuEvent e) {
+                // nothing to do
+            }
+        });
         menu.addSeparator();
 
         // Plain JOptionPane calls: MessageIcons styles them without any wrapper.

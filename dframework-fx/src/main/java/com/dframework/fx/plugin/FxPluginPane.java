@@ -18,6 +18,7 @@ import javafx.scene.layout.HBox;
 import javafx.stage.Window;
 
 import com.dframework.core.plugin.PluginRuntime;
+import com.dframework.fx.FxIcons;
 
 /**
  * Hosts one {@link FxPlugin}: a slim header with the plugin's icon, name and
@@ -62,7 +63,8 @@ public class FxPluginPane extends BorderPane {
 
         Label title = new Label(plugin.name());
         title.setStyle("-fx-font-weight: bold; -fx-font-size: 1.15em;");
-        icon(plugin.iconUrl()).ifPresent(title::setGraphic);
+        title.setGraphic(headerIcon(plugin));
+        FxIcons.onChange(() -> title.setGraphic(headerIcon(plugin)));
         title.setGraphicTextGap(8);
         Label description = new Label(plugin.description());
         description.getStyleClass().add("text-muted");   // AtlantaFX's quieter text
@@ -184,6 +186,13 @@ public class FxPluginPane extends BorderPane {
         text.setEditable(false);
         text.setWrapText(true);
         return text;
+    }
+
+    /** The plugin's flat icon, or its own icon at 20 pixels under Classic or without an icon id. */
+    private static Node headerIcon(FxPlugin plugin) {
+        String id = plugin.iconId();
+        Optional<Image> flat = id == null ? Optional.empty() : FxIcons.small(id, 24);
+        return flat.isPresent() ? FxIcons.view(flat, 24) : icon(plugin.iconUrl()).orElse(null);
     }
 
     private static Optional<Node> icon(URL url) {

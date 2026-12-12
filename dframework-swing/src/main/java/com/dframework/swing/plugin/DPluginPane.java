@@ -18,6 +18,7 @@ import javax.swing.JTextArea;
 import javax.swing.SwingConstants;
 
 import com.dframework.core.plugin.PluginRuntime;
+import com.dframework.swing.util.SwingIcons;
 
 /**
  * Hosts one {@link DPlugin}: a slim header with the plugin's icon, name and
@@ -45,7 +46,8 @@ public class DPluginPane extends JPanel {
         this.context = contexts.create(plugin, this);
         this.runtime = new PluginRuntime<>(plugin, context, () -> plugin.createView(context));
 
-        JLabel title = new JLabel(plugin.name(), small(plugin.icon()), SwingConstants.LEADING);
+        JLabel title = new JLabel(plugin.name(), headerIcon(plugin), SwingConstants.LEADING);
+        SwingIcons.onChange(() -> title.setIcon(headerIcon(plugin)));
         title.setFont(title.getFont().deriveFont(Font.BOLD, title.getFont().getSize2D() * 1.15f));
         title.setIconTextGap(8);
         JLabel description = new JLabel(plugin.description());
@@ -121,6 +123,12 @@ public class DPluginPane extends JPanel {
         text.setWrapStyleWord(true);
         text.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
         return new JScrollPane(text);
+    }
+
+    /** The plugin's flat icon, or its own icon at 20 pixels under Classic or without an icon id. */
+    private static Icon headerIcon(DPlugin plugin) {
+        String id = plugin.iconId();
+        return Optional.ofNullable(id).flatMap(i -> SwingIcons.small(i, 24)).orElseGet(() -> small(plugin.icon()));
     }
 
     private static Icon small(Icon icon) {

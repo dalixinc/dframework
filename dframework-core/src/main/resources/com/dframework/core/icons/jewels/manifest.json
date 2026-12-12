@@ -1,0 +1,151 @@
+{
+  "name": "DFramework Spectrum Jewels",
+  "sizes": [
+    48,
+    64,
+    96,
+    128,
+    256,
+    512
+  ],
+  "palette": {
+    "ruby": "#F04450",
+    "amber": "#F5C542",
+    "emerald": "#48C774",
+    "cyan": "#22C9E8"
+  },
+  "icons": [
+    {
+      "id": "controls",
+      "label": "Controls",
+      "colour": "cyan",
+      "category": "DFramework"
+    },
+    {
+      "id": "fields",
+      "label": "Fields",
+      "colour": "emerald",
+      "category": "DFramework"
+    },
+    {
+      "id": "toasts",
+      "label": "Toasts",
+      "colour": "amber",
+      "category": "DFramework"
+    },
+    {
+      "id": "table",
+      "label": "Table",
+      "colour": "cyan",
+      "category": "DFramework"
+    },
+    {
+      "id": "notes",
+      "label": "Notes",
+      "colour": "amber",
+      "category": "DFramework"
+    },
+    {
+      "id": "users",
+      "label": "Users",
+      "colour": "emerald",
+      "category": "DFramework"
+    },
+    {
+      "id": "theme",
+      "label": "Theme",
+      "colour": "ruby",
+      "category": "DFramework"
+    },
+    {
+      "id": "app-manager",
+      "label": "App Manager",
+      "colour": "cyan",
+      "category": "DFramework"
+    },
+    {
+      "id": "dns-dig",
+      "label": "DNS Dig",
+      "colour": "cyan",
+      "category": "DFramework"
+    },
+    {
+      "id": "git-browser",
+      "label": "Git Browser",
+      "colour": "ruby",
+      "category": "DFramework"
+    },
+    {
+      "id": "time-in-java",
+      "label": "Time in Java",
+      "colour": "amber",
+      "category": "DFramework"
+    },
+    {
+      "id": "about",
+      "label": "About DFramework",
+      "colour": "cyan",
+      "category": "DFramework"
+    },
+    {
+      "id": "showcase",
+      "label": "Showcase",
+      "colour": "cyan",
+      "category": "DFramework"
+    },
+    {
+      "id": "tracker",
+      "label": "Tracker 2",
+      "colour": "emerald",
+      "category": "DFramework"
+    },
+    {
+      "id": "admin",
+      "label": "Admin",
+      "colour": "ruby",
+      "category": "DFramework"
+    },
+    {
+      "id": "plugins",
+      "label": "Plugins",
+      "colour": "emerald",
+      "category": "DFramework"
+    },
+    {
+      "id": "dframework",
+      "label": "DFramework",
+      "colour": "cyan",
+      "category": "DFramework"
+    },
+    {
+      "id": "stock-control",
+      "label": "Stock Control",
+      "colour": "amber",
+      "category": "Business examples"
+    },
+    {
+      "id": "point-of-sale",
+      "label": "Point of Sale",
+      "colour": "cyan",
+      "category": "Business examples"
+    },
+    {
+      "id": "cash-book",
+      "label": "Cash Book",
+      "colour": "cyan",
+      "category": "Business examples"
+    },
+    {
+      "id": "creditors",
+      "label": "Creditors",
+      "colour": "ruby",
+      "category": "Business examples"
+    },
+    {
+      "id": "debtors",
+      "label": "Debtors",
+      "colour": "emerald",
+      "category": "Business examples"
+    }
+  ]
+}

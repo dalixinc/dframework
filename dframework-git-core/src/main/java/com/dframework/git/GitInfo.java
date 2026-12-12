@@ -11,6 +11,9 @@ public final class GitInfo {
     /** The plugin id in both toolkits: names its settings node and its audit records. */
     public static final String ID = "com.dframework.git";
 
+    /** Its picture among DFramework\'s icons (DIcons): the jewel and the flat icon of this id. */
+    public static final String ICON_ID = "git-browser";
+
     public static final String NAME = "Git Browser";
 
     public static final String DESCRIPTION = "Explore a git repository, read-only, and see every command that runs.";

@@ -28,7 +28,7 @@ build (`UserGuideExamplesTest`), so they can't drift from the API.
 
 | Module | Contents |
 |---|---|
-| `dframework-core` | The toolkit-neutral logic both libraries share (`com.dframework.core`): validators, input filters, the audit log, command running, the AI assistant API |
+| `dframework-core` | The toolkit-neutral logic both libraries share (`com.dframework.core`): validators, input filters, the audit log, command running, the AI assistant API, and Erin's icon packs |
 | `dframework-swing` | The Swing library (`com.dframework.swing`), built on core |
 | `dframework-demo` | Showcase app: Outlook-bar navigation, live theme switcher, validated fields |
 | `dframework-dig-core` | DNS Dig's engine, with no user interface: the command line, input rules, the output parser and what it reports |
@@ -89,7 +89,9 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
 - **`MessageIcons`**: one call, `MessageIcons.use(MessageIcons.Style.ANIMATED)`,
   puts DFramework's classic spinning road-sign icons on *every*
   `JOptionPane` in the app, including plain `JOptionPane.showMessageDialog`
-  calls. They survive theme switches; `Style.LOOK_AND_FEEL` turns them off.
+  calls. They survive theme switches. `Style.SPECTRUM` uses Erin's flat
+  icons instead, light or dark to suit the theme, and `Style.LOOK_AND_FEEL`
+  goes back to the theme's own.
 - **`DTextField`** (rebuilt from 2007): a text field with input filtering,
   live validation and a focus highlight.
   - **Input filtering:** `field.setInputFilter(InputFilter.digits().and(InputFilter.maxLength(3)))`
@@ -239,6 +241,14 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   runtime restyles every open window. `DTheme.available()` lists what works on
   the current platform.
 - **`DResources`**: classpath-based loading of icons and localised messages.
+- **Icons** (`DIcons`, `SwingIcons`, `FxIcons`): two icon packs by Erin,
+  Image 7 Synthetics. 22 **Spectrum Jewels** for Outlook bars, and the 51
+  flat icons of the **Spectrum Collection**, in light and dark, for menus,
+  buttons, toasts and dialogs. Ask by id (`SwingIcons.small("save", 16)`)
+  and get the right one for the theme, sharp on HiDPI screens. One setting
+  switches the whole app between jewels, flat icons and the classic GIFs,
+  and plugins name theirs with `iconId()`. Both demos have it under
+  *Theme › Icon Set*.
 - **`DFramework.version()`**: the library's version, stamped by the build
   from `gradle.properties`. The demo shows it in the status bar and the
   About box.

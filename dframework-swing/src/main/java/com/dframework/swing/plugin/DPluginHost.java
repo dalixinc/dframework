@@ -10,14 +10,17 @@ import java.util.ServiceLoader;
 import java.util.function.Consumer;
 import java.util.prefs.Preferences;
 
+import javax.swing.Icon;
 import javax.swing.JComponent;
 
 import com.dframework.core.ai.AiAssistant;
 import com.dframework.core.audit.AuditLog;
+import com.dframework.core.icon.DIcons;
 import com.dframework.core.plugin.PluginEnvironment;
 import com.dframework.swing.command.Command;
 import com.dframework.swing.command.DCommandPalette;
 import com.dframework.swing.nav.DOutlookBar;
+import com.dframework.swing.util.SwingIcons;
 
 /**
  * Finds {@link DPlugin}s and hosts them.
@@ -118,10 +121,27 @@ public final class DPluginHost {
         for (DPlugin plugin : plugins) {
             DPluginPane pane = mount(plugin);
             DOutlookBar.Group group = groups.computeIfAbsent(plugin.category(), bar::addGroup);
-            group.addItem(plugin.name(), plugin.icon(), e -> show.accept(pane));
+            DOutlookBar.Item item = group.addItem(plugin.name(), barIcon(plugin), e -> show.accept(pane));
+            item.setPaletteIcon(paletteIcon(plugin));
+            // Follow the icon set and the theme (flat icons have light and dark versions).
+            SwingIcons.onChange(() -> {
+                item.setIcon(barIcon(plugin));
+                item.setPaletteIcon(paletteIcon(plugin));
+            });
             mounted.add(pane);
         }
         return mounted;
+    }
+
+    /** The plugin's Outlook bar icon in the application's icon set. */
+    static Icon barIcon(DPlugin plugin) {
+        return SwingIcons.forPlugin(plugin, DIcons.barIconSize(DIcons.iconSet()), plugin.icon());
+    }
+
+    /** The plugin's 16-pixel flat icon for the command palette, or {@code null} to shrink the bar's. */
+    static Icon paletteIcon(DPlugin plugin) {
+        String id = plugin.iconId();
+        return id == null ? null : SwingIcons.small(id, 16).orElse(null);
     }
 
     /** Shuts every started plugin down, e.g. when the application exits. */

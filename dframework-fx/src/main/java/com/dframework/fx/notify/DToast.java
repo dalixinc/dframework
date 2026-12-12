@@ -26,6 +26,7 @@ import javafx.stage.Popup;
 import javafx.stage.PopupWindow;
 import javafx.stage.Window;
 
+import com.dframework.fx.FxIcons;
 import com.dframework.fx.theme.FxTheme;
 import com.dframework.fx.theme.FxThemeManager;
 
@@ -60,6 +61,11 @@ public final class DToast {
 
         Type(Color accent) {
             this.accent = accent;
+        }
+
+        /** The id of this type's flat icon among DFramework's icons: info, success, warning or error. */
+        public String iconId() {
+            return name().toLowerCase(java.util.Locale.ROOT);
         }
 
         public Color accent() {
@@ -111,6 +117,12 @@ public final class DToast {
         HBox.setHgrow(text, Priority.ALWAYS);
 
         box = new HBox(accent, text);
+        // Erin's status icon (her Spectrum Collection), unless the application chose the Classic icon set.
+        Node icon = FxIcons.view(FxIcons.small(b.type.iconId(), 24), 24);
+        if (icon != null) {
+            HBox.setMargin(icon, new Insets(10, 0, 10, 10));
+            box.getChildren().add(1, icon);
+        }
         if (b.actionText != null) {
             Button action = new Button(b.actionText);
             action.setOnAction(e -> {

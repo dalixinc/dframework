@@ -42,6 +42,8 @@ import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 import javax.swing.UIManager;
 
+import com.dframework.swing.util.SwingIcons;
+
 /**
  * A short, non-blocking notification that slides into a corner of the window
  * and fades away by itself.
@@ -73,6 +75,11 @@ public final class DToast {
 
         Type(Color accent) {
             this.accent = accent;
+        }
+
+        /** The id of this type's flat icon among DFramework's icons: info, success, warning or error. */
+        public String iconId() {
+            return name().toLowerCase(Locale.ROOT);
         }
 
         public Color accent() {
@@ -437,7 +444,8 @@ public final class DToast {
             setOpaque(false);
             setBorder(BorderFactory.createEmptyBorder(10, 16, 10 + SHADOW, 10 + SHADOW));
 
-            JLabel icon = new JLabel(new TypeIcon(b.type, 20));
+            // Erin's status icon (her Spectrum Collection), or the drawn one under the Classic icon set.
+            JLabel icon = new JLabel(SwingIcons.small(b.type.iconId(), 24).orElseGet(() -> new TypeIcon(b.type, 20)));
             icon.setVerticalAlignment(JLabel.TOP);
             add(icon, BorderLayout.WEST);
 

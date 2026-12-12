@@ -7,11 +7,14 @@ import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Container;
+import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
 import javax.swing.AbstractButton;
+import javax.swing.Icon;
+import javax.swing.ImageIcon;
 import javax.swing.JScrollBar;
 import javax.swing.JScrollPane;
 
@@ -172,5 +175,23 @@ class DOutlookBarTest {
             }
         }
         throw new AssertionError(title);
+    }
+
+    @Test
+    void anItemsIconCanChangeAndThePaletteCanHaveItsOwn() {
+        Icon jewel = new ImageIcon(new BufferedImage(48, 48, BufferedImage.TYPE_INT_ARGB));
+        Icon flat = new ImageIcon(new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB));
+        assertThat(logCall.getPaletteIcon()).isNull();   // no icon at all
+
+        logCall.setIcon(jewel);
+        assertThat(logCall.getIcon()).isSameAs(jewel);
+        assertThat(logCall.getPaletteIcon()).as("falls back to the bar's").isSameAs(jewel);
+
+        logCall.setPaletteIcon(flat);
+        assertThat(logCall.getPaletteIcon()).isSameAs(flat);
+        assertThat(logCall.getIcon()).isSameAs(jewel);
+
+        logCall.setPaletteIcon(null);
+        assertThat(logCall.getPaletteIcon()).isSameAs(jewel);
     }
 }

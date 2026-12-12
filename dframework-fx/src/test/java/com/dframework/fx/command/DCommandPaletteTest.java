@@ -16,6 +16,8 @@ import javafx.scene.control.MenuItem;
 import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
+import javafx.scene.image.Image;
+import javafx.scene.image.WritableImage;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyCodeCombination;
 import javafx.scene.input.KeyCombination;
@@ -268,6 +270,21 @@ class DCommandPaletteTest {
             assertThat(seen).as("the handler sees the new state").containsExactly(true, false);
             assertThat(large.isSelected()).isTrue();
             assertThat(small.isSelected()).isFalse();
+        });
+    }
+
+    @Test
+    void outlookBarItemsShowTheirPaletteIconElseTheirBarIcon() throws Exception {
+        FxToolkit.onFx(() -> {
+            Image jewel = new WritableImage(48, 48);
+            Image flat = new WritableImage(16, 16);
+            DOutlookBar bar = new DOutlookBar();
+            DOutlookBar.Group group = bar.addGroup("Showcase");
+            group.addItem("Table", jewel, () -> { });
+            group.addItem("Notes", jewel, () -> { }).setPaletteIcon(flat);
+
+            assertThat(DCommandPalette.outlookBarCommands(bar)).extracting(Command::icon).containsExactly(jewel, flat);
+            return null;
         });
     }
 }

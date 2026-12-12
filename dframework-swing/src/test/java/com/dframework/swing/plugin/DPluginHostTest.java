@@ -10,11 +10,14 @@ import java.util.List;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JScrollPane;
+import javax.swing.SwingUtilities;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import com.dframework.core.audit.AuditLog;
+import com.dframework.core.icon.DIcons;
+import com.dframework.core.icon.IconSet;
 import com.dframework.swing.nav.DOutlookBar;
 
 class DPluginHostTest {
@@ -119,5 +122,32 @@ class DPluginHostTest {
             }
         }
         return false;
+    }
+
+    @Test
+    void pluginsGetTheirJewelOnTheBarAndFollowTheIconSet() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            DOutlookBar bar = new DOutlookBar();
+            host.addToOutlookBar(bar, List.of(new DPlugin() {
+                public String id() { return "dig"; }
+                public String name() { return "DNS Dig"; }
+                public String iconId() { return "dns-dig"; }
+                public JComponent createView(PluginContext c) { return new JLabel(); }
+            }), pane -> { });
+            DOutlookBar.Item item = bar.getGroups().get(0).getItems().get(0);
+            try {
+                assertThat(item.getIcon().getIconWidth()).as("a jewel").isEqualTo(48);
+                assertThat(item.getPaletteIcon().getIconWidth()).as("the flat icon").isEqualTo(16);
+
+                DIcons.setIconSet(IconSet.SPECTRUM);
+                assertThat(item.getIcon().getIconWidth()).as("a flat icon").isEqualTo(32);
+
+                DIcons.setIconSet(IconSet.CLASSIC);
+                assertThat(item.getIcon()).as("the plugin's own, here none").isNull();
+                assertThat(item.getPaletteIcon()).isNull();
+            } finally {
+                DIcons.setIconSet(IconSet.JEWELS);
+            }
+        });
     }
 }

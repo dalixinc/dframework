@@ -115,4 +115,31 @@ class DCollapsiblePaneTest {
             assertThat(split.getDividerPositions()[0]).isGreaterThan(0.9);
         });
     }
+
+    @Test
+    void splitBelowNeverSqueezesTheDetailsBelowTheirMinimum() throws Exception {
+        onFx(() -> {
+            // Like App Manager's "Under the hood" in a tall window: a third isn't enough.
+            StackPane main = new StackPane(new Label("results"));
+            StackPane needy = new StackPane(new Label("commands, history and the audit-log note"));
+            needy.setMinHeight(300);
+            needy.setPrefHeight(320);
+            DCollapsiblePane details = new DCollapsiblePane("Under the hood", needy);
+            SplitPane split = DCollapsiblePane.splitBelow(main, details);
+            new Scene(split, 600, 600);
+            split.applyCss();
+            split.layout();
+            Splits.fit(split, details, DCollapsiblePane.DETAILS_SHARE);
+            split.layout();
+
+            assertThat(needy.getHeight()).as("the content gets its minimum").isGreaterThanOrEqualTo(300);
+            assertThat(split.getDividerPositions()[0]).isLessThan(0.5);
+
+            details.setExpanded(false);
+            split.applyCss();
+            split.layout();
+            Splits.fit(split, details, DCollapsiblePane.DETAILS_SHARE);
+            assertThat(split.getDividerPositions()[0]).as("closing still gives the room back").isGreaterThan(0.9);
+        });
+    }
 }
