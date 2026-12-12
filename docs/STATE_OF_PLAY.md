@@ -2,14 +2,14 @@
 
 | | |
 |---|---|
-| **Date** | 9 December 2026, checked at about 4:59 PM ET |
-| **`main`** | [`3b169a7`](https://github.com/dalixinc/dframework/commit/3b169a7), "Merge pull request #1 from dalixinc/fx-dig-port" (9 Dec, 4:31 PM ET) |
-| **Newest branch** | [`fx-breadcrumbs`](https://github.com/dalixinc/dframework/tree/fx-breadcrumbs) at [`1f8f6e9`](https://github.com/dalixinc/dframework/commit/1f8f6e9), "Add breadcrumbs for JavaFX" (9 Dec, 4:47 PM ET) |
+| **Date** | 12 December 2026, checked at about 5:10 PM ET |
+| **`main`** | [`2d272d4`](https://github.com/dalixinc/dframework/commit/2d272d4), "Merge pull request #18 from dalixinc/fx-icon-theme" (12 Dec, 5:06 PM ET) |
+| **Open work** | None: every pull request (#1 to #18) is merged. Next up is the D server ([section 12](#12-suggested-next-steps)). |
 | **Repository** | https://github.com/dalixinc/dframework (public) |
 
-*A living document. It will be edited as the work moves on. Unless a section says otherwise, it describes the newest branch, `fx-breadcrumbs`, which contains everything on `main` plus the four stacked JavaFX commits.*
+*A living document. It will be edited as the work moves on. It describes `main`, which now holds everything.*
 
-*Written by Quartus for Dale, from a read-only look at the repository. Nothing on GitHub was changed. The work described here is by Dale, Claudelet and the Image 7 team.*
+*First written by Quartus for Dale on 9 December, from a read-only look at the repository. Brought up to date by Claudelet on 12 December, after PRs #6 to #18 landed. The work described here is by Dale, Claudelet and the Image 7 team, with icons by Erin.*
 
 ---
 
@@ -34,7 +34,7 @@
 
 DFramework is a **Swing metaframework**: a library that extends the standard Swing components to give better defaults and a better experience out of the box. Since October 2026 it has also been growing a **JavaFX** version alongside the Swing one, sharing as much logic as possible between the two.
 
-From the Technical Manual ([docs/TECHNICAL_MANUAL.md](https://github.com/dalixinc/dframework/blob/fx-breadcrumbs/docs/TECHNICAL_MANUAL.md), section 1):
+From the Technical Manual ([docs/TECHNICAL_MANUAL.md](https://github.com/dalixinc/dframework/blob/main/docs/TECHNICAL_MANUAL.md), section 1):
 
 | Year | Milestone |
 |---|---|
@@ -65,13 +65,21 @@ The original sources survive in `dframework.zip` at the root of the repository a
 | Wed 9 Dec, 4:32 PM | `e1496e3` | Add the command palette for JavaFX |
 | Wed 9 Dec, 4:41 PM | `5b818b6` | Add the Outlook bar for JavaFX |
 | Wed 9 Dec, 4:47 PM | `1f8f6e9` | Add breadcrumbs for JavaFX |
+| Wed 9 Dec, 4:54 PM | `ea835f2`, `ccc7c45` | Split the Git Browser's engine into `dframework-git-core`; add the Git Browser for JavaFX |
+| Wed 9 Dec, 5:20 PM | `cdd9cf1`, `fcda01e` | Split Time in Java's engine into `dframework-time-core`; add Time in Java for JavaFX |
+| Wed 9 Dec, 5:56 PM | `e6b030d` | Add `DToggleSwitch` for JavaFX |
+| Thu 10 Dec, 1:42 PM | `90035cf` … `ff1ebec` | **App Manager** (the "app restarter"): engine, Swing, JavaFX, then Windows support |
+| Thu 10 Dec, 4:06 PM | `dc241b2`, `e92f5b8` | PRs #6 and #7: the JavaFX stack and the docs reach `main` |
+| Thu 10 Dec, 6:53 PM | `94011fc` | PR #15: PRs #8 to #14 (Git, Time, toggle switch, App Manager) reach `main` |
+| Thu 10 Dec, 7:26 PM | `31a879f`, `0a5b5a1` | `DBusyPane` and `DCollapsiblePane` for JavaFX (PRs #16 and #17) |
+| Thu 10 Dec, 8:16 PM | `01c0e36`, `9084d96` | Erin's Spectrum icon packs in both toolkits, and a JavaFX layout fix (PR #18, merged 12 Dec) |
 
 The commit messages on the JavaFX branches carry a "Co-Authored-By" line for Claude; the work itself is Claudelet's, on Dale's direction.
 
 **Documentation in the repository:**
-- [README.md](https://github.com/dalixinc/dframework/blob/fx-breadcrumbs/README.md): overview, module table, quick start.
-- [docs/USER_GUIDE.md](https://github.com/dalixinc/dframework/blob/fx-breadcrumbs/docs/USER_GUIDE.md): how to use every component, with examples.
-- [docs/TECHNICAL_MANUAL.md](https://github.com/dalixinc/dframework/blob/fx-breadcrumbs/docs/TECHNICAL_MANUAL.md): architecture, design decisions, traps, the JavaFX roadmap.
+- [README.md](https://github.com/dalixinc/dframework/blob/main/README.md): overview, module table, quick start.
+- [docs/USER_GUIDE.md](https://github.com/dalixinc/dframework/blob/main/docs/USER_GUIDE.md): how to use every component, with examples.
+- [docs/TECHNICAL_MANUAL.md](https://github.com/dalixinc/dframework/blob/main/docs/TECHNICAL_MANUAL.md): architecture, design decisions, traps, the JavaFX roadmap.
 - `docs/site/build_handbook.py` turns the two documents into the two-page *DFramework Handbook* web pages.
 
 ---
@@ -110,12 +118,6 @@ cd dframework
 python3 docs/site/build_handbook.py  # regenerate the handbook web pages
 ```
 
-To look at a JavaFX branch without disturbing `main`:
-
-```sh
-git switch fx-breadcrumbs
-```
-
 The guide's Java examples are compiled by the build (`UserGuideExamplesTest` in `dframework-demo`), so the documentation can't drift from the code.
 
 ---
@@ -133,33 +135,29 @@ graph TD
     fx["dframework-fx<br/>JavaFX library"]
     demo["dframework-demo<br/>Swing showcase"]
     fxdemo["dframework-fx-demo<br/>JavaFX showcase"]
-    digcore["dframework-dig-core<br/>DNS Dig engine, no user interface"]
-    dig["dframework-dig<br/>DNS Dig<br/>(Swing plugin)"]
-    digfx["dframework-dig-fx<br/>DNS Dig for JavaFX"]
-    git["dframework-git<br/>Git Browser (Swing)"]
-    time["dframework-time<br/>Time in Java (Swing)"]
     ai["dframework-ai<br/>Claude helper"]
+    pcore["four plugin engines<br/>dig-core, git-core,<br/>time-core, apps-core"]
+    pswing["four Swing plugins<br/>dig, git, time, apps"]
+    pfx["four JavaFX plugins<br/>dig-fx, git-fx,<br/>time-fx, apps-fx"]
 
     swing --> core
     fx --> core
-    digcore --> core
     ai --> core
+    pcore --> core
+    pswing --> swing
+    pswing --> pcore
+    pfx --> fx
+    pfx --> pcore
     demo --> swing
     fxdemo --> fx
-    dig --> swing
-    dig --> digcore
-    digfx --> fx
-    digfx --> digcore
-    git --> swing
-    time --> swing
 
-    demo -.-> dig
-    demo -.-> git
-    demo -.-> time
+    demo -.-> pswing
     demo -.-> ai
-    fxdemo -.-> digfx
+    fxdemo -.-> pfx
     fxdemo -.-> ai
 ```
+
+Each plugin comes as three modules: an engine with no user interface, and a Swing and a JavaFX view on top of it. For DNS Dig that's `dframework-dig-core`, `dframework-dig` and `dframework-dig-fx`; the others follow the same naming.
 
 The key design idea: **neither `dframework-core` nor `dframework-fx` depends on the Swing library.** Core doesn't even use `java.desktop`, the Java desktop module that holds Swing. So a validator, a filter or the audit log behaves the same whichever toolkit draws the screen.
 
@@ -167,16 +165,20 @@ The key design idea: **neither `dframework-core` nor `dframework-fx` depends on 
 
 | Module | What it is | Key classes |
 |---|---|---|
-| `dframework-core` | The toolkit-neutral logic both libraries share. A proper Java module (it has a `module-info.java`). | `Validator`, `InputFilter`, `PasteCleaners`, `CloseAction`, `DFramework` (the version), `Messages`, `AuditLog`, `FuzzyMatcher`, `CommandSearch`, `TableFilter`, `BreadcrumbFolding`, `CommandRunner`, `CommandLines`, `CommandHistory`, `CommitGraph`, `GraphCommit`, the `AiAssistant` interface and `ExplainReport`, and the plugin API (`Plugin`, `PluginServices`, `PluginRuntime`, `PluginEnvironment`, `PluginCommand`) |
+| `dframework-core` | The toolkit-neutral logic both libraries share. A proper Java module (it has a `module-info.java`). | `Validator`, `InputFilter`, `PasteCleaners`, `CloseAction`, `DFramework` (the version), `Messages`, `AuditLog`, `FuzzyMatcher`, `CommandSearch`, `TableFilter`, `BreadcrumbFolding`, `CommandRunner`, `CommandLines`, `CommandHistory`, `CommitGraph`, `GraphCommit`, the `AiAssistant` interface and `ExplainReport`, the plugin API (`Plugin`, `PluginServices`, `PluginRuntime`, `PluginEnvironment`, `PluginCommand`), and the icons (`DIcons`, `IconSet`, and Erin's two packs as resources) |
 | `dframework-swing` | The Swing library. Depends on core and on FlatLaf. Not a Java module itself (it declares an automatic module name), because Kunststoff is a classpath-only jar. | See the [catalogue in section 6](#6-the-swing-librarys-component-catalogue) |
-| `dframework-fx` | DFramework for JavaFX (early). A Java module. Built on core, OpenJFX 21 and AtlantaFX. | `DStage`, `FxTheme`/`FxThemeManager`, `DTextField`, `DSearchField`, `DTableView`, `DTablePane`, `DCommandPalette`, `Command`, `DOutlookBar`, `DBreadcrumbBar`, `DToast`, `Splits`, `FxPlugin`, `FxPluginHost`, `FxPluginPane`, `FxPluginContext`, `FxCommandPane`, `FxExplainPane` |
+| `dframework-fx` | DFramework for JavaFX. A Java module. Built on core, OpenJFX 21 and AtlantaFX. | `DStage`, `FxTheme`/`FxThemeManager`, `DTextField`, `DSearchField`, `DTableView`, `DTablePane`, `DCommandPalette`, `Command`, `DOutlookBar`, `DBreadcrumbBar`, `DToast`, `DToggleSwitch`, `DBusyPane`, `DCollapsiblePane`, `DCommitGraph`, `Splits`, `FxIcons`, `FxPlugin`, `FxPluginHost`, `FxPluginPane`, `FxPluginContext`, `FxCommandPane`, `FxExplainPane` |
 | `dframework-demo` | The Swing showcase, also used as the integration test bed. | `DemoApp`, `FieldsScreen`, `CallsScreen`, `ToastsScreen`, `ShowcaseScreens`, `CallLog` |
 | `dframework-fx-demo` | The JavaFX showcase, a modular app run from the module path. | `FxDemoApp`, `CallsPage` |
 | `dframework-dig-core` | DNS Dig's engine, with no user interface: the command line, input rules, the output parser and what it reports. | `DigCommand`, `DigInput`, `DigOptions`, `DigOutput`, `DigReport`, `DigInfo`, `DigExplainPrompt` |
 | `dframework-dig` | DNS Dig as a Swing plugin. | `DigPlugin`, `DigView` (package `com.dframework.dig.swing`) |
 | `dframework-dig-fx` | DNS Dig as a JavaFX plugin, sharing the engine, settings and audit history with the Swing one. | `DigPlugin`, `DigView` (package `com.dframework.dig.fx`) |
-| `dframework-git` | Git Browser, a Swing plugin: explore a repository read-only, with a drawn commit graph and git's raw objects, and see exactly what runs. | `GitPlugin`, `GitView`, `GitCommands`, `GitLog`, `GitObjects`, `GitPreset`, `GitInput`, `ObjectChoice`, `GitExplainPrompt` |
-| `dframework-time` | Time in Java, a Swing plugin for talks: Java's date and time APIs from 1996 to today, then leap seconds, GPS and relativity, every example compiled and run live. | `TimePlugin`, `TimeView`, `Lessons`, `Lesson`, `SnippetRunner`, `SnippetPanel`, `CodeArea`, `EraTimeline`, `JavaSyntax` |
+| `dframework-git-core` | The Git Browser's engine: its read-only commands, input rules, parsers and what it reports. | `GitCommands`, `GitLog`, `GitObjects`, `GitPreset`, `GitInput`, `ObjectChoice`, `GitReport`, `GitInfo`, `GitExplainPrompt` |
+| `dframework-git`, `dframework-git-fx` | The Git Browser for Swing and for JavaFX: explore a repository read-only, with a drawn commit graph and git's raw objects, and see exactly what runs. | `GitPlugin`, `GitView` |
+| `dframework-time-core` | Time in Java's engine: the 17 lessons, the snippet runner (`javax.tools`, in memory) and Java syntax colouring. | `Lessons`, `Lesson`, `SnippetRunner`, `JavaSyntax`, `TimeReport`, `TimeInfo`, `TimeExplainPrompt` |
+| `dframework-time`, `dframework-time-fx` | Time in Java for Swing and for JavaFX, a plugin for talks: Java's date and time APIs from 1996 to today, then leap seconds, GPS and relativity, every example compiled and run live. | `TimePlugin`, `TimeView`, `EraTimeline`; Swing's `SnippetPanel`, `CodeArea`; JavaFX's `SnippetPane`, `CodeView`, `LessonList` |
+| `dframework-apps-core` | App Manager's engine (Linux and Windows): which apps and services you're running, and the commands that quit, restart, reset or restore them. | `AppManager`, `App`, `AppCommands`, `Proc`, `DesktopEntries`, `FlatpakInstances`, `WindowsApps`, `Service`, `ResetBackup`, `AppsReport`, `AppsInfo` |
+| `dframework-apps`, `dframework-apps-fx` | App Manager for Swing and for JavaFX, like Windows 11's *Settings › Apps*. | `AppsPlugin`, `AppsView` |
 | `dframework-ai` | A Claude-backed `AiAssistant`, optional, found at run time by Swing and JavaFX apps alike. Needs `ANTHROPIC_API_KEY`. | `ClaudeAssistant` |
 | `buildSrc` | The shared build logic (the convention plugin). | `dframework.java-conventions.gradle.kts` |
 
@@ -199,7 +201,7 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
         .show());
 ```
 
-The Swing showcase does the same, with a few extras ([dframework-demo/src/main/java/com/dframework/demo/DemoApp.java](https://github.com/dalixinc/dframework/blob/fx-breadcrumbs/dframework-demo/src/main/java/com/dframework/demo/DemoApp.java)):
+The Swing showcase does the same, with a few extras ([dframework-demo/src/main/java/com/dframework/demo/DemoApp.java](https://github.com/dalixinc/dframework/blob/main/dframework-demo/src/main/java/com/dframework/demo/DemoApp.java)):
 
 ```java
 DFrame frame = DFrame.builder()
@@ -218,7 +220,7 @@ The layout is an Outlook bar on the left, a breadcrumb trail above the screens, 
 
 ### A JavaFX app
 
-A JavaFX app extends `javafx.application.Application`. JavaFX calls its `start(Stage)` method on the JavaFX Application Thread. The JavaFX showcase ([dframework-fx-demo/src/main/java/com/dframework/fxdemo/FxDemoApp.java](https://github.com/dalixinc/dframework/blob/fx-breadcrumbs/dframework-fx-demo/src/main/java/com/dframework/fxdemo/FxDemoApp.java)):
+A JavaFX app extends `javafx.application.Application`. JavaFX calls its `start(Stage)` method on the JavaFX Application Thread. The JavaFX showcase ([dframework-fx-demo/src/main/java/com/dframework/fxdemo/FxDemoApp.java](https://github.com/dalixinc/dframework/blob/main/dframework-fx-demo/src/main/java/com/dframework/fxdemo/FxDemoApp.java)):
 
 ```java
 @Override
@@ -249,7 +251,7 @@ public void start(Stage ignored) {
 }
 ```
 
-The layout deliberately mirrors the Swing showcase: an Outlook bar on the left, a "DFramework › group › screen" trail above the screens, and the screens stacked in a `StackPane` (JavaFX's equivalent of Swing's `CardLayout`). On the newest branch, double-clicking a call in the Calls screen opens its details with a crumb of its own.
+The layout deliberately mirrors the Swing showcase: an Outlook bar on the left, a "DFramework › group › screen" trail above the screens, and the screens stacked in a `StackPane` (JavaFX's equivalent of Swing's `CardLayout`). Double-clicking a call in the Calls screen opens its details with a crumb of its own.
 
 ### Using it from another project
 
@@ -264,9 +266,8 @@ A plugin is a self-contained mini-application that a host finds and displays, "i
 **How plugins are found: `ServiceLoader`.** This is the JDK's standard plugin mechanism.
 - On the **classpath** (Swing), a plugin jar lists its class in a file under `META-INF/services/`. In this repository:
   - `dframework-dig/src/main/resources/META-INF/services/com.dframework.swing.plugin.DPlugin`
-  - `dframework-git/src/main/resources/META-INF/services/com.dframework.swing.plugin.DPlugin`
-  - `dframework-time/src/main/resources/META-INF/services/com.dframework.swing.plugin.DPlugin`
-- On the **module path** (JavaFX), the plugin's `module-info.java` declares it with `provides`. For example, [dframework-dig-fx/src/main/java/module-info.java](https://github.com/dalixinc/dframework/blob/fx-breadcrumbs/dframework-dig-fx/src/main/java/module-info.java):
+  - and the same file in `dframework-git`, `dframework-time` and `dframework-apps`
+- On the **module path** (JavaFX), the plugin's `module-info.java` declares it with `provides`. For example, [dframework-dig-fx/src/main/java/module-info.java](https://github.com/dalixinc/dframework/blob/main/dframework-dig-fx/src/main/java/module-info.java):
 
 ```java
 module com.dframework.dig.fx {
@@ -281,7 +282,7 @@ module com.dframework.dig.fx {
 The host declares `uses com.dframework.fx.plugin.FxPlugin;` in its own `module-info.java`. Under the Java module system only a module that declares `uses` may load a service, which is why core's `PluginEnvironment` takes the `ServiceLoader` from the caller.
 
 **One plugin API, two toolkits.** Everything about a plugin except its view lives in core, in `com.dframework.core.plugin`:
-- `Plugin`: identity (`id`, `name`, `description`, `category`, `iconUrl`) and lifecycle (`onShow`, `onHide`, `dispose`).
+- `Plugin`: identity (`id`, `name`, `description`, `category`, `iconUrl`, and `iconId`, which names one of Erin's icons) and lifecycle (`onShow`, `onHide`, `dispose`).
 - Swing's `DPlugin` and JavaFX's `FxPlugin` each extend `Plugin` and add only `createView` for their toolkit (`JComponent` in Swing, `Node` in JavaFX).
 - `PluginRuntime` runs the lifecycle for both toolkits: the view is created only when the plugin is first shown, a plugin that fails is contained in its own pane, and disposal happens once.
 - `PluginServices` is what the host gives a plugin: audit log, settings, the AI assistant, and `addCommand` for the palette.
@@ -307,9 +308,12 @@ public final class HelloFxPlugin implements FxPlugin {
 
 | Plugin | Swing | JavaFX | Notes |
 |---|---|---|---|
-| **DNS Dig** | `dframework-dig` | `dframework-dig-fx` | Runs `dig` lookups and shows exactly what runs ("Under the hood"), with history and optional "Explain with AI". Engine shared in `dframework-dig-core`. |
-| **Git Browser** | `dframework-git` | none yet | Read-only by design: a fixed menu of commands, a commit graph, an object inspector. |
-| **Time in Java** | `dframework-time` | none yet | A talk in a plugin; 17 lessons, examples compiled and run live. |
+| **DNS Dig** | `dframework-dig` | `dframework-dig-fx` | Runs `dig` lookups and shows exactly what runs ("Under the hood"), with history and optional "Explain with AI". |
+| **Git Browser** | `dframework-git` | `dframework-git-fx` | Read-only by design: a fixed menu of commands, a commit graph, an object inspector. |
+| **Time in Java** | `dframework-time` | `dframework-time-fx` | A talk in a plugin; 17 lessons, examples compiled and run live. |
+| **App Manager** | `dframework-apps` | `dframework-apps-fx` | Quit, force quit, restart, reset or restore a misbehaving app, and restart the services behind sound and the clipboard. Linux and Windows. |
+
+All four share their engine (a `*-core` module), settings and audit history between the two toolkits, and all four have "Under the hood" and "Explain with AI".
 
 The Claude helper (`dframework-ai`) is also found through `ServiceLoader`, using `META-INF/services/com.dframework.core.ai.AiAssistant`.
 
@@ -325,7 +329,7 @@ All paths are under `dframework-swing/src/main/java/com/dframework/swing/`.
 | `WindowMemory`, `WindowState` | `WindowMemory.java`, `WindowState.java` | Remembers a window's position, size and maximised state between runs (Java `Preferences`); the window states a `DFrame` can take. |
 | `DTheme`, `ThemeManager` | `theme/` | Installs FlatLaf themes, the JDK look and feels and Kunststoff, and keeps every open window in step. |
 | `ConfirmCloser` | `close/ConfirmCloser.java` | Asks "are you sure?" before closing, for both the close button and a menu item. |
-| `MessageIcons` | `dialog/MessageIcons.java` | Puts DFramework's classic spinning road-sign icons on every `JOptionPane`. |
+| `MessageIcons` | `dialog/MessageIcons.java` | Puts DFramework's classic spinning road-sign icons, or Erin's flat Spectrum icons, on every `JOptionPane`. |
 | `DTextField` | `field/DTextField.java` | A text field with input filtering, live validation, paste tidying and a focus highlight. |
 | `FocusHighlighter` | `field/FocusHighlighter.java` | Brings the focus highlight to any component. |
 | `DSearchField` | `field/DSearchField.java` | A search box with magnifier, clear button, Esc to clear, and debounced callbacks. |
@@ -342,6 +346,7 @@ All paths are under `dframework-swing/src/main/java/com/dframework/swing/`.
 | `DCommandPane` | `exec/DCommandPane.java` | The "Under the hood" view: the exact command, a Copy button, and this session's history from the audit log. |
 | `DExplainPane` | `ai/DExplainPane.java` | An assistant's explanation of a result, streamed in, with exactly what was sent shown beneath. |
 | `DResources` | `util/DResources.java` | Classpath loading of icons and localised messages. |
+| `SwingIcons` | `util/SwingIcons.java` | Erin's Spectrum Jewels and flat Spectrum Collection by id, light or dark to suit the theme, sharp on HiDPI screens; follows the application's icon set (Jewels, Spectrum or Classic). |
 
 In core (shared): `AuditLog` keeps an append-only record, one JSON object (a common text format for data) per line, in `~/.dframework/audit.log`.
 
@@ -349,42 +354,40 @@ In core (shared): `AuditLog` keeps an append-only record, one JSON object (a com
 
 ## 7. The JavaFX port
 
-### The roadmap (Technical Manual, section 10, as on `fx-breadcrumbs`)
+### The roadmap (Technical Manual, section 10)
 
 | Step | Plan | State |
 |---|---|---|
 | 0 | **Spike:** `dframework-fx` with `DStage`, live themes and `DTextField`, and a modular demo | Done, October 2026 |
-| 1 | **`dframework-core`:** toolkit-neutral module with a `module-info` | Done, October 2026. Two items wait: the preferences logic in `WindowMemory` (still in Swing), and the Git and Time engines (they split out with step 4). |
-| 2 | **Foundations:** `DStage`, theme manager, `DTextField`, toasts, a DFramework `DToggleSwitch` for JavaFX, busy overlays, collapsible sections | Done, December 2026: stage, themes, text field, toasts, the toggle switch, the busy overlay (`DBusyPane`) and collapsible sections (`DCollapsiblePane`). |
-| 3 | **Navigation and tables:** Outlook bar, breadcrumbs, command palette, `DTableView` | **Done, December 2026**, on the stacked branches (PRs #2 to #5). Not yet on `main`. |
-| 4 | **Shared plugin API and JavaFX plugin host; then the plugins:** DNS Dig, Git, Time in Java | In progress: shared API, `FxPluginHost` and DNS Dig done (on `main`). Git and Time in Java next. |
-| 5 | **A JavaFX showcase** like the Swing one, and docs | The JavaFX showcase exists and now uses the Outlook bar, breadcrumbs and palette; docs are updated with each branch. |
+| 1 | **`dframework-core`:** toolkit-neutral module with a `module-info` | Done, October 2026. One item waits: the preferences logic in `WindowMemory` is still in Swing. |
+| 2 | **Foundations:** `DStage`, theme manager, `DTextField`, toasts, a DFramework `DToggleSwitch` for JavaFX, busy overlays, collapsible sections | **Done, 10 December** (toggle switch PR #10, `DBusyPane` PR #16, `DCollapsiblePane` PR #17) |
+| 3 | **Navigation and tables:** Outlook bar, breadcrumbs, command palette, `DTableView` | **Done, 9 December** (PRs #2 to #6) |
+| 4 | **Shared plugin API and JavaFX plugin host; then the plugins** | **Done, 10 December.** All four plugins run in both toolkits: DNS Dig (PR #1), Git Browser (#8), Time in Java (#9) and App Manager (#11 to #14). |
+| 5 | **A JavaFX showcase** like the Swing one, and docs | Mostly done. The JavaFX showcase has the Outlook bar, breadcrumbs, palette, icon sets and every plugin, but only two screens of its own (Fields and Calls). The Swing showcase has five, plus its Tracker 2 and Admin groups. |
 
 ### Swing-to-JavaFX table
 
-| Swing | JavaFX | Where the JavaFX version is | State |
-|---|---|---|---|
-| `DFrame` (`JFrame`) | `DStage` (`Stage`) | `dframework-fx/.../DStage.java` | Done (on `main`) |
-| `WindowMemory` | Remembered bounds built into `DStage` | `DStage.rememberBounds` | Done; the shared preferences logic isn't in core yet |
-| `DTheme` / `ThemeManager` (FlatLaf) | `FxTheme` / `FxThemeManager` (AtlantaFX, Modena, Caspian) | `dframework-fx/.../theme/` | Done |
-| `DTextField` | `DTextField` (JavaFX `TextFormatter`) | `dframework-fx/.../field/` | Done |
-| `FocusHighlighter` | No separate helper; the JavaFX `DTextField` has its own focus highlight | `DTextField.focusBackgroundProperty` | Missing as a general helper |
-| `DToast` | `DToast` | `dframework-fx/.../notify/` | Done, but always bottom-right |
-| `DTable` / `DTablePanel` / `DSearchField` | `DTableView` / `DTablePane` / `DSearchField` | `dframework-fx/.../table/`, `.../field/` | Done (PR #2) |
-| `DCommandPalette`, `Command` | `DCommandPalette`, `Command` | `dframework-fx/.../command/` | Done (PR #3) |
-| `DOutlookBar` | `DOutlookBar` | `dframework-fx/.../nav/` | Done (PR #4) |
-| `DBreadcrumbBar` | `DBreadcrumbBar` | `dframework-fx/.../nav/` | Done (PR #5) |
-| `DPlugin` / `DPluginHost` / `DPluginPane` / `PluginContext` | `FxPlugin` / `FxPluginHost` / `FxPluginPane` / `FxPluginContext` | `dframework-fx/.../plugin/` | Done |
-| `DCommandPane` / `DExplainPane` | `FxCommandPane` / `FxExplainPane` | `dframework-fx/.../exec/`, `.../ai/` | Done |
-| `DCollapsiblePane.splitBelow` | `Splits.detailsBelow` | `dframework-fx/.../layout/Splits.java` | Partial |
-| `DToggleSwitch` | none (DNS Dig for JavaFX borrows AtlantaFX's `ToggleSwitch`) | | Missing |
-| `DBusyPanel` | none | | Missing |
-| `DCollapsiblePane` (the pane itself) | none | | Missing |
-| `DCommitGraph` | none | | Missing |
-| `MessageIcons` | none | | Missing |
-| `ConfirmCloser` (standalone) | `DStage` has its own confirm dialog (`Alert`) | | Built into `DStage` |
-| Git Browser plugin | none | | Missing |
-| Time in Java plugin | none | | Missing |
+| Swing | JavaFX | State |
+|---|---|---|
+| `DFrame` (`JFrame`) | `DStage` (`Stage`) | Done |
+| `WindowMemory` | Remembered bounds built into `DStage` | Done; the shared preferences logic isn't in core yet |
+| `DTheme` / `ThemeManager` (FlatLaf) | `FxTheme` / `FxThemeManager` (AtlantaFX, Modena, Caspian) | Done |
+| `DTextField` | `DTextField` (JavaFX `TextFormatter`) | Done |
+| `FocusHighlighter` | No separate helper; the JavaFX `DTextField` has its own focus highlight | Missing as a general helper |
+| `DToast` | `DToast` | Done, but always bottom-right |
+| `DTable` / `DTablePanel` / `DSearchField` | `DTableView` / `DTablePane` / `DSearchField` | Done |
+| `DCommandPalette`, `Command` | `DCommandPalette`, `Command` | Done |
+| `DOutlookBar` | `DOutlookBar` | Done |
+| `DBreadcrumbBar` | `DBreadcrumbBar` | Done |
+| `DToggleSwitch` | `DToggleSwitch` | Done; replaced AtlantaFX's switch everywhere |
+| `DBusyPanel` | `DBusyPane` | Done |
+| `DCollapsiblePane` | `DCollapsiblePane` (a `TitledPane`), with `Splits.detailsBelow` | Done |
+| `DCommitGraph` | `DCommitGraph` | Done |
+| `SwingIcons` | `FxIcons` | Done |
+| `DPlugin` / `DPluginHost` / `DPluginPane` / `PluginContext` | `FxPlugin` / `FxPluginHost` / `FxPluginPane` / `FxPluginContext` | Done |
+| `DCommandPane` / `DExplainPane` | `FxCommandPane` / `FxExplainPane` | Done |
+| `MessageIcons` | none (JavaFX dialogs are `Alert`s) | Missing |
+| `ConfirmCloser` (standalone) | `DStage` has its own confirm dialog (`Alert`) | Built into `DStage` |
 
 ### Shared logic moved into core
 
@@ -394,39 +397,39 @@ As each JavaFX component was written, Claudelet moved the part that doesn't draw
 |---|---|---|
 | `Validator`, `InputFilter`, `PasteCleaners`, `CloseAction`, `FuzzyMatcher`, `TableFilter`, `AuditLog`, `CommandRunner`, `CommandLines`, `AiAssistant` API, `CommitGraph` | Swing and JavaFX | October 2026 (step 1) |
 | `Plugin`, `PluginServices`, `PluginRuntime`, `PluginEnvironment` | Swing and JavaFX plugin hosts | 7 Dec |
-| `TableFilter.highlights` (where to highlight matches) | Swing `DTable`, JavaFX `DTableView` | PR #2 (`fx-table-view`) |
-| `CommandSearch` (palette ranking and recent commands) | Swing and JavaFX `DCommandPalette` | PR #3 (`fx-command-palette`) |
-| `BreadcrumbFolding` (which crumbs fold into "…") | Swing and JavaFX `DBreadcrumbBar` | PR #5 (`fx-breadcrumbs`) |
-
-These moves touch Swing files. Between `main` and `fx-breadcrumbs` three Swing sources change: `dframework-swing/.../command/DCommandPalette.java`, `.../table/DTable.java` and `.../nav/DBreadcrumbBar.java`. The Swing tests (152) pass unchanged on the newest branch, so the Swing behaviour is still covered.
+| `TableFilter.highlights`, `CommandSearch`, `BreadcrumbFolding` | Swing and JavaFX tables, palettes and breadcrumbs | PRs #2, #3 and #5 |
+| The four plugin engines (`*-core` modules) | Each plugin's Swing and JavaFX views | 9 and 10 Dec |
+| `DIcons`, `IconSet` and the icon packs | `SwingIcons` and `FxIcons` | PR #18 |
 
 ---
 
 ## 8. Tests
 
 - **Framework:** JUnit 6.1.3 (Jupiter) with AssertJ 3.27.7, run by Gradle (`useJUnitPlatform`).
-- **No TestFX.** JavaFX tests start JavaFX themselves with `Platform.startup` and run their checks on the JavaFX thread, through the helper [`dframework-fx/src/test/java/com/dframework/fx/FxToolkit.java`](https://github.com/dalixinc/dframework/blob/fx-breadcrumbs/dframework-fx/src/test/java/com/dframework/fx/FxToolkit.java). Without a display they skip themselves.
+- **No TestFX.** JavaFX tests start JavaFX themselves with `Platform.startup` and run their checks on the JavaFX thread, through the helper [`dframework-fx/src/test/java/com/dframework/fx/FxToolkit.java`](https://github.com/dalixinc/dframework/blob/main/dframework-fx/src/test/java/com/dframework/fx/FxToolkit.java). Without a display they skip themselves.
 - **Headless first:** most component tests need no display.
 - **Seams instead of robots:** tests inject stand-ins (a `ConfirmCloser.Prompt` instead of a real dialog, `echo` and `sleep` instead of dig, a local fake server instead of Claude, a temporary git repository built by the test).
 
-### Results (run on Quartus's computer, 9 Dec, under a virtual display)
+### Results (12 Dec, on `main` at `2d272d4`)
 
-| Module | `main` (`3b169a7`) | `fx-outlook-bar` (`5b818b6`) | `fx-breadcrumbs` (`1f8f6e9`) |
-|---|---|---|---|
-| `dframework-swing` | 152 | 152 | 152 |
-| `dframework-core` | 63 | 67 | 70 |
-| `dframework-fx` | 20 | 46 | 53 |
-| `dframework-time` | 44 | 44 | 44 |
-| `dframework-dig-core` | 27 | 27 | 27 |
-| `dframework-git` | 26 | 26 | 26 |
-| `dframework-ai` | 8 | 8 | 8 |
-| `dframework-dig-fx` | 4 (1 skipped) | 4 (1 skipped) | 4 (1 skipped) |
-| `dframework-dig` | 2 | 2 | 2 |
-| `dframework-demo` | 1 | 1 | 1 |
-| **Total** | **347** | **377** | **387** |
-| Failures | 0 | 0 | 0 |
+**488 tests, no failures, none skipped** (Quartus counted 387 on 9 Dec).
 
-The one skip is `DigPluginTest.aLookupIsRunAndAudited()` in `dframework-dig-fx`, because the `dig` program isn't installed on my computer. The Technical Manual on `fx-breadcrumbs` also states "387 tests".
+| Module | Tests |
+|---|---|
+| `dframework-swing` | 156 |
+| `dframework-fx` | 82 |
+| `dframework-core` | 78 |
+| `dframework-time-core` | 50 |
+| `dframework-git-core` | 33 |
+| `dframework-apps-core` | 31 |
+| `dframework-dig-core` | 27 |
+| `dframework-ai` | 8 |
+| `dframework-time-fx`, `dframework-git-fx` | 6 each |
+| `dframework-dig-fx` | 4 |
+| `dframework-apps`, `dframework-apps-fx`, `dframework-dig` | 2 each |
+| `dframework-demo` | 1 (compiles every Java example in the User Guide) |
+
+The plugins' tests now live mostly with their engines, in the `*-core` modules. The Swing views of the Git Browser and Time in Java have none of their own.
 
 ### How to run them
 
@@ -442,78 +445,17 @@ Results are written as XML under each module's `build/test-results/test/`. For t
 
 ## 9. Branches and pull requests
 
-### The branches (as of about 4:59 PM ET, 9 Dec)
+**All 18 pull requests are merged, and nothing is open.** The only branch with work on it is `main`. The merged feature branches `fx-busy-overlay`, `fx-collapsible-pane` and `fx-icon-theme` are still on GitHub and can be deleted.
 
-| Branch | Tip | Last commit (ET) | Ahead / behind `main` | Can fast-forward onto `main`? |
-|---|---|---|---|---|
-| [`main`](https://github.com/dalixinc/dframework/tree/main) | `3b169a7` | 9 Dec, 4:31 PM | – | – |
-| [`fx-dig-port`](https://github.com/dalixinc/dframework/tree/fx-dig-port) | `f01b08d` | 9 Dec, 1:44 PM | 0 ahead / 1 behind | No, but it's already merged; its files are identical to `main` |
-| [`fx-table-view`](https://github.com/dalixinc/dframework/tree/fx-table-view) | `feb98db` | 9 Dec, 3:51 PM | 1 / 1 | **No** |
-| [`fx-command-palette`](https://github.com/dalixinc/dframework/tree/fx-command-palette) | `e1496e3` | 9 Dec, 4:32 PM | 2 / 1 | **No** |
-| [`fx-outlook-bar`](https://github.com/dalixinc/dframework/tree/fx-outlook-bar) | `5b818b6` | 9 Dec, 4:41 PM | 3 / 1 | **No** |
-| [`fx-breadcrumbs`](https://github.com/dalixinc/dframework/tree/fx-breadcrumbs) | `1f8f6e9` | 9 Dec, 4:47 PM | 4 / 1 | **No** |
-
-### The pull requests
-
-| Pull request | From → into | State |
+| Pull requests | What | How they reached `main` |
 |---|---|---|
-| [#1 Port DNS Dig to JavaFX on a shared core](https://github.com/dalixinc/dframework/pull/1) | `fx-dig-port` → `main` | Merged, 9 Dec 4:31 PM ET |
-| [#2 Add DTableView, DTablePane and DSearchField for JavaFX](https://github.com/dalixinc/dframework/pull/2) | `fx-table-view` → `fx-dig-port` | Open, clean |
-| [#3 Add the command palette for JavaFX](https://github.com/dalixinc/dframework/pull/3) | `fx-command-palette` → `fx-table-view` | Open, clean |
-| [#4 Add the Outlook bar for JavaFX](https://github.com/dalixinc/dframework/pull/4) | `fx-outlook-bar` → `fx-command-palette` | Open, clean |
-| [#5 Add breadcrumbs for JavaFX](https://github.com/dalixinc/dframework/pull/5) | `fx-breadcrumbs` → `fx-outlook-bar` | Open, clean (opened 9 Dec, 4:51 PM ET) |
+| #1 | DNS Dig for JavaFX, the shared plugin API | Directly |
+| #2 to #5 | JavaFX table, palette, Outlook bar, breadcrumbs | Stacked; brought in by **#6** |
+| #7 | This document, the JavaFX course plan and lesson 1 | Directly |
+| #8 to #14 | Git Browser and Time in Java for JavaFX, the JavaFX toggle switch, App Manager (engine, Swing, JavaFX, Windows) | Stacked; brought in by **#15** |
+| #16, #17, #18 | `DBusyPane`, `DCollapsiblePane`, Erin's icon packs | Each directly, one at a time |
 
-### The stack, drawn
-
-The newest commit is at the top. This is git's own picture of the history (from git log --graph):
-
-```
-* 1f8f6e9  Add breadcrumbs for JavaFX                          <- fx-breadcrumbs     (PR #5)
-* 5b818b6  Add the Outlook bar for JavaFX                      <- fx-outlook-bar     (PR #4)
-* e1496e3  Add the command palette for JavaFX                  <- fx-command-palette (PR #3)
-* feb98db  Add DTableView, DTablePane, DSearchField for JavaFX  <- fx-table-view     (PR #2)
-| *   3b169a7  Merge pull request #1                           <- main
-| |\
-| |/
-|/|
-* | f01b08d  Finish DNS Dig in JavaFX                          <- fx-dig-port
-* | 42566de  Add DNS Dig for JavaFX
-* | aa7aef7  Split DNS Dig into a shared core and a Swing plugin
-* | dbc9298  Share the plugin API between Swing and JavaFX
-|/
-* 1da49e6  JavaFX spike (October)
-```
-
-In words: the four open branches are one straight line of commits, each sitting on the one before, starting from `f01b08d` on `fx-dig-port`. `main` reached the same files by a different route: a merge commit, `3b169a7`, which has two parents (`1da49e6` and `f01b08d`).
-
-### Why they won't fast-forward onto main, in plain words
-
-- **A branch** is just a movable label on a commit.
-- **A fast-forward** is the simplest kind of merge: if the branch you're merging into is an earlier point on the same line as the branch you're bringing in, git just slides the label forward. No new commit is made, and the history stays a straight line. That is the kind of merge Dale means by "fast-forward merges along the way", which keeps the straight line of checkpoints he wants.
-- **A merge commit** is what git makes when the two branches have each moved on separately. It has two parents and joins the two lines.
-
-Here, `main` has a commit the stacked branches don't have: the merge commit `3b169a7`. The stacked branches grew from `f01b08d`, one step *before* that merge. So `main` isn't an earlier point on their line, and git can't just slide `main` forward. Merging any of them into `main` as things stand would make another merge commit.
-
-The good news: **the files are identical.** `main` and `fx-dig-port` have exactly the same content, and a trial merge of `fx-breadcrumbs` into `main` has no conflicts. It's only the shape of the history that stops a fast-forward.
-
-Within the stack itself, each branch **does** fast-forward onto the one below it: `fx-table-view` onto `fx-dig-port`, `fx-command-palette` onto `fx-table-view`, `fx-outlook-bar` onto `fx-command-palette`, and `fx-breadcrumbs` onto `fx-outlook-bar`.
-
-### The PR #2 retargeting catch
-
-PR #2 points at `fx-dig-port`, not `main`. Its description says: *"When #1 is merged and its branch deleted, GitHub retargets this PR to `main`."* PR #1 is merged, but **the `fx-dig-port` branch still exists**, so #2 still points at it. If #2 to #5 were merged as they are now, the work would land on `fx-dig-port`, and `main` wouldn't move.
-
-### Options
-
-1. **Rebase the stack onto `main` (recommended).**
-   - *What a rebase does, in plain words:* it takes the four new commits (`feb98db`, `e1496e3`, `5b818b6`, `1f8f6e9`) and replays them, one by one, on top of `main`. The replayed commits are new copies with new hashes, but the same changes.
-   - Because `main` and `f01b08d` have identical files, the replay should be clean (a trial merge shows no conflicts).
-   - Afterwards the stack sits directly on `main`, so each pull request can fast-forward in turn, and the history stays a straight line.
-   - Then **point PR #2 at `main`** (change its base branch on GitHub).
-   - The catch: a rebase rewrites the branch history, so it has to be pushed with a force push, and anyone with a local copy of those branches must re-sync. Claudelet is the one working on these branches, so it's best if he does it, or agrees first.
-2. **Merge the stack into `fx-dig-port`, then bring `fx-dig-port` into `main` with GitHub's "Rebase and merge".** The stack fast-forwards onto `fx-dig-port`; rebase-and-merge then replays those commits onto `main`. Same end result as option 1, reached through the pull request buttons.
-3. **Merge into `main` with a merge commit.** Simplest, nothing rewritten, but the history gains more merge commits and Dale doesn't get the straight-line checkpoints he prefers.
-
-Nothing has been done. This is Dale's call.
+**The stacked-PR lesson.** The 9 December edition of this document explained why the stacked branches wouldn't fast-forward onto `main`. It happened again with #8 to #14: merged bottom-up, each one landed on the branch below it, not on `main`, until #15 carried them all in. Since #16, each piece of work has been its own branch from `main` and its own pull request into `main`, merged before the next one starts. That's how the work will go from now on.
 
 ---
 
@@ -523,37 +465,42 @@ Nothing has been done. This is Dale's call.
 |---|---|
 | **JavaFX 21 pin** | AtlantaFX 2.1.0 was built against JavaFX 23, and Gradle's "highest version wins" rule quietly shipped JavaFX 23 in the first distribution. The convention plugin now forces every `org.openjfx` library to 21.0.12. **Apps outside this build must pin JavaFX 21 themselves.** A Gradle platform (bill of materials) module is the likely answer when publishing. AtlantaFX 3 needs Java 25, so it isn't an option on Java 21. |
 | **Module path** | JavaFX only officially supports the module path. Core and the JavaFX modules are proper Java modules; the Swing library isn't. The JavaFX demo runs with `--add-modules=ALL-MODULE-PATH`, because nothing `requires` the Anthropic SDK's automatic modules, and without the flag the Claude helper loads and then can't find the SDK's classes. |
-| **Threading** | Swing's `ThemeManager.apply` moves itself onto the Swing event thread. JavaFX's `FxThemeManager.apply` **throws an error** if it isn't called on the JavaFX Application Thread ([`FxThemeManager.java`, line 28](https://github.com/dalixinc/dframework/blob/fx-breadcrumbs/dframework-fx/src/main/java/com/dframework/fx/theme/FxThemeManager.java)). Elsewhere the JavaFX code uses `Platform.runLater` (toasts, palette, `Splits`) and `javafx.concurrent.Task` for slow work (the explanation pane, DNS Dig for JavaFX), where Swing uses `SwingWorker`. This is the biggest change for a Swing programmer. |
+| **Threading** | Swing's `ThemeManager.apply` moves itself onto the Swing event thread. JavaFX's `FxThemeManager.apply` **throws an error** if it isn't called on the JavaFX Application Thread ([`FxThemeManager.java`, line 28](https://github.com/dalixinc/dframework/blob/main/dframework-fx/src/main/java/com/dframework/fx/theme/FxThemeManager.java)). Elsewhere the JavaFX code uses `Platform.runLater` (toasts, palette, `Splits`) and `javafx.concurrent.Task` for slow work (the explanation pane, DNS Dig for JavaFX), where Swing uses `SwingWorker`. This is the biggest change for a Swing programmer. |
 | **`Platform.exit`** | `DStage`'s `EXIT` and `CONFIRM_EXIT` call `Platform.exit()`, which ends the whole JavaFX application. In JavaFX, closing a stage only hides it, so `DISPOSE` and `HIDE` behave alike (the window can be shown again). |
 | **Wayland** | Under native Wayland, programs can't position their own windows, so remembered positions may be ignored. The manual says JavaFX runs through XWayland under the GNOME Wayland session, as Swing does, and that remembered bounds worked there. |
-| **AtlantaFX controls** | AtlantaFX's own `ToggleSwitch` only draws in AtlantaFX themes; under Modena it's invisible. DNS Dig for JavaFX uses it until DFramework has its own JavaFX `DToggleSwitch`. |
+| **AtlantaFX controls** | AtlantaFX's own `ToggleSwitch` only draws in AtlantaFX themes; under Modena it's invisible. Solved: DFramework's JavaFX `DToggleSwitch` replaced it everywhere. Worth remembering for any other AtlantaFX control. |
 | **No tags** | There are **no git tags and no releases**. The "checkpoints" are branch tips and commits only. |
 | **No automatic test runs** | There's no `.github` folder, so nothing runs the tests automatically when a pull request is opened. Tests have to be run by hand. |
-| **Stacked pull requests** | See [section 9](#9-branches-and-pull-requests): merging the stack as it stands lands it on `fx-dig-port`, not `main`. |
-| **Swing files touched by JavaFX branches** | Three Swing sources change on the stack (palette, table, breadcrumbs) as logic moves into core. The Swing module's 152 tests pass unchanged on the newest branch, but it's worth a glance when reviewing. |
+| **Stacked pull requests** | Merged bottom-up, a stack never reaches `main` (see [section 9](#9-branches-and-pull-requests)). Work now goes in one branch and pull request at a time. |
+| **Global icon set** | The icon set (Jewels, Spectrum, Classic) is one setting for the whole application, like the theme, and the icon listeners are never removed, so short-lived dialogs shouldn't register them. |
 | **Smaller JavaFX limits** (manual, section 9) | JavaFX toasts are always bottom-right. `DTableView` highlights matches only in columns using JavaFX's default cells, and searches a value's `toString()`. A plugin's commands reach the palette only once the plugin has started. |
-| **Plugins are trusted code** | No sandbox; plugins share the host's class loader and permissions. |
+| **Plugins are trusted code** | No sandbox; plugins share the host's class loader and permissions, and can't be unloaded. App Manager can quit and reset real apps, so it asks first and audits every command. |
 
 ---
 
 ## 11. Planned but not started
 
-Two later DFramework projects appear in our notes but **not in the repository**:
+The 9 December edition listed two projects from our notes that weren't in the repository yet:
 
-- **The app restarter:** a Windows 11-style user interface for restarting apps, using `/proc` and `kill` on Linux.
-- **The "D server":** a small HTTP server based on a `Serve.java` static server.
+- **The app restarter:** **done**, as App Manager (10 December), for Linux and Windows, in both toolkits.
+- **The "D server":** a small HTTP server based on a `Serve.java` static server. **Starting now** as a plugin, the fifth: an engine in `dframework-serve-core` and Swing and JavaFX views, like the others.
 
-I searched every branch of `dalixinc/dframework` for "restarter", "Serve.java" and "http server" and found nothing of the kind. The only mention I found is in the Claudelet release-operations briefing in `plus-pack/briefs`, which lists "Later: the D Framework, including the restarter UI and a D server based on `Serve.java`." So they are plans, not started work.
+Also bundled but not yet used: five business jewels Erin drew (Stock Control, Point of Sale, Cash Book, Creditors and Debtors). They suggest business plugins, but there's no brief for them yet.
 
 ---
 
 ## 12. Suggested next steps
 
-1. **Sort out the stack before merging anything.** Ask Claudelet to rebase the four stacked branches onto `main` and point PR #2 at `main` (option 1 in [section 9](#9-branches-and-pull-requests)). Then review and fast-forward #2, #3, #4 and #5 in order.
-2. **Mark checkpoints with tags.** With no tags yet, a lightweight tag at each landed step (for example after the stack lands) would give named fallback points.
-3. **Consider automatic test runs.** A small GitHub Actions workflow running `./gradlew build` (with a virtual display for the display-dependent tests) would check each pull request without anyone remembering to.
-4. **Finish roadmap step 2 foundations:** a DFramework `DToggleSwitch` for JavaFX, a busy overlay and a collapsible pane.
-5. **Step 4, the remaining plugins:** Git Browser for JavaFX, then Time in Java for JavaFX. The roadmap says both needed step 3's navigation and palette, which are now done on the stack.
-6. **Publishing:** decide how outside apps get the JavaFX 21 pin (the manual suggests a Gradle platform module) before publishing `dframework-fx`.
-7. **The JavaFX training course for Dale:** planned separately, built around the Swing and JavaFX twins in this repository, with threading as a key lesson.
-8. **Later:** the app restarter and the D server ([section 11](#11-planned-but-not-started)).
+Dale's order, agreed on 12 December: one at a time, each on its own branch and pull request.
+
+1. **The D server plugin** (in progress): serve a folder over HTTP, start and stop it, watch the requests live, and see the equivalent `jwebserver` command under the hood.
+2. **Business plugins** for Erin's five business jewels, once Quartus and Erin have said what they want.
+3. **Plugin infrastructure:** a Plugin Manager (turn plugins on and off, see versions and where each came from), a starter template for new plugins, and tidy-ups (icon listeners that can't be removed, plugins that can't be unloaded).
+4. **Finish roadmap step 5:** bring the JavaFX showcase's own screens up to the Swing one's.
+
+Still worth doing, from the 9 December list:
+
+- **Mark checkpoints with tags.** There are still no tags. A tag on `main` now, at the end of the JavaFX port, would be a good first one.
+- **Automatic test runs.** Still no `.github` folder. A small GitHub Actions workflow running `./gradlew build` under a virtual display would check each pull request.
+- **Publishing:** decide how outside apps get the JavaFX 21 pin before publishing `dframework-fx`.
+- **The JavaFX training course for Dale:** the plan and lesson 1 are in `docs/javafx-course/`.
