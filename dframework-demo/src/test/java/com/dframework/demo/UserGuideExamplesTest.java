@@ -38,6 +38,7 @@ class UserGuideExamplesTest {
             import com.dframework.core.field.*;
             import com.dframework.core.graph.*;
             import com.dframework.core.icon.*;
+            import com.dframework.serve.*;
             import com.dframework.swing.*;
             import com.dframework.swing.ai.*;
             import com.dframework.swing.busy.*;

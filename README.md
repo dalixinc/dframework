@@ -42,6 +42,9 @@ build (`UserGuideExamplesTest`), so they can't drift from the API.
 | `dframework-apps-core` | App Manager's engine (Linux and Windows), with no user interface: which apps and services you're running, and the commands that quit, restart, reset or restore them |
 | `dframework-apps` | **App Manager**, a plugin for Swing, like Windows 11's *Settings › Apps*: quit, force quit, restart or reset a misbehaving app, and restart the services behind sound and the clipboard |
 | `dframework-apps-fx` | **App Manager** for JavaFX: the same tool, settings and audit history as the Swing plugin |
+| `dframework-serve-core` | The D Server's engine, with no user interface: serves a folder with the JDK's own file server and reports each request |
+| `dframework-serve` | **The D Server**, a plugin for Swing: serve a folder over HTTP, watch the requests arrive, and see the `jwebserver` command that does the same |
+| `dframework-serve-fx` | **The D Server** for JavaFX: the same tool, settings and audit history as the Swing plugin |
 | `dframework-time-core` | Time in Java's engine, with no user interface: the lessons, the snippet runner (`javax.tools`, in memory), Java syntax colouring and what it reports |
 | `dframework-time` | **Time in Java**, a plugin for talks: Java's date and time APIs from 1996 to today, then GPS and Einstein, every example compiled and run live |
 | `dframework-time-fx` | **Time in Java** for JavaFX: the same lessons, settings and audit history as the Swing plugin |
@@ -52,7 +55,7 @@ validation and packaging on JavaFX 21 LTS, and the shared logic now lives in
 `dframework-core`, which uses neither toolkit. All three plugins have been
 ported: DNS Dig, the Git Browser and Time in Java run in the JavaFX showcase,
 each sharing its engine, settings and audit history with its Swing version.
-App Manager, the fourth, was built for both toolkits from the start. JavaFX also has its own searchable
+App Manager and the D Server, the fourth and fifth, were built for both toolkits from the start. JavaFX also has its own searchable
 table, `DTableView`, filtering with the same syntax as `DTable`. The plan and
 findings are in the Technical Manual's roadmap.
 
@@ -211,6 +214,11 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   restart and reset (on Linux into a backup you can restore). It also
   restarts the background services behind sound, the clipboard and
   screenshots, and it won't touch the desktop itself.
+  **The D Server** serves a folder over HTTP and lists each request as it
+  arrives. It uses the JDK's own file server, so *Under the hood* shows the
+  `jwebserver` command that does exactly the same. It keeps hidden files
+  private, serves only this computer unless you choose to share on your
+  network, and asks first.
   Plugins can also use an AI assistant (`AiAssistant`): with `dframework-ai`
   and an `ANTHROPIC_API_KEY`, Claude explains a result in plain English.
   The plugin API is shared by both toolkits: identity, lifecycle, settings,

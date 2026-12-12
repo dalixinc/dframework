@@ -25,10 +25,11 @@ class DIconsTest {
             "Swing demo Outlook bar", List.of("controls", "fields", "toasts", "table", "notes", "tracker", "users",
                     "admin", "about"),
             "JavaFX demo Outlook bar", List.of("fields", "table"),
-            "plugins", List.of("app-manager", "dns-dig", "git-browser", "time-in-java"),
+            "plugins", List.of("app-manager", "dns-dig", "git-browser", "time-in-java", "network"),
             "menus and breadcrumbs", List.of("command-palette", "exit", "dframework"),
             "toasts and dialogs", List.of("info", "success", "warning", "error", "help"),
-            "App Manager", List.of("refresh", "exit", "run", "stop", "ai-explanation", "services"));
+            "App Manager", List.of("refresh", "exit", "run", "stop", "ai-explanation", "services"),
+            "D Server", List.of("run", "stop", "folder", "open", "copy", "logs", "ai-explanation"));
 
     @AfterEach
     void backToTheDefault() {
@@ -94,6 +95,8 @@ class DIconsTest {
         assertThat(DIcons.large(IconSet.JEWELS, "dns-dig", 48, false)).isEqualTo(DIcons.jewel("dns-dig", 48));
         assertThat(DIcons.large(IconSet.SPECTRUM, "dns-dig", 32, true)).isEqualTo(DIcons.spectrum("dns-dig", 32, true));
         assertThat(DIcons.large(IconSet.CLASSIC, "dns-dig", 48, false)).isEmpty();
+        assertThat(DIcons.large(IconSet.JEWELS, "network", 48, true)).as("no jewel: the flat icon")
+                .isEqualTo(DIcons.spectrum("network", 48, true));
         assertThat(DIcons.small(IconSet.JEWELS, "save", 16, false)).isEqualTo(DIcons.spectrum("save", 16, false));
         assertThat(DIcons.small(IconSet.CLASSIC, "save", 16, false)).isEmpty();
         assertThat(DIcons.barIconSize(IconSet.JEWELS)).isEqualTo(48);

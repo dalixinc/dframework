@@ -11,6 +11,9 @@ import org.junit.jupiter.api.Test;
 import com.dframework.core.audit.AuditLog;
 import com.dframework.fx.FxToolkit;
 
+import javafx.scene.Scene;
+import javafx.scene.layout.StackPane;
+
 class FxCommandPaneTest {
 
     @BeforeAll
@@ -47,6 +50,29 @@ class FxCommandPaneTest {
             FxCommandPane pane = new FxCommandPane(AuditLog.inMemory(), "dig", "run");
             pane.setCommand("dig example.com A");
             assertThat(pane.getCommand()).isEqualTo("dig example.com A");
+        });
+    }
+
+    @Test
+    void itsMinimumHeightStaysPutAsCommandsArrive() throws Exception {
+        AuditLog log = AuditLog.inMemory();
+        FxCommandPane pane = new FxCommandPane(log, "serve", "serve");
+        double[] before = new double[1];
+        onFx(() -> {
+            new Scene(new StackPane(pane), 600, 400);
+            pane.applyCss();
+            pane.layout();
+            before[0] = pane.minHeight(600);
+        });
+        log.record("serve", "serve", Map.of("command", "jwebserver -d x", "outcome", "serving"));
+        onFx(() -> { });   // let the listener's runLater land
+        onFx(() -> {
+            pane.applyCss();
+            pane.layout();
+            assertThat(pane.getHistoryTable().getItems()).hasSize(1);
+            // A split sized the pane from its minimum; if that grew, the audit note would cover the rows.
+            assertThat(pane.minHeight(600)).isEqualTo(before[0]);
+            assertThat(pane.getHistoryTable().minHeight(600)).isEqualTo(FxCommandPane.HISTORY_MIN_HEIGHT);
         });
     }
 }

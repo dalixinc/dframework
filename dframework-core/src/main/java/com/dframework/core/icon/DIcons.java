@@ -95,13 +95,15 @@ public final class DIcons {
     }
 
     /**
-     * The icon for {@code id} in {@code set}: a jewel for {@link IconSet#JEWELS},
+     * The icon for {@code id} in {@code set}: a jewel for {@link IconSet#JEWELS}
+     * (or the flat icon, if there is no jewel of that id),
      * a flat icon for {@link IconSet#SPECTRUM}, and nothing for
      * {@link IconSet#CLASSIC}, whose pictures belong to each application.
      */
     public static Optional<URL> large(IconSet set, String id, int size, boolean dark) {
         return switch (set) {
-            case JEWELS -> jewel(id, size);
+            // Not every icon has a jewel (the D Server's "network" hasn't): use the flat one rather than nothing.
+            case JEWELS -> jewel(id, size).or(() -> spectrum(id, size, dark));
             case SPECTRUM -> spectrum(id, size, dark);
             case CLASSIC -> Optional.empty();
         };
