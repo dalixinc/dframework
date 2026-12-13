@@ -168,13 +168,7 @@ public final class DemoApp {
         addPlaceholder(admin, screens, cards, "Users", "chgpwd.GIF", "users");
         addPlaceholder(admin, screens, cards, "Settings", "palette.GIF", "admin");
         addPlaceholder(admin, screens, cards, "Backup", "COflp16.gif", "admin");
-        DOutlookBar.Item about = admin.addItem("About\nDFramework", icon("alien10.gif"), e -> JOptionPane.showMessageDialog(bar,
-                "<html><b style='font-size:120%'>" + DFramework.nameAndVersion() + "</b><br><br>"
-                        + "Swing, with a better experience out of the box.<br>"
-                        + "First written 2001, revived 2026.<br><br>"
-                        + "<font color='gray'>Java " + Runtime.version()
-                        + ThemeManager.current().map(t -> "  ·  " + t.displayName()).orElse("") + "</font></html>",
-                "About DFramework", JOptionPane.INFORMATION_MESSAGE));
+        DOutlookBar.Item about = admin.addItem("About\nDFramework", icon("alien10.gif"), e -> showAbout(bar));
         themed(about, "alien10.gif", "about");
 
         bar.setSelectedItem(showcase.getItems().get(0));
@@ -240,6 +234,17 @@ public final class DemoApp {
                 Command.of("Notify", "Say Hello", () -> DToast.success(frame, "Hello from the command palette!")));
     }
 
+    /** The About box, from Help › About DFramework and the Admin group: the library's name and version first. */
+    private static void showAbout(java.awt.Component parent) {
+        JOptionPane.showMessageDialog(parent,
+                "<html><b style='font-size:120%'>" + DFramework.nameAndVersion() + "</b><br><br>"
+                        + "Swing, with a better experience out of the box.<br>"
+                        + "First written 2001, revived 2026.<br><br>"
+                        + "<font color='gray'>Java " + Runtime.version()
+                        + ThemeManager.current().map(t -> "  ·  " + t.displayName()).orElse("") + "</font></html>",
+                "About DFramework", JOptionPane.INFORMATION_MESSAGE);
+    }
+
     private static JMenuBar menuBar(DFrame frame, DOutlookBar nav, DCommandPalette palette) {
         JMenu file = new JMenu("File");
         file.setMnemonic(KeyEvent.VK_F);
@@ -288,6 +293,13 @@ public final class DemoApp {
         bar.add(theme);
         bar.add(dialogsMenu(frame));
         bar.add(windowIconMenu(frame));
+        JMenu help = new JMenu("Help");
+        help.setMnemonic(KeyEvent.VK_H);
+        JMenuItem aboutItem = new JMenuItem("About DFramework");
+        aboutItem.setMnemonic(KeyEvent.VK_A);
+        aboutItem.addActionListener(e -> showAbout(frame));
+        help.add(aboutItem);
+        bar.add(help);
         return bar;
     }
 

@@ -52,10 +52,11 @@ containing a sortable, searchable table with a live row count.
 22. [The App Manager plugin](#22-the-app-manager-plugin)
 23. [The D Server plugin](#23-the-d-server-plugin)
 24. [The Port Watch plugin](#24-the-port-watch-plugin)
-25. [Building tool plugins: `CommandRunner`, `DCommandPane`, `DExplainPane`](#25-building-tool-plugins-commandrunner-dcommandpane-dexplainpane)
-26. [Resources: `DResources`](#26-resources-dresources)
-27. [Putting it together](#27-putting-it-together)
-28. [Tips, rules and FAQ](#28-tips-rules-and-faq)
+25. [The Certificate Inspector plugin](#25-the-certificate-inspector-plugin)
+26. [Building tool plugins: `CommandRunner`, `DCommandPane`, `DExplainPane`](#26-building-tool-plugins-commandrunner-dcommandpane-dexplainpane)
+27. [Resources: `DResources`](#27-resources-dresources)
+28. [Putting it together](#28-putting-it-together)
+29. [Tips, rules and FAQ](#29-tips-rules-and-faq)
 
 ---
 
@@ -99,7 +100,7 @@ repositories {
     mavenCentral()
 }
 dependencies {
-    implementation("com.dframework:dframework-swing:4.0.0-SNAPSHOT")
+    implementation("com.dframework:dframework-swing:4.1.0")
 }
 ```
 
@@ -108,7 +109,7 @@ dependencies {
 <dependency>
     <groupId>com.dframework</groupId>
     <artifactId>dframework-swing</artifactId>
-    <version>4.0.0-SNAPSHOT</version>
+    <version>4.1.0</version>
 </dependency>
 ```
 
@@ -147,7 +148,7 @@ Run it and try closing the window. You'll be asked first.
 
 `./gradlew :dframework-demo:run` opens a tour of the whole framework. The
 **Outlook bar** on the left switches between screens, each with one of Erin's
-Spectrum Jewels ([§26](#icons-dicons-swingicons-fxicons)):
+Spectrum Jewels ([§27](#icons-dicons-swingicons-fxicons)):
 
 | Group | Screen | Shows |
 |---|---|---|
@@ -158,13 +159,14 @@ Spectrum Jewels ([§26](#icons-dicons-swingicons-fxicons)):
 | | Notes | A plain text area |
 | **Tracker 2** | My Calls | The call log pre-filtered to `engineer:dale -closed`. **Refresh** shows a cancellable progress ring; double-click a call to drill in |
 | | Log Call, Open Call, Time Sheet | Placeholders honouring the 2005 VB6 original |
-| **Admin** | Users, Settings, Backup, About | Placeholders, and an About box with the DFramework version, the Java version and the theme |
+| **Admin** | Users, Settings, Backup, About | Placeholders, and an About box with the DFramework version, the Java version and the theme (also under *Help › About DFramework*) |
 | **Plugins** | DNS Dig | A plugin found at runtime: run `dig` lookups, see the parsed answers, and see exactly which command runs |
 | | Git Browser | Explore a git repository read-only: common commands from a dropdown, a drawn commit graph, and git's raw objects (commits, trees, blobs) |
 | | Time in Java | A talk in a plugin: Java's date and time APIs from 1996 to today, then GPS and Einstein, every example compiled and run live |
 | | App Manager | The apps you're running, with Quit, Force quit, Restart and Reset, and the background services behind sound and the clipboard (Linux and Windows) |
 | | D Server | Serve a folder over HTTP and watch each request arrive, with the `jwebserver` command that does the same |
 | | Port Watch | Which programs are listening on which ports and who they're talking to, with one click to the owning app in App Manager |
+| | Certificate Inspector | A server's whole TLS certificate chain: who each certificate is for, who signed it, and when it expires, with any problem in words |
 
 Things to try:
 
@@ -202,6 +204,12 @@ Things to try:
   press **Show in App Manager**: App Manager comes forward with that app
   selected. Turn on **Keep watching**, start the D Server, and watch Port
   Watch point out the new port.
+- **Plugins › Certificate Inspector**: inspect `github.com`, then
+  `expired.badssl.com` and `wrong.host.badssl.com`. Choose a certificate to
+  see its details, and look at *Under the hood* for the `openssl` command
+  that shows the same chain.
+- **Help › About DFramework**: the library's version, also at the right of
+  the status bar.
 
 **The JavaFX showcase.** `./gradlew :dframework-fx-demo:run` opens the JavaFX
 side, laid out like the Swing demo with an **Outlook bar** on the left.
@@ -210,7 +218,8 @@ side, laid out like the Swing demo with an **Outlook bar** on the left.
 `printer -acme status:open`; double-click a call to open it, and the
 breadcrumb trail above follows; **Refresh** shows the busy overlay with a
 progress ring, and Esc cancels it). *Plugins* holds every JavaFX plugin it finds:
-DNS Dig, the Git Browser, Time in Java, App Manager, the D Server and Port Watch.
+DNS Dig, the Git Browser, Time in Java, App Manager, the D Server, Port Watch
+and the Certificate Inspector. *Help › About DFramework* shows the version.
 <kbd>Ctrl+Shift+P</kbd> or <kbd>F1</kbd> opens the command palette: try
 `go dig`, then `dracula`. *Theme › Classic Outlook Bar* gives the bar its
 Tracker 2 look, as in Swing, and *Theme › Icon Set* switches between the
@@ -1277,7 +1286,7 @@ META-INF/services/com.dframework.swing.plugin.DPlugin
 containing the class name, `com.example.hello.HelloPlugin`.
 
 Optional extras: `iconId()`, the id of one of DFramework's own icons
-([§26](#icons-dicons-swingicons-fxicons)), such as `"dns-dig"`, so the
+([§27](#icons-dicons-swingicons-fxicons)), such as `"dns-dig"`, so the
 plugin shows that jewel or flat icon to suit the application's icon set;
 `iconUrl()`, an image ideally 32×32, such as
 `getClass().getResource("hello.png")` (or override `icon()` to draw one in
@@ -2109,7 +2118,93 @@ for (PortSocket s : PortsReport.shown(scan.sockets(), true)) {
 
 ---
 
-## 25. Building tool plugins: `CommandRunner`, `DCommandPane`, `DExplainPane`
+## 25. The Certificate Inspector plugin
+
+**The Certificate Inspector** answers "is this server's certificate all
+right, and when does it run out?". Type a server and it shows the whole
+chain of certificates the server sends: who each is for, who signed it, and
+when it expires, plus the trusted root the chain leads to. If anything is
+wrong, it says what in plain words.
+
+It comes for Swing (`dframework-certs`) and JavaFX (`dframework-certs-fx`).
+Both share one engine (`dframework-certs-core`) and one plugin id, so they
+share settings and audit history. In either demo, it's under
+**Plugins › Certificate Inspector**.
+
+### Inspecting a server
+
+Type a server into **Server** and press **Inspect** (or Enter). It takes
+`example.com`, `example.com:8443`, `[::1]:8443` or a pasted URL such as
+`https://example.com/login`; the port is 443 unless you give one (80 for an
+`http:` URL). It remembers the last server. **Stop** gives up on a slow
+one.
+
+The status line gives the verdict:
+
+- *github.com:443 is trusted. Its certificate expires in 45 days (27 Jan
+  2027).* in green, amber when the first certificate to expire has 30 days
+  or fewer left. If that's not the server's own certificate, it says which.
+- *isn't trusted:* in red, with the reason: a certificate has expired or
+  isn't valid yet, the certificate isn't for this name (and which names it
+  is for), it's self-signed, it leads to a root Java doesn't trust, or the
+  server didn't send an intermediate certificate.
+- Or why it couldn't look: no such server, nothing listening on the port,
+  not TLS there, or no answer in 10 seconds.
+
+### The chain
+
+| Column | Shows |
+|---|---|
+| **Role** | *Server*, *Intermediate* or *Root*. *Root (trusted, not sent)* is the root from Java's trust store that the chain leads to; servers usually leave it out |
+| **Issued to**, **Issued by** | the certificate's subject and issuer, by their short names |
+| **Expires** | days left; amber at 30 or fewer, red once expired |
+| **Key** | the key's type and size, such as *EC 256* or *RSA 2048* |
+
+Choose a certificate to see all its details below: the full names, the
+dates it's valid from and to, the names it covers, its key and signature,
+whether it can sign other certificates, its serial number and its SHA-256
+fingerprint. **Copy certificate** copies it in PEM form, ready for
+`openssl x509 -text`. The line beside it gives the TLS version and cipher
+that were agreed.
+
+An untrusted chain is still shown: the inspector checks the certificates
+exactly as an HTTPS client would, but records the verdict instead of
+hanging up, so an expired or self-signed certificate can still be read.
+
+### Under the hood, and AI
+
+The inspector connects with Java's own TLS (no `openssl` needed), checks
+the chain against Java's trust store and checks the name as a browser
+would. Java's trust store isn't the operating system's, so now and then a
+root that your browser trusts isn't one Java trusts, or the other way
+round. *Under the hood* shows the `openssl s_client` command that shows the
+same chain:
+
+```
+openssl s_client -connect github.com:443 -servername github.com -showcerts < /dev/null
+```
+
+`-servername` sends the name (SNI), so a server hosting many sites picks
+the right certificate; it's left out for an IP address. Each inspection is
+in the audit log, with whether it was trusted and the days left.
+
+With an AI assistant set up, **Explain with AI** explains the chain: what
+each certificate is for, who vouches for whom, and what to do about any
+problem.
+
+```java
+// The engine, without a user interface:
+CertInspector.Inspection inspection = new CertInspector().inspect(CertTarget.parse("github.com").orElseThrow());
+System.out.println(CertsReport.status(inspection, ZoneId.systemDefault()).text());
+for (CertInfo cert : inspection.path()) {
+    System.out.println(CertsReport.role(inspection, cert) + ": " + cert.subjectName()
+            + ", " + CertsReport.expiry(cert, Instant.now()));
+}
+```
+
+---
+
+## 26. Building tool plugins: `CommandRunner`, `DCommandPane`, `DExplainPane`
 
 DNS Dig and the Git Browser are built from three library components, ready
 for your own command-line tools.
@@ -2168,7 +2263,7 @@ report failures with `DToast.error(body, ...)`.
 
 ---
 
-## 26. Resources: `DResources`
+## 27. Resources: `DResources`
 
 Icons and text load from the **classpath**, so they work the same from an
 IDE, a jar or an installer:
@@ -2186,14 +2281,15 @@ DFramework's own text, such as dialog titles and validation messages, is in
 ### The version: `DFramework.version()`
 
 ```java
-String v = DFramework.version();               // "4.0.0-SNAPSHOT"
-JLabel about = new JLabel(DFramework.nameAndVersion());   // "DFramework 4.0.0-SNAPSHOT"
+String v = DFramework.version();               // "4.1.0"
+JLabel about = new JLabel(DFramework.nameAndVersion());   // "DFramework 4.1.0"
 ```
 
 The build stamps the version from `gradle.properties` into the jar, so it
 always matches the library in use. It's also in the jar manifest as
-`Implementation-Version`. The demo shows it at the right of its status bar
-and in **Admin › About DFramework**. When running from sources that haven't
+`Implementation-Version`. Both demos show it at the right of their status bars
+and in **Help › About DFramework** (the Swing demo also in **Admin › About
+DFramework**). When running from sources that haven't
 been through the build, it reads `development`.
 
 ### Icons: `DIcons`, `SwingIcons`, `FxIcons`
@@ -2241,7 +2337,7 @@ what each icon is for.
 
 ---
 
-## 27. Putting it together
+## 28. Putting it together
 
 A small but complete application using most of the framework:
 
@@ -2301,7 +2397,7 @@ public final class Tracker {
 
 ---
 
-## 28. Tips, rules and FAQ
+## 29. Tips, rules and FAQ
 
 **Do I have to use the Swing event thread?**
 Yes, as with all Swing: create and change components on the event dispatch

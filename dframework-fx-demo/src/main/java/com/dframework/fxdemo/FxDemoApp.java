@@ -12,6 +12,7 @@ import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.image.Image;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckMenuItem;
 import javafx.scene.control.Label;
@@ -209,7 +210,23 @@ public final class FxDemoApp extends Application {
             }
         });
         theme.getItems().addAll(new javafx.scene.control.SeparatorMenuItem(), classic, iconSetMenu());
-        return new MenuBar(file, theme);
+        MenuItem about = new MenuItem("About DFramework");
+        about.setOnAction(e -> showAbout());
+        Menu help = new Menu("Help", null, about);
+        return new MenuBar(file, theme, help);
+    }
+
+    /** Help › About DFramework: the library's name and version first, as in the Swing demo. */
+    private void showAbout() {
+        Alert box = new Alert(Alert.AlertType.INFORMATION);
+        box.initOwner(status.getScene().getWindow());
+        box.setTitle("About DFramework");
+        box.setHeaderText(DFramework.nameAndVersion());
+        box.setContentText("JavaFX, with a better experience out of the box.\n"
+                + "First written 2001, revived 2026.\n\n"
+                + "Java " + Runtime.version() + "  ·  JavaFX " + System.getProperty("javafx.version")
+                + FxThemeManager.current().map(t -> "  ·  " + t.displayName()).orElse(""));
+        box.showAndWait();
     }
 
     /** Theme › Icon Set: Erin's Spectrum Jewels, her flat Spectrum Collection, or the classic icons. */
