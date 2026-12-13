@@ -1,6 +1,7 @@
 package com.dframework.core.plugin;
 
 import java.net.URL;
+import java.util.Map;
 
 /**
  * What every DFramework plugin has, whichever toolkit draws it: who it is, how
@@ -63,6 +64,23 @@ public interface Plugin {
 
     /** Called each time the plugin's view is hidden. */
     default void onHide() {
+    }
+
+    /**
+     * Another plugin asks this one to show something, through
+     * {@link PluginServices#open(String, Map)}: for example, Port Watch asks
+     * App Manager to show the app that owns process 1234 with
+     * {@code Map.of("pid", "1234")}. The host has already started the plugin
+     * and brought its view forward. Called on the toolkit's UI thread.
+     *
+     * <p>The keys a plugin understands are part of its public interface, so
+     * document them. The default understands none.
+     *
+     * @return whether the request was understood (it may still finish later,
+     *         for example after a refresh)
+     */
+    default boolean onRequest(Map<String, String> request) {
+        return false;
     }
 
     /** Called when the host shuts the plugin down; release processes, threads and files here. */

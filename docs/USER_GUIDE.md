@@ -51,10 +51,11 @@ containing a sortable, searchable table with a live row count.
 21. [The Time in Java plugin](#21-the-time-in-java-plugin)
 22. [The App Manager plugin](#22-the-app-manager-plugin)
 23. [The D Server plugin](#23-the-d-server-plugin)
-24. [Building tool plugins: `CommandRunner`, `DCommandPane`, `DExplainPane`](#24-building-tool-plugins-commandrunner-dcommandpane-dexplainpane)
-25. [Resources: `DResources`](#25-resources-dresources)
-26. [Putting it together](#26-putting-it-together)
-27. [Tips, rules and FAQ](#27-tips-rules-and-faq)
+24. [The Port Watch plugin](#24-the-port-watch-plugin)
+25. [Building tool plugins: `CommandRunner`, `DCommandPane`, `DExplainPane`](#25-building-tool-plugins-commandrunner-dcommandpane-dexplainpane)
+26. [Resources: `DResources`](#26-resources-dresources)
+27. [Putting it together](#27-putting-it-together)
+28. [Tips, rules and FAQ](#28-tips-rules-and-faq)
 
 ---
 
@@ -146,7 +147,7 @@ Run it and try closing the window. You'll be asked first.
 
 `./gradlew :dframework-demo:run` opens a tour of the whole framework. The
 **Outlook bar** on the left switches between screens, each with one of Erin's
-Spectrum Jewels ([§25](#icons-dicons-swingicons-fxicons)):
+Spectrum Jewels ([§26](#icons-dicons-swingicons-fxicons)):
 
 | Group | Screen | Shows |
 |---|---|---|
@@ -163,6 +164,7 @@ Spectrum Jewels ([§25](#icons-dicons-swingicons-fxicons)):
 | | Time in Java | A talk in a plugin: Java's date and time APIs from 1996 to today, then GPS and Einstein, every example compiled and run live |
 | | App Manager | The apps you're running, with Quit, Force quit, Restart and Reset, and the background services behind sound and the clipboard (Linux and Windows) |
 | | D Server | Serve a folder over HTTP and watch each request arrive, with the `jwebserver` command that does the same |
+| | Port Watch | Which programs are listening on which ports and who they're talking to, with one click to the owning app in App Manager |
 
 Things to try:
 
@@ -196,6 +198,10 @@ Things to try:
 - **Plugins › D Server**: choose a folder with a web page in it, press
   **Start**, then **Open in browser**. Ask for a file that isn't there, and
   filter the requests with `status:404`.
+- **Plugins › Port Watch**: filter for `code` or `java`, choose a row and
+  press **Show in App Manager**: App Manager comes forward with that app
+  selected. Turn on **Keep watching**, start the D Server, and watch Port
+  Watch point out the new port.
 
 **The JavaFX showcase.** `./gradlew :dframework-fx-demo:run` opens the JavaFX
 side, laid out like the Swing demo with an **Outlook bar** on the left.
@@ -204,7 +210,7 @@ side, laid out like the Swing demo with an **Outlook bar** on the left.
 `printer -acme status:open`; double-click a call to open it, and the
 breadcrumb trail above follows; **Refresh** shows the busy overlay with a
 progress ring, and Esc cancels it). *Plugins* holds every JavaFX plugin it finds:
-DNS Dig, the Git Browser, Time in Java, App Manager and the D Server.
+DNS Dig, the Git Browser, Time in Java, App Manager, the D Server and Port Watch.
 <kbd>Ctrl+Shift+P</kbd> or <kbd>F1</kbd> opens the command palette: try
 `go dig`, then `dracula`. *Theme › Classic Outlook Bar* gives the bar its
 Tracker 2 look, as in Swing, and *Theme › Icon Set* switches between the
@@ -1271,7 +1277,7 @@ META-INF/services/com.dframework.swing.plugin.DPlugin
 containing the class name, `com.example.hello.HelloPlugin`.
 
 Optional extras: `iconId()`, the id of one of DFramework's own icons
-([§25](#icons-dicons-swingicons-fxicons)), such as `"dns-dig"`, so the
+([§26](#icons-dicons-swingicons-fxicons)), such as `"dns-dig"`, so the
 plugin shows that jewel or flat icon to suit the application's icon set;
 `iconUrl()`, an image ideally 32×32, such as
 `getClass().getResource("hello.png")` (or override `icon()` to draw one in
@@ -1294,11 +1300,56 @@ shares (see [Plugins in JavaFX](#plugins-in-javafx-fxplugin-and-fxpluginhost)).
 | `addCommand(command)` | a command in the window's palette |
 | `addCommand(category, name, action)` | the same, in the form both toolkits accept |
 | `ai()` | the host's AI assistant, if one is installed (see below) |
+| `canOpen(pluginId)` | whether the host has that plugin and can bring it forward |
+| `open(pluginId, request)` | brings another plugin forward and asks it to show something (below) |
 
 Everything but `component()` and `addCommand(command)` is in
 `PluginServices`, the toolkit-neutral part of the context. A plugin's
 non-UI code, such as its model or its command runner, can take a
 `PluginServices` and so serve both its Swing and JavaFX versions.
+
+### One plugin opening another: `open` and `onRequest`
+
+A plugin can hand over to another without depending on it. Port Watch's
+**Show in App Manager** is two lines:
+
+```java
+if (context.canOpen("com.dframework.apps")) {                 // hide the button otherwise
+    context.open("com.dframework.apps", Map.of("pid", "1234", "program", "python3"));
+}
+```
+
+The host selects the other plugin's Outlook bar item, starts it if it
+hasn't started, and passes the request to its `onRequest`:
+
+```java
+public final class ProcessViewerPlugin implements DPlugin {
+
+    private final JLabel shown = new JLabel();
+
+    public String id() { return "com.example.processes"; }
+    public String name() { return "Processes"; }
+    public JComponent createView(PluginContext context) { return shown; }
+
+    @Override
+    public boolean onRequest(Map<String, String> request) {   // documented keys: "pid"
+        String pid = request.get("pid");
+        if (pid == null) {
+            return false;                                       // not a request it understands
+        }
+        shown.setText("Process " + pid);
+        return true;
+    }
+}
+```
+
+A request is a map of strings, so neither plugin needs the other's classes.
+The keys a plugin understands are part of its public interface: document
+them, as App Manager does for `pid` and `program` (`AppsInfo.PID_REQUEST`).
+`onRequest` runs on the toolkit's UI thread and returns whether it
+understood; the default understands nothing. A plugin that throws is logged
+and counts as not understanding. `open` works for plugins the host put on an
+Outlook bar (`addToOutlookBar`), in both toolkits.
 
 ### Hosting plugins
 
@@ -1871,6 +1922,16 @@ The **Services** tab lists what runs in the background, with **Restart**,
 | No sound (Linux) | restart `pipewire.service`, `pipewire-pulse.service` and `wireplumber.service` |
 | Screenshots or file pickers fail in a Flatpak app (Linux) | restart `xdg-desktop-portal.service` |
 
+### Asked by another plugin
+
+Other plugins can ask App Manager to show the app a process belongs to:
+`context.open("com.dframework.apps", Map.of("pid", "1234"))`, with an
+optional `"program"` name for the message if no app owns it (the keys are
+`AppsInfo.PID_REQUEST` and `PROGRAM_REQUEST`). App Manager lists its apps
+again, so a process that has just started is found, turns on *Show helpers*
+if the owner is a helper, and selects it. Port Watch's **Show in App
+Manager** uses this.
+
 ### Under the hood, and AI
 
 **Under the hood** shows the command the main action would run for what
@@ -1971,7 +2032,84 @@ try (DServer server = DServer.start(new ServeOptions("~/site", 8000, false), req
 
 ---
 
-## 24. Building tool plugins: `CommandRunner`, `DCommandPane`, `DExplainPane`
+## 24. The Port Watch plugin
+
+**Port Watch** answers "what's using that port?" and "what is this program
+talking to?". It lists every TCP and UDP socket on the computer: the ports
+programs are listening on, who can reach them, and the connections they
+have open. Choose one and **Show in App Manager** brings App Manager
+forward with the app it belongs to selected.
+
+It comes for Swing (`dframework-ports`) and JavaFX (`dframework-ports-fx`).
+Both share one engine (`dframework-ports-core`) and one plugin id, so they
+share settings and audit history. In either demo, it's under
+**Plugins › Port Watch**.
+
+### The ports
+
+Port Watch looks when you first open it, and again when you press
+**Refresh**. Each row is one socket:
+
+| Column | Shows |
+|---|---|
+| **Proto** | `tcp` or `udp` |
+| **Address**, **Port** | where it is on this computer. `0.0.0.0`, `::` and `*` mean every address |
+| **Usual use** | what normally uses the port, such as *SSH* for 22 or *HTTPS (web)* for a connection to 443 |
+| **Who can reach it** | *This computer only* (a loopback address), *Your network* (every address, firewall allowing), or *Via* one address |
+| **State** | *Listening*, *Connected*, *Closing*… in words |
+| **Remote** | the other end of a connection |
+| **Program**, **PID** | the program that owns it, and its process id |
+
+- **Listening only** is on at first. Turn it off to see connections too,
+  after the listening ports. Port Watch remembers the choice.
+- **Keep watching** looks again every 5 seconds while Port Watch is in
+  view, and points out ports that start listening, such as *New: python3
+  on 8000 (tcp).* It stops when you switch away, and its looks aren't
+  audited, so it doesn't flood the log.
+- Filter with the usual table syntax: `program:java`, `8000` or
+  `state:listening`.
+
+Without administrator rights the system names only your own programs, so
+other users' and the system's sockets show *(not shown)*. Port Watch says
+how many. `sudo ss -tunapH` in a terminal shows them all.
+
+### Show in App Manager
+
+Choose a row and press **Show in App Manager**, or double-click it. App
+Manager comes forward, lists its apps again, and selects the one that owns
+the process, whether the process is the app itself, one it started, or one
+further down its tree. Its status line says which, such as *Process 2376905
+(code) belongs to Visual Studio Code.*, or that no app it lists owns it (a
+system service, or another user's).
+
+The button appears only when App Manager is installed. Port Watch doesn't
+depend on it: it asks the host with `canOpen` and `open`
+([§18](#one-plugin-opening-another-open-and-onrequest)).
+
+### Under the hood, and AI
+
+On Linux, Port Watch runs `ss -tunapH`: `-t` TCP, `-u` UDP, `-n` numbers
+not names, `-a` listening sockets too, `-p` the programs, `-H` no header.
+On Windows it asks PowerShell's `Get-NetTCPConnection` and
+`Get-NetUDPEndpoint`, and `Get-Process` for the names. It only reads:
+nothing it runs changes the system. *Under the hood* shows the command and
+this session's looks, which go in the audit log.
+
+With an AI assistant set up, **Explain with AI** explains the ports in
+view, starting with the selected one: what each program is, whether it
+should be reachable from the network, and anything that looks out of place.
+
+```java
+// The engine, without a user interface:
+PortWatch.Scan scan = new PortWatch().scan();
+for (PortSocket s : PortsReport.shown(scan.sockets(), true)) {
+    System.out.println(s.local() + "  " + PortsReport.reach(s) + "  " + PortsReport.program(s));
+}
+```
+
+---
+
+## 25. Building tool plugins: `CommandRunner`, `DCommandPane`, `DExplainPane`
 
 DNS Dig and the Git Browser are built from three library components, ready
 for your own command-line tools.
@@ -2030,7 +2168,7 @@ report failures with `DToast.error(body, ...)`.
 
 ---
 
-## 25. Resources: `DResources`
+## 26. Resources: `DResources`
 
 Icons and text load from the **classpath**, so they work the same from an
 IDE, a jar or an installer:
@@ -2103,7 +2241,7 @@ what each icon is for.
 
 ---
 
-## 26. Putting it together
+## 27. Putting it together
 
 A small but complete application using most of the framework:
 
@@ -2163,7 +2301,7 @@ public final class Tracker {
 
 ---
 
-## 27. Tips, rules and FAQ
+## 28. Tips, rules and FAQ
 
 **Do I have to use the Swing event thread?**
 Yes, as with all Swing: create and change components on the event dispatch

@@ -38,6 +38,27 @@ public interface PluginServices {
     void addCommand(String category, String name, Runnable action);
 
     /**
+     * Whether the host can {@link #open} the plugin with this id: it's
+     * installed, and the host can bring it forward. Use it to hide a button
+     * such as "Show in App Manager" when App Manager isn't there.
+     */
+    default boolean canOpen(String pluginId) {
+        return false;
+    }
+
+    /**
+     * Brings another plugin forward, starting it if needed, and passes it
+     * {@code request} ({@link Plugin#onRequest}). Call it on the toolkit's UI
+     * thread.
+     *
+     * @return false if there's no such plugin, the host can't show it, it
+     *         failed to start, or it didn't understand the request
+     */
+    default boolean open(String pluginId, Map<String, String> request) {
+        return false;
+    }
+
+    /**
      * The AI assistant the host offers, if any (for example, Claude, when the
      * {@code dframework-ai} module is on the classpath).
      */

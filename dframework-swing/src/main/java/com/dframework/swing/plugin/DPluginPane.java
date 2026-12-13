@@ -5,6 +5,7 @@ import java.awt.Font;
 import java.awt.Image;
 import java.awt.event.HierarchyEvent;
 import java.io.Serial;
+import java.util.Map;
 import java.util.Optional;
 
 import javax.swing.BorderFactory;
@@ -109,6 +110,12 @@ public class DPluginPane extends JPanel {
         add(runtime.view().orElseGet(this::failureView), BorderLayout.CENTER);
         revalidate();
         repaint();
+    }
+
+    /** Starts the plugin if needed and passes it a request from another plugin. */
+    boolean request(Map<String, String> request) {
+        start();
+        return runtime.request(request);
     }
 
     /** Shuts the plugin down. The host calls this; it is safe to call twice. */

@@ -34,6 +34,15 @@ public final class AppsInfo {
     public static final String[] ACTIONS = {LIST_ACTION, QUIT_ACTION, FORCE_QUIT_ACTION, RESUME_ACTION,
         RESTART_ACTION, LAUNCH_ACTION, RESET_ACTION, RESTORE_ACTION, SERVICE_ACTION};
 
+    /**
+     * A request key App Manager understands ({@code Plugin.onRequest}): show
+     * the app that owns this process id, such as {@code "1234"}.
+     */
+    public static final String PID_REQUEST = "pid";
+
+    /** An optional request key: the process's program name, for the message if no app owns it. */
+    public static final String PROGRAM_REQUEST = "program";
+
     private AppsInfo() {
     }
 

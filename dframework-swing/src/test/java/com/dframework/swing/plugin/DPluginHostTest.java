@@ -5,7 +5,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.awt.Component;
 import java.awt.Container;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import javax.swing.JComponent;
 import javax.swing.JLabel;
@@ -149,5 +151,48 @@ class DPluginHostTest {
                 DIcons.setIconSet(IconSet.JEWELS);
             }
         });
+    }
+
+    @Test
+    void onePluginCanOpenAnotherWithARequest() {
+        DOutlookBar bar = new DOutlookBar();
+        List<Map<String, String>> heard = new ArrayList<>();
+        PluginContext[] asker = new PluginContext[1];
+        DPlugin target = new DPlugin() {
+            public String id() { return "target"; }
+            public String name() { return "Target"; }
+            public JComponent createView(PluginContext c) { return new JLabel(); }
+            public boolean onRequest(Map<String, String> request) {
+                heard.add(request);
+                if (request.containsKey("boom")) {
+                    throw new IllegalStateException("boom");
+                }
+                return request.containsKey("pid");
+            }
+        };
+        DPlugin from = new DPlugin() {
+            public String id() { return "asker"; }
+            public String name() { return "Asker"; }
+            public JComponent createView(PluginContext c) { asker[0] = c; return new JLabel(); }
+        };
+        DPluginPane[] shown = new DPluginPane[1];
+        List<DPluginPane> panes = host.addToOutlookBar(bar, List.of(from, target), pane -> shown[0] = pane);
+        DPluginPane loose = host.mount(new TestPlugins.Good());
+        panes.get(0).start();
+
+        assertThat(asker[0].canOpen("target")).isTrue();
+        assertThat(asker[0].canOpen(loose.getPlugin().id())).as("not on a bar: nothing to bring forward").isFalse();
+        assertThat(asker[0].canOpen("missing")).isFalse();
+        assertThat(panes.get(1).isStarted()).isFalse();
+
+        assertThat(asker[0].open("target", Map.of("pid", "42"))).isTrue();
+        assertThat(shown[0]).as("brought forward").isSameAs(panes.get(1));
+        assertThat(bar.getSelectedItem()).get().extracting(DOutlookBar.Item::getText).isEqualTo("Target");
+        assertThat(panes.get(1).isStarted()).isTrue();
+        assertThat(heard).containsExactly(Map.of("pid", "42"));
+
+        assertThat(asker[0].open("target", Map.of("colour", "blue"))).as("not understood").isFalse();
+        assertThat(asker[0].open("target", Map.of("boom", "1"))).as("a plugin that throws is contained").isFalse();
+        assertThat(asker[0].open("missing", Map.of())).isFalse();
     }
 }

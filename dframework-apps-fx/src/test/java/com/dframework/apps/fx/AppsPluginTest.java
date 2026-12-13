@@ -133,8 +133,9 @@ class AppsPluginTest {
         assumeTrue(AppManager.isSupported() && !AppManager.isWindows(), "runs a shell script: needs Linux, ps and kill");
         AppManager engine = throwawayEngine();
         Path settingsDir = Files.createDirectories(engine.home().resolve(".config").resolve(name));
+        AppsPlugin plugin = new AppsPlugin(() -> engine);
         AppsView view = onFx(() -> {
-            FxPluginPane pane = host.mount(new AppsPlugin(() -> engine));
+            FxPluginPane pane = host.mount(plugin);
             pane.start();
             assertThat(pane.isFailed()).as("view built").isFalse();
             AppsView v = (AppsView) pane.getView().orElseThrow();
@@ -161,6 +162,25 @@ class AppsPluginTest {
             return shown(view, id);
         });
         assertThat(onFx(view::commandPreview)).isEqualTo("kill -TERM " + running.roots().get(0));
+
+        // Another plugin, such as Port Watch, asks for the app that owns one of its processes.
+        long pid = running.roots().get(0);
+        onFx(() -> {
+            assertThat(plugin.onRequest(Map.of(AppsInfo.PID_REQUEST, "nope"))).isFalse();
+            assertThat(plugin.onRequest(Map.of(AppsInfo.PID_REQUEST, Long.toString(pid),
+                    AppsInfo.PROGRAM_REQUEST, "sh"))).isTrue();
+            return null;
+        });
+        await(view, v -> v.statusText().startsWith("Process " + pid));
+        assertThat(onFx(view::statusText)).isEqualTo("Process " + pid + " (sh) belongs to Test App.");
+        assertThat(onFx(view::selectedApp)).get().extracting(a -> a.entry().id()).isEqualTo(id);
+        onFx(() -> plugin.onRequest(Map.of(AppsInfo.PID_REQUEST, "999999999")));
+        await(view, v -> v.statusText().startsWith("Process 999999999"));
+        assertThat(onFx(view::statusText)).contains("isn't part of an app");
+        onFx(() -> {
+            view.select(id);
+            return null;
+        });
 
         onFx(() -> {
             view.quitSelected();

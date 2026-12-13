@@ -228,15 +228,20 @@ for source, page, name, title in DOCS:
                 f'<div class="provenance">Rendered from {html.escape(source)} at commit {html.escape(commit)}</div></header>')
     foot = ('<footer class="page-foot">Source: <a href="https://github.com/dalixinc/dframework" target="_blank" '
             f'rel="noopener">github.com/dalixinc/dframework</a> · {html.escape(source)}</footer>')
+    search = ("The DFramework User Guide: how to use each Swing and JavaFX component and plugin, with Java "
+              "examples that compile. A reading column beside a sidebar of chapters, like a developer handbook."
+              if page == "index.html" else
+              "The DFramework Technical Manual: how the Swing and JavaFX framework is built and why, covering "
+              "architecture, design decisions, testing and the roadmap. A reading column beside a chapter sidebar.")
     content = (f"<title>{'DFramework Handbook' if page == 'index.html' else html.escape(title)}</title>"
+               f'<meta name="claude:search" content="{html.escape(search)}">'
                f"<style>{CSS}</style>{FONTS}"
                f'<div class="shell">{bar}<main id="top">{masthead}{body}{foot}</main></div>{HLJS}')
-    if page != "index.html":
-        # Supporting pages are served without the publish skeleton, so they carry their own.
-        content = ('<!doctype html><html lang="en"><head><meta charset="utf-8">'
-                   '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">'
-                   '<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);'
-                   'padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}'
-                   '[hidden]{display:none!important}</style></head><body>' + content + '</body></html>')
+    # Every page is published as a complete document, so each carries its own skeleton.
+    content = ('<!doctype html><html lang="en"><head><meta charset="utf-8">'
+               '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">'
+               '<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);'
+               'padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}'
+               '[hidden]{display:none!important}</style></head><body>' + content + '</body></html>')
     pathlib.Path(out, page).write_text(content)
     print(f"{out / page}: {len(content):,} bytes, {len(h2s)} chapters")

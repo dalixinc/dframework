@@ -171,6 +171,13 @@ graph LR
     servefx["dframework-serve-fx<br/><i>D Server for JavaFX</i>"] --> fx
     servefx --> servecore
     fxdemo -. "runtime (ServiceLoader)" .-> servefx
+    portscore["dframework-ports-core<br/><i>Port Watch's engine</i>"] --> core
+    ports["dframework-ports<br/><i>Port Watch for Swing</i>"] --> swing
+    ports --> portscore
+    demo -. "runtime (ServiceLoader)" .-> ports
+    portsfx["dframework-ports-fx<br/><i>Port Watch for JavaFX</i>"] --> fx
+    portsfx --> portscore
+    fxdemo -. "runtime (ServiceLoader)" .-> portsfx
     ai["dframework-ai<br/><i>Claude assistant</i>"] --> core
     ai --> sdk["Anthropic Java SDK 2.65.0"]
     demo -. "runtime (ServiceLoader)" .-> ai
@@ -197,6 +204,9 @@ graph LR
 | `dframework-serve-core` | The D Server's engine, a JPMS module (`com.dframework.serve`) with no user interface: serves a folder with the JDK's own file server (`jdk.httpserver`'s `SimpleFileServer`, the one behind `jwebserver`), reports each request, and gives the equivalent `jwebserver` command |
 | `dframework-serve` | The D Server for Swing (`com.dframework.serve.swing`) |
 | `dframework-serve-fx` | The D Server for JavaFX (`com.dframework.serve.fx`), a JPMS module that `provides` an `FxPlugin`. Same engine, same plugin id |
+| `dframework-ports-core` | Port Watch's engine, a JPMS module (`com.dframework.ports`) with no user interface: lists every TCP and UDP socket with its owning program, from `ss -tunapH` on Linux and PowerShell's `Get-NetTCPConnection`/`Get-NetUDPEndpoint` on Windows, and says in words who can reach each one |
+| `dframework-ports` | Port Watch for Swing (`com.dframework.ports.swing`) |
+| `dframework-ports-fx` | Port Watch for JavaFX (`com.dframework.ports.fx`), a JPMS module that `provides` an `FxPlugin`. Same engine, same plugin id |
 | `dframework-time-core` | Time in Java's engine, a JPMS module (`com.dframework.time`) with no user interface: the lessons, `SnippetRunner`, `JavaSyntax` (the colouring both views use), the AI prompt, and `TimeReport` (titles, timings, the `javac` command, audit details). It brings Joda-Time with it, for the Joda-Time lessons |
 | `dframework-time` | Time in Java for Swing (`com.dframework.time.swing`), a talk about date and time APIs whose examples are compiled and run live |
 | `dframework-time-fx` | Time in Java for JavaFX (`com.dframework.time.fx`), a JPMS module that `provides` an `FxPlugin`. Same engine, same plugin id |
@@ -1320,6 +1330,26 @@ view lives in `dframework-core` (`com.dframework.core.plugin`):
 - **Commands in JavaFX** collect as `PluginCommand` records in
   `FxPluginHost.getCommands()` until JavaFX has a palette (step 3).
 
+**One plugin opening another.** `PluginServices.open(pluginId, request)`
+brings another plugin forward and hands it a `Map<String, String>`;
+`canOpen(pluginId)` says whether it can. Port Watch uses it for *Show in
+App Manager*.
+- **Why a map of strings:** neither plugin needs the other's classes, so
+  Port Watch works without App Manager installed and hides the button. A
+  typed request would have tied the two jars together. The keys a plugin
+  understands are its public interface (App Manager's are
+  `AppsInfo.PID_REQUEST` and `PROGRAM_REQUEST`).
+- **How:** each host remembers, per plugin id, how to select its Outlook
+  bar item. `open` selects it (exactly as a click would, so the
+  breadcrumb and the card follow), starts the pane if it hasn't started,
+  and calls `PluginRuntime.request`, which passes a copy of the map to
+  `Plugin.onRequest`. A plugin that isn't running, has failed, or throws
+  answers `false`; the exception is logged, as for the other lifecycle
+  calls.
+- **Only plugins on a bar:** a pane mounted on its own has nothing to
+  bring forward, so `canOpen` says no. The default `PluginServices`
+  methods answer `false`, so a host that predates them still compiles.
+
 **Trust.** Plugins run in the host's class loader with the host's
 permissions, exactly like ActiveX controls. There's no sandbox, and
 documentation says so. Separate class loaders, for unloading plugins or
@@ -2058,11 +2088,52 @@ the first row. `FxCommandPane` now fixes the table's minimum at a header
 and one row (72 pixels), and a test checks the pane's minimum doesn't
 change as commands arrive.
 
+### 6.28 Port Watch (`dframework-ports-core`, `dframework-ports`, `dframework-ports-fx`)
+
+The sixth plugin, from the brochure's "what we could build next" list: who
+is listening on which port, and who they're talking to.
+
+- **`ss`, not `/proc/net`.** `ss -tunapH` gives TCP and UDP, listening and
+  connected, with owning programs, in one command a user can copy and run.
+  Reading `/proc/net/tcp` directly would have meant matching socket inodes
+  to `/proc/*/fd` by hand, and showing a command nobody types. It runs
+  with `LC_ALL=C`.
+- **The parser** (`SocketParsers.ss`) splits a line into at most seven
+  fields, so a program name with spaces ("Web Content") stays whole in the
+  last one, and takes the first `("name",pid=…)` of the process column.
+  Addresses lose their brackets and any `%interface` (`127.0.0.53%lo`).
+  Lines it can't read are skipped, not fatal.
+- **Windows** runs one PowerShell script printing tab-separated lines,
+  with no double quotes (as in App Manager's `WindowsApps`), and maps
+  Windows' state names (`Established`, `TimeWait`) to `ss`'s so both read
+  alike. `Bound` sockets are skipped. It's tested with sample output only;
+  it hasn't yet run on Windows.
+- **Listening** means a TCP `LISTEN`, or a UDP socket with no fixed other
+  end. **Who can reach it** is worked out from the bound address:
+  loopback is *This computer only*; `0.0.0.0`, `::` and `*` are *Your
+  network*.
+- **Unknown owners.** Without root, `ss` names only the user's own
+  programs. Port Watch doesn't ask for more: it counts the rest, says why,
+  and the caption gives the `sudo` command.
+- **Keep watching** looks again every 5 seconds, compares the listening
+  sockets (protocol, address, pid) with the last look, and announces new
+  ones. Its looks aren't audited, or the log would gain 720 entries an
+  hour; looks you ask for are. Watching stops in `onHide`.
+- **Show in App Manager** goes through `open`
+  ([§6.18](#618-the-plugin-framework)). App Manager's side is
+  `AppsReport.owner`: the app whose own processes, started processes or
+  process tree (`App.below`) contains the pid. It lists apps again first,
+  since the process may be newer than its last listing.
+- **AI.** `PortsExplainPrompt` sends up to 80 sockets inside `<sockets>`
+  tags, marked as data, with the selected one first. Program names can be
+  anything, so `<`, `>` and line breaks in them are replaced.
+- **No icon of its own yet.** It uses `network`, like the D Server.
+
 ---
 
 ## 7. Testing strategy
 
-**512 tests**, all run by `./gradlew build`.
+**546 tests**, all run by `./gradlew build`.
 
 ### Headless first
 
@@ -2115,6 +2186,9 @@ static void requireDisplay() {
 | JavaFX Time in Java | `TimePluginTest` mounts the plugin in a real `FxPluginHost`, fires Page Down and arrow keys at the view, waits for both examples' audit records after *Run both*, and reads the coloured `Text` pieces of the code reader |
 | managing apps | `AppManagerTest` starts a real throwaway app (a shell script that traps `TERM`) from a desktop file in a temporary home, then launches, quits, force-quits, stops and resumes, restarts, resets and restores it, and checks that a reused pid isn't signalled. `AppMatcherTest` and `ParsingTest` use hand-written `ps`, desktop-file and `systemctl` lines |
 | App Manager on Windows | `WindowsAppsTest` reads a sample PowerShell listing (with a BOM, CRLFs and quoted command lines) and checks the Store apps, desktop programs, helpers and services it finds, and that no script contains a double quote |
+| listing ports | `PortWatchTest` parses real `ss` lines saved from this machine (scoped and IPv6 addresses, a program name with spaces, two owners) and a sample of the Windows script's output, through a `Runner` seam that records the command and environment; one test runs the real `ss` where it's installed |
+| Port Watch's views | `PortsPluginTest` (Swing and JavaFX) puts Port Watch on an Outlook bar beside a stand-in App Manager with the same id, which records the requests it hears, and hands the view canned scans through `show` |
+| one plugin opening another | `DPluginHostTest` and `FxPluginHostTest` open a plugin that understands one key, ignores another and throws on a third |
 | App Manager's views | `AppsPluginTest` (Swing and JavaFX) mounts the plugin on an engine pointed at a throwaway home, answers its questions through hooks, and starts, quits and resets the test app, checking the command preview, the audit records and the status line |
 | calling Claude | a local fake Messages API serving server-sent events (`ClaudeAssistantTest`), and stand-in assistants (`DExplainPaneTest`, `FxExplainPaneTest`, which streams, stops and sends nothing without credentials) |
 | JavaFX toasts | `DToast.setAnimated(false)`, then checks where each toast sits on screen (`DToastTest`) |
@@ -2203,6 +2277,9 @@ several problems the unit tests couldn't:
     buttons cut off (they now wrap into two rows);
   - in JavaFX, "Under the hood" taking almost half the height, and every
     process column squeezed to fit (the table now scrolls sideways).
+- Port Watch at 1000×640: "Who can reach it" cut to "This computer…",
+  seven-digit PIDs cut short, and the *Under the hood* caption running off
+  the edge. The columns were narrowed and the caption shortened.
 - the JavaFX busy overlay on the showcase's Calls screen: the card said
   "Press Esc to cancel", but Esc did nothing, because focus was still on
   Refresh. The same gap was in Swing.
@@ -2261,6 +2338,9 @@ The user's own audit log showed which steps they had taken.
   application, so they suit screens that last as long as the app, not
   short-lived dialogs. A `remove` returning a handle is a possible
   refinement.
+- **Port Watch shows only your own programs** unless run as an
+  administrator, and its Windows listing has been tested with sample output
+  only, not yet on Windows itself.
 - **The D Server is plain HTTP.** No TLS, no passwords and no upload. It's
   for this computer and trusted networks, which is why sharing on the
   network is off by default and asked about each time.

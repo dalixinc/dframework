@@ -2,6 +2,7 @@ package com.dframework.fx.plugin;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -46,6 +47,8 @@ public final class FxPluginHost {
 
     private final PluginEnvironment environment;
     private final List<FxPluginPane> panes = new ArrayList<>();
+    /** How to bring each plugin forward, by id: selecting its Outlook bar item. */
+    private final Map<String, Runnable> showers = new HashMap<>();
     private final ObservableList<PluginCommand> commands = FXCollections.observableArrayList();
 
     /** A host recording to {@link AuditLog#getDefault()}. */
@@ -115,6 +118,7 @@ public final class FxPluginHost {
             DOutlookBar.Group group = groups.computeIfAbsent(plugin.category(), bar::addGroup);
             DOutlookBar.Item item = group.addItem(plugin.name(), barIcon(plugin, bar), () -> show.accept(pane));
             item.setPaletteIcon(paletteIcon(plugin));
+            showers.put(plugin.id(), () -> bar.setSelectedItem(item));
             // Follow the icon set and the theme (flat icons have light and dark versions).
             FxIcons.onChange(() -> {
                 item.setIcon(barIcon(plugin, bar));
@@ -123,6 +127,36 @@ public final class FxPluginHost {
             mounted.add(pane);
         }
         return mounted;
+    }
+
+    /**
+     * Whether {@link #open} can show the plugin with this id: it was added to
+     * an Outlook bar by {@link #addToOutlookBar}.
+     */
+    public boolean canOpen(String pluginId) {
+        return showers.containsKey(pluginId) && pane(pluginId).isPresent();
+    }
+
+    /**
+     * Brings a plugin forward, as if its Outlook bar item were clicked, and
+     * passes it {@code request} ({@link com.dframework.core.plugin.Plugin#onRequest}).
+     * Plugins reach this through {@link FxPluginContext#open}. Call it on the
+     * JavaFX Application Thread.
+     *
+     * @return false if the plugin can't be opened, failed to start or didn't understand
+     */
+    public boolean open(String pluginId, Map<String, String> request) {
+        Runnable shower = showers.get(pluginId);
+        Optional<FxPluginPane> pane = pane(pluginId);
+        if (shower == null || pane.isEmpty()) {
+            return false;
+        }
+        shower.run();
+        return pane.get().request(request);
+    }
+
+    private Optional<FxPluginPane> pane(String pluginId) {
+        return panes.stream().filter(p -> p.getPlugin().id().equals(pluginId)).findFirst();
     }
 
     /** The plugin's Outlook bar icon in the application's icon set, for the bar's icon size. */
@@ -190,6 +224,16 @@ public final class FxPluginHost {
         @Override
         public Optional<AiAssistant> ai() {
             return environment.ai();
+        }
+
+        @Override
+        public boolean canOpen(String pluginId) {
+            return FxPluginHost.this.canOpen(pluginId);
+        }
+
+        @Override
+        public boolean open(String pluginId, Map<String, String> request) {
+            return FxPluginHost.this.open(pluginId, request);
         }
     }
 }

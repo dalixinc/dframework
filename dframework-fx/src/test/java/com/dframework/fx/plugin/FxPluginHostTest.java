@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.prefs.Preferences;
 
@@ -177,6 +178,42 @@ class FxPluginHostTest {
                 DIcons.setIconSet(IconSet.JEWELS);
             }
             return null;
+        });
+    }
+
+    @Test
+    void onePluginCanOpenAnotherWithARequest() throws Exception {
+        onFx(() -> {
+            DOutlookBar bar = new DOutlookBar();
+            List<Map<String, String>> heard = new ArrayList<>();
+            FxPluginContext[] asker = new FxPluginContext[1];
+            FxPlugin target = new FxPlugin() {
+                public String id() { return "target"; }
+                public String name() { return "Target"; }
+                public Node createView(FxPluginContext c) { return new Label(); }
+                public boolean onRequest(Map<String, String> request) {
+                    heard.add(request);
+                    return request.containsKey("pid");
+                }
+            };
+            FxPlugin from = new FxPlugin() {
+                public String id() { return "asker"; }
+                public String name() { return "Asker"; }
+                public Node createView(FxPluginContext c) { asker[0] = c; return new Label(); }
+            };
+            List<FxPluginPane> shown = new ArrayList<>();
+            List<FxPluginPane> panes = host.addToOutlookBar(bar, List.of(from, target), shown::add);
+            panes.get(0).start();
+
+            assertThat(asker[0].canOpen("target")).isTrue();
+            assertThat(asker[0].canOpen("missing")).isFalse();
+
+            assertThat(asker[0].open("target", Map.of("pid", "42"))).isTrue();
+            assertThat(shown).containsExactly(panes.get(1));
+            assertThat(bar.getSelectedItem().getText()).isEqualTo("Target");
+            assertThat(heard).containsExactly(Map.of("pid", "42"));
+            assertThat(asker[0].open("target", Map.of("colour", "blue"))).isFalse();
+            assertThat(asker[0].open("missing", Map.of())).isFalse();
         });
     }
 }
