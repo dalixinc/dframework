@@ -1,10 +1,10 @@
 {
-  "name": "DFramework Spectrum Collection",
+  "name": "DFramework Spectrum Collection v2",
   "palette": {
-    "red": "#F04450",
-    "yellow": "#F5C542",
-    "green": "#48C774",
-    "cyan": "#22C9E8"
+    "cyan": "#22C9E8",
+    "amber": "#F5C542",
+    "emerald": "#48C774",
+    "ruby": "#F04450"
   },
   "themes": {
     "light": {
@@ -43,257 +43,1211 @@
     {
       "id": "controls",
       "label": "Controls",
-      "group": "Navigation"
+      "group": "Navigation",
+      "state": "existing",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
     },
     {
       "id": "fields",
       "label": "Fields",
-      "group": "Navigation"
+      "group": "Navigation",
+      "state": "existing",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
     },
     {
       "id": "toasts",
       "label": "Toasts",
-      "group": "Navigation"
+      "group": "Navigation",
+      "state": "existing",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
     },
     {
       "id": "table",
       "label": "Table",
-      "group": "Navigation"
+      "group": "Navigation",
+      "state": "existing",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
     },
     {
       "id": "notes",
       "label": "Notes",
-      "group": "Navigation"
+      "group": "Navigation",
+      "state": "existing",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
     },
     {
       "id": "users",
       "label": "Users",
-      "group": "Navigation"
+      "group": "Navigation",
+      "state": "existing",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
     },
     {
       "id": "theme",
       "label": "Theme",
-      "group": "Navigation"
+      "group": "Navigation",
+      "state": "existing",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
     },
     {
       "id": "app-manager",
       "label": "App Manager",
-      "group": "Navigation"
+      "group": "Navigation",
+      "state": "existing",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
     },
     {
       "id": "dns-dig",
       "label": "DNS Dig",
-      "group": "Navigation"
+      "group": "Navigation",
+      "state": "existing",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
     },
     {
       "id": "git-browser",
       "label": "Git Browser",
-      "group": "Navigation"
+      "group": "Navigation",
+      "state": "existing",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
     },
     {
       "id": "time-in-java",
       "label": "Time in Java",
-      "group": "Navigation"
+      "group": "Navigation",
+      "state": "existing",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
     },
     {
       "id": "about",
       "label": "About DFramework",
-      "group": "Navigation"
+      "group": "Navigation",
+      "state": "existing",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
     },
     {
       "id": "showcase",
       "label": "Showcase",
-      "group": "Navigation"
+      "group": "Navigation",
+      "state": "existing",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
     },
     {
       "id": "tracker",
       "label": "Tracker 2",
-      "group": "Navigation"
+      "group": "Navigation",
+      "state": "existing",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
     },
     {
       "id": "admin",
       "label": "Admin",
-      "group": "Navigation"
+      "group": "Navigation",
+      "state": "existing",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
     },
     {
       "id": "plugins",
       "label": "Plugins",
-      "group": "Navigation"
+      "group": "Navigation",
+      "state": "existing",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
     },
     {
       "id": "dframework",
       "label": "DFramework",
-      "group": "Navigation"
+      "group": "Navigation",
+      "state": "existing",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
     },
     {
       "id": "new",
       "label": "New",
-      "group": "Actions"
+      "group": "Actions",
+      "state": "existing",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
     },
     {
       "id": "open",
       "label": "Open",
-      "group": "Actions"
+      "group": "Actions",
+      "state": "existing",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
     },
     {
       "id": "save",
       "label": "Save",
-      "group": "Actions"
+      "group": "Actions",
+      "state": "existing",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
     },
     {
       "id": "edit",
       "label": "Edit",
-      "group": "Actions"
+      "group": "Actions",
+      "state": "existing",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
     },
     {
       "id": "delete",
       "label": "Delete",
-      "group": "Actions"
+      "group": "Actions",
+      "state": "existing",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
     },
     {
       "id": "copy",
       "label": "Copy",
-      "group": "Actions"
+      "group": "Actions",
+      "state": "existing",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
     },
     {
       "id": "paste",
       "label": "Paste",
-      "group": "Actions"
+      "group": "Actions",
+      "state": "existing",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
     },
     {
       "id": "search",
       "label": "Search",
-      "group": "Actions"
+      "group": "Actions",
+      "state": "existing",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
     },
     {
       "id": "filter",
       "label": "Filter",
-      "group": "Actions"
+      "group": "Actions",
+      "state": "existing",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
     },
     {
       "id": "refresh",
       "label": "Refresh",
-      "group": "Actions"
+      "group": "Actions",
+      "state": "existing",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
     },
     {
       "id": "settings",
       "label": "Settings",
-      "group": "Actions"
+      "group": "Actions",
+      "state": "existing",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
     },
     {
       "id": "run",
       "label": "Run / Start",
-      "group": "Actions"
+      "group": "Actions",
+      "state": "existing",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
     },
     {
       "id": "stop",
       "label": "Stop",
-      "group": "Actions"
+      "group": "Actions",
+      "state": "existing",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
     },
     {
       "id": "pause",
       "label": "Pause",
-      "group": "Actions"
+      "group": "Actions",
+      "state": "existing",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
     },
     {
       "id": "terminal",
       "label": "Terminal",
-      "group": "Actions"
+      "group": "Actions",
+      "state": "existing",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
     },
     {
       "id": "command-palette",
       "label": "Command Palette",
-      "group": "Actions"
+      "group": "Actions",
+      "state": "existing",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
     },
     {
       "id": "lock",
       "label": "Lock",
-      "group": "Actions"
+      "group": "Actions",
+      "state": "existing",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
     },
     {
       "id": "unlock",
       "label": "Unlock",
-      "group": "Actions"
+      "group": "Actions",
+      "state": "existing",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
     },
     {
       "id": "help",
       "label": "Help",
-      "group": "Actions"
+      "group": "Actions",
+      "state": "existing",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
     },
     {
       "id": "success",
       "label": "Success",
-      "group": "Status"
+      "group": "Status",
+      "state": "existing",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
     },
     {
       "id": "warning",
       "label": "Warning",
-      "group": "Status"
+      "group": "Status",
+      "state": "existing",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
     },
     {
       "id": "error",
       "label": "Error",
-      "group": "Status"
+      "group": "Status",
+      "state": "existing",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
     },
     {
       "id": "info",
       "label": "Information",
-      "group": "Status"
+      "group": "Status",
+      "state": "existing",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
     },
     {
       "id": "network",
       "label": "Network",
-      "group": "Utilities"
+      "group": "Utilities",
+      "state": "existing",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
     },
     {
       "id": "database",
       "label": "Database",
-      "group": "Utilities"
+      "group": "Utilities",
+      "state": "existing",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
     },
     {
       "id": "services",
       "label": "Services",
-      "group": "Utilities"
+      "group": "Utilities",
+      "state": "existing",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
     },
     {
       "id": "logs",
       "label": "Logs",
-      "group": "Utilities"
+      "group": "Utilities",
+      "state": "existing",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
     },
     {
       "id": "ai-explanation",
       "label": "AI Explanation",
-      "group": "Utilities"
+      "group": "Utilities",
+      "state": "existing",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
     },
     {
       "id": "export",
       "label": "Export",
-      "group": "Actions"
+      "group": "Actions",
+      "state": "existing",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
     },
     {
       "id": "import",
       "label": "Import",
-      "group": "Actions"
+      "group": "Actions",
+      "state": "existing",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
     },
     {
       "id": "window",
       "label": "Window",
-      "group": "Actions"
+      "group": "Actions",
+      "state": "existing",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
     },
     {
       "id": "folder",
       "label": "Folder",
-      "group": "Utilities"
+      "group": "Utilities",
+      "state": "existing",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
     },
     {
       "id": "file",
       "label": "File",
-      "group": "Utilities"
+      "group": "Utilities",
+      "state": "existing",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
     },
     {
       "id": "exit",
       "label": "Exit",
-      "group": "Actions"
+      "group": "Actions",
+      "state": "existing",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
+    },
+    {
+      "id": "port-watch",
+      "label": "Port Watch",
+      "group": "Navigation",
+      "state": "new",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
+    },
+    {
+      "id": "certificate-inspector",
+      "label": "Certificate Inspector",
+      "group": "Navigation",
+      "state": "new",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
+    },
+    {
+      "id": "d-server",
+      "label": "D Server",
+      "group": "Navigation",
+      "state": "new",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
+    },
+    {
+      "id": "os-commander",
+      "label": "OS Commander",
+      "group": "Navigation",
+      "state": "new",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
+    },
+    {
+      "id": "hacking-tools",
+      "label": "Hacking Tools",
+      "group": "Navigation",
+      "state": "new",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
+    },
+    {
+      "id": "applet-builder",
+      "label": "Applet Builder",
+      "group": "Navigation",
+      "state": "new",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
+    },
+    {
+      "id": "backup",
+      "label": "Backup",
+      "group": "Navigation",
+      "state": "new",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
+    },
+    {
+      "id": "log-call",
+      "label": "Log Call",
+      "group": "Navigation",
+      "state": "new",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
+    },
+    {
+      "id": "open-call",
+      "label": "Open Call",
+      "group": "Navigation",
+      "state": "new",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
+    },
+    {
+      "id": "my-calls",
+      "label": "My Calls",
+      "group": "Navigation",
+      "state": "new",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
+    },
+    {
+      "id": "time-sheet",
+      "label": "Time Sheet",
+      "group": "Navigation",
+      "state": "new",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
+    },
+    {
+      "id": "print",
+      "label": "Print",
+      "group": "Output and history",
+      "state": "new",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
+    },
+    {
+      "id": "history",
+      "label": "History",
+      "group": "Output and history",
+      "state": "new",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
+    },
+    {
+      "id": "replay",
+      "label": "Replay",
+      "group": "Output and history",
+      "state": "new",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
+    },
+    {
+      "id": "clear",
+      "label": "Clear",
+      "group": "Output and history",
+      "state": "new",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
+    },
+    {
+      "id": "undo",
+      "label": "Undo",
+      "group": "Output and history",
+      "state": "new",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
+    },
+    {
+      "id": "redo",
+      "label": "Redo",
+      "group": "Output and history",
+      "state": "new",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
+    },
+    {
+      "id": "add",
+      "label": "Add",
+      "group": "Common actions",
+      "state": "new",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
+    },
+    {
+      "id": "remove",
+      "label": "Remove",
+      "group": "Common actions",
+      "state": "new",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
+    },
+    {
+      "id": "close",
+      "label": "Close",
+      "group": "Common actions",
+      "state": "new",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
+    },
+    {
+      "id": "download",
+      "label": "Download",
+      "group": "Common actions",
+      "state": "new",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
+    },
+    {
+      "id": "upload",
+      "label": "Upload",
+      "group": "Common actions",
+      "state": "new",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
+    },
+    {
+      "id": "link",
+      "label": "Link",
+      "group": "Common actions",
+      "state": "new",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
+    },
+    {
+      "id": "favourite",
+      "label": "Favourite",
+      "group": "Common actions",
+      "state": "new",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
+    },
+    {
+      "id": "sort",
+      "label": "Sort",
+      "group": "Common actions",
+      "state": "new",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
+    },
+    {
+      "id": "expand",
+      "label": "Expand",
+      "group": "Common actions",
+      "state": "new",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
+    },
+    {
+      "id": "collapse",
+      "label": "Collapse",
+      "group": "Common actions",
+      "state": "new",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
+    },
+    {
+      "id": "toggle",
+      "label": "Toggle",
+      "group": "Common actions",
+      "state": "new",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
+    },
+    {
+      "id": "system-info",
+      "label": "System Info",
+      "group": "Machine and system",
+      "state": "new",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
+    },
+    {
+      "id": "cpu",
+      "label": "CPU",
+      "group": "Machine and system",
+      "state": "new",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
+    },
+    {
+      "id": "memory",
+      "label": "Memory",
+      "group": "Machine and system",
+      "state": "new",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
+    },
+    {
+      "id": "disk",
+      "label": "Disk",
+      "group": "Machine and system",
+      "state": "new",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
+    },
+    {
+      "id": "graphics-card",
+      "label": "Graphics Card",
+      "group": "Machine and system",
+      "state": "new",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
+    },
+    {
+      "id": "display",
+      "label": "Display",
+      "group": "Machine and system",
+      "state": "new",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
+    },
+    {
+      "id": "processes",
+      "label": "Processes",
+      "group": "Machine and system",
+      "state": "new",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
+    },
+    {
+      "id": "packages",
+      "label": "Packages",
+      "group": "Machine and system",
+      "state": "new",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
+    },
+    {
+      "id": "user",
+      "label": "User",
+      "group": "Machine and system",
+      "state": "new",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
+    },
+    {
+      "id": "certificate",
+      "label": "Certificate",
+      "group": "Security",
+      "state": "new",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
+    },
+    {
+      "id": "key",
+      "label": "Key",
+      "group": "Security",
+      "state": "new",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
+    },
+    {
+      "id": "shield",
+      "label": "Shield",
+      "group": "Security",
+      "state": "new",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
+    },
+    {
+      "id": "bug",
+      "label": "Bug",
+      "group": "Security",
+      "state": "new",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
+    },
+    {
+      "id": "port",
+      "label": "Port",
+      "group": "Security",
+      "state": "new",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "plain_default": true
     }
   ]
 }

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 100 100">
+ <defs>
+ <linearGradient id="rim" x1="0" y1="0" x2="0.8" y2="1"><stop stop-color="#123E31"/><stop offset=".35" stop-color="#075B38"/><stop offset=".75" stop-color="#123E31"/><stop offset="1" stop-color="#075B38"/></linearGradient>
+ <linearGradient id="bezel" x1="0" y1="0" x2="0.8" y2="1"><stop stop-color="#B7F4A6"/><stop offset=".35" stop-color="#48C774"/><stop offset=".7" stop-color="#128E4C"/><stop offset="1" stop-color="#B7F4A6"/></linearGradient>
+ <radialGradient id="glass" cx=".35" cy=".23" r=".84"><stop stop-color="#B7F4A6"/><stop offset=".42" stop-color="#48C774"/><stop offset=".78" stop-color="#128E4C"/><stop offset="1" stop-color="#075B38"/></radialGradient>
+ <linearGradient id="sheen" x1="0" y1="0" x2=".25" y2="1"><stop stop-color="white" stop-opacity=".58"/><stop offset="1" stop-color="white" stop-opacity=".05"/></linearGradient>
+ <linearGradient id="ivory" x1="0" y1="0" x2=".7" y2="1"><stop stop-color="#FFFFFF"/><stop offset=".7" stop-color="#F8FCFF"/><stop offset="1" stop-color="#DDEAF1"/></linearGradient>
+ <linearGradient id="side" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#F4FAFC"/><stop offset="1" stop-color="#B7F4A6"/></linearGradient>
+ <clipPath id="face"><circle cx="50" cy="50" r="40.8"/></clipPath>
+ </defs>
+ <circle cx="50" cy="50" r="47.5" fill="url(#rim)" stroke="#123E31" stroke-width="1.4"/>
+ <circle cx="50" cy="50" r="43.8" fill="url(#bezel)"/>
+ <circle cx="50" cy="50" r="41.2" fill="url(#glass)" stroke="#075B38" stroke-width=".9"/>
+ <g clip-path="url(#face)"><path d="M8 51C8 22 30 6 50 8C73 8 88 23 92 41C68 42 39 50 16 72C11 65 8 58 8 51Z" fill="url(#sheen)"/>
+ <path d="M17 71C37 87 63 91 84 67C76 86 62 92 50 92C34 92 22 83 17 71Z" fill="#B7F4A6" opacity=".23"/>
+ <path d="M18 34A36 36 0 0 1 56 14" fill="none" stroke="white" stroke-opacity=".34" stroke-width="1.5" stroke-linecap="round"/></g>
+ <g transform="translate(50 50) scale(.81) translate(-50 -50)" stroke-linecap="round" stroke-linejoin="round"><path d="M25 18L39 30L32 43Q39 57 53 64L66 57L80 72L71 82Q62 90 45 80Q23 67 15 45Q10 30 17 22Z" fill="url(#ivory)" stroke="#123E31" stroke-width="3.4"/><path d="M20 27L32 38M61 65L73 77" fill="none" stroke="#123E31" stroke-width="3"/><circle cx="68" cy="27" r="10" fill="url(#side)" stroke="#123E31" stroke-width="3.4"/><path d="M52 49V46Q52 36 68 36Q84 36 84 46V49Z" fill="url(#side)" stroke="#123E31" stroke-width="3.4"/></g>
+ </svg>
