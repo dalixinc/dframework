@@ -2018,13 +2018,27 @@ threads.
 **Icons: Spectrum Jewels and Spectrum Collection, original artwork by Erin,
 Image 7 Synthetics.**
 
-- **The packs:** 22 jewels (48, 64, 96 and 128 pixels) for Outlook bars, and
-  51 flat icons (16, 24, 32, 48 and 64 pixels, light and dark) for
-  everything else. All are PNGs with transparency, 598 files in all, under
+- **The packs (v2):** 34 jewels (48, 64, 96 and 128 pixels) for Outlook bars, and
+  93 flat icons (16, 24, 32, 48 and 64 pixels, light and dark) for
+  everything else, each in its home colour and four others. All are PNGs with
+  transparency, 5,330 files in all, under
   `com/dframework/core/icons/{jewels,spectrum}/` in `dframework-core`, with
   Erin's `manifest.json` beside each. The folders are named by number
   (`48`, `light/16`), which aren't valid package names, so JPMS doesn't
   encapsulate them and other modules can load them.
+- **The artwork library** is `artwork/spectrum-v2/`, outside every jar: Erin's
+  SVGs, manifests and build scripts, and `import_spectrum.py`, which copies a
+  delivery in and bundles only the sizes listed above. 64-pixel jewels are
+  there because a 48-pixel jewel at 125% scaling needs 60.
+- **Colours:** `IconColour` is `DEFAULT`, `CYAN`, `AMBER`, `EMERALD` or
+  `RUBY`, and every lookup has an overload that takes one. The old calls pass
+  `DEFAULT`, whose file has no suffix (`dns-dig.png`, not `dns-dig-ruby.png`),
+  so they return the same files as before. A colour with no file falls back to
+  `DEFAULT`. Colour is independent of the theme.
+- **Caching:** icons are read when first asked for, never all at once. Both
+  toolkits cache by URL, which already spells out the family, theme, size, id
+  and colour, so two variants can't be mixed up. A fallback shares the entry
+  of the picture it fell back to.
 - **Three layers:** `DIcons` (core) knows the ids and sizes and returns
   `URL`s, so it works for either toolkit and for tests. `SwingIcons` and
   `FxIcons` turn those into an `Icon` or an `Image`, choose light or dark
@@ -2038,8 +2052,8 @@ Image 7 Synthetics.**
   and lets the `ImageView` fit it to the logical size.
 - **Icon sets:** `IconSet.JEWELS` (the default), `SPECTRUM` and `CLASSIC`
   are one application-wide setting, `DIcons.setIconSet`, with listeners.
-  `large(...)` gives the set's picture for a large place (a jewel, a flat
-  icon, or empty for Classic), and `small(...)` gives a flat icon or empty
+  `large(...)` gives the set's picture for a large place (a jewel, or the flat
+  icon if it has no jewel; a flat icon; or empty for Classic), and `small(...)` gives a flat icon or empty
   for Classic. Empty means "keep your own", so every caller passes its old
   icon as the fallback and Classic restores the 2001 look exactly.
   `barIconSize` is 48 for jewels, which Erin drew for 48 and up, and 32
@@ -2053,19 +2067,24 @@ Image 7 Synthetics.**
   stay as the plugin's own picture, used under Classic. Hosts, not plugins,
   pick the size and set, so a plugin can't get HiDPI or dark-theme handling
   wrong. The tool plugins' ids are their `*Info.ICON_ID` constants. An id
-  with no jewel (the D Server's `network`) shows its flat icon under Jewels.
+  with no jewel (such as `network`) shows its flat icon under Jewels.
 - **Outlook bars:** an `Item` can change its icon (`setIcon`) and have a
   separate `paletteIcon`, so the command palette shows a crisp 16-pixel flat
   icon rather than a shrunken 48-pixel jewel. In JavaFX, `iconSize` sets the
   size items are drawn at, whatever the image's own size.
 - **Where they're used:** the demos' bars, menus and breadcrumb root; the
   plugin hosts, plugin headers and the palette; toasts and `MessageIcons`;
-  App Manager's buttons and tabs. The five business jewels (`stock-control`,
-  `point-of-sale` and others) are bundled but not used yet. The old GIFs, the
+  App Manager's buttons and tabs. Every plugin and every item on the Swing
+  demo's bar has its own picture. Waiting for something to use them: the five
+  business jewels (`stock-control`, `point-of-sale` and others),
+  `os-commander`, `hacking-tools` and `applet-builder`. The old GIFs, the
   Window Icon menu and `app.gif` are unchanged.
 - **Tests:** `DIconsTest` loads every id the code asks for in every place,
   and checks that every bundled icon exists at every size, light and dark,
-  with the right dimensions and transparency.
+  with the right dimensions and transparency, in every colour. It also checks
+  that the id lists in `DIcons` match Erin's manifests exactly.
+  `SwingIconsTest` and `FxIconsTest` make the same checks on each toolkit:
+  colours differ, colour and theme are independent, and the fallbacks agree.
 
 ### 6.27 The D Server (`dframework-serve-core`, `dframework-serve`, `dframework-serve-fx`)
 
@@ -2106,9 +2125,7 @@ written, so it's built on the JDK instead.
 - **AI.** `ServeExplainPrompt` sends the last 200 requests inside
   `<requests>` tags, marked as data: request paths come from the network
   and can say anything.
-- **No jewel yet.** Its icon id is `network`, a flat icon. `DIcons.large`
-  now falls back to the flat icon when a jewel is missing, rather than to
-  the plugin's Classic icon.
+- **Its icon** is Erin's `d-server`, a jewel and a flat icon.
 
 **A layout catch found on the way.** In JavaFX, *Under the hood*'s history
 table reported a larger minimum height once it had rows. The split had
@@ -2156,7 +2173,7 @@ is listening on which port, and who they're talking to.
 - **AI.** `PortsExplainPrompt` sends up to 80 sockets inside `<sockets>`
   tags, marked as data, with the selected one first. Program names can be
   anything, so `<`, `>` and line breaks in them are replaced.
-- **No icon of its own yet.** It uses `network`, like the D Server.
+- **Its icon** is Erin's `port-watch`, a jewel and a flat icon.
 
 ### 6.29 The Certificate Inspector (`dframework-certs-core`, `dframework-certs`, `dframework-certs-fx`)
 
@@ -2205,13 +2222,13 @@ certificate expires.
 - **AI.** `CertsExplainPrompt` sends the path inside `<chain>` tags, marked
   as data, with `<`, `>` and line breaks replaced in every field, since a
   certificate's names are chosen by whoever made it.
-- **No icon of its own yet.** It uses the flat `lock` icon.
+- **Its icon** is Erin's `certificate-inspector`, a jewel and a flat icon.
 
 ---
 
 ## 7. Testing strategy
 
-**572 tests**, all run by `./gradlew build`.
+**587 tests**, all run by `./gradlew build`.
 
 ### Headless first
 

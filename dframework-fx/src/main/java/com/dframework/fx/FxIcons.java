@@ -12,6 +12,7 @@ import javafx.scene.image.ImageView;
 import javafx.stage.Screen;
 
 import com.dframework.core.icon.DIcons;
+import com.dframework.core.icon.IconColour;
 import com.dframework.core.icon.IconSet;
 import com.dframework.core.plugin.Plugin;
 import com.dframework.fx.theme.FxTheme;
@@ -37,29 +38,49 @@ public final class FxIcons {
 
     /** The jewel {@code id} for drawing at {@code size} pixels. */
     public static Optional<Image> jewel(String id, int size) {
-        return DIcons.jewel(id, pixels(size)).map(FxIcons::image);
+        return jewel(id, size, IconColour.DEFAULT);
+    }
+
+    /** {@link #jewel(String, int)} in {@code colour}, or in its home colour if it has no such version. */
+    public static Optional<Image> jewel(String id, int size, IconColour colour) {
+        return DIcons.jewel(id, pixels(size), colour).map(FxIcons::image);
     }
 
     /** The flat icon {@code id} for drawing at {@code size} pixels, light or dark to suit the current theme. */
     public static Optional<Image> spectrum(String id, int size) {
-        return DIcons.spectrum(id, pixels(size), isDark()).map(FxIcons::image);
+        return spectrum(id, size, IconColour.DEFAULT);
+    }
+
+    /** {@link #spectrum(String, int)} in {@code colour}, or in its home colour if it has no such version. */
+    public static Optional<Image> spectrum(String id, int size, IconColour colour) {
+        return DIcons.spectrum(id, pixels(size), isDark(), colour).map(FxIcons::image);
     }
 
     /**
-     * The large icon for {@code id} in the application's icon set: a jewel, a
-     * flat icon, or nothing under Classic.
+     * The large icon for {@code id} in the application's icon set: a jewel (or the
+     * flat icon, if it has no jewel), a flat icon, or nothing under Classic.
      */
     public static Optional<Image> large(String id, int size) {
+        return large(id, size, IconColour.DEFAULT);
+    }
+
+    /** {@link #large(String, int)} in {@code colour}. */
+    public static Optional<Image> large(String id, int size, IconColour colour) {
         return switch (DIcons.iconSet()) {
-            case JEWELS -> jewel(id, size);
-            case SPECTRUM -> spectrum(id, size);
+            case JEWELS -> jewel(id, size, colour).or(() -> spectrum(id, size, colour));
+            case SPECTRUM -> spectrum(id, size, colour);
             case CLASSIC -> Optional.empty();
         };
     }
 
     /** The flat icon for {@code id}, or nothing under Classic. For menus, buttons and the like. */
     public static Optional<Image> small(String id, int size) {
-        return DIcons.iconSet() == IconSet.CLASSIC ? Optional.empty() : spectrum(id, size);
+        return small(id, size, IconColour.DEFAULT);
+    }
+
+    /** {@link #small(String, int)} in {@code colour}. */
+    public static Optional<Image> small(String id, int size, IconColour colour) {
+        return DIcons.iconSet() == IconSet.CLASSIC ? Optional.empty() : spectrum(id, size, colour);
     }
 
     /**

@@ -2300,9 +2300,9 @@ been through the build, it reads `development`.
 
 DFramework comes with two icon packs by Erin, Image 7 Synthetics:
 
-- **Spectrum Jewels**: 22 glossy icons for Outlook bars and other large
+- **Spectrum Jewels**: 34 glossy icons for Outlook bars and other large
   places, at 48, 64, 96 and 128 pixels;
-- **Spectrum Collection**: 51 flat icons for menus, buttons, toasts and
+- **Spectrum Collection**: 93 flat icons for menus, buttons, toasts and
   dialogs, at 16, 24, 32, 48 and 64 pixels, each in a light and a dark
   version.
 
@@ -2319,9 +2319,25 @@ Optional<Icon> jewel = SwingIcons.jewel("dns-dig", 48);   // a jewel, whatever t
 saveButton.setGraphic(FxIcons.view(FxIcons.small("save", 16), 16));
 ```
 
+Every icon also comes in cyan, amber, emerald and ruby. Add an `IconColour`
+to any of these calls to choose one; leave it out and you get the icon's own
+home colour:
+
+```java
+Optional<Icon> red = SwingIcons.jewel("dns-dig", 48, IconColour.RUBY);
+saveButton.setIcon(SwingIcons.small("save", 16, IconColour.EMERALD).orElse(null));
+```
+
+Colour and theme are separate, so a ruby icon still changes between its light
+and dark versions. If an icon has no version in the colour you ask for, you
+get its home colour. Leave the status icons (`success`, `warning`, `error`,
+`info`) in their home colours, because people read those colours as meaning
+something.
+
 The application chooses an **icon set**: `IconSet.JEWELS` (the default),
 `SPECTRUM` or `CLASSIC`. `large` gives the set's picture for big places
-(a jewel, a flat icon, or nothing under Classic), and `small` gives a flat
+(a jewel, or the flat icon if it has no jewel; a flat icon; or nothing under
+Classic), and `small` gives a flat
 icon (or nothing under Classic), so your own icons stay in charge:
 
 ```java

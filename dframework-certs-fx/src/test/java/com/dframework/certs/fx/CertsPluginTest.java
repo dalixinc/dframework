@@ -98,7 +98,7 @@ class CertsPluginTest {
         assertThat(FxPluginHost.discover()).anySatisfy(p -> {
             assertThat(p).isInstanceOf(CertsPlugin.class);
             assertThat(p.id()).isEqualTo("com.dframework.certs");
-            assertThat(p.iconId()).isEqualTo("lock");
+            assertThat(p.iconId()).isEqualTo("certificate-inspector");
         });
     }
 

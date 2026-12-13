@@ -422,7 +422,7 @@ As each JavaFX component was written, Claudelet moved the part that doesn't draw
 
 ### Results (13 Dec, on the `fx-cleanup` branch)
 
-**572 tests, no failures, none skipped** (Quartus counted 387 on 9 Dec; 546 on `main` after Port Watch; 571 after the Certificate Inspector).
+**587 tests, no failures, none skipped** (Quartus counted 387 on 9 Dec; 546 on `main` after Port Watch; 571 after the Certificate Inspector; 572 at 4.1.1).
 
 | Module | Tests |
 |---|---|
@@ -509,10 +509,10 @@ Also bundled but not yet used: five business jewels Erin drew (Stock Control, Po
 
 Dale's order, agreed on 12 December: one at a time, each on its own branch and pull request.
 
-1. ~~**The D server plugin**~~: **done** (#19). Still wanted: a D Server jewel from Erin; it shows the flat `network` icon for now.
+1. ~~**The D server plugin**~~: **done** (#19). It now has its own jewel from Erin (Spectrum v2).
 2. **Business plugins** for Erin's five business jewels: on the back burner while Quartus reviews the brief ("Business plugins: a brief for Quartus", a Docs artifact). In the meantime, Dale chose two ideas from the Image 7 brochure's "what we could build next" list:
-   - **Port Watch**: who is listening on which port and who they're talking to, one click from the owning app in App Manager. **Done** (#22), with `open`/`onRequest` for one plugin to open another. Still wanted: its own jewel; it shares the D Server's flat `network` icon for now.
-   - **Certificate Inspector**: a host's whole TLS chain as `openssl s_client` shows it, who signed what, and when each expires. **Done** (#23), with the version raised to 4.1.0. It uses Java's own TLS rather than running `openssl`. Still wanted: its own jewel; it shows the flat `lock` icon for now.
+   - **Port Watch**: who is listening on which port and who they're talking to, one click from the owning app in App Manager. **Done** (#22), with `open`/`onRequest` for one plugin to open another. It now has its own jewel.
+   - **Certificate Inspector**: a host's whole TLS chain as `openssl s_client` shows it, who signed what, and when each expires. **Done** (#23), with the version raised to 4.1.0. It uses Java's own TLS rather than running `openssl`. It now has its own jewel.
    - The brochure's other ideas, for later: Log Lens, Startup Manager, Disk Map, Package Desk, JVM Inspector.
 3. **Plugin infrastructure:** a Plugin Manager (turn plugins on and off, see versions and where each came from), a starter template for new plugins, and tidy-ups (icon listeners that can't be removed, plugins that can't be unloaded).
 4. **Finish roadmap step 5:** bring the JavaFX showcase's own screens up to the Swing one's.

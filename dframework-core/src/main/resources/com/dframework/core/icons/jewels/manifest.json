@@ -1,5 +1,5 @@
 {
-  "name": "DFramework Spectrum Jewels",
+  "name": "DFramework Spectrum Jewels v2",
   "sizes": [
     48,
     64,
@@ -9,143 +9,487 @@
     512
   ],
   "palette": {
-    "ruby": "#F04450",
+    "cyan": "#22C9E8",
     "amber": "#F5C542",
     "emerald": "#48C774",
-    "cyan": "#22C9E8"
+    "ruby": "#F04450"
   },
   "icons": [
     {
       "id": "controls",
       "label": "Controls",
       "colour": "cyan",
-      "category": "DFramework"
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "state": "existing",
+      "category": "DFramework",
+      "plain_alias": true
     },
     {
       "id": "fields",
       "label": "Fields",
       "colour": "emerald",
-      "category": "DFramework"
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "state": "existing",
+      "category": "DFramework",
+      "plain_alias": true
     },
     {
       "id": "toasts",
       "label": "Toasts",
       "colour": "amber",
-      "category": "DFramework"
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "state": "existing",
+      "category": "DFramework",
+      "plain_alias": true
     },
     {
       "id": "table",
       "label": "Table",
       "colour": "cyan",
-      "category": "DFramework"
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "state": "existing",
+      "category": "DFramework",
+      "plain_alias": true
     },
     {
       "id": "notes",
       "label": "Notes",
       "colour": "amber",
-      "category": "DFramework"
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "state": "existing",
+      "category": "DFramework",
+      "plain_alias": true
     },
     {
       "id": "users",
       "label": "Users",
       "colour": "emerald",
-      "category": "DFramework"
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "state": "existing",
+      "category": "DFramework",
+      "plain_alias": true
     },
     {
       "id": "theme",
       "label": "Theme",
       "colour": "ruby",
-      "category": "DFramework"
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "state": "existing",
+      "category": "DFramework",
+      "plain_alias": true
     },
     {
       "id": "app-manager",
       "label": "App Manager",
       "colour": "cyan",
-      "category": "DFramework"
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "state": "existing",
+      "category": "DFramework",
+      "plain_alias": true
     },
     {
       "id": "dns-dig",
       "label": "DNS Dig",
       "colour": "cyan",
-      "category": "DFramework"
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "state": "existing",
+      "category": "DFramework",
+      "plain_alias": true
     },
     {
       "id": "git-browser",
       "label": "Git Browser",
       "colour": "ruby",
-      "category": "DFramework"
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "state": "existing",
+      "category": "DFramework",
+      "plain_alias": true
     },
     {
       "id": "time-in-java",
       "label": "Time in Java",
       "colour": "amber",
-      "category": "DFramework"
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "state": "existing",
+      "category": "DFramework",
+      "plain_alias": true
     },
     {
       "id": "about",
       "label": "About DFramework",
       "colour": "cyan",
-      "category": "DFramework"
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "state": "existing",
+      "category": "DFramework",
+      "plain_alias": true
     },
     {
       "id": "showcase",
       "label": "Showcase",
       "colour": "cyan",
-      "category": "DFramework"
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "state": "existing",
+      "category": "DFramework",
+      "plain_alias": true
     },
     {
       "id": "tracker",
       "label": "Tracker 2",
       "colour": "emerald",
-      "category": "DFramework"
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "state": "existing",
+      "category": "DFramework",
+      "plain_alias": true
     },
     {
       "id": "admin",
       "label": "Admin",
       "colour": "ruby",
-      "category": "DFramework"
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "state": "existing",
+      "category": "DFramework",
+      "plain_alias": true
     },
     {
       "id": "plugins",
       "label": "Plugins",
       "colour": "emerald",
-      "category": "DFramework"
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "state": "existing",
+      "category": "DFramework",
+      "plain_alias": true
     },
     {
       "id": "dframework",
       "label": "DFramework",
       "colour": "cyan",
-      "category": "DFramework"
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "state": "existing",
+      "category": "DFramework",
+      "plain_alias": true
     },
     {
       "id": "stock-control",
       "label": "Stock Control",
       "colour": "amber",
-      "category": "Business examples"
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "state": "existing",
+      "category": "Business examples",
+      "plain_alias": true
     },
     {
       "id": "point-of-sale",
       "label": "Point of Sale",
       "colour": "cyan",
-      "category": "Business examples"
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "state": "existing",
+      "category": "Business examples",
+      "plain_alias": true
     },
     {
       "id": "cash-book",
       "label": "Cash Book",
       "colour": "cyan",
-      "category": "Business examples"
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "state": "existing",
+      "category": "Business examples",
+      "plain_alias": true
     },
     {
       "id": "creditors",
       "label": "Creditors",
       "colour": "ruby",
-      "category": "Business examples"
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "state": "existing",
+      "category": "Business examples",
+      "plain_alias": true
     },
     {
       "id": "debtors",
       "label": "Debtors",
       "colour": "emerald",
-      "category": "Business examples"
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "state": "existing",
+      "category": "Business examples",
+      "plain_alias": true
+    },
+    {
+      "id": "port-watch",
+      "label": "Port Watch",
+      "colour": "cyan",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "state": "new",
+      "category": "DFramework",
+      "plain_alias": true
+    },
+    {
+      "id": "certificate-inspector",
+      "label": "Certificate Inspector",
+      "colour": "emerald",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "state": "new",
+      "category": "DFramework",
+      "plain_alias": true
+    },
+    {
+      "id": "d-server",
+      "label": "D Server",
+      "colour": "cyan",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "state": "new",
+      "category": "DFramework",
+      "plain_alias": true
+    },
+    {
+      "id": "os-commander",
+      "label": "OS Commander",
+      "colour": "cyan",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "state": "new",
+      "category": "DFramework",
+      "plain_alias": true
+    },
+    {
+      "id": "hacking-tools",
+      "label": "Hacking Tools",
+      "colour": "ruby",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "state": "new",
+      "category": "DFramework",
+      "plain_alias": true
+    },
+    {
+      "id": "applet-builder",
+      "label": "Applet Builder",
+      "colour": "emerald",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "state": "new",
+      "category": "DFramework",
+      "plain_alias": true
+    },
+    {
+      "id": "settings",
+      "label": "Settings",
+      "colour": "ruby",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "state": "new",
+      "category": "DFramework",
+      "plain_alias": true
+    },
+    {
+      "id": "backup",
+      "label": "Backup",
+      "colour": "ruby",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "state": "new",
+      "category": "DFramework",
+      "plain_alias": true
+    },
+    {
+      "id": "log-call",
+      "label": "Log Call",
+      "colour": "emerald",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "state": "new",
+      "category": "DFramework",
+      "plain_alias": true
+    },
+    {
+      "id": "open-call",
+      "label": "Open Call",
+      "colour": "emerald",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "state": "new",
+      "category": "DFramework",
+      "plain_alias": true
+    },
+    {
+      "id": "my-calls",
+      "label": "My Calls",
+      "colour": "emerald",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "state": "new",
+      "category": "DFramework",
+      "plain_alias": true
+    },
+    {
+      "id": "time-sheet",
+      "label": "Time Sheet",
+      "colour": "emerald",
+      "colours": [
+        "cyan",
+        "amber",
+        "emerald",
+        "ruby"
+      ],
+      "state": "new",
+      "category": "DFramework",
+      "plain_alias": true
     }
   ]
 }

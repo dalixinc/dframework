@@ -94,7 +94,7 @@ class ServePluginTest {
         assertThat(FxPluginHost.discover()).anySatisfy(p -> {
             assertThat(p).isInstanceOf(ServePlugin.class);
             assertThat(p.id()).isEqualTo("com.dframework.serve");
-            assertThat(p.iconId()).isEqualTo("network");
+            assertThat(p.iconId()).isEqualTo("d-server");
         });
     }
 
