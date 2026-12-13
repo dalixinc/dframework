@@ -422,7 +422,7 @@ As each JavaFX component was written, Claudelet moved the part that doesn't draw
 
 ### Results (13 Dec, on the `fx-cleanup` branch)
 
-**572 tests, no failures, none skipped** (Quartus counted 387 on 9 Dec; 546 on `main` after Port Watch; 571 after the Certificate Inspector).
+**587 tests, no failures, none skipped** (Quartus counted 387 on 9 Dec; 546 on `main` after Port Watch; 571 after the Certificate Inspector; 572 at 4.1.1).
 
 | Module | Tests |
 |---|---|

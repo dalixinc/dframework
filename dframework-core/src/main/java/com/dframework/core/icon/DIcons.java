@@ -23,7 +23,12 @@ import java.util.stream.Collectors;
  * <pre>{@code
  * URL dig = DIcons.jewel("dns-dig", 48).orElseThrow();
  * URL save = DIcons.spectrum("save", 16, darkTheme).orElseThrow();
+ * URL red = DIcons.jewel("dns-dig", 48, IconColour.RUBY).orElseThrow();
  * }</pre>
+ *
+ * <p>Every icon comes in the four {@linkplain IconColour colours} as well as
+ * its home colour. If one has no picture in the colour asked for, you get its
+ * home colour rather than nothing.
  *
  * <p>It also holds the application's {@linkplain #iconSet() icon set}, which
  * the libraries and plugins follow, and tells listeners when it changes.
@@ -39,7 +44,9 @@ public final class DIcons {
     /** The DFramework identities: each is both a jewel and a flat icon. */
     public static final Set<String> NAVIGATION_IDS = Set.of(
             "controls", "fields", "toasts", "table", "notes", "users", "theme", "app-manager", "dns-dig",
-            "git-browser", "time-in-java", "about", "showcase", "tracker", "admin", "plugins", "dframework");
+            "git-browser", "time-in-java", "about", "showcase", "tracker", "admin", "plugins", "dframework",
+            "port-watch", "certificate-inspector", "d-server", "os-commander", "hacking-tools", "applet-builder",
+            "settings", "backup", "log-call", "open-call", "my-calls", "time-sheet");
 
     /** Jewels for business plugins DFramework doesn't have yet. */
     public static final Set<String> BUSINESS_JEWEL_IDS = Set.of(
@@ -49,14 +56,17 @@ public final class DIcons {
     public static final Set<String> ACTION_IDS = Set.of(
             "new", "open", "save", "edit", "delete", "copy", "paste", "search", "filter", "refresh", "settings",
             "run", "stop", "pause", "terminal", "command-palette", "lock", "unlock", "help", "export", "import",
-            "window", "exit");
+            "window", "exit", "print", "history", "replay", "clear", "undo", "redo", "add", "remove", "close",
+            "download", "upload", "link", "favourite", "sort", "expand", "collapse", "toggle");
 
     /** Flat icons for outcomes: toasts and dialogs. */
     public static final Set<String> STATUS_IDS = Set.of("success", "warning", "error", "info");
 
     /** Flat icons for other things. */
     public static final Set<String> UTILITY_IDS = Set.of(
-            "network", "database", "services", "logs", "ai-explanation", "folder", "file");
+            "network", "database", "services", "logs", "ai-explanation", "folder", "file", "system-info", "cpu",
+            "memory", "disk", "graphics-card", "display", "processes", "packages", "user", "certificate", "key",
+            "shield", "bug", "port");
 
     private static final List<Consumer<IconSet>> LISTENERS = new CopyOnWriteArrayList<>();
     private static volatile IconSet iconSet = IconSet.JEWELS;
@@ -79,9 +89,12 @@ public final class DIcons {
      * above it (the largest if {@code size} is bigger than any).
      */
     public static Optional<URL> jewel(String id, int size) {
-        Objects.requireNonNull(id, "id");
-        return Optional.ofNullable(DIcons.class.getResource("/com/dframework/core/icons/jewels/"
-                + fit(JEWEL_SIZES, size) + "/" + id + ".png"));
+        return jewel(id, size, IconColour.DEFAULT);
+    }
+
+    /** {@link #jewel(String, int)} in {@code colour}, or in its home colour if it has no such version. */
+    public static Optional<URL> jewel(String id, int size, IconColour colour) {
+        return find("jewels/" + fit(JEWEL_SIZES, size), id, colour);
     }
 
     /**
@@ -89,9 +102,12 @@ public final class DIcons {
      * size above it), drawn for a dark background if {@code dark}.
      */
     public static Optional<URL> spectrum(String id, int size, boolean dark) {
-        Objects.requireNonNull(id, "id");
-        return Optional.ofNullable(DIcons.class.getResource("/com/dframework/core/icons/spectrum/"
-                + (dark ? "dark" : "light") + "/" + fit(SPECTRUM_SIZES, size) + "/" + id + ".png"));
+        return spectrum(id, size, dark, IconColour.DEFAULT);
+    }
+
+    /** {@link #spectrum(String, int, boolean)} in {@code colour}, or in its home colour if it has no such version. */
+    public static Optional<URL> spectrum(String id, int size, boolean dark, IconColour colour) {
+        return find("spectrum/" + (dark ? "dark" : "light") + "/" + fit(SPECTRUM_SIZES, size), id, colour);
     }
 
     /**
@@ -101,10 +117,15 @@ public final class DIcons {
      * {@link IconSet#CLASSIC}, whose pictures belong to each application.
      */
     public static Optional<URL> large(IconSet set, String id, int size, boolean dark) {
+        return large(set, id, size, dark, IconColour.DEFAULT);
+    }
+
+    /** {@link #large(IconSet, String, int, boolean)} in {@code colour}. */
+    public static Optional<URL> large(IconSet set, String id, int size, boolean dark, IconColour colour) {
         return switch (set) {
-            // Not every icon has a jewel (the D Server's "network" hasn't): use the flat one rather than nothing.
-            case JEWELS -> jewel(id, size).or(() -> spectrum(id, size, dark));
-            case SPECTRUM -> spectrum(id, size, dark);
+            // Not every icon has a jewel ("network" hasn't): use the flat one rather than nothing.
+            case JEWELS -> jewel(id, size, colour).or(() -> spectrum(id, size, dark, colour));
+            case SPECTRUM -> spectrum(id, size, dark, colour);
             case CLASSIC -> Optional.empty();
         };
     }
@@ -115,7 +136,12 @@ public final class DIcons {
      * and nothing in {@link IconSet#CLASSIC}.
      */
     public static Optional<URL> small(IconSet set, String id, int size, boolean dark) {
-        return set == IconSet.CLASSIC ? Optional.empty() : spectrum(id, size, dark);
+        return small(set, id, size, dark, IconColour.DEFAULT);
+    }
+
+    /** {@link #small(IconSet, String, int, boolean)} in {@code colour}. */
+    public static Optional<URL> small(IconSet set, String id, int size, boolean dark, IconColour colour) {
+        return set == IconSet.CLASSIC ? Optional.empty() : spectrum(id, size, dark, colour);
     }
 
     /**
@@ -148,6 +174,15 @@ public final class DIcons {
 
     public static void removeIconSetListener(Consumer<IconSet> listener) {
         LISTENERS.remove(listener);
+    }
+
+    /** The picture of {@code id} in {@code folder}: in {@code colour}, or else in its home colour. */
+    private static Optional<URL> find(String folder, String id, IconColour colour) {
+        Objects.requireNonNull(id, "id");
+        Objects.requireNonNull(colour, "colour");
+        String path = "/com/dframework/core/icons/" + folder + "/" + id;
+        URL coloured = DIcons.class.getResource(path + colour.suffix() + ".png");
+        return Optional.ofNullable(coloured != null ? coloured : DIcons.class.getResource(path + ".png"));
     }
 
     /** The smallest of {@code sizes} at least {@code wanted}, or the largest. */

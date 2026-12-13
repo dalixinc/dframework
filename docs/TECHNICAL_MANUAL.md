@@ -2018,13 +2018,27 @@ threads.
 **Icons: Spectrum Jewels and Spectrum Collection, original artwork by Erin,
 Image 7 Synthetics.**
 
-- **The packs:** 22 jewels (48, 64, 96 and 128 pixels) for Outlook bars, and
-  51 flat icons (16, 24, 32, 48 and 64 pixels, light and dark) for
-  everything else. All are PNGs with transparency, 598 files in all, under
+- **The packs (v2):** 34 jewels (48, 64, 96 and 128 pixels) for Outlook bars, and
+  93 flat icons (16, 24, 32, 48 and 64 pixels, light and dark) for
+  everything else, each in its home colour and four others. All are PNGs with
+  transparency, 5,330 files in all, under
   `com/dframework/core/icons/{jewels,spectrum}/` in `dframework-core`, with
   Erin's `manifest.json` beside each. The folders are named by number
   (`48`, `light/16`), which aren't valid package names, so JPMS doesn't
   encapsulate them and other modules can load them.
+- **The artwork library** is `artwork/spectrum-v2/`, outside every jar: Erin's
+  SVGs, manifests and build scripts, and `import_spectrum.py`, which copies a
+  delivery in and bundles only the sizes listed above. 64-pixel jewels are
+  there because a 48-pixel jewel at 125% scaling needs 60.
+- **Colours:** `IconColour` is `DEFAULT`, `CYAN`, `AMBER`, `EMERALD` or
+  `RUBY`, and every lookup has an overload that takes one. The old calls pass
+  `DEFAULT`, whose file has no suffix (`dns-dig.png`, not `dns-dig-ruby.png`),
+  so they return the same files as before. A colour with no file falls back to
+  `DEFAULT`. Colour is independent of the theme.
+- **Caching:** icons are read when first asked for, never all at once. Both
+  toolkits cache by URL, which already spells out the family, theme, size, id
+  and colour, so two variants can't be mixed up. A fallback shares the entry
+  of the picture it fell back to.
 - **Three layers:** `DIcons` (core) knows the ids and sizes and returns
   `URL`s, so it works for either toolkit and for tests. `SwingIcons` and
   `FxIcons` turn those into an `Icon` or an `Image`, choose light or dark
@@ -2038,8 +2052,8 @@ Image 7 Synthetics.**
   and lets the `ImageView` fit it to the logical size.
 - **Icon sets:** `IconSet.JEWELS` (the default), `SPECTRUM` and `CLASSIC`
   are one application-wide setting, `DIcons.setIconSet`, with listeners.
-  `large(...)` gives the set's picture for a large place (a jewel, a flat
-  icon, or empty for Classic), and `small(...)` gives a flat icon or empty
+  `large(...)` gives the set's picture for a large place (a jewel, or the flat
+  icon if it has no jewel; a flat icon; or empty for Classic), and `small(...)` gives a flat icon or empty
   for Classic. Empty means "keep your own", so every caller passes its old
   icon as the fallback and Classic restores the 2001 look exactly.
   `barIconSize` is 48 for jewels, which Erin drew for 48 and up, and 32
@@ -2065,7 +2079,10 @@ Image 7 Synthetics.**
   Window Icon menu and `app.gif` are unchanged.
 - **Tests:** `DIconsTest` loads every id the code asks for in every place,
   and checks that every bundled icon exists at every size, light and dark,
-  with the right dimensions and transparency.
+  with the right dimensions and transparency, in every colour. It also checks
+  that the id lists in `DIcons` match Erin's manifests exactly.
+  `SwingIconsTest` and `FxIconsTest` make the same checks on each toolkit:
+  colours differ, colour and theme are independent, and the fallbacks agree.
 
 ### 6.27 The D Server (`dframework-serve-core`, `dframework-serve`, `dframework-serve-fx`)
 
@@ -2211,7 +2228,7 @@ certificate expires.
 
 ## 7. Testing strategy
 
-**572 tests**, all run by `./gradlew build`.
+**587 tests**, all run by `./gradlew build`.
 
 ### Headless first
 
