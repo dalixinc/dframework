@@ -16,15 +16,19 @@ public final class Splits {
     /** Room for the main content that the details never take. */
     private static final double MAIN_MINIMUM = 80;
 
+    /** The details get all they'd like if the main content keeps at least this share. */
+    static final double MAIN_SHARE_KEPT = 0.5;
+
     private Splits() {
     }
 
     /**
      * Puts collapsible {@code details} (such as "Under the hood") below
      * {@code main}, with a divider people can drag. The details get their
-     * preferred height but never more than {@code maxShare} of the space, so
-     * they can't crowd out what they describe, unless that's less than their
-     * minimum: then they get their minimum, so nothing in them is cut off.
+     * preferred height if that leaves {@code main} at least half the space.
+     * Otherwise they get no more than {@code maxShare} of it, so they can't
+     * crowd out what they describe, unless that's less than their minimum:
+     * then they get their minimum, so nothing in them is cut off.
      * Collapsing them gives the room back, and a resized window refits both
      * parts.
      *
@@ -56,8 +60,9 @@ public final class Splits {
     }
 
     /**
-     * Places the divider so {@code details} get their preferred height, up to
-     * {@code maxShare}, and at least their minimum height when expanded.
+     * Places the divider so {@code details} get their preferred height if
+     * {@code main} keeps half, otherwise up to {@code maxShare}, and at least
+     * their minimum height when expanded.
      */
     static void fit(SplitPane split, TitledPane details, double maxShare) {
         double available = split.getHeight();
@@ -77,9 +82,12 @@ public final class Splits {
         double wanted;
         if (details.isExpanded()) {
             details.setMaxHeight(Region.USE_COMPUTED_SIZE);
-            // The share caps the preferred height, but never below the minimum: past that, the
-            // content is squeezed and its last lines disappear (App Manager's audit-log note did).
-            wanted = Math.min(details.prefHeight(width), Math.max(available * maxShare, least));
+            // All they'd like if the main content keeps half; otherwise the share caps them, but
+            // never below the minimum: past that, the content is squeezed and its last lines
+            // disappear (App Manager's audit-log note did).
+            double preferred = details.prefHeight(width);
+            wanted = preferred <= available * (1 - MAIN_SHARE_KEPT) ? preferred
+                    : Math.min(preferred, Math.max(available * maxShare, least));
         } else {
             wanted = details.prefHeight(width);   // just the title bar
             details.setMaxHeight(wanted);          // and no dragging it open again

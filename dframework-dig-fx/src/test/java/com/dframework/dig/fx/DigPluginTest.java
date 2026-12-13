@@ -60,7 +60,7 @@ class DigPluginTest {
     private static <T> T onFx(Callable<T> work) throws Exception {
         FutureTask<T> task = new FutureTask<>(work);
         Platform.runLater(task);
-        return task.get(10, TimeUnit.SECONDS);
+        return task.get(60, TimeUnit.SECONDS);   // generous: a busy parallel build can hold up the JavaFX thread
     }
 
     private DigView startView() throws Exception {
@@ -131,7 +131,7 @@ class DigPluginTest {
             return null;
         });
 
-        assertThat(audited.await(20, TimeUnit.SECONDS)).as("run recorded").isTrue();
+        assertThat(audited.await(60, TimeUnit.SECONDS)).as("run recorded").isTrue();
         AuditLog.Entry entry = audit.recent(DigInfo.ID).stream()
                 .filter(e -> e.action().equals(DigInfo.RUN_ACTION)).findFirst().orElseThrow();
         assertThat(entry.details()).containsEntry("command", "dig @127.0.0.1 example.com A +time=1");

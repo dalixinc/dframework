@@ -348,7 +348,8 @@ third-party dependencies, so the Kunststoff problem doesn't arise there.
   on release.
 - **Numbering:** major.minor.patch. 4.0.0 was the revival; each release
   that adds something (a plugin, a component) raises the minor number, so
-  4.1.0 brought the Certificate Inspector. A fix alone raises the patch.
+  4.1.0 brought the Certificate Inspector. A fix alone raises the patch,
+  as 4.1.1 did.
   `-SNAPSHOT` isn't used while the library is only built from source.
 
 ---
@@ -1550,7 +1551,7 @@ the same logic:
 |---|---|---|---|
 | `exec.CommandHistory` | which audit entries are a tool's commands, the columns, each cell's text, the audit-log note | `DCommandPane` | `FxCommandPane` |
 | `ai.ExplainReport` | the disclosure, the idle and footer text, and the `explain` audit entry for each outcome | `DExplainPane` | `FxExplainPane` |
-| — | the collapsible section, its remembered state, and the "Under the hood" split: at most a third of the height by default (the JavaFX plugins pass 0.3 or 0.4), and none when collapsed | `DCollapsiblePane`, `splitBelow` | `DCollapsiblePane`, `splitBelow`, `Splits.detailsBelow` |
+| — | the collapsible section, its remembered state, and the "Under the hood" split: all it would like if the main content keeps half, otherwise at most a third by default (the JavaFX plugins pass 0.3 or 0.4), and none when collapsed | `DCollapsiblePane`, `splitBelow` | `DCollapsiblePane`, `splitBelow`, `Splits.detailsBelow` |
 | `table.TableFilter` | the filter grammar, matching, and the spans to highlight | `DTable`, `DTablePanel` | `DTableView`, `DTablePane` |
 | `command.CommandSearch` | the palette's ranking and recently used commands | `DCommandPalette` | `DCommandPalette` |
 | `nav.BreadcrumbFolding` | which middle crumbs fold into "…" | `DBreadcrumbBar` | `DBreadcrumbBar` |
@@ -1560,6 +1561,19 @@ uses a `SwingWorker`. JavaFX's `TitledPane` animates its height, so
 `Splits.detailsBelow` turns the animation off, letting the divider follow
 at once. It also lowers the pane's minimum height to its title bar,
 because a `SplitPane` won't move a divider past its content's minimum.
+
+**Short of height.** The split gives the details their minimum even when
+that's more than their share, so nothing in them is cut off. With the
+history table counted in `FxCommandPane`'s minimum, that was about 250
+pixels in Cupertino, 60% of the space at 1000×640, and App Manager, Port
+Watch and the Certificate Inspector were left a strip. The pane's minimum
+is now only the caption, the command and the audit note; `layoutChildren`
+shows the history when there's room for its header and a row as well.
+Its preferred height still counts the history, so the split, which now
+gives the details all they'd like whenever the main content keeps half,
+makes room for it in a taller window. A test lays a pane out at its
+minimum and at 400 pixels and checks the history goes and comes back
+while the minimum stays put.
 
 ### 6.22 The Git Browser (`dframework-git`)
 
@@ -2197,7 +2211,7 @@ certificate expires.
 
 ## 7. Testing strategy
 
-**571 tests**, all run by `./gradlew build`.
+**572 tests**, all run by `./gradlew build`.
 
 ### Headless first
 
@@ -2267,6 +2281,15 @@ static void requireDisplay() {
 | JavaFX toggle switch | `DToggleSwitchTest` fires mouse events at scene coordinates (a fired event's local position is worked out again from them) and Space, reads the track's fill under two themes, and shows a real window to watch the knob slide |
 | JavaFX command palette | keys fired at the `Stage` (`DCommandPaletteTest`), package-private hooks to set the query and read the results, and an extra trip to the JavaFX thread before checking that a command ran |
 | JavaFX tables | `DTableViewTest` lays a table out in a scene without showing a window to check minimum widths, reads the `.d-match` labels to check highlighting, and sets `Duration.ZERO` to take the search box's debounce out |
+
+### Waiting without flaking
+
+Tests that wait for work on another thread (the JavaFX thread, a listing, a
+command) wait up to a minute, not ten seconds. A full build runs modules in
+parallel, and twice a ten-second wait ran out on a busy machine although
+nothing was wrong (DNS Dig's view starting, App Manager listing apps). A
+longer limit costs nothing when things work, since the wait ends as soon as
+they do.
 
 ### Regression tests pin every bug found
 
@@ -2351,6 +2374,10 @@ several problems the unit tests couldn't:
   "Certificate Inspec…" while its description kept its room. The chain now
   has a fixed four rows, and `FxPluginPane` shortens the description
   first, for every plugin.
+- every JavaFX tool plugin at 1000×640 with *Under the hood* open: the
+  pane's history held it at about 60% of the space, squeezing the results
+  (App Manager's apps, Port Watch's ports, the Certificate Inspector's
+  chain) into a strip. The history now gives way first (§6.21).
 - the JavaFX busy overlay on the showcase's Calls screen: the card said
   "Press Esc to cancel", but Esc did nothing, because focus was still on
   Refresh. The same gap was in Swing.

@@ -100,7 +100,7 @@ repositories {
     mavenCentral()
 }
 dependencies {
-    implementation("com.dframework:dframework-swing:4.1.0")
+    implementation("com.dframework:dframework-swing:4.1.1")
 }
 ```
 
@@ -109,7 +109,7 @@ dependencies {
 <dependency>
     <groupId>com.dframework</groupId>
     <artifactId>dframework-swing</artifactId>
-    <version>4.1.0</version>
+    <version>4.1.1</version>
 </dependency>
 ```
 
@@ -1203,7 +1203,8 @@ underTheHood.expandedProperty().addListener((o, was, open) -> updateTitle());
 SplitPane layout = DCollapsiblePane.splitBelow(results, underTheHood);
 ```
 
-`splitBelow` gives the section up to a third of the height, as in Swing.
+`splitBelow` gives the section all the height it would like if that leaves
+the main content at least half, and otherwise up to a third, as in Swing.
 For another share, use `Splits.detailsBelow(main, details, 0.4)`. All four
 JavaFX plugins use it for "Under the hood", and the JavaFX showcase's
 **Your details** section remembers whether you left it open.
@@ -2247,7 +2248,10 @@ context.audit("run", Map.of("command", CommandLines.display(environment, command
 
 **In JavaFX** the same parts are `FxCommandPane`, `FxExplainPane` and
 `Splits.detailsBelow`. They show the same text and write the same audit
-records as the Swing ones:
+records as the Swing ones. When a small window leaves "Under the hood" short
+of room, `FxCommandPane` keeps the command and the audit note and leaves the
+history out until there's room for it again, so the results above aren't
+squeezed:
 
 ```java
 FxCommandPane commands = new FxCommandPane(context.auditLog(), context.plugin().id(), "run");
@@ -2281,8 +2285,8 @@ DFramework's own text, such as dialog titles and validation messages, is in
 ### The version: `DFramework.version()`
 
 ```java
-String v = DFramework.version();               // "4.1.0"
-JLabel about = new JLabel(DFramework.nameAndVersion());   // "DFramework 4.1.0"
+String v = DFramework.version();               // "4.1.1"
+JLabel about = new JLabel(DFramework.nameAndVersion());   // "DFramework 4.1.1"
 ```
 
 The build stamps the version from `gradle.properties` into the jar, so it

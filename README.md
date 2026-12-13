@@ -276,7 +276,7 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   and plugins name theirs with `iconId()`. Both demos have it under
   *Theme › Icon Set*.
 - **`DFramework.version()`**: the library's version, stamped by the build
-  from `gradle.properties` (now 4.1.0). Both demos show it at the right of
+  from `gradle.properties` (now 4.1.1). Both demos show it at the right of
   the status bar and in *Help › About DFramework*.
 
 ## Building

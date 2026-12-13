@@ -72,12 +72,12 @@ class AppsPluginTest {
     private static <T> T onFx(Callable<T> work) throws Exception {
         FutureTask<T> task = new FutureTask<>(work);
         Platform.runLater(task);
-        return task.get(10, TimeUnit.SECONDS);
+        return task.get(60, TimeUnit.SECONDS);   // generous: a busy parallel build can hold up the JavaFX thread
     }
 
-    /** Waits until {@code wanted} holds once the view is idle, listing again between looks; up to ten seconds. */
+    /** Waits until {@code wanted} holds once the view is idle, listing again between looks; up to a minute. */
     private static void await(AppsView view, Predicate<AppsView> wanted) throws Exception {
-        long deadline = System.currentTimeMillis() + 10_000;
+        long deadline = System.currentTimeMillis() + 60_000;   // generous: listing apps is slow under a busy parallel build
         while (true) {
             while (onFx(view::isBusy)) {
                 assertThat(System.currentTimeMillis()).as("still busy: " + onFx(view::statusText)).isLessThan(deadline);

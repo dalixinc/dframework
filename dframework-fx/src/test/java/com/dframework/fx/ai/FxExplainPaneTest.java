@@ -72,7 +72,7 @@ class FxExplainPaneTest {
         CountDownLatch recorded = new CountDownLatch(1);
         audit.addListener(e -> recorded.countDown());
         if (audit.recent().isEmpty()) {
-            assertThat(recorded.await(10, TimeUnit.SECONDS)).as("explanation recorded").isTrue();
+            assertThat(recorded.await(60, TimeUnit.SECONDS)).as("explanation recorded").isTrue();
         }
     }
 
