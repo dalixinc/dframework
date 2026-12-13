@@ -1994,7 +1994,7 @@ The model types stay the same:
   Windows to respawn it. The engine starts Explorer and `ctfmon` itself if
   Windows doesn't; the rest start on demand.
 - **No double quotes.** The scripts use `[char]9` for tabs and
-  single-quoted strings (`WindowsApps.quote`): Java's Windows launcher
+  single-quoted strings (`PowerShell.quote`): Java's Windows launcher
   doesn't escape a `"` inside an argument reliably.
 - **Text encoding.** Output is set to UTF-8 without a BOM, and a stray
   BOM or `\r` is stripped anyway.
