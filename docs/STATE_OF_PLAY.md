@@ -3,13 +3,14 @@
 | | |
 |---|---|
 | **Date** | 13 December 2026 |
-| **`main`** | [`6a90de2`](https://github.com/dalixinc/dframework/commit/6a90de2), "Merge pull request #21 from dalixinc/state-of-play-d-server" (12 Dec) |
-| **Open work** | Port Watch, the sixth plugin, on the branch `port-watch`. Every earlier pull request (#1 to #21) is merged. Next up is the Certificate Inspector ([section 12](#12-suggested-next-steps)). |
+| **`main`** | [`316da4d`](https://github.com/dalixinc/dframework/commit/316da4d), "Merge pull request #22 from dalixinc/port-watch" (13 Dec) |
+| **Version** | 4.1.0 (was 4.0.0), shown at the right of both demos' status bars and in *Help › About DFramework* |
+| **Open work** | The Certificate Inspector, the seventh plugin, on the branch `cert-inspector`, with the version raised to 4.1.0. Every earlier pull request (#1 to #22) is merged. |
 | **Repository** | https://github.com/dalixinc/dframework (public) |
 
 *A living document. It will be edited as the work moves on. It describes `main`, which now holds everything.*
 
-*First written by Quartus for Dale on 9 December, from a read-only look at the repository. Brought up to date by Claudelet on 12 December, after PRs #6 to #18 landed, again after #19 (the D Server) and #20, and on 13 December with Port Watch. The work described here is by Dale, Claudelet and the Image 7 team, with icons by Erin.*
+*First written by Quartus for Dale on 9 December, from a read-only look at the repository. Brought up to date by Claudelet on 12 December, after PRs #6 to #18 landed, again after #19 (the D Server) and #20, and on 13 December with Port Watch and then the Certificate Inspector. The work described here is by Dale, Claudelet and the Image 7 team, with icons by Erin.*
 
 ---
 
@@ -136,9 +137,9 @@ graph TD
     demo["dframework-demo<br/>Swing showcase"]
     fxdemo["dframework-fx-demo<br/>JavaFX showcase"]
     ai["dframework-ai<br/>Claude helper"]
-    pcore["six plugin engines<br/>dig-core, git-core, time-core,<br/>apps-core, serve-core, ports-core"]
-    pswing["six Swing plugins<br/>dig, git, time, apps, serve, ports"]
-    pfx["six JavaFX plugins<br/>dig-fx, git-fx, time-fx,<br/>apps-fx, serve-fx, ports-fx"]
+    pcore["seven plugin engines<br/>dig-core, git-core, time-core,<br/>apps-core, serve-core, ports-core, certs-core"]
+    pswing["seven Swing plugins<br/>dig, git, time, apps, serve, ports, certs"]
+    pfx["seven JavaFX plugins<br/>dig-fx, git-fx, time-fx,<br/>apps-fx, serve-fx, ports-fx, certs-fx"]
 
     swing --> core
     fx --> core
@@ -183,6 +184,8 @@ The key design idea: **neither `dframework-core` nor `dframework-fx` depends on 
 | `dframework-serve`, `dframework-serve-fx` | The D Server for Swing and for JavaFX: serve a folder over HTTP and watch the requests arrive. | `ServePlugin`, `ServeView` |
 | `dframework-ports-core` | Port Watch's engine (Linux and Windows): every TCP and UDP socket and the program that owns it, from `ss` or PowerShell. | `PortWatch`, `PortSocket`, `SocketParsers`, `PortsReport`, `PortsInfo`, `PortsExplainPrompt` |
 | `dframework-ports`, `dframework-ports-fx` | Port Watch for Swing and for JavaFX: who is listening on which port and who they're talking to, one click from the owning app in App Manager. | `PortsPlugin`, `PortsView` |
+| `dframework-certs-core` | The Certificate Inspector's engine: a server's TLS chain fetched with Java's own TLS, Java's verdict on it, and the trusted root it leads to. | `CertInspector`, `CertTarget`, `CertInfo`, `CertsReport`, `CertsInfo`, `CertsExplainPrompt` |
+| `dframework-certs`, `dframework-certs-fx` | The Certificate Inspector for Swing and for JavaFX: who each certificate is for, who signed it and when it expires, with any problem in words. | `CertsPlugin`, `CertsView` |
 | `dframework-ai` | A Claude-backed `AiAssistant`, optional, found at run time by Swing and JavaFX apps alike. Needs `ANTHROPIC_API_KEY`. | `ClaudeAssistant` |
 | `buildSrc` | The shared build logic (the convention plugin). | `dframework.java-conventions.gradle.kts` |
 
@@ -270,7 +273,7 @@ A plugin is a self-contained mini-application that a host finds and displays, "i
 **How plugins are found: `ServiceLoader`.** This is the JDK's standard plugin mechanism.
 - On the **classpath** (Swing), a plugin jar lists its class in a file under `META-INF/services/`. In this repository:
   - `dframework-dig/src/main/resources/META-INF/services/com.dframework.swing.plugin.DPlugin`
-  - and the same file in `dframework-git`, `dframework-time`, `dframework-apps`, `dframework-serve` and `dframework-ports`
+  - and the same file in `dframework-git`, `dframework-time`, `dframework-apps`, `dframework-serve`, `dframework-ports` and `dframework-certs`
 - On the **module path** (JavaFX), the plugin's `module-info.java` declares it with `provides`. For example, [dframework-dig-fx/src/main/java/module-info.java](https://github.com/dalixinc/dframework/blob/main/dframework-dig-fx/src/main/java/module-info.java):
 
 ```java
@@ -318,8 +321,9 @@ public final class HelloFxPlugin implements FxPlugin {
 | **App Manager** | `dframework-apps` | `dframework-apps-fx` | Quit, force quit, restart, reset or restore a misbehaving app, and restart the services behind sound and the clipboard. Linux and Windows. |
 | **D Server** | `dframework-serve` | `dframework-serve-fx` | Serves a folder over HTTP and lists each request live, with the equivalent `jwebserver` command. Local only unless shared on the network; hidden files stay private. |
 | **Port Watch** | `dframework-ports` | `dframework-ports-fx` | Every port a program is listening on, who can reach it, and the connections it has, from `ss` (Linux) or PowerShell (Windows). **Show in App Manager** selects the app that owns it. Read-only. |
+| **Certificate Inspector** | `dframework-certs` | `dframework-certs-fx` | A server's whole TLS chain: who each certificate is for, who signed it, when it expires, and the trusted root it leads to. Checks it as an HTTPS client would, says what's wrong in words, and shows the `openssl s_client` command for the same chain. |
 
-All six share their engine (a `*-core` module), settings and audit history between the two toolkits, and all six have "Under the hood" and "Explain with AI".
+All seven share their engine (a `*-core` module), settings and audit history between the two toolkits, and all seven have "Under the hood" and "Explain with AI".
 
 The Claude helper (`dframework-ai`) is also found through `ServiceLoader`, using `META-INF/services/com.dframework.core.ai.AiAssistant`.
 
@@ -416,9 +420,9 @@ As each JavaFX component was written, Claudelet moved the part that doesn't draw
 - **Headless first:** most component tests need no display.
 - **Seams instead of robots:** tests inject stand-ins (a `ConfirmCloser.Prompt` instead of a real dialog, `echo` and `sleep` instead of dig, a local fake server instead of Claude, a temporary git repository built by the test).
 
-### Results (13 Dec, on the `port-watch` branch)
+### Results (13 Dec, on the `cert-inspector` branch)
 
-**546 tests, no failures, none skipped** (Quartus counted 387 on 9 Dec; 512 on `main` before Port Watch).
+**571 tests, no failures, none skipped** (Quartus counted 387 on 9 Dec; 546 on `main` after Port Watch).
 
 | Module | Tests |
 |---|---|
@@ -428,11 +432,12 @@ As each JavaFX component was written, Claudelet moved the part that doesn't draw
 | `dframework-time-core` | 50 |
 | `dframework-git-core`, `dframework-apps-core` | 33 each |
 | `dframework-dig-core` | 27 |
+| `dframework-certs-core` | 16 |
 | `dframework-serve-core`, `dframework-ports-core` | 14 each |
 | `dframework-ai`, `dframework-ports`, `dframework-ports-fx` | 8 each |
 | `dframework-time-fx`, `dframework-git-fx` | 6 each |
-| `dframework-serve` | 5 |
-| `dframework-dig-fx`, `dframework-serve-fx` | 4 each |
+| `dframework-serve`, `dframework-certs` | 5 each |
+| `dframework-dig-fx`, `dframework-serve-fx`, `dframework-certs-fx` | 4 each |
 | `dframework-apps`, `dframework-apps-fx`, `dframework-dig` | 2 each |
 | `dframework-demo` | 1 (compiles every Java example in the User Guide) |
 
@@ -452,7 +457,7 @@ Results are written as XML under each module's `build/test-results/test/`. For t
 
 ## 9. Branches and pull requests
 
-**All 21 pull requests are merged.** Port Watch is on its own branch, `port-watch`, from `main`. The merged feature branches `fx-busy-overlay`, `fx-collapsible-pane`, `fx-icon-theme`, `d-server` and `state-of-play-dec12` are still on GitHub and can be deleted.
+**All 22 pull requests are merged.** The Certificate Inspector is on its own branch, `cert-inspector`, from `main`. The merged feature branches `fx-busy-overlay`, `fx-collapsible-pane`, `fx-icon-theme`, `d-server`, `state-of-play-dec12` and `port-watch` are still on GitHub and can be deleted.
 
 | Pull requests | What | How they reached `main` |
 |---|---|---|
@@ -462,6 +467,7 @@ Results are written as XML under each module's `build/test-results/test/`. For t
 | #8 to #14 | Git Browser and Time in Java for JavaFX, the JavaFX toggle switch, App Manager (engine, Swing, JavaFX, Windows) | Stacked; brought in by **#15** |
 | #16, #17, #18 | `DBusyPane`, `DCollapsiblePane`, Erin's icon packs | Each directly, one at a time |
 | #19, #20, #21 | The D Server; this document's two 12 December updates | Each directly |
+| #22 | Port Watch, and plugins opening one another (`open`/`onRequest`) | Directly |
 
 **The stacked-PR lesson.** The 9 December edition of this document explained why the stacked branches wouldn't fast-forward onto `main`. It happened again with #8 to #14: merged bottom-up, each one landed on the branch below it, not on `main`, until #15 carried them all in. Since #16, each piece of work has been its own branch from `main` and its own pull request into `main`, merged before the next one starts. That's how the work will go from now on.
 
@@ -504,8 +510,8 @@ Dale's order, agreed on 12 December: one at a time, each on its own branch and p
 
 1. ~~**The D server plugin**~~: **done** (#19). Still wanted: a D Server jewel from Erin; it shows the flat `network` icon for now.
 2. **Business plugins** for Erin's five business jewels: on the back burner while Quartus reviews the brief ("Business plugins: a brief for Quartus", a Docs artifact). In the meantime, Dale chose two ideas from the Image 7 brochure's "what we could build next" list:
-   - **Port Watch**: who is listening on which port and who they're talking to, one click from the owning app in App Manager. **Done** on the branch `port-watch`, with `open`/`onRequest` for one plugin to open another. Still wanted: its own jewel; it shares the D Server's flat `network` icon for now.
-   - **Certificate Inspector**, next: a host's whole TLS chain as `openssl s_client` shows it, who signed what, and when each expires.
+   - **Port Watch**: who is listening on which port and who they're talking to, one click from the owning app in App Manager. **Done** (#22), with `open`/`onRequest` for one plugin to open another. Still wanted: its own jewel; it shares the D Server's flat `network` icon for now.
+   - **Certificate Inspector**: a host's whole TLS chain as `openssl s_client` shows it, who signed what, and when each expires. **Done** on the branch `cert-inspector`, with the version raised to 4.1.0. It uses Java's own TLS rather than running `openssl`. Still wanted: its own jewel; it shows the flat `lock` icon for now.
    - The brochure's other ideas, for later: Log Lens, Startup Manager, Disk Map, Package Desk, JVM Inspector.
 3. **Plugin infrastructure:** a Plugin Manager (turn plugins on and off, see versions and where each came from), a starter template for new plugins, and tidy-ups (icon listeners that can't be removed, plugins that can't be unloaded).
 4. **Finish roadmap step 5:** bring the JavaFX showcase's own screens up to the Swing one's.

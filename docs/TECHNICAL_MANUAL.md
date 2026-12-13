@@ -178,6 +178,13 @@ graph LR
     portsfx["dframework-ports-fx<br/><i>Port Watch for JavaFX</i>"] --> fx
     portsfx --> portscore
     fxdemo -. "runtime (ServiceLoader)" .-> portsfx
+    certscore["dframework-certs-core<br/><i>the Certificate Inspector's engine</i>"] --> core
+    certs["dframework-certs<br/><i>Certificate Inspector for Swing</i>"] --> swing
+    certs --> certscore
+    demo -. "runtime (ServiceLoader)" .-> certs
+    certsfx["dframework-certs-fx<br/><i>Certificate Inspector for JavaFX</i>"] --> fx
+    certsfx --> certscore
+    fxdemo -. "runtime (ServiceLoader)" .-> certsfx
     ai["dframework-ai<br/><i>Claude assistant</i>"] --> core
     ai --> sdk["Anthropic Java SDK 2.65.0"]
     demo -. "runtime (ServiceLoader)" .-> ai
@@ -207,6 +214,9 @@ graph LR
 | `dframework-ports-core` | Port Watch's engine, a JPMS module (`com.dframework.ports`) with no user interface: lists every TCP and UDP socket with its owning program, from `ss -tunapH` on Linux and PowerShell's `Get-NetTCPConnection`/`Get-NetUDPEndpoint` on Windows, and says in words who can reach each one |
 | `dframework-ports` | Port Watch for Swing (`com.dframework.ports.swing`) |
 | `dframework-ports-fx` | Port Watch for JavaFX (`com.dframework.ports.fx`), a JPMS module that `provides` an `FxPlugin`. Same engine, same plugin id |
+| `dframework-certs-core` | The Certificate Inspector's engine, a JPMS module (`com.dframework.certs`) with no user interface: fetches a server's certificate chain with Java's own TLS, records Java's verdict on it (trust and name) without refusing the connection, finds the trusted root it leads to, and says in words what's wrong |
+| `dframework-certs` | The Certificate Inspector for Swing (`com.dframework.certs.swing`) |
+| `dframework-certs-fx` | The Certificate Inspector for JavaFX (`com.dframework.certs.fx`), a JPMS module that `provides` an `FxPlugin`. Same engine, same plugin id |
 | `dframework-time-core` | Time in Java's engine, a JPMS module (`com.dframework.time`) with no user interface: the lessons, `SnippetRunner`, `JavaSyntax` (the colouring both views use), the AI prompt, and `TimeReport` (titles, timings, the `javac` command, audit details). It brings Joda-Time with it, for the Joda-Time lessons |
 | `dframework-time` | Time in Java for Swing (`com.dframework.time.swing`), a talk about date and time APIs whose examples are compiled and run live |
 | `dframework-time-fx` | Time in Java for JavaFX (`com.dframework.time.fx`), a JPMS module that `provides` an `FxPlugin`. Same engine, same plugin id |
@@ -322,8 +332,9 @@ third-party dependencies, so the Kunststoff problem doesn't arise there.
 
 `version` in `gradle.properties` is the only place the version is written.
 - **Stamped into the jar:** `processResources` expands it into
-  `com/dframework/swing/version.properties`, which `DFramework.version()`
-  reads.
+  `com/dframework/core/version.properties`, which `DFramework.version()`
+  reads. Both demos show it at the right of the status bar and in
+  *Help › About DFramework*.
 - **In the manifest:** the jar records it as `Implementation-Version`.
   `Package.getImplementationVersion()` was the obvious source, but it only
   works from a jar, not from an IDE's class folders, which is why the
@@ -335,6 +346,10 @@ third-party dependencies, so the Kunststoff problem doesn't arise there.
 - **Tested:** `DFrameworkTest` gets the expected version from Gradle as a
   system property, so it follows `gradle.properties` and needs no editing
   on release.
+- **Numbering:** major.minor.patch. 4.0.0 was the revival; each release
+  that adds something (a plugin, a component) raises the minor number, so
+  4.1.0 brought the Certificate Inspector. A fix alone raises the patch.
+  `-SNAPSHOT` isn't used while the library is only built from source.
 
 ---
 
@@ -2129,11 +2144,60 @@ is listening on which port, and who they're talking to.
   anything, so `<`, `>` and line breaks in them are replaced.
 - **No icon of its own yet.** It uses `network`, like the D Server.
 
+### 6.29 The Certificate Inspector (`dframework-certs-core`, `dframework-certs`, `dframework-certs-fx`)
+
+The seventh plugin, from the same list: a server's whole TLS chain, as
+`openssl s_client -showcerts` shows it, with who signed what and when each
+certificate expires.
+
+- **Java's TLS, not `openssl`.** Running `openssl` would mean parsing its
+  text, and OpenSSL isn't on every Windows machine. `CertInspector` opens a
+  plain socket (with a timeout), then layers an `SSLSocket` over it from a
+  fresh `SSLContext` whose only trust manager is the recorder below. *Under the hood* still shows the
+  `openssl s_client` command for the same chain, as the D Server shows
+  `jwebserver`.
+- **Checking without refusing.** The context gets a recorder,
+  an `X509ExtendedTrustManager` (`Recorder`) that wraps the platform's own. It keeps the
+  chain the server sent, asks the real trust manager, and records a
+  `CertificateException` instead of throwing it, so the handshake finishes
+  and an expired or self-signed chain can still be read. It never sends
+  anything over the connection, so accepting an untrusted server is harmless
+  here. Setting the endpoint identification algorithm to `HTTPS` makes the
+  wrapped manager check the name too, exactly as an HTTPS client does.
+- **The verdict in words.** Dates are checked first, against the
+  certificates themselves, because the path builder can report an
+  expired chain only as "PKIX path building failed". Then the exception's
+  cause chain and message give a wrong name or an untrusted path, as a
+  `Problem`. `CertsReport.problem` then looks at the chain itself to tell a
+  self-signed certificate from a root Java doesn't trust and from a missing
+  intermediate, and lists the names a wrong-name certificate is for.
+  Connection failures (`UnknownHostException`, refused, timed out, not TLS)
+  become a `Failure` with their own wording.
+- **The root that wasn't sent.** Servers usually leave out the root. The
+  inspector looks among the trust manager's accepted issuers for one whose
+  subject is the last certificate's issuer and whose key verifies its
+  signature, and shows it as *Root (trusted, not sent)*.
+- **Input.** `CertTarget.parse` takes a host, `host:port`, `[v6]:port` or a
+  URL, and refuses anything starting with `-`, so the `openssl` command it
+  shows can't gain an option. `-servername` is left out for IP addresses,
+  which can't be sent as SNI.
+- **Expiry tones.** 30 days or fewer is amber (`CertsReport.SOON_DAYS`),
+  expired is red. The status line names the first certificate in the path
+  to expire, since an intermediate running out breaks the chain as surely
+  as the server's own.
+- **Layout.** The chain table is sized for four rows (a typical path to the
+  root) and the details table takes the rest, rather than a split pane
+  whose divider left the chain one row high at 1000×640.
+- **AI.** `CertsExplainPrompt` sends the path inside `<chain>` tags, marked
+  as data, with `<`, `>` and line breaks replaced in every field, since a
+  certificate's names are chosen by whoever made it.
+- **No icon of its own yet.** It uses the flat `lock` icon.
+
 ---
 
 ## 7. Testing strategy
 
-**546 tests**, all run by `./gradlew build`.
+**571 tests**, all run by `./gradlew build`.
 
 ### Headless first
 
@@ -2187,6 +2251,8 @@ static void requireDisplay() {
 | managing apps | `AppManagerTest` starts a real throwaway app (a shell script that traps `TERM`) from a desktop file in a temporary home, then launches, quits, force-quits, stops and resumes, restarts, resets and restores it, and checks that a reused pid isn't signalled. `AppMatcherTest` and `ParsingTest` use hand-written `ps`, desktop-file and `systemctl` lines |
 | App Manager on Windows | `WindowsAppsTest` reads a sample PowerShell listing (with a BOM, CRLFs and quoted command lines) and checks the Store apps, desktop programs, helpers and services it finds, and that no script contains a double quote |
 | listing ports | `PortWatchTest` parses real `ss` lines saved from this machine (scoped and IPv6 addresses, a program name with spaces, two owners) and a sample of the Windows script's output, through a `Runner` seam that records the command and environment; one test runs the real `ss` where it's installed |
+| inspecting certificates | `TestPki` makes a root, an intermediate and server certificates (good, expired, wrong-name, self-signed) with the JDK's `keytool` in a temporary folder, and serves each over TLS on a local port. `CertInspectorTest` checks every verdict against them, with a trust store holding only the test root, plus a refused port, a server that isn't TLS and an unknown host |
+| the Certificate Inspector's views | `CertsPluginTest` (Swing and JavaFX) hands the view canned inspections through `show` and checks the chain rows, details, status line and audit record, then inspects a closed local port in the background and checks the failure and the remembered address |
 | Port Watch's views | `PortsPluginTest` (Swing and JavaFX) puts Port Watch on an Outlook bar beside a stand-in App Manager with the same id, which records the requests it hears, and hands the view canned scans through `show` |
 | one plugin opening another | `DPluginHostTest` and `FxPluginHostTest` open a plugin that understands one key, ignores another and throws on a third |
 | App Manager's views | `AppsPluginTest` (Swing and JavaFX) mounts the plugin on an engine pointed at a throwaway home, answers its questions through hooks, and starts, quits and resets the test app, checking the command preview, the audit records and the status line |
@@ -2280,6 +2346,11 @@ several problems the unit tests couldn't:
 - Port Watch at 1000×640: "Who can reach it" cut to "This computer…",
   seven-digit PIDs cut short, and the *Under the hood* caption running off
   the edge. The columns were narrowed and the caption shortened.
+- the Certificate Inspector at 1000×640: a split pane left the chain one
+  row high in Swing, and in JavaFX the plugin's name was cut to
+  "Certificate Inspec…" while its description kept its room. The chain now
+  has a fixed four rows, and `FxPluginPane` shortens the description
+  first, for every plugin.
 - the JavaFX busy overlay on the showcase's Calls screen: the card said
   "Press Esc to cancel", but Esc did nothing, because focus was still on
   Refresh. The same gap was in Swing.
@@ -2341,6 +2412,11 @@ The user's own audit log showed which steps they had taken.
 - **Port Watch shows only your own programs** unless run as an
   administrator, and its Windows listing has been tested with sample output
   only, not yet on Windows itself.
+- **The Certificate Inspector uses Java's trust store**, not the operating
+  system's, so a root the browser trusts may not be one Java trusts, or the
+  other way round. It doesn't check revocation (OCSP or CRLs), and it
+  can't inspect services that start TLS part-way through (`STARTTLS` on
+  mail ports 25 and 587).
 - **The D Server is plain HTTP.** No TLS, no passwords and no upload. It's
   for this computer and trusted networks, which is why sharing on the
   network is off by default and asked about each time.
@@ -2532,8 +2608,7 @@ from the module path, JavaFX's supported setup. Run it with
   failures
 - an optional separate class loader per plugin directory, so plugins can be
   unloaded and their dependencies isolated
-- more plugins, written the same way as DNS Dig (ping, traceroute, certificate
-  inspection)
+- more plugins, written the same way as DNS Dig (ping, traceroute)
 
 **Other possible additions:**
 - a `DToast` history panel

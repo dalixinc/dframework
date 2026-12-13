@@ -48,6 +48,9 @@ build (`UserGuideExamplesTest`), so they can't drift from the API.
 | `dframework-ports-core` | Port Watch's engine (Linux and Windows), with no user interface: every TCP and UDP socket and the program that owns it, from `ss` or PowerShell |
 | `dframework-ports` | **Port Watch**, a plugin for Swing: who is listening on which port and who they're talking to, one click from the owning app in App Manager |
 | `dframework-ports-fx` | **Port Watch** for JavaFX: the same tool, settings and audit history as the Swing plugin |
+| `dframework-certs-core` | The Certificate Inspector's engine, with no user interface: a server's TLS chain fetched with Java's own TLS, and Java's verdict on it in words |
+| `dframework-certs` | **The Certificate Inspector**, a plugin for Swing: a server's whole certificate chain, who signed what, and when each certificate expires |
+| `dframework-certs-fx` | **The Certificate Inspector** for JavaFX: the same tool, settings and audit history as the Swing plugin |
 | `dframework-time-core` | Time in Java's engine, with no user interface: the lessons, the snippet runner (`javax.tools`, in memory), Java syntax colouring and what it reports |
 | `dframework-time` | **Time in Java**, a plugin for talks: Java's date and time APIs from 1996 to today, then GPS and Einstein, every example compiled and run live |
 | `dframework-time-fx` | **Time in Java** for JavaFX: the same lessons, settings and audit history as the Swing plugin |
@@ -58,7 +61,7 @@ validation and packaging on JavaFX 21 LTS, and the shared logic now lives in
 `dframework-core`, which uses neither toolkit. All three plugins have been
 ported: DNS Dig, the Git Browser and Time in Java run in the JavaFX showcase,
 each sharing its engine, settings and audit history with its Swing version.
-App Manager, the D Server and Port Watch, the fourth to sixth, were built for both toolkits from the start. JavaFX also has its own searchable
+App Manager, the D Server, Port Watch and the Certificate Inspector, the fourth to seventh, were built for both toolkits from the start. JavaFX also has its own searchable
 table, `DTableView`, filtering with the same syntax as `DTable`. The plan and
 findings are in the Technical Manual's roadmap.
 
@@ -228,6 +231,12 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   **Show in App Manager** brings App Manager forward with the owning app
   selected. Plugins can open one another like this with `open` and
   `onRequest`, without depending on each other's code.
+  **The Certificate Inspector** shows a server's whole TLS chain: who each
+  certificate is for, who signed it, when it expires, and the trusted root
+  it leads to. It checks the chain as an HTTPS client would but still shows
+  one that fails, saying why in words (expired, wrong name, self-signed, a
+  missing intermediate). *Under the hood* shows the `openssl s_client`
+  command that shows the same chain.
   Plugins can also use an AI assistant (`AiAssistant`): with `dframework-ai`
   and an `ANTHROPIC_API_KEY`, Claude explains a result in plain English.
   The plugin API is shared by both toolkits: identity, lifecycle, settings,
@@ -267,8 +276,8 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   and plugins name theirs with `iconId()`. Both demos have it under
   *Theme › Icon Set*.
 - **`DFramework.version()`**: the library's version, stamped by the build
-  from `gradle.properties`. The demo shows it in the status bar and the
-  About box.
+  from `gradle.properties` (now 4.1.0). Both demos show it at the right of
+  the status bar and in *Help › About DFramework*.
 
 ## Building
 

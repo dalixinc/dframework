@@ -16,6 +16,7 @@ import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Region;
 import javafx.stage.Window;
 
 import com.dframework.core.plugin.PluginRuntime;
@@ -67,6 +68,7 @@ public class FxPluginPane extends BorderPane {
         title.setGraphic(headerIcon(plugin));
         FxIcons.onChange(() -> title.setGraphic(headerIcon(plugin)));
         title.setGraphicTextGap(8);
+        title.setMinWidth(Region.USE_PREF_SIZE);   // the description shortens first, never the name
         Label description = new Label(plugin.description());
         description.getStyleClass().add("text-muted");   // AtlantaFX's quieter text
         description.setOpacity(0.75);
