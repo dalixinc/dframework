@@ -45,6 +45,9 @@ build (`UserGuideExamplesTest`), so they can't drift from the API.
 | `dframework-serve-core` | The D Server's engine, with no user interface: serves a folder with the JDK's own file server and reports each request |
 | `dframework-serve` | **The D Server**, a plugin for Swing: serve a folder over HTTP, watch the requests arrive, and see the `jwebserver` command that does the same |
 | `dframework-serve-fx` | **The D Server** for JavaFX: the same tool, settings and audit history as the Swing plugin |
+| `dframework-ports-core` | Port Watch's engine (Linux and Windows), with no user interface: every TCP and UDP socket and the program that owns it, from `ss` or PowerShell |
+| `dframework-ports` | **Port Watch**, a plugin for Swing: who is listening on which port and who they're talking to, one click from the owning app in App Manager |
+| `dframework-ports-fx` | **Port Watch** for JavaFX: the same tool, settings and audit history as the Swing plugin |
 | `dframework-time-core` | Time in Java's engine, with no user interface: the lessons, the snippet runner (`javax.tools`, in memory), Java syntax colouring and what it reports |
 | `dframework-time` | **Time in Java**, a plugin for talks: Java's date and time APIs from 1996 to today, then GPS and Einstein, every example compiled and run live |
 | `dframework-time-fx` | **Time in Java** for JavaFX: the same lessons, settings and audit history as the Swing plugin |
@@ -55,7 +58,7 @@ validation and packaging on JavaFX 21 LTS, and the shared logic now lives in
 `dframework-core`, which uses neither toolkit. All three plugins have been
 ported: DNS Dig, the Git Browser and Time in Java run in the JavaFX showcase,
 each sharing its engine, settings and audit history with its Swing version.
-App Manager and the D Server, the fourth and fifth, were built for both toolkits from the start. JavaFX also has its own searchable
+App Manager, the D Server and Port Watch, the fourth to sixth, were built for both toolkits from the start. JavaFX also has its own searchable
 table, `DTableView`, filtering with the same syntax as `DTable`. The plan and
 findings are in the Technical Manual's roadmap.
 
@@ -219,6 +222,12 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   `jwebserver` command that does exactly the same. It keeps hidden files
   private, serves only this computer unless you choose to share on your
   network, and asks first.
+  **Port Watch** lists the ports programs are listening on, who can reach
+  each one, and the connections they have, from `ss` on Linux or
+  PowerShell on Windows. *Keep watching* points out ports as they open, and
+  **Show in App Manager** brings App Manager forward with the owning app
+  selected. Plugins can open one another like this with `open` and
+  `onRequest`, without depending on each other's code.
   Plugins can also use an AI assistant (`AiAssistant`): with `dframework-ai`
   and an `ANTHROPIC_API_KEY`, Claude explains a result in plain English.
   The plugin API is shared by both toolkits: identity, lifecycle, settings,

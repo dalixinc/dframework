@@ -111,7 +111,8 @@ class AppsPluginTest {
         AppManager engine = throwawayEngine();
         Path settingsDir = Files.createDirectories(engine.home().resolve(".config").resolve(name));
         DPluginHost host = new DPluginHost(audit, settings);
-        DPluginPane pane = onEdt(() -> host.mount(new AppsPlugin(() -> engine)));
+        AppsPlugin plugin = new AppsPlugin(() -> engine);
+        DPluginPane pane = onEdt(() -> host.mount(plugin));
         AppsView view = onEdt(() -> {
             pane.start();
             assertThat(pane.isFailed()).isFalse();
@@ -138,6 +139,25 @@ class AppsPluginTest {
             return shown(view, id);
         });
         assertThat(onEdt(view::commandPreview)).isEqualTo("kill -TERM " + running.roots().get(0));
+
+        // Another plugin, such as Port Watch, asks for the app that owns one of its processes.
+        long pid = running.roots().get(0);
+        onEdt(() -> {
+            assertThat(plugin.onRequest(Map.of(AppsInfo.PID_REQUEST, "nope"))).isFalse();
+            assertThat(plugin.onRequest(Map.of(AppsInfo.PID_REQUEST, Long.toString(pid),
+                    AppsInfo.PROGRAM_REQUEST, "sh"))).isTrue();
+            return null;
+        });
+        await(view, v -> v.statusText().startsWith("Process " + pid));
+        assertThat(onEdt(view::statusText)).isEqualTo("Process " + pid + " (sh) belongs to Test App.");
+        assertThat(onEdt(view::selectedApp)).get().extracting(a -> a.entry().id()).isEqualTo(id);
+        onEdt(() -> plugin.onRequest(Map.of(AppsInfo.PID_REQUEST, "999999999")));
+        await(view, v -> v.statusText().startsWith("Process 999999999"));
+        assertThat(onEdt(view::statusText)).contains("isn't part of an app");
+        onEdt(() -> {
+            view.select(id);
+            return null;
+        });
 
         onEdt(() -> {
             view.quitSelected();   // its sleep counts as something it started, so it asks first

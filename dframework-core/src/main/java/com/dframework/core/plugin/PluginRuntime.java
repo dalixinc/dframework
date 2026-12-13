@@ -135,6 +135,25 @@ public final class PluginRuntime<V> {
         }
     }
 
+    /**
+     * Passes a request from another plugin to {@link Plugin#onRequest}. The
+     * caller starts the plugin first, as for {@link #setShowing}. A plugin
+     * that throws is logged and counts as not understanding.
+     *
+     * @return what the plugin answered; false if it isn't running
+     */
+    public boolean request(Map<String, String> request) {
+        if (!started || failure != null || disposed) {
+            return false;
+        }
+        try {
+            return plugin.onRequest(Map.copyOf(request));
+        } catch (RuntimeException e) {
+            LOG.log(System.Logger.Level.WARNING, "Plugin " + plugin.id() + " failed in onRequest", e);
+            return false;
+        }
+    }
+
     public boolean isShowing() {
         return showing;
     }

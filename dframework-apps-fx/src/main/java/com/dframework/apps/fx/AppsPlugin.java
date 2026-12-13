@@ -1,12 +1,15 @@
 package com.dframework.apps.fx;
 
 import java.net.URL;
+import java.util.Map;
+import java.util.Optional;
 import java.util.function.Supplier;
 
 import javafx.scene.Node;
 
 import com.dframework.apps.AppManager;
 import com.dframework.apps.AppsInfo;
+import com.dframework.apps.AppsReport;
 import com.dframework.fx.plugin.FxPlugin;
 import com.dframework.fx.plugin.FxPluginContext;
 
@@ -84,5 +87,17 @@ public final class AppsPlugin implements FxPlugin {
         if (view != null) {
             view.dispose();
         }
+    }
+
+    /**
+     * Understands {@code "pid"} ({@link AppsInfo#PID_REQUEST}): shows the app
+     * that owns that process, with an optional {@code "program"} name for the
+     * message if none does.
+     */
+    @Override
+    public boolean onRequest(Map<String, String> request) {
+        Optional<Long> pid = AppsReport.requestedPid(request);
+        return view != null && pid.isPresent()
+                && view.showProcess(pid.get(), request.get(AppsInfo.PROGRAM_REQUEST));
     }
 }

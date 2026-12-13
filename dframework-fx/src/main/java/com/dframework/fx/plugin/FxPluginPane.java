@@ -1,6 +1,7 @@
 package com.dframework.fx.plugin;
 
 import java.net.URL;
+import java.util.Map;
 import java.util.Optional;
 
 import javafx.beans.InvalidationListener;
@@ -102,6 +103,12 @@ public class FxPluginPane extends BorderPane {
     /** Whether the plugin threw while creating its view. */
     public boolean isFailed() {
         return runtime.isFailed();
+    }
+
+    /** Starts the plugin if needed and passes it a request from another plugin. */
+    boolean request(Map<String, String> request) {
+        start();
+        return runtime.request(request);
     }
 
     /** The plugin's view, once started. */

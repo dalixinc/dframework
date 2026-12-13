@@ -1,12 +1,15 @@
 package com.dframework.apps.swing;
 
 import java.net.URL;
+import java.util.Map;
+import java.util.Optional;
 import java.util.function.Supplier;
 
 import javax.swing.JComponent;
 
 import com.dframework.apps.AppManager;
 import com.dframework.apps.AppsInfo;
+import com.dframework.apps.AppsReport;
 import com.dframework.swing.plugin.DPlugin;
 import com.dframework.swing.plugin.PluginContext;
 
@@ -82,5 +85,17 @@ public final class AppsPlugin implements DPlugin {
         if (view != null) {
             view.dispose();
         }
+    }
+
+    /**
+     * Understands {@code "pid"} ({@link AppsInfo#PID_REQUEST}): shows the app
+     * that owns that process, with an optional {@code "program"} name for the
+     * message if none does.
+     */
+    @Override
+    public boolean onRequest(Map<String, String> request) {
+        Optional<Long> pid = AppsReport.requestedPid(request);
+        return view != null && pid.isPresent()
+                && view.showProcess(pid.get(), request.get(AppsInfo.PROGRAM_REQUEST));
     }
 }

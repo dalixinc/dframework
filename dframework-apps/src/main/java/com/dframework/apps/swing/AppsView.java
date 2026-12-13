@@ -74,6 +74,9 @@ final class AppsView extends JPanel {
     private final JButton refresh = new JButton("Refresh");
     private final DToggleSwitch runningOnly = new DToggleSwitch("Running only", true);
     private final DToggleSwitch helpers = new DToggleSwitch("Show helpers");
+    /** A process another plugin asked to see, until the apps are listed. */
+    private Long wantedPid;
+    private String wantedProgram;
     private final JLabel status = new JLabel(" ");
     private final JTabbedPane tabs = new JTabbedPane();
 
@@ -308,6 +311,7 @@ final class AppsView extends JPanel {
                     if (!keepStatus) {
                         status.setText(" ");
                     }
+                    showWantedProcess();
                 } catch (Exception e) {
                     status.setText("Couldn't list apps: " + rootMessage(e));
                 }
@@ -717,6 +721,46 @@ final class AppsView extends JPanel {
 
     Optional<AppManager.Result> lastResult() {
         return Optional.ofNullable(lastResult);
+    }
+
+    /**
+     * Shows the app that owns a process, for another plugin such as Port
+     * Watch: lists the apps again (the process may be new), then selects it.
+     *
+     * @return false where App Manager doesn't work
+     */
+    boolean showProcess(long pid, String program) {
+        if (!AppManager.isSupported()) {
+            return false;
+        }
+        wantedPid = pid;
+        wantedProgram = program;
+        tabs.setSelectedIndex(0);
+        status.setText("Finding process " + pid + "…");
+        refresh(true);
+        return true;
+    }
+
+    /** Selects the app a {@link #showProcess} asked for, once the apps are listed. */
+    private void showWantedProcess() {
+        if (wantedPid == null || snapshot == null) {
+            return;
+        }
+        long pid = wantedPid;
+        String program = wantedProgram;
+        wantedPid = null;
+        Optional<App> owner = AppsReport.owner(snapshot.apps(), pid);
+        if (owner.isEmpty()) {
+            status.setText(AppsReport.noOwner(pid, program));
+            return;
+        }
+        App app = owner.get();
+        if (app.entry().noDisplay() && !helpers.isSelected()) {
+            helpers.setSelected(true);   // it's a helper: show helpers, or it can't be selected
+        }
+        showApps();
+        select(app.entry().id());
+        status.setText(AppsReport.ownerFound(app, pid, program));
     }
 
     List<App> shownApps() {

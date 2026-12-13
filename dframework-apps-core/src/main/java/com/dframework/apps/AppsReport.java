@@ -231,4 +231,41 @@ public final class AppsReport {
                 .reduce((a, b) -> a + ", " + b).orElse("")
                 + (procs.stream().map(Proc::programName).distinct().count() > 4 ? ", …" : "");
     }
+
+    /**
+     * The app a process belongs to: one of its own processes, one it started,
+     * or one further down its tree.
+     */
+    public static Optional<App> owner(List<App> apps, long pid) {
+        return apps.stream()
+                .filter(a -> a.own().stream().anyMatch(p -> p.pid() == pid)
+                        || a.started().stream().anyMatch(p -> p.pid() == pid)
+                        || a.below().contains(pid))
+                .findFirst();
+    }
+
+    /** The status line after finding a process's app for another plugin. */
+    public static String ownerFound(App app, long pid, String program) {
+        return "Process " + pid + label(program) + " belongs to " + app.name() + ".";
+    }
+
+    /** The status line when no listed app owns the process. */
+    public static String noOwner(long pid, String program) {
+        return "Process " + pid + label(program) + " isn't part of an app App Manager lists."
+                + " It may be a system service, or belong to another user.";
+    }
+
+    /** The process id in a request, if it has a usable one. */
+    public static Optional<Long> requestedPid(Map<String, String> request) {
+        try {
+            long pid = Long.parseLong(request.getOrDefault(AppsInfo.PID_REQUEST, "").strip());
+            return pid > 0 ? Optional.of(pid) : Optional.empty();
+        } catch (NumberFormatException e) {
+            return Optional.empty();
+        }
+    }
+
+    private static String label(String program) {
+        return program == null || program.isBlank() ? "" : " (" + program.strip() + ")";
+    }
 }
