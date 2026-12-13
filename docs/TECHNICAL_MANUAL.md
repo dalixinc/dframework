@@ -349,7 +349,8 @@ third-party dependencies, so the Kunststoff problem doesn't arise there.
 - **Numbering:** major.minor.patch. 4.0.0 was the revival; each release
   that adds something (a plugin, a component) raises the minor number, so
   4.1.0 brought the Certificate Inspector. A fix alone raises the patch,
-  as 4.1.1 did.
+  as 4.1.1 did. 4.1.2, with Erin's v2 icons, is an exception: it left
+  4.2.0 free for OS Commander.
   `-SNAPSHOT` isn't used while the library is only built from source.
 
 ---
@@ -2079,9 +2080,18 @@ Image 7 Synthetics.**
   business jewels (`stock-control`, `point-of-sale` and others),
   `os-commander`, `hacking-tools` and `applet-builder`. The old GIFs, the
   Window Icon menu and `app.gif` are unchanged.
+- **The catalogue and the galleries:** `IconCatalogue` (core) reads each
+  pack's `manifest.json` for the icons' names, groups and order, with two
+  regular expressions, because the manifests are flat lists and the JDK has no
+  JSON parser. The Swing demo's `IconsScreen` and the JavaFX demo's `IconsPage`
+  are thin screens over it, so both list and search the same icons. They're also
+  the way to check new artwork by eye. Swing uses a `JList`, which draws, and so
+  loads, only the rows in view. JavaFX draws nothing until the page is shown.
+  Its tiles hold their opacity at 1, because AtlantaFX fades a button under the
+  mouse, which would misrepresent the colours.
 - **Tests:** `DIconsTest` loads every id the code asks for in every place,
   and checks that every bundled icon exists at every size, light and dark,
-  with the right dimensions and transparency, in every colour. It also checks
+  with the right dimensions and transparency, in every colour. `IconCatalogueTest` checks
   that the id lists in `DIcons` match Erin's manifests exactly.
   `SwingIconsTest` and `FxIconsTest` make the same checks on each toolkit:
   colours differ, colour and theme are independent, and the fallbacks agree.
@@ -2228,7 +2238,7 @@ certificate expires.
 
 ## 7. Testing strategy
 
-**587 tests**, all run by `./gradlew build`.
+**598 tests**, all run by `./gradlew build`.
 
 ### Headless first
 

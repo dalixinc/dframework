@@ -154,6 +154,7 @@ public final class DemoApp {
         addScreen(showcase, screens, cards, "Toasts", "food24.gif", "toasts", ToastsScreen.create());
         addScreen(showcase, screens, cards, "Table", "BOOK02.GIF", "table", CallsScreen.create("", crumbs));
         addScreen(showcase, screens, cards, "Notes", "Log.gif", "notes", ShowcaseScreens.notes());
+        addScreen(showcase, screens, cards, "Icons", "palette.GIF", "showcase", new IconsScreen());
 
         // A tribute to the VB6 bar this control is modelled on.
         DOutlookBar.Group tracker = bar.addGroup("Tracker 2");

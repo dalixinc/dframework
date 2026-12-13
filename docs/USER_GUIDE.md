@@ -100,7 +100,7 @@ repositories {
     mavenCentral()
 }
 dependencies {
-    implementation("com.dframework:dframework-swing:4.1.1")
+    implementation("com.dframework:dframework-swing:4.1.2")
 }
 ```
 
@@ -109,7 +109,7 @@ dependencies {
 <dependency>
     <groupId>com.dframework</groupId>
     <artifactId>dframework-swing</artifactId>
-    <version>4.1.1</version>
+    <version>4.1.2</version>
 </dependency>
 ```
 
@@ -157,6 +157,7 @@ Spectrum Jewels ([§27](#icons-dicons-swingicons-fxicons)):
 | | Toasts | Every `DToast` type, position and option |
 | | Table | A 300-call log in a `DTablePanel`. Try `printer -closed pri:high` |
 | | Notes | A plain text area |
+| | Icons | All 127 of Erin's icons, to search and to see in any colour, size and theme. Click one to copy its id |
 | **Tracker 2** | My Calls | The call log pre-filtered to `engineer:dale -closed`. **Refresh** shows a cancellable progress ring; double-click a call to drill in |
 | | Log Call, Open Call, Time Sheet | Placeholders honouring the 2005 VB6 original |
 | **Admin** | Users, Settings, Backup, About | Placeholders, and an About box with the DFramework version, the Java version and the theme (also under *Help › About DFramework*) |
@@ -177,6 +178,9 @@ Things to try:
   palette, the menus, toasts, dialogs and App Manager's buttons all change,
   and the choice is remembered. Switch to a dark theme and the flat icons
   turn light.
+- **Showcase › Icons** (in both demos): choose *Flat icons*, then *Ruby*, then
+  *On: Dark*. Search for `security` or `call`, and click an icon to copy its
+  id into your code.
 - **Dialogs menu**: Spectrum icons, the classic animated road signs, or the
   theme's own, on real `JOptionPane`s. Choosing *Classic* as the icon set
   brings back the road signs.
@@ -2285,8 +2289,8 @@ DFramework's own text, such as dialog titles and validation messages, is in
 ### The version: `DFramework.version()`
 
 ```java
-String v = DFramework.version();               // "4.1.1"
-JLabel about = new JLabel(DFramework.nameAndVersion());   // "DFramework 4.1.1"
+String v = DFramework.version();               // "4.1.2"
+JLabel about = new JLabel(DFramework.nameAndVersion());   // "DFramework 4.1.2"
 ```
 
 The build stamps the version from `gradle.properties` into the jar, so it
@@ -2349,6 +2353,14 @@ SwingIcons.onChange(() -> saveButton.setIcon(SwingIcons.small("save", 16).orElse
 `onChange` runs again when the icon set or the theme changes, on the
 toolkit's own thread. The plugin hosts, the command palette, toasts,
 `MessageIcons.Style.SPECTRUM` and App Manager already use it.
+
+To find an icon, open **Showcase › Icons** in either demo and search. Click the
+one you want to copy its id. The same list is there for your code:
+
+```java
+List<IconCatalogue.Entry> found = IconCatalogue.JEWELS.search("server");   // id, name and group
+Optional<Icon> dark = SwingIcons.spectrum("save", 32, true, IconColour.RUBY);   // dark, whatever the theme
+```
 
 `DIcons` (in `dframework-core`) has the lists of ids (`jewelIds()`,
 `spectrumIds()`) and gives `URL`s, for any toolkit. Each pack's

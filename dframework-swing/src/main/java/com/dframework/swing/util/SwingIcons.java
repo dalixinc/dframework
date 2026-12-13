@@ -60,7 +60,11 @@ public final class SwingIcons {
 
     /** {@link #spectrum(String, int)} in {@code colour}, or in its home colour if it has no such version. */
     public static Optional<Icon> spectrum(String id, int size, IconColour colour) {
-        boolean dark = isDark();
+        return spectrum(id, size, isDark(), colour);
+    }
+
+    /** The flat icon {@code id} for a dark background if {@code dark}, or else a light one, whatever the theme. */
+    public static Optional<Icon> spectrum(String id, int size, boolean dark, IconColour colour) {
         return DIcons.spectrum(id, size, dark, colour)
                 .map(base -> icon(base, DIcons.spectrum(id, size * 2, dark, colour), size));
     }
