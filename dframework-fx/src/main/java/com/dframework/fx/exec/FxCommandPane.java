@@ -5,6 +5,7 @@ import java.util.function.Consumer;
 
 import javafx.application.Platform;
 import javafx.beans.property.ReadOnlyStringWrapper;
+import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -28,6 +29,11 @@ import com.dframework.fx.notify.DToast;
  * Copy button, and the commands run this session, read from the audit log.
  * The JavaFX twin of Swing's {@code DCommandPane}; both draw their history
  * from {@link CommandHistory}.
+ * <p>
+ * When it's short of height, as in a small window, it leaves the history out
+ * and keeps the command and the audit note, so it never needs more room than
+ * those: the view it sits under isn't squeezed for it. The history comes
+ * back as soon as there's room for its header and a row.
  *
  * <pre>{@code
  * FxCommandPane pane = new FxCommandPane(context.auditLog(), context.plugin().id(), "run");
@@ -47,6 +53,9 @@ public class FxCommandPane extends VBox {
     private final TextField command = new TextField();
     private final Button copy = new Button("Copy");
     private final TableView<AuditLog.Entry> history = new TableView<>();
+    private final Label historyLabel = new Label("Run this session:");
+    private final HBox commandRow;
+    private final Label auditNote;
     private final Consumer<AuditLog.Entry> listener;
 
     /**
@@ -65,7 +74,7 @@ public class FxCommandPane extends VBox {
         HBox.setHgrow(command, Priority.ALWAYS);
         copy.setTooltip(new Tooltip("Copy the command, to run it in a terminal yourself"));
         copy.setOnAction(e -> copyCommand());
-        HBox commandRow = new HBox(6, command, copy);
+        commandRow = new HBox(6, command, copy);
         commandRow.setAlignment(Pos.CENTER_LEFT);
 
         for (String name : rules.columns()) {
@@ -94,11 +103,11 @@ public class FxCommandPane extends VBox {
         });
         VBox.setVgrow(history, Priority.ALWAYS);
 
-        Label auditNote = new Label(CommandHistory.auditNote(log));
+        auditNote = new Label(CommandHistory.auditNote(log));
         auditNote.setOpacity(0.65);
         auditNote.setWrapText(true);
 
-        getChildren().addAll(caption, commandRow, new Label("Run this session:"), history, auditNote);
+        getChildren().addAll(caption, commandRow, historyLabel, history, auditNote);
 
         rules.existing(log).forEach(entry -> history.getItems().add(0, entry));
         listener = entry -> {
@@ -107,6 +116,48 @@ public class FxCommandPane extends VBox {
             }
         };
         log.addListener(listener);
+    }
+
+    /**
+     * The height without the history: the caption, the command and the audit
+     * note. The history is shown only when there's room for it as well (see
+     * {@link #layoutChildren()}), so this minimum never changes with it.
+     */
+    @Override
+    protected double computeMinHeight(double width) {
+        Insets insets = getInsets();
+        double w = width > 0 ? width : getWidth();
+        double inner = w > 0 ? Math.max(0, w - insets.getLeft() - insets.getRight()) : -1;
+        return insets.getTop() + insets.getBottom() + caption.prefHeight(inner) + commandRow.prefHeight(inner)
+                + auditNote.prefHeight(inner) + 2 * getSpacing();
+    }
+
+    /**
+     * The height with the history, shown or not, so a split that sizes the
+     * pane from it makes room for the history to come back.
+     */
+    @Override
+    protected double computePrefHeight(double width) {
+        return computeMinHeight(width) + historyLabel.prefHeight(-1) + history.prefHeight(-1) + 2 * getSpacing();
+    }
+
+    /** Shows the history only if it fits with at least its header and one row. */
+    @Override
+    protected void layoutChildren() {
+        boolean room = getHeight() >= computeMinHeight(getWidth())
+                + historyLabel.prefHeight(-1) + HISTORY_MIN_HEIGHT + 2 * getSpacing();
+        if (history.isManaged() != room) {
+            historyLabel.setManaged(room);
+            historyLabel.setVisible(room);
+            history.setManaged(room);
+            history.setVisible(room);
+        }
+        super.layoutChildren();
+    }
+
+    /** Whether the history is shown: there isn't room for it in a very short pane. */
+    public boolean isHistoryShown() {
+        return history.isManaged();
     }
 
     /** Shows the command that will run next. */

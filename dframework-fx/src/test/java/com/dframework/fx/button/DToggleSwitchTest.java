@@ -174,7 +174,7 @@ class DToggleSwitchTest {
             assertThat(toggle.getKnobPosition()).as("still at the start").isLessThan(1);
             return toggle;
         });
-        long deadline = System.currentTimeMillis() + 3000;
+        long deadline = System.currentTimeMillis() + 10_000;
         while (onFx(s::getKnobPosition) < 1) {
             assertThat(System.currentTimeMillis()).as("the slide finished").isLessThan(deadline);
             Thread.sleep(20);

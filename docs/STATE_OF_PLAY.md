@@ -3,9 +3,9 @@
 | | |
 |---|---|
 | **Date** | 13 December 2026 |
-| **`main`** | [`316da4d`](https://github.com/dalixinc/dframework/commit/316da4d), "Merge pull request #22 from dalixinc/port-watch" (13 Dec) |
-| **Version** | 4.1.0 (was 4.0.0), shown at the right of both demos' status bars and in *Help › About DFramework* |
-| **Open work** | The Certificate Inspector, the seventh plugin, on the branch `cert-inspector`, with the version raised to 4.1.0. Every earlier pull request (#1 to #22) is merged. |
+| **`main`** | [`4d0ab68`](https://github.com/dalixinc/dframework/commit/4d0ab68), "Merge pull request #23 from dalixinc/cert-inspector" (13 Dec) |
+| **Version** | 4.1.1 on this branch (4.1.0 on `main`, 4.0.0 before that), shown at the right of both demos' status bars and in *Help › About DFramework* |
+| **Open work** | A clean-up on the branch `fx-cleanup`: "Under the hood" no longer squeezes the JavaFX plugins in a small window, and tests wait longer before giving up. Every earlier pull request (#1 to #23) is merged, the Certificate Inspector (#23) included. |
 | **Repository** | https://github.com/dalixinc/dframework (public) |
 
 *A living document. It will be edited as the work moves on. It describes `main`, which now holds everything.*
@@ -420,14 +420,14 @@ As each JavaFX component was written, Claudelet moved the part that doesn't draw
 - **Headless first:** most component tests need no display.
 - **Seams instead of robots:** tests inject stand-ins (a `ConfirmCloser.Prompt` instead of a real dialog, `echo` and `sleep` instead of dig, a local fake server instead of Claude, a temporary git repository built by the test).
 
-### Results (13 Dec, on the `cert-inspector` branch)
+### Results (13 Dec, on the `fx-cleanup` branch)
 
-**571 tests, no failures, none skipped** (Quartus counted 387 on 9 Dec; 546 on `main` after Port Watch).
+**572 tests, no failures, none skipped** (Quartus counted 387 on 9 Dec; 546 on `main` after Port Watch; 571 after the Certificate Inspector).
 
 | Module | Tests |
 |---|---|
 | `dframework-swing` | 157 |
-| `dframework-fx` | 84 |
+| `dframework-fx` | 85 |
 | `dframework-core` | 78 |
 | `dframework-time-core` | 50 |
 | `dframework-git-core`, `dframework-apps-core` | 33 each |
@@ -457,7 +457,7 @@ Results are written as XML under each module's `build/test-results/test/`. For t
 
 ## 9. Branches and pull requests
 
-**All 22 pull requests are merged.** The Certificate Inspector is on its own branch, `cert-inspector`, from `main`. The merged feature branches `fx-busy-overlay`, `fx-collapsible-pane`, `fx-icon-theme`, `d-server`, `state-of-play-dec12` and `port-watch` are still on GitHub and can be deleted.
+**All 23 pull requests are merged.** A clean-up is on its own branch, `fx-cleanup`, from `main`. The merged feature branches `fx-busy-overlay`, `fx-collapsible-pane`, `fx-icon-theme`, `d-server`, `state-of-play-dec12`, `port-watch` and `cert-inspector` are still on GitHub and can be deleted.
 
 | Pull requests | What | How they reached `main` |
 |---|---|---|
@@ -468,6 +468,7 @@ Results are written as XML under each module's `build/test-results/test/`. For t
 | #16, #17, #18 | `DBusyPane`, `DCollapsiblePane`, Erin's icon packs | Each directly, one at a time |
 | #19, #20, #21 | The D Server; this document's two 12 December updates | Each directly |
 | #22 | Port Watch, and plugins opening one another (`open`/`onRequest`) | Directly |
+| #23 | The Certificate Inspector, and version 4.1.0 | Directly |
 
 **The stacked-PR lesson.** The 9 December edition of this document explained why the stacked branches wouldn't fast-forward onto `main`. It happened again with #8 to #14: merged bottom-up, each one landed on the branch below it, not on `main`, until #15 carried them all in. Since #16, each piece of work has been its own branch from `main` and its own pull request into `main`, merged before the next one starts. That's how the work will go from now on.
 
@@ -511,7 +512,7 @@ Dale's order, agreed on 12 December: one at a time, each on its own branch and p
 1. ~~**The D server plugin**~~: **done** (#19). Still wanted: a D Server jewel from Erin; it shows the flat `network` icon for now.
 2. **Business plugins** for Erin's five business jewels: on the back burner while Quartus reviews the brief ("Business plugins: a brief for Quartus", a Docs artifact). In the meantime, Dale chose two ideas from the Image 7 brochure's "what we could build next" list:
    - **Port Watch**: who is listening on which port and who they're talking to, one click from the owning app in App Manager. **Done** (#22), with `open`/`onRequest` for one plugin to open another. Still wanted: its own jewel; it shares the D Server's flat `network` icon for now.
-   - **Certificate Inspector**: a host's whole TLS chain as `openssl s_client` shows it, who signed what, and when each expires. **Done** on the branch `cert-inspector`, with the version raised to 4.1.0. It uses Java's own TLS rather than running `openssl`. Still wanted: its own jewel; it shows the flat `lock` icon for now.
+   - **Certificate Inspector**: a host's whole TLS chain as `openssl s_client` shows it, who signed what, and when each expires. **Done** (#23), with the version raised to 4.1.0. It uses Java's own TLS rather than running `openssl`. Still wanted: its own jewel; it shows the flat `lock` icon for now.
    - The brochure's other ideas, for later: Log Lens, Startup Manager, Disk Map, Package Desk, JVM Inspector.
 3. **Plugin infrastructure:** a Plugin Manager (turn plugins on and off, see versions and where each came from), a starter template for new plugins, and tidy-ups (icon listeners that can't be removed, plugins that can't be unloaded).
 4. **Finish roadmap step 5:** bring the JavaFX showcase's own screens up to the Swing one's.

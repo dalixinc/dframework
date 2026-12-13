@@ -168,8 +168,12 @@ final class CertsView extends BorderPane {
         chainTable.setFixedCellSize(28);
         chainTable.setPrefHeight(28 * 4 + 46);
         detailTable.setFixedCellSize(28);
-        chainTable.setMinHeight(Region.USE_PREF_SIZE);
+        // Short of room (a small window with "Under the hood" open), it gives up rows down to
+        // two, sharing the squeeze with the details rather than leaving them one row.
+        chainTable.setMinHeight(28 * 2 + 46);
         chainTable.setMaxHeight(Region.USE_PREF_SIZE);
+        detailTable.setMinHeight(28 * 2 + 46);
+        detailTable.setPrefHeight(28 * 2 + 46);   // it grows into whatever's left; asking for more squeezed the chain
         Region gap = new Region();
         HBox.setHgrow(gap, Priority.ALWAYS);
         copyPem.setMinWidth(Region.USE_PREF_SIZE);

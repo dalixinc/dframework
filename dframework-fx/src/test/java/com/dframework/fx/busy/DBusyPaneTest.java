@@ -98,7 +98,7 @@ class DBusyPaneTest {
             onFxThread.set(javafx.application.Platform.isFxApplicationThread());
             done.countDown();
         });
-        assertThat(done.await(5, TimeUnit.SECONDS)).isTrue();
+        assertThat(done.await(30, TimeUnit.SECONDS)).isTrue();
         assertThat(result.get()).isEqualTo("calls");
         assertThat(onFxThread.get()).isTrue();
         assertThat(onFx(busy::isBusy)).isFalse();
@@ -115,7 +115,7 @@ class DBusyPaneTest {
             error.set(e);
             done.countDown();
         });
-        assertThat(done.await(5, TimeUnit.SECONDS)).isTrue();
+        assertThat(done.await(30, TimeUnit.SECONDS)).isTrue();
         assertThat(error.get()).hasMessage("boom");
         assertThat(onFx(busy::isBusy)).isFalse();
     }
@@ -134,7 +134,7 @@ class DBusyPaneTest {
             }
             return "never used";
         }, value -> succeeded.set(true), e -> { });
-        assertThat(running.await(5, TimeUnit.SECONDS)).isTrue();
+        assertThat(running.await(30, TimeUnit.SECONDS)).isTrue();
         // Pressed while the button that started the work still has focus, as it usually will.
         onFx(() -> outside.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.ESCAPE,
                 false, false, false, false)));

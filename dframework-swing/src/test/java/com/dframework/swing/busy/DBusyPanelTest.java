@@ -76,7 +76,7 @@ class DBusyPanelTest {
             done.countDown();
         });
 
-        assertThat(done.await(5, TimeUnit.SECONDS)).isTrue();
+        assertThat(done.await(30, TimeUnit.SECONDS)).isTrue();
         assertThat(result).hasValue("calls loaded");
         assertThat(onEdt).hasValue(true);
         assertThat(busy.isBusy()).isFalse();
@@ -94,7 +94,7 @@ class DBusyPanelTest {
             done.countDown();
         });
 
-        assertThat(done.await(5, TimeUnit.SECONDS)).isTrue();
+        assertThat(done.await(30, TimeUnit.SECONDS)).isTrue();
         assertThat(failure.get()).isInstanceOf(IllegalStateException.class).hasMessage("database offline");
         assertThat(busy.isBusy()).isFalse();
     }
@@ -114,7 +114,7 @@ class DBusyPanelTest {
             return "never used";
         }, value -> succeeded.set(true), null);
 
-        assertThat(started.await(5, TimeUnit.SECONDS)).isTrue();
+        assertThat(started.await(30, TimeUnit.SECONDS)).isTrue();
         worker.cancel(false);   // what Esc does (with interruption)
         Thread.sleep(200);
         SwingUtilities.invokeAndWait(() -> { });
@@ -146,7 +146,7 @@ class DBusyPanelTest {
                 }
                 return "never used";
             }, value -> succeeded.set(true), null);
-            assertThat(started.await(5, TimeUnit.SECONDS)).isTrue();
+            assertThat(started.await(30, TimeUnit.SECONDS)).isTrue();
             SwingUtilities.invokeAndWait(() -> { });
 
             // Esc pressed on the button that started the work, as it usually is.

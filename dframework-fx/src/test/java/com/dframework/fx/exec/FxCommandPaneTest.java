@@ -75,4 +75,32 @@ class FxCommandPaneTest {
             assertThat(pane.getHistoryTable().minHeight(600)).isEqualTo(FxCommandPane.HISTORY_MIN_HEIGHT);
         });
     }
+
+    @Test
+    void leavesTheHistoryOutWhenShortOfHeight() throws Exception {
+        FxCommandPane pane = new FxCommandPane(AuditLog.inMemory(), "serve", "serve");
+        pane.setCommand("jwebserver -d x");
+        StackPane root = new StackPane(pane);
+        onFx(() -> {
+            new Scene(root, 600, 400);
+            root.applyCss();
+            root.layout();
+            double least = pane.minHeight(600);
+            double full = pane.prefHeight(600);
+            assertThat(pane.isHistoryShown()).as("room for it at 400").isTrue();
+
+            // As short as it may go: the command and the audit note, and no history.
+            pane.resize(600, least);
+            pane.layout();
+            assertThat(pane.isHistoryShown()).isFalse();
+            assertThat(pane.getHistoryTable().isVisible()).isFalse();
+            assertThat(pane.minHeight(600)).as("the minimum doesn't change with it").isEqualTo(least);
+            assertThat(least).as("less than with a history").isLessThan(full - FxCommandPane.HISTORY_MIN_HEIGHT);
+            assertThat(pane.prefHeight(600)).as("still asks for room for the history").isEqualTo(full);
+
+            pane.resize(600, 400);
+            pane.layout();
+            assertThat(pane.isHistoryShown()).as("back once there's room").isTrue();
+        });
+    }
 }

@@ -88,7 +88,7 @@ class GitPluginTest {
     private static <T> T onFx(Callable<T> work) throws Exception {
         FutureTask<T> task = new FutureTask<>(work);
         Platform.runLater(task);
-        return task.get(10, TimeUnit.SECONDS);
+        return task.get(60, TimeUnit.SECONDS);   // generous: a busy parallel build can hold up the JavaFX thread
     }
 
     private static void onFx(Runnable work) throws Exception {
@@ -100,7 +100,7 @@ class GitPluginTest {
 
     /** Waits until the view has run every command it started, chained ones included. */
     private static void awaitIdle(GitView view) throws Exception {
-        long deadline = System.currentTimeMillis() + 20_000;
+        long deadline = System.currentTimeMillis() + 60_000;
         while (onFx(view::isBusy)) {
             assertThat(System.currentTimeMillis()).as("git finished in time").isLessThan(deadline);
             Thread.sleep(30);

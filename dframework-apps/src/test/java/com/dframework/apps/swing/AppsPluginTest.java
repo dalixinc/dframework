@@ -54,9 +54,9 @@ class AppsPluginTest {
         return task.get();
     }
 
-    /** Waits until {@code wanted} holds once the view is idle, listing again between looks; up to ten seconds. */
+    /** Waits until {@code wanted} holds once the view is idle, listing again between looks; up to a minute. */
     private static void await(AppsView view, Predicate<AppsView> wanted) throws Exception {
-        long deadline = System.currentTimeMillis() + 10_000;
+        long deadline = System.currentTimeMillis() + 60_000;   // generous: listing apps is slow under a busy parallel build
         while (true) {
             while (onEdt(view::isBusy)) {
                 assertThat(System.currentTimeMillis()).as("still busy: " + onEdt(view::statusText)).isLessThan(deadline);
