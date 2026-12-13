@@ -3,13 +3,13 @@
 | | |
 |---|---|
 | **Date** | 12 December 2026, checked at about 5:10 PM ET |
-| **`main`** | [`2d272d4`](https://github.com/dalixinc/dframework/commit/2d272d4), "Merge pull request #18 from dalixinc/fx-icon-theme" (12 Dec, 5:06 PM ET) |
-| **Open work** | None: every pull request (#1 to #18) is merged. Next up is the D server ([section 12](#12-suggested-next-steps)). |
+| **`main`** | [`a50790a`](https://github.com/dalixinc/dframework/commit/a50790a), "Merge pull request #20 from dalixinc/state-of-play-dec12" (12 Dec) |
+| **Open work** | None: every pull request (#1 to #20) is merged. The D Server is done (#19); next up are the business plugins ([section 12](#12-suggested-next-steps)). |
 | **Repository** | https://github.com/dalixinc/dframework (public) |
 
 *A living document. It will be edited as the work moves on. It describes `main`, which now holds everything.*
 
-*First written by Quartus for Dale on 9 December, from a read-only look at the repository. Brought up to date by Claudelet on 12 December, after PRs #6 to #18 landed. The work described here is by Dale, Claudelet and the Image 7 team, with icons by Erin.*
+*First written by Quartus for Dale on 9 December, from a read-only look at the repository. Brought up to date by Claudelet on 12 December, after PRs #6 to #18 landed, and again after #19 (the D Server) and #20. The work described here is by Dale, Claudelet and the Image 7 team, with icons by Erin.*
 
 ---
 
@@ -136,9 +136,9 @@ graph TD
     demo["dframework-demo<br/>Swing showcase"]
     fxdemo["dframework-fx-demo<br/>JavaFX showcase"]
     ai["dframework-ai<br/>Claude helper"]
-    pcore["four plugin engines<br/>dig-core, git-core,<br/>time-core, apps-core"]
-    pswing["four Swing plugins<br/>dig, git, time, apps"]
-    pfx["four JavaFX plugins<br/>dig-fx, git-fx,<br/>time-fx, apps-fx"]
+    pcore["five plugin engines<br/>dig-core, git-core, time-core,<br/>apps-core, serve-core"]
+    pswing["five Swing plugins<br/>dig, git, time, apps, serve"]
+    pfx["five JavaFX plugins<br/>dig-fx, git-fx, time-fx,<br/>apps-fx, serve-fx"]
 
     swing --> core
     fx --> core
@@ -179,6 +179,8 @@ The key design idea: **neither `dframework-core` nor `dframework-fx` depends on 
 | `dframework-time`, `dframework-time-fx` | Time in Java for Swing and for JavaFX, a plugin for talks: Java's date and time APIs from 1996 to today, then leap seconds, GPS and relativity, every example compiled and run live. | `TimePlugin`, `TimeView`, `EraTimeline`; Swing's `SnippetPanel`, `CodeArea`; JavaFX's `SnippetPane`, `CodeView`, `LessonList` |
 | `dframework-apps-core` | App Manager's engine (Linux and Windows): which apps and services you're running, and the commands that quit, restart, reset or restore them. | `AppManager`, `App`, `AppCommands`, `Proc`, `DesktopEntries`, `FlatpakInstances`, `WindowsApps`, `Service`, `ResetBackup`, `AppsReport`, `AppsInfo` |
 | `dframework-apps`, `dframework-apps-fx` | App Manager for Swing and for JavaFX, like Windows 11's *Settings › Apps*. | `AppsPlugin`, `AppsView` |
+| `dframework-serve-core` | The D Server's engine: serves a folder with the JDK's own file server (the one behind `jwebserver`) and reports each request. | `DServer`, `ServeOptions`, `ServeRequest`, `ServeCommand`, `ServeInput`, `ServeReport`, `ServeInfo`, `ServeExplainPrompt`, `Browser` |
+| `dframework-serve`, `dframework-serve-fx` | The D Server for Swing and for JavaFX: serve a folder over HTTP and watch the requests arrive. | `ServePlugin`, `ServeView` |
 | `dframework-ai` | A Claude-backed `AiAssistant`, optional, found at run time by Swing and JavaFX apps alike. Needs `ANTHROPIC_API_KEY`. | `ClaudeAssistant` |
 | `buildSrc` | The shared build logic (the convention plugin). | `dframework.java-conventions.gradle.kts` |
 
@@ -312,8 +314,9 @@ public final class HelloFxPlugin implements FxPlugin {
 | **Git Browser** | `dframework-git` | `dframework-git-fx` | Read-only by design: a fixed menu of commands, a commit graph, an object inspector. |
 | **Time in Java** | `dframework-time` | `dframework-time-fx` | A talk in a plugin; 17 lessons, examples compiled and run live. |
 | **App Manager** | `dframework-apps` | `dframework-apps-fx` | Quit, force quit, restart, reset or restore a misbehaving app, and restart the services behind sound and the clipboard. Linux and Windows. |
+| **D Server** | `dframework-serve` | `dframework-serve-fx` | Serves a folder over HTTP and lists each request live, with the equivalent `jwebserver` command. Local only unless shared on the network; hidden files stay private. |
 
-All four share their engine (a `*-core` module), settings and audit history between the two toolkits, and all four have "Under the hood" and "Explain with AI".
+All five share their engine (a `*-core` module), settings and audit history between the two toolkits, and all five have "Under the hood" and "Explain with AI".
 
 The Claude helper (`dframework-ai`) is also found through `ServiceLoader`, using `META-INF/services/com.dframework.core.ai.AiAssistant`.
 
@@ -410,22 +413,24 @@ As each JavaFX component was written, Claudelet moved the part that doesn't draw
 - **Headless first:** most component tests need no display.
 - **Seams instead of robots:** tests inject stand-ins (a `ConfirmCloser.Prompt` instead of a real dialog, `echo` and `sleep` instead of dig, a local fake server instead of Claude, a temporary git repository built by the test).
 
-### Results (12 Dec, on `main` at `2d272d4`)
+### Results (12 Dec, on `main` at `a50790a`)
 
-**488 tests, no failures, none skipped** (Quartus counted 387 on 9 Dec).
+**512 tests, no failures, none skipped** (Quartus counted 387 on 9 Dec; 488 before the D Server).
 
 | Module | Tests |
 |---|---|
 | `dframework-swing` | 156 |
-| `dframework-fx` | 82 |
+| `dframework-fx` | 83 |
 | `dframework-core` | 78 |
 | `dframework-time-core` | 50 |
 | `dframework-git-core` | 33 |
 | `dframework-apps-core` | 31 |
 | `dframework-dig-core` | 27 |
+| `dframework-serve-core` | 14 |
 | `dframework-ai` | 8 |
 | `dframework-time-fx`, `dframework-git-fx` | 6 each |
-| `dframework-dig-fx` | 4 |
+| `dframework-serve` | 5 |
+| `dframework-dig-fx`, `dframework-serve-fx` | 4 each |
 | `dframework-apps`, `dframework-apps-fx`, `dframework-dig` | 2 each |
 | `dframework-demo` | 1 (compiles every Java example in the User Guide) |
 
@@ -445,7 +450,7 @@ Results are written as XML under each module's `build/test-results/test/`. For t
 
 ## 9. Branches and pull requests
 
-**All 18 pull requests are merged, and nothing is open.** The only branch with work on it is `main`. The merged feature branches `fx-busy-overlay`, `fx-collapsible-pane` and `fx-icon-theme` are still on GitHub and can be deleted.
+**All 20 pull requests are merged, and nothing is open.** The only branch with work on it is `main`. The merged feature branches `fx-busy-overlay`, `fx-collapsible-pane`, `fx-icon-theme`, `d-server` and `state-of-play-dec12` are still on GitHub and can be deleted.
 
 | Pull requests | What | How they reached `main` |
 |---|---|---|
@@ -454,6 +459,7 @@ Results are written as XML under each module's `build/test-results/test/`. For t
 | #7 | This document, the JavaFX course plan and lesson 1 | Directly |
 | #8 to #14 | Git Browser and Time in Java for JavaFX, the JavaFX toggle switch, App Manager (engine, Swing, JavaFX, Windows) | Stacked; brought in by **#15** |
 | #16, #17, #18 | `DBusyPane`, `DCollapsiblePane`, Erin's icon packs | Each directly, one at a time |
+| #19, #20 | The D Server; this document's 12 December update | Each directly |
 
 **The stacked-PR lesson.** The 9 December edition of this document explained why the stacked branches wouldn't fast-forward onto `main`. It happened again with #8 to #14: merged bottom-up, each one landed on the branch below it, not on `main`, until #15 carried them all in. Since #16, each piece of work has been its own branch from `main` and its own pull request into `main`, merged before the next one starts. That's how the work will go from now on.
 
@@ -474,6 +480,7 @@ Results are written as XML under each module's `build/test-results/test/`. For t
 | **Stacked pull requests** | Merged bottom-up, a stack never reaches `main` (see [section 9](#9-branches-and-pull-requests)). Work now goes in one branch and pull request at a time. |
 | **Global icon set** | The icon set (Jewels, Spectrum, Classic) is one setting for the whole application, like the theme, and the icon listeners are never removed, so short-lived dialogs shouldn't register them. |
 | **Smaller JavaFX limits** (manual, section 9) | JavaFX toasts are always bottom-right. `DTableView` highlights matches only in columns using JavaFX's default cells, and searches a value's `toString()`. A plugin's commands reach the palette only once the plugin has started. |
+| **The D Server is plain HTTP** | No TLS, passwords or uploads. It's for this computer and trusted networks, so sharing on the network is off by default and asked about each time. |
 | **Plugins are trusted code** | No sandbox; plugins share the host's class loader and permissions, and can't be unloaded. App Manager can quit and reset real apps, so it asks first and audits every command. |
 
 ---
@@ -483,7 +490,7 @@ Results are written as XML under each module's `build/test-results/test/`. For t
 The 9 December edition listed two projects from our notes that weren't in the repository yet:
 
 - **The app restarter:** **done**, as App Manager (10 December), for Linux and Windows, in both toolkits.
-- **The "D server":** a small HTTP server based on a `Serve.java` static server. **Starting now** as a plugin, the fifth: an engine in `dframework-serve-core` and Swing and JavaFX views, like the others.
+- **The "D server":** a small HTTP server based on a `Serve.java` static server. **Done**, as the D Server (#19, 12 December), the fifth plugin, in both toolkits. No `Serve.java` turned up, so it's built on the JDK's own file server instead.
 
 Also bundled but not yet used: five business jewels Erin drew (Stock Control, Point of Sale, Cash Book, Creditors and Debtors). They suggest business plugins, but there's no brief for them yet.
 
@@ -493,7 +500,7 @@ Also bundled but not yet used: five business jewels Erin drew (Stock Control, Po
 
 Dale's order, agreed on 12 December: one at a time, each on its own branch and pull request.
 
-1. **The D server plugin** (in progress): serve a folder over HTTP, start and stop it, watch the requests live, and see the equivalent `jwebserver` command under the hood.
+1. ~~**The D server plugin**~~: **done** (#19). Still wanted: a D Server jewel from Erin; it shows the flat `network` icon for now.
 2. **Business plugins** for Erin's five business jewels, once Quartus and Erin have said what they want.
 3. **Plugin infrastructure:** a Plugin Manager (turn plugins on and off, see versions and where each came from), a starter template for new plugins, and tidy-ups (icon listeners that can't be removed, plugins that can't be unloaded).
 4. **Finish roadmap step 5:** bring the JavaFX showcase's own screens up to the Swing one's.
