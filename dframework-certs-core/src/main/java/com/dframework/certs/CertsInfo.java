@@ -14,8 +14,8 @@ public final class CertsInfo {
     /** The plugin id in both toolkits: names its settings node and its audit records. */
     public static final String ID = "com.dframework.certs";
 
-    /** Its picture among DFramework's icons (DIcons). There's no jewel for it yet, so the bar shows the flat one. */
-    public static final String ICON_ID = "lock";
+    /** Its picture among DFramework's icons (DIcons): the jewel and the flat icon of this id. */
+    public static final String ICON_ID = "certificate-inspector";
 
     public static final String NAME = "Certificate Inspector";
 
@@ -28,7 +28,7 @@ public final class CertsInfo {
     private CertsInfo() {
     }
 
-    /** A 32-pixel icon either toolkit can load, for the Classic icon set: the flat lock icon. */
+    /** A 32-pixel icon either toolkit can load, for the Classic icon set: its flat icon. */
     public static URL iconUrl() {
         return DIcons.spectrum(ICON_ID, 32, false).orElseThrow();
     }

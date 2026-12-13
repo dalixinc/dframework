@@ -111,7 +111,7 @@ class PortsPluginTest {
         assertThat(FxPluginHost.discover()).anySatisfy(p -> {
             assertThat(p).isInstanceOf(PortsPlugin.class);
             assertThat(p.id()).isEqualTo("com.dframework.ports");
-            assertThat(p.iconId()).isEqualTo("network");
+            assertThat(p.iconId()).isEqualTo("port-watch");
         });
     }
 

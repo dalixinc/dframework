@@ -13,8 +13,8 @@ public final class ServeInfo {
     /** The plugin id in both toolkits: names its settings node and its audit records. */
     public static final String ID = "com.dframework.serve";
 
-    /** Its picture among DFramework's icons (DIcons). There's no jewel for it yet, so the bar shows the flat one. */
-    public static final String ICON_ID = "network";
+    /** Its picture among DFramework's icons (DIcons): the jewel and the flat icon of this id. */
+    public static final String ICON_ID = "d-server";
 
     public static final String NAME = "D Server";
 
@@ -33,7 +33,7 @@ public final class ServeInfo {
     private ServeInfo() {
     }
 
-    /** A 32-pixel icon either toolkit can load, for the Classic icon set: the flat network icon. */
+    /** A 32-pixel icon either toolkit can load, for the Classic icon set: its flat icon. */
     public static URL iconUrl() {
         return DIcons.spectrum(ICON_ID, 32, false).orElseThrow();
     }

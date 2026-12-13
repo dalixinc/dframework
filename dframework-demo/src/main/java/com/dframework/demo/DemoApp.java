@@ -157,17 +157,16 @@ public final class DemoApp {
 
         // A tribute to the VB6 bar this control is modelled on.
         DOutlookBar.Group tracker = bar.addGroup("Tracker 2");
-        // Tracker 2's items have no jewels of their own, so they share the group's.
-        addPlaceholder(tracker, screens, cards, "Log Call", "FILM01.GIF", "tracker");
-        addPlaceholder(tracker, screens, cards, "Open Call", "cdrom1.gif", "tracker");
-        addScreen(tracker, screens, cards, "My Calls", "company.gif", "tracker",
+        addPlaceholder(tracker, screens, cards, "Log Call", "FILM01.GIF", "log-call");
+        addPlaceholder(tracker, screens, cards, "Open Call", "cdrom1.gif", "open-call");
+        addScreen(tracker, screens, cards, "My Calls", "company.gif", "my-calls",
                 CallsScreen.create("engineer:dale -closed", crumbs));
-        addPlaceholder(tracker, screens, cards, "Time\nSheet", "food25.gif", "tracker");
+        addPlaceholder(tracker, screens, cards, "Time\nSheet", "food25.gif", "time-sheet");
 
         DOutlookBar.Group admin = bar.addGroup("Admin");
         addPlaceholder(admin, screens, cards, "Users", "chgpwd.GIF", "users");
-        addPlaceholder(admin, screens, cards, "Settings", "palette.GIF", "admin");
-        addPlaceholder(admin, screens, cards, "Backup", "COflp16.gif", "admin");
+        addPlaceholder(admin, screens, cards, "Settings", "palette.GIF", "settings");
+        addPlaceholder(admin, screens, cards, "Backup", "COflp16.gif", "backup");
         DOutlookBar.Item about = admin.addItem("About\nDFramework", icon("alien10.gif"), e -> showAbout(bar));
         themed(about, "alien10.gif", "about");
 

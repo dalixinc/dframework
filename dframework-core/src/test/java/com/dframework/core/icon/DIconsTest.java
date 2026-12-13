@@ -28,10 +28,11 @@ class DIconsTest {
      * by where it's used. If one is renamed or missing, this fails.
      */
     private static final Map<String, List<String>> MAPPED = Map.of(
-            "Swing demo Outlook bar", List.of("controls", "fields", "toasts", "table", "notes", "tracker", "users",
-                    "admin", "about"),
+            "Swing demo Outlook bar", List.of("controls", "fields", "toasts", "table", "notes", "log-call",
+                    "open-call", "my-calls", "time-sheet", "users", "settings", "backup", "about"),
             "JavaFX demo Outlook bar", List.of("fields", "table"),
-            "plugins", List.of("app-manager", "dns-dig", "git-browser", "time-in-java", "network"),
+            "plugins", List.of("app-manager", "dns-dig", "git-browser", "time-in-java", "d-server",
+                    "port-watch", "certificate-inspector"),
             "menus and breadcrumbs", List.of("command-palette", "exit", "dframework"),
             "toasts and dialogs", List.of("info", "success", "warning", "error", "help"),
             "App Manager", List.of("refresh", "exit", "run", "stop", "ai-explanation", "services"),

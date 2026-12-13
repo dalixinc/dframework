@@ -2067,15 +2067,17 @@ Image 7 Synthetics.**
   stay as the plugin's own picture, used under Classic. Hosts, not plugins,
   pick the size and set, so a plugin can't get HiDPI or dark-theme handling
   wrong. The tool plugins' ids are their `*Info.ICON_ID` constants. An id
-  with no jewel (the D Server's `network`) shows its flat icon under Jewels.
+  with no jewel (such as `network`) shows its flat icon under Jewels.
 - **Outlook bars:** an `Item` can change its icon (`setIcon`) and have a
   separate `paletteIcon`, so the command palette shows a crisp 16-pixel flat
   icon rather than a shrunken 48-pixel jewel. In JavaFX, `iconSize` sets the
   size items are drawn at, whatever the image's own size.
 - **Where they're used:** the demos' bars, menus and breadcrumb root; the
   plugin hosts, plugin headers and the palette; toasts and `MessageIcons`;
-  App Manager's buttons and tabs. The five business jewels (`stock-control`,
-  `point-of-sale` and others) are bundled but not used yet. The old GIFs, the
+  App Manager's buttons and tabs. Every plugin and every item on the Swing
+  demo's bar has its own picture. Waiting for something to use them: the five
+  business jewels (`stock-control`, `point-of-sale` and others),
+  `os-commander`, `hacking-tools` and `applet-builder`. The old GIFs, the
   Window Icon menu and `app.gif` are unchanged.
 - **Tests:** `DIconsTest` loads every id the code asks for in every place,
   and checks that every bundled icon exists at every size, light and dark,
@@ -2123,9 +2125,7 @@ written, so it's built on the JDK instead.
 - **AI.** `ServeExplainPrompt` sends the last 200 requests inside
   `<requests>` tags, marked as data: request paths come from the network
   and can say anything.
-- **No jewel yet.** Its icon id is `network`, a flat icon. `DIcons.large`
-  now falls back to the flat icon when a jewel is missing, rather than to
-  the plugin's Classic icon.
+- **Its icon** is Erin's `d-server`, a jewel and a flat icon.
 
 **A layout catch found on the way.** In JavaFX, *Under the hood*'s history
 table reported a larger minimum height once it had rows. The split had
@@ -2173,7 +2173,7 @@ is listening on which port, and who they're talking to.
 - **AI.** `PortsExplainPrompt` sends up to 80 sockets inside `<sockets>`
   tags, marked as data, with the selected one first. Program names can be
   anything, so `<`, `>` and line breaks in them are replaced.
-- **No icon of its own yet.** It uses `network`, like the D Server.
+- **Its icon** is Erin's `port-watch`, a jewel and a flat icon.
 
 ### 6.29 The Certificate Inspector (`dframework-certs-core`, `dframework-certs`, `dframework-certs-fx`)
 
@@ -2222,7 +2222,7 @@ certificate expires.
 - **AI.** `CertsExplainPrompt` sends the path inside `<chain>` tags, marked
   as data, with `<`, `>` and line breaks replaced in every field, since a
   certificate's names are chosen by whoever made it.
-- **No icon of its own yet.** It uses the flat `lock` icon.
+- **Its icon** is Erin's `certificate-inspector`, a jewel and a flat icon.
 
 ---
 
