@@ -4,7 +4,7 @@
 |---|---|
 | **Date** | 13 December 2026 |
 | **`main`** | [`4d0ab68`](https://github.com/dalixinc/dframework/commit/4d0ab68), "Merge pull request #23 from dalixinc/cert-inspector" (13 Dec) |
-| **Version** | 4.1.1 on this branch (4.1.0 on `main`, 4.0.0 before that), shown at the right of both demos' status bars and in *Help › About DFramework* |
+| **Version** | 4.1.2 (4.1.1 and 4.1.0 before that, 4.0.0 at the revival), shown at the right of both demos' status bars and in *Help › About DFramework* |
 | **Open work** | A clean-up on the branch `fx-cleanup`: "Under the hood" no longer squeezes the JavaFX plugins in a small window, and tests wait longer before giving up. Every earlier pull request (#1 to #23) is merged, the Certificate Inspector (#23) included. |
 | **Repository** | https://github.com/dalixinc/dframework (public) |
 
@@ -166,11 +166,11 @@ The key design idea: **neither `dframework-core` nor `dframework-fx` depends on 
 
 | Module | What it is | Key classes |
 |---|---|---|
-| `dframework-core` | The toolkit-neutral logic both libraries share. A proper Java module (it has a `module-info.java`). | `Validator`, `InputFilter`, `PasteCleaners`, `CloseAction`, `DFramework` (the version), `Messages`, `AuditLog`, `FuzzyMatcher`, `CommandSearch`, `TableFilter`, `BreadcrumbFolding`, `CommandRunner`, `CommandLines`, `CommandHistory`, `CommitGraph`, `GraphCommit`, the `AiAssistant` interface and `ExplainReport`, the plugin API (`Plugin`, `PluginServices`, `PluginRuntime`, `PluginEnvironment`, `PluginCommand`), and the icons (`DIcons`, `IconSet`, and Erin's two packs as resources) |
+| `dframework-core` | The toolkit-neutral logic both libraries share. A proper Java module (it has a `module-info.java`). | `Validator`, `InputFilter`, `PasteCleaners`, `CloseAction`, `DFramework` (the version), `Messages`, `AuditLog`, `FuzzyMatcher`, `CommandSearch`, `TableFilter`, `BreadcrumbFolding`, `CommandRunner`, `CommandLines`, `CommandHistory`, `CommitGraph`, `GraphCommit`, the `AiAssistant` interface and `ExplainReport`, the plugin API (`Plugin`, `PluginServices`, `PluginRuntime`, `PluginEnvironment`, `PluginCommand`), and the icons (`DIcons`, `IconSet`, `IconColour`, `IconCatalogue`, and Erin's two packs as resources) |
 | `dframework-swing` | The Swing library. Depends on core and on FlatLaf. Not a Java module itself (it declares an automatic module name), because Kunststoff is a classpath-only jar. | See the [catalogue in section 6](#6-the-swing-librarys-component-catalogue) |
 | `dframework-fx` | DFramework for JavaFX. A Java module. Built on core, OpenJFX 21 and AtlantaFX. | `DStage`, `FxTheme`/`FxThemeManager`, `DTextField`, `DSearchField`, `DTableView`, `DTablePane`, `DCommandPalette`, `Command`, `DOutlookBar`, `DBreadcrumbBar`, `DToast`, `DToggleSwitch`, `DBusyPane`, `DCollapsiblePane`, `DCommitGraph`, `Splits`, `FxIcons`, `FxPlugin`, `FxPluginHost`, `FxPluginPane`, `FxPluginContext`, `FxCommandPane`, `FxExplainPane` |
-| `dframework-demo` | The Swing showcase, also used as the integration test bed. | `DemoApp`, `FieldsScreen`, `CallsScreen`, `ToastsScreen`, `ShowcaseScreens`, `CallLog` |
-| `dframework-fx-demo` | The JavaFX showcase, a modular app run from the module path. | `FxDemoApp`, `CallsPage` |
+| `dframework-demo` | The Swing showcase, also used as the integration test bed. | `DemoApp`, `FieldsScreen`, `CallsScreen`, `ToastsScreen`, `IconsScreen`, `ShowcaseScreens`, `CallLog` |
+| `dframework-fx-demo` | The JavaFX showcase, a modular app run from the module path. | `FxDemoApp`, `CallsPage`, `IconsPage` |
 | `dframework-dig-core` | DNS Dig's engine, with no user interface: the command line, input rules, the output parser and what it reports. | `DigCommand`, `DigInput`, `DigOptions`, `DigOutput`, `DigReport`, `DigInfo`, `DigExplainPrompt` |
 | `dframework-dig` | DNS Dig as a Swing plugin. | `DigPlugin`, `DigView` (package `com.dframework.dig.swing`) |
 | `dframework-dig-fx` | DNS Dig as a JavaFX plugin, sharing the engine, settings and audit history with the Swing one. | `DigPlugin`, `DigView` (package `com.dframework.dig.fx`) |
@@ -422,7 +422,7 @@ As each JavaFX component was written, Claudelet moved the part that doesn't draw
 
 ### Results (13 Dec, on the `fx-cleanup` branch)
 
-**587 tests, no failures, none skipped** (Quartus counted 387 on 9 Dec; 546 on `main` after Port Watch; 571 after the Certificate Inspector; 572 at 4.1.1).
+**598 tests, no failures, none skipped** (Quartus counted 387 on 9 Dec; 546 on `main` after Port Watch; 571 after the Certificate Inspector; 572 at 4.1.1; 587 with the v2 icons).
 
 | Module | Tests |
 |---|---|

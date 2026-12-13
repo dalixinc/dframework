@@ -53,7 +53,12 @@ public final class FxIcons {
 
     /** {@link #spectrum(String, int)} in {@code colour}, or in its home colour if it has no such version. */
     public static Optional<Image> spectrum(String id, int size, IconColour colour) {
-        return DIcons.spectrum(id, pixels(size), isDark(), colour).map(FxIcons::image);
+        return spectrum(id, size, isDark(), colour);
+    }
+
+    /** The flat icon {@code id} for a dark background if {@code dark}, or else a light one, whatever the theme. */
+    public static Optional<Image> spectrum(String id, int size, boolean dark, IconColour colour) {
+        return DIcons.spectrum(id, pixels(size), dark, colour).map(FxIcons::image);
     }
 
     /**

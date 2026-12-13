@@ -118,6 +118,7 @@ public final class FxDemoApp extends Application {
         DOutlookBar.Group showcase = bar.addGroup("Showcase");
         addScreen(showcase, screens, "Fields", "check.GIF", "fields", form());
         addScreen(showcase, screens, "Calls", "BOOK02.GIF", "table", CallsPage.create(crumbs));
+        addScreen(showcase, screens, "Icons", "palette.GIF", "showcase", new IconsPage());
 
         List<FxPluginPane> panes = host.addToOutlookBar(bar, FxPluginHost.discover(), pane -> show(screens, pane));
         screens.getChildren().addAll(panes);

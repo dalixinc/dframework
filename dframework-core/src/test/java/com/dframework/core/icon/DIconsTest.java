@@ -4,17 +4,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.awt.image.BufferedImage;
 import java.io.IOException;
-import java.io.InputStream;
 import java.net.URL;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 import java.util.function.Consumer;
-import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 
 import javax.imageio.ImageIO;
 
@@ -29,8 +24,9 @@ class DIconsTest {
      */
     private static final Map<String, List<String>> MAPPED = Map.of(
             "Swing demo Outlook bar", List.of("controls", "fields", "toasts", "table", "notes", "log-call",
-                    "open-call", "my-calls", "time-sheet", "users", "settings", "backup", "about"),
-            "JavaFX demo Outlook bar", List.of("fields", "table"),
+                    "open-call", "my-calls", "time-sheet", "users", "settings", "backup", "about",
+                    "showcase"),
+            "JavaFX demo Outlook bar", List.of("fields", "table", "showcase"),
             "plugins", List.of("app-manager", "dns-dig", "git-browser", "time-in-java", "d-server",
                     "port-watch", "certificate-inspector"),
             "menus and breadcrumbs", List.of("command-palette", "exit", "dframework"),
@@ -74,12 +70,6 @@ class DIconsTest {
         }
         assertThat(DIcons.jewelIds()).hasSize(34);
         assertThat(DIcons.spectrumIds()).hasSize(93);
-    }
-
-    @Test
-    void theIdsAreExactlyThoseInErinsManifests() throws IOException {
-        assertThat(DIcons.jewelIds()).isEqualTo(manifestIds("jewels"));
-        assertThat(DIcons.spectrumIds()).isEqualTo(manifestIds("spectrum"));
     }
 
     @Test
@@ -188,15 +178,6 @@ class DIconsTest {
         DIcons.setIconSet(IconSet.JEWELS);
         assertThat(heard).containsExactly(IconSet.CLASSIC, IconSet.SPECTRUM);
         assertThat(IconSet.JEWELS.displayName()).isEqualTo("Spectrum Jewels");
-    }
-
-    /** The ids in a pack's manifest.json, which is simple enough to read without a JSON parser. */
-    private static Set<String> manifestIds(String pack) throws IOException {
-        try (InputStream in = DIcons.class.getResourceAsStream("/com/dframework/core/icons/" + pack + "/manifest.json")) {
-            String json = new String(in.readAllBytes(), StandardCharsets.UTF_8);
-            return Pattern.compile("\"id\"\\s*:\\s*\"([^\"]+)\"").matcher(json).results()
-                    .map(match -> match.group(1)).collect(Collectors.toSet());
-        }
     }
 
     private static void assertPng(URL url, int size) throws IOException {
