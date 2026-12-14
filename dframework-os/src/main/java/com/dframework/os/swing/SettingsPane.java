@@ -8,18 +8,22 @@ import java.io.Serial;
 import java.nio.file.Path;
 import java.util.EnumMap;
 import java.util.Map;
+import java.util.function.Supplier;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
+import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 
+import com.dframework.os.OperationMenu;
 import com.dframework.os.OsInfo;
 import com.dframework.os.OsSettings;
 import com.dframework.os.OsSettings.Setting;
+import com.dframework.os.Safety;
 import com.dframework.swing.field.DTextField;
 
 /** The Settings tab. A change is saved as it's typed, once it's allowed. */
@@ -31,7 +35,14 @@ final class SettingsPane extends JPanel {
     private final transient OsSettings settings;
     private final transient Map<Setting, DTextField> fields = new EnumMap<>(Setting.class);
 
-    SettingsPane(OsSettings settings, Path folder) {
+    private final JComboBox<Safety.Level> level = new JComboBox<>(Safety.Level.values());
+    private final DTextField never = new DTextField("", 18);
+
+    /**
+     * @param menu          the operations, to say if a name on the Never run list isn't one of them
+     * @param safetyChanged called when what's allowed may have changed
+     */
+    SettingsPane(OsSettings settings, Path folder, Supplier<OperationMenu> menu, Runnable safetyChanged) {
         super(new BorderLayout());
         this.settings = settings;
         setBorder(BorderFactory.createEmptyBorder(12, 12, 8, 12));
@@ -40,22 +51,7 @@ final class SettingsPane extends JPanel {
         for (Setting setting : Setting.values()) {
             DTextField field = new DTextField(String.valueOf(settings.get(setting)), 7);
             field.setValidator(setting.rule().validator());
-            field.getDocument().addDocumentListener(new DocumentListener() {
-                @Override
-                public void insertUpdate(DocumentEvent e) {
-                    settings.set(setting, field.getText());
-                }
-
-                @Override
-                public void removeUpdate(DocumentEvent e) {
-                    settings.set(setting, field.getText());
-                }
-
-                @Override
-                public void changedUpdate(DocumentEvent e) {
-                    settings.set(setting, field.getText());
-                }
-            });
+            field.getDocument().addDocumentListener(onChange(() -> settings.set(setting, field.getText())));
             fields.put(setting, field);
             JLabel label = new JLabel(setting.label());
             label.setLabelFor(field);
@@ -63,13 +59,56 @@ final class SettingsPane extends JPanel {
             place(form, field, 1, row, 1);
             place(form, new WrappedText(setting.plain()), 2, row++, 1);
         }
+        level.setSelectedItem(settings.level());
+        level.addActionListener(e -> {
+            settings.setLevel((Safety.Level) level.getSelectedItem());
+            safetyChanged.run();
+        });
+        JLabel levelLabel = new JLabel(OsSettings.LEVEL_LABEL);
+        levelLabel.setLabelFor(level);
+        place(form, levelLabel, 0, row, 1);
+        place(form, level, 1, row, 1);
+        place(form, new WrappedText(OsSettings.LEVEL_PLAIN), 2, row++, 1);
+
+        never.setText(settings.neverText());
+        never.setValidator(text -> OsSettings.unknown(text, menu.get()));
+        never.getDocument().addDocumentListener(onChange(() -> {
+            settings.setNever(never.getText());
+            safetyChanged.run();
+        }));
+        JLabel neverLabel = new JLabel(OsSettings.NEVER_LABEL);
+        neverLabel.setLabelFor(never);
+        place(form, neverLabel, 0, row, 1);
+        place(form, never, 1, row, 1);
+        place(form, new WrappedText(OsSettings.NEVER_PLAIN), 2, row++, 1);
+
         JButton reset = new JButton("Back to defaults");
+        reset.setToolTipText(OsSettings.RESET_HINT);
         reset.addActionListener(e -> reset());
         place(form, reset, 0, row++, 2);
         place(form, new WrappedText(OsSettings.SAFETY), 0, row++, 3);
         place(form, new WrappedText("Your own operations go in " + OsInfo.operationsFolder(folder) + "\nThe history is in "
                 + OsInfo.historyFile(folder)), 0, row, 3);
         add(form, BorderLayout.NORTH);
+    }
+
+    private static DocumentListener onChange(Runnable change) {
+        return new DocumentListener() {
+            @Override
+            public void insertUpdate(DocumentEvent e) {
+                change.run();
+            }
+
+            @Override
+            public void removeUpdate(DocumentEvent e) {
+                change.run();
+            }
+
+            @Override
+            public void changedUpdate(DocumentEvent e) {
+                change.run();
+            }
+        };
     }
 
     private static void place(JPanel form, JComponent item, int x, int y, int width) {
@@ -88,7 +127,18 @@ final class SettingsPane extends JPanel {
 
     void reset() {
         settings.reset();
+        level.setSelectedItem(settings.level());
         fields.forEach((setting, field) -> field.setText(String.valueOf(setting.byDefault())));
+    }
+
+    /** For tests. */
+    JComboBox<Safety.Level> level() {
+        return level;
+    }
+
+    /** For tests. */
+    DTextField never() {
+        return never;
     }
 
     /** For tests. */

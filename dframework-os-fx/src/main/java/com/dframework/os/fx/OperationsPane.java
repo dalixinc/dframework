@@ -10,13 +10,17 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonBar;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
@@ -109,7 +113,10 @@ final class OperationsPane extends BorderPane {
     private boolean loading;
     private volatile String trouble = "";
     private boolean running;
+    private boolean stale;
     private boolean filling;
+    /** Replaced in tests, which can't answer a dialog. */
+    Predicate<Commander.Confirmation> confirm = this::ask;
 
     OperationsPane(FxPluginContext context, Commander commander, Path userFolder, RunHistory history, OsSettings settings,
             boolean canExplain) {
@@ -129,7 +136,7 @@ final class OperationsPane extends BorderPane {
         operation.setCellFactory(list -> new EntryCell());
         operation.setButtonCell(new EntryCell());
         operation.setVisibleRowCount(16);
-        run.setTooltip(new Tooltip("Run it. Operations only look; nothing is changed"));
+        run.setTooltip(new Tooltip("Run it. Anything that changes the system asks first"));
         stop.setTooltip(new Tooltip("Stop the operation that's running"));
         reload.setAccessibleText("Reload");
         reload.setTooltip(new Tooltip("Reload: read the operation files again, after changing your own in " + userFolder));
@@ -224,6 +231,7 @@ final class OperationsPane extends BorderPane {
             return;
         }
         loading = true;
+        stale = false;
         updateButtons();
         busy.run(OperationsReport.LOADING, false,
                 progress -> OperationMenu.of(OperationLibrary.load(userFolder), commander), this::showMenu, error -> {
@@ -387,19 +395,50 @@ final class OperationsPane extends BorderPane {
             status.setText(problem.get());
             return;
         }
+        Commander.Confirmation asked = commander.confirmation(chosen, choices).orElse(null);
+        if (asked != null && !confirm.test(asked)) {
+            status.setText(OperationsReport.NOT_RUN);
+            return;
+        }
         running = true;
         status.setText(OperationsReport.running(chosen));
         updateButtons();
-        busy.run(OperationsReport.running(chosen), false, progress -> runAndRemember(chosen, choices), this::show, error -> {
+        busy.run(OperationsReport.running(chosen), false, progress -> runAndRemember(chosen, choices, asked), this::show, error -> {
             running = false;
             status.setText(OperationsReport.couldNotRun(error));
             updateButtons();
         });
     }
 
+    /** Shows exactly what would run, with Cancel as the default so a stray Enter runs nothing. */
+    private boolean ask(Commander.Confirmation asked) {
+        TextArea command = new TextArea(OperationsReport.confirmCommand(asked));
+        command.setEditable(false);
+        command.setWrapText(true);
+        command.setPrefRowCount(5);
+        command.setStyle("-fx-font-family: monospace;");
+        command.setAccessibleText("The command");
+        Label why = new Label(OperationsReport.confirmText(asked));
+        why.setWrapText(true);
+        why.setPrefWidth(520);
+        why.setMinHeight(Region.USE_PREF_SIZE);
+        ButtonType yes = new ButtonType(OperationsReport.CONFIRM_YES, ButtonBar.ButtonData.OTHER);
+        ButtonType no = new ButtonType("Cancel", ButtonBar.ButtonData.CANCEL_CLOSE);
+        Alert alert = new Alert(Alert.AlertType.WARNING, "", yes, no);
+        alert.setTitle(OperationsReport.confirmTitle(asked));
+        alert.setHeaderText(OperationsReport.confirmTitle(asked));
+        alert.getDialogPane().setContent(new VBox(10, why, command));
+        Button cancel = (Button) alert.getDialogPane().lookupButton(no);
+        cancel.setDefaultButton(true);
+        alert.setOnShown(e -> cancel.requestFocus());   // not the command, where Enter would do nothing
+        alert.initOwner(getScene().getWindow());
+        return alert.showAndWait().filter(answer -> answer == yes).isPresent();
+    }
+
     /** In the background. What's remembered is that it ran, not what it printed. */
-    private Commander.Result runAndRemember(Operation chosen, Choices choices) throws InterruptedException {
-        Commander.Result finished = commander.run(chosen, choices, settings.limits());
+    private Commander.Result runAndRemember(Operation chosen, Choices choices, Commander.Confirmation confirmed)
+            throws InterruptedException {
+        Commander.Result finished = commander.run(chosen, choices, confirmed, settings.limits());
         try {
             history.add(PastRun.of(Instant.now(), commander.os(), choices, finished), settings.get(OsSettings.Setting.HISTORY));
             trouble = "";
@@ -539,7 +578,12 @@ final class OperationsPane extends BorderPane {
     }
 
     boolean isLoaded() {
-        return menu != OperationMenu.NONE;
+        return menu != OperationMenu.NONE && !stale;
+    }
+
+    /** What can run may be different now, so it's worked out again when this tab or the history is next shown. */
+    void safetyChanged() {
+        stale = true;
     }
 
     void dispose() {

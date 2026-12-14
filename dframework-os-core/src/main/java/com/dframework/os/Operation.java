@@ -1,6 +1,10 @@
 package com.dframework.os;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -28,12 +32,23 @@ import com.dframework.core.exec.PowerShell;
  * @param tryThis       what to suggest if it fails, or {@code ""}
  * @param aiHint        something that helps explain the result, or {@code ""}
  * @param related       the id of a plugin that shows more, or {@code ""}
- * @param yours         whether it came from the user's own folder
+ * @param origin        where it came from: OS Commander itself, or a file of the user's
  */
 public record Operation(String id, String title, String category, String plain, Set<OperatingSystem.Family> os,
         List<String> distributions, boolean script, List<String> command, List<Option> options, List<Input> inputs,
         Risk risk, List<String> needs, Map<String, String> install, Output output, Set<Integer> okExitCodes,
-        Nothing nothing, int maxLines, String tryThis, String aiHint, String related, boolean yours) {
+        Nothing nothing, int maxLines, String tryThis, String aiHint, String related, Origin origin) {
+
+    /**
+     * Where an operation came from.
+     *
+     * @param file     the user's file it's in, or {@code ""} for one that comes with OS Commander
+     * @param replaces the title of the bundled operation it takes the place of, or {@code ""}
+     */
+    public record Origin(String file, String replaces) {
+
+        static final Origin BUNDLED = new Origin("", "");
+    }
 
     /** What running it could do to the computer. */
     public enum Risk {
@@ -153,6 +168,11 @@ public record Operation(String id, String title, String category, String plain, 
         okExitCodes = Set.copyOf(okExitCodes);
     }
 
+    /** Whether it came from the user's own folder. */
+    public boolean yours() {
+        return !origin.file().isEmpty();
+    }
+
     /** What's wrong with a typed value, in plain words, or empty if it's fine. */
     public Optional<String> problem(Choices choices) {
         return inputs.stream().flatMap(input -> input.rule().problem(choices.value(input)).stream()
@@ -169,6 +189,39 @@ public record Operation(String id, String title, String category, String plain, 
             throw new IllegalArgumentException(problem);
         });
         return script ? prepareScript(choices) : prepareProgram(choices);
+    }
+
+    /**
+     * Changes whenever anything does that decides what's run, or what someone was told when they allowed it.
+     * Each part is written with its length, so no two operations can come out the same.
+     */
+    String fingerprint() {
+        StringBuilder all = new StringBuilder();
+        List<String> about = List.of(id, title, category, plain, risk.word(), String.valueOf(script), origin.replaces());
+        for (List<String> parts : List.of(about, command)) {
+            write(all, parts);
+        }
+        for (Option option : options) {
+            write(all, List.of(option.id(), option.label(), option.plain(), String.valueOf(option.byDefault())));
+            write(all, option.on());
+            write(all, option.off());
+        }
+        for (Input input : inputs) {
+            write(all, List.of(input.id(), input.label(), input.plain(), input.rule().toString(), input.byDefault()));
+        }
+        write(all, List.of(String.valueOf(output instanceof Output.Table table && table.split() == Split.CSV)));
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+                    .digest(all.toString().getBytes(StandardCharsets.UTF_8)));
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);   // every Java has it
+        }
+    }
+
+    private static void write(StringBuilder all, List<String> parts) {
+        all.append(parts.size()).append('[');
+        parts.forEach(part -> all.append(part.length()).append(':').append(part));
+        all.append(']');
     }
 
     private Prepared prepareProgram(Choices choices) {

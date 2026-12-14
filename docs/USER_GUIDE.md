@@ -2220,8 +2220,9 @@ for (CertInfo cert : inspection.path()) {
 
 **OS Commander** answers "what's in this computer, what is it doing, and
 what's gone wrong?". It runs the commands an expert would, explains them in
-plain words, and shows each one so you can learn it. **It only looks.** It
-never changes the system and never asks for administrator rights.
+plain words, and shows each one so you can learn it. **It only looks, unless
+you tell it otherwise** in [Settings](#os-commander-safety), and it never asks
+for administrator rights.
 
 It comes for Swing (`dframework-os`) and JavaFX (`dframework-os-fx`). Both
 share one engine (`dframework-os-core`) and one plugin id, so they share
@@ -2254,7 +2255,7 @@ Then:
 Grey operations can't run here. Choose one to see why: it's for another
 system, or a program is missing (with the command to install it), or it
 needs administrator rights, in which case you can copy the command and run
-it yourself.
+it yourself. It may also be one your settings don't allow.
 
 When a Windows drive is struggling, these are the ones to try: *Using the
 disk right now* and *Running VirtualBox machines* (Processes), *Which disk
@@ -2267,7 +2268,8 @@ Every run, in this session and earlier ones: when, what, how it went, how
 long it took, on which system, and the exact command under the hood.
 Double-click a run, or press **Run again**, to repeat it with the same
 choices; **Open in Operations** lets you change them first. Runs from another
-system are grey and can't be repeated.
+system are grey and can't be repeated. Repeating one that changes the system
+asks again first, every time.
 
 What the commands printed isn't kept. The choices are, so a name you typed is
 in the file, which only you can read on Linux and macOS.
@@ -2280,8 +2282,23 @@ in the file, which only you can read on Linux and macOS.
 | **Time limit** | 180 seconds | When an operation is stopped |
 | **Most lines** | 20,000 | When an operation has printed enough |
 | **Runs to remember** | 200 | 0 keeps no history |
+| **Safety** | Only look | What operations may do: see below |
+| **Never run** | empty | Categories, or operations by their id, with commas between |
 
-A change is saved as you type it, once it's allowed.
+A change is saved as you type it, once it's allowed. **Back to defaults** also
+goes back to only looking, and asks again about your own operations, but
+leaves **Never run** alone.
+
+<a id="os-commander-safety"></a>**Safety** has two levels:
+
+- **Only look** runs nothing that changes the system.
+- **Ask before each change** allows it, but shows the exact command and asks
+  every time. **Cancel** is the default.
+
+Every operation that comes with OS Commander only looks, so this matters only
+for ones you add. Those that need administrator rights are never run at
+either level. A name on **Never run** that isn't a category or an operation
+on this computer is pointed out, since a misspelt one would stop nothing.
 
 ### Adding your own operations
 
@@ -2318,9 +2335,16 @@ item are fine:
 
 - `id`, `title`, `plain`, `risk` and either `command` or `powershell` are
   needed. Without a `table`, the result is shown as text.
-- `risk` is `read-only`, `changes-system` or `needs-elevation`. Only
-  `read-only` operations run. It's a promise by whoever wrote the file,
-  and OS Commander can't check it, so only add files you trust.
+- `risk` is `read-only`, `changes-system` or `needs-elevation`. The
+  [safety level](#os-commander-safety) decides what happens to each.
+- **Before the first run**, OS Commander shows you the command and which file
+  it's from, and asks. It remembers a yes for that exact operation, so it
+  asks again if the operation changes.
+- **A `read-only` operation that uses a command known to delete or change
+  things is refused**, such as `rm`, `find -delete` or `Remove-Item`. If it's
+  meant to, say `changes-system`. No list can know every such command, so
+  read what you're asked about, and only add files you trust. If the command
+  runs a script, OS Commander doesn't notice when the script itself changes.
 - An input's `kind` is `number`, `name`, `drive`, `folder` or `choice`. Each
   has rules about what can be typed, so a value can't become an option.
 - Commands can't go through a shell, `sudo` or the like.
