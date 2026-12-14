@@ -497,8 +497,9 @@ with no title bar at all.
 - **Why it's deferred:** with `invokeLater`, because the first `updateUI`
   call happens inside `JFrame`'s constructor, before `DFrame`'s fields
   exist.
-- **Why it only compares decoration styles:** an undecorated splash screen
-  that never asked for theme decorations is left alone.
+- **Other people's choices:** going by what the frame itself did also means
+  an undecorated splash screen that never asked for theme decorations is
+  left alone.
 
 **Icons.**
 - The application-wide default is a static `volatile` list, matching the
