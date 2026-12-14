@@ -1541,8 +1541,8 @@ one:
   "global": {"theme": {"swing": "FlatLaf Dark", "javafx": "Nord Dark"}, "iconSet": "jewels"},
   "bar": [                                 // the Outlook bar: groups, in order
     {"group": "Look", "items": [
-      {"plugin": "com.dframework.os", "as": "Logs", "with": "logs"},
-      {"plugin": "com.dframework.os", "as": "Disks", "with": "disks"},
+      {"plugin": "com.dframework.os", "as": "Logs", "colour": "emerald", "with": "logs"},
+      {"plugin": "com.dframework.os", "as": "Disks", "colour": "amber", "with": "disks"},
       {"plugin": "com.dframework.ports"}
     ]}
   ],
@@ -1575,7 +1575,7 @@ In JavaFX it's `FxApplet`, and `applet.stage().show()`. The file is the same.
 | `name` | What the application is called. Required, with `format` and `bar` |
 | `id` | What its saved settings go under. Made from the name if you leave it out, so give one if you might rename it |
 | `global` | `theme` (one name, or one for each toolkit), `breadcrumbs` (true or false) and `iconSet` (`jewels`, `spectrum` or `classic`). All optional |
-| `bar` | The groups, each with its `items`. `plugin` is a plugin's id, `as` is what to call it here, and `with` names its settings. The last two are optional |
+| `bar` | The groups, each with its `items`. `plugin` is a plugin's id, `as` is what to call it here, `colour` is its icon's colour (`cyan`, `amber`, `emerald` or `ruby`), and `with` names its settings. All but `plugin` are optional |
 | `plugins` | The settings, by plugin id and then by name |
 
 - **The file says where things start.** What people choose for themselves wins,
@@ -1584,6 +1584,8 @@ In JavaFX it's `FxApplet`, and `applet.stage().show()`. The file is the same.
 - **`fixed`** lists the settings people can't change. Those come from the file
   every time, whatever was saved, and the plugin shows them greyed.
 - **The same plugin can be there twice**, as above, each with its own settings.
+  Give each a `colour` to tell them apart. It works for the jewels and the flat
+  icons. The *Classic* pictures come in one colour only, so there they look alike.
 - **A mistake stops it, with the reason**: a misspelt setting, an unknown
   theme, settings nothing uses. A plugin that isn't installed doesn't stop it:
   its place on the bar says it's missing.

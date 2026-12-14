@@ -1427,6 +1427,10 @@ says why.
   running copy. `PluginEnvironment.pluginsFor` calls `discover` again for each
   repeat. Their settings and `open` go by `id#name`; `open` with the id alone
   finds the first on the bar.
+- **An item's `colour`** is an `IconColour`, used wherever the host draws the
+  plugin's icon: the bar, the command palette and the pane's header. Classic has
+  no colour versions, so it shows the normal icon. So does a missing plugin,
+  whose warning sign keeps its meaning.
 - **`Plugin.settings`** lets a plugin say what it accepts, and
   `settingProblem` checks a value against that. The default accepts nothing, so a setting meant for a plugin that ignores it is
   reported, not silently useless.
@@ -2393,7 +2397,7 @@ files and applets are in the [design note](design/os-commander-and-configuration
 
 ## 7. Testing strategy
 
-**816 tests**, all run by `./gradlew build`, at home and on GitHub.
+**818 tests**, all run by `./gradlew build`, at home and on GitHub.
 
 ### Checks on GitHub
 

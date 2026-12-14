@@ -12,6 +12,7 @@ import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import com.dframework.core.icon.IconColour;
 import com.dframework.core.icon.IconSet;
 
 class AppletReaderTest {
@@ -24,7 +25,7 @@ class AppletReaderTest {
               "bar": [
                 {"group": "Look", "items": [
                   {"plugin": "com.dframework.os", "as": "Disks and logs", "with": "disks-only"},
-                  {"plugin": "com.dframework.os", "as": "Everything"},
+                  {"plugin": "com.dframework.os", "as": "Everything", "colour": "ruby"},
                   {"plugin": "com.dframework.apps"},   // a comment, and a comma after the last
                 ]},
               ],
@@ -58,6 +59,8 @@ class AppletReaderTest {
         assertThat(applet.bar()).singleElement().satisfies(group -> assertThat(group.title()).isEqualTo("Look"));
         assertThat(applet.items()).extracting(AppletConfig.Item::instance)
                 .containsExactly("com.dframework.os#disks-only", "com.dframework.os", "com.dframework.apps");
+        assertThat(applet.items()).extracting(AppletConfig.Item::colour)
+                .containsExactly(IconColour.DEFAULT, IconColour.RUBY, IconColour.DEFAULT);
         assertThat(applet.items().get(0).settings()).isEqualTo(new PluginConfig(
                 Map.of("allow", List.of("Disks", "Logs"), "limit.seconds", 60L), Set.of("allow")));
         assertThat(applet.items().get(1).settings()).isEqualTo(PluginConfig.NONE);
@@ -98,6 +101,7 @@ class AppletReaderTest {
         refuses(with("{\"plugin\": \"a\", \"wiht\": \"x\"}", ""), "\"wiht\" isn't something");
         refuses(with("{\"plugin\": \"a\"}", ", \"global\": {\"iconSet\": \"shiny\"}"), "jewels, spectrum, classic, not \"shiny\"");
         refuses(with("{\"plugin\": \"a\"}", ", \"global\": {\"breadcrumbs\": \"yes\"}"), "true or false");
+        refuses(with("{\"plugin\": \"a\", \"colour\": \"pink\"}", ""), "cyan, amber, emerald, ruby, not \"pink\"");
         refuses(with("{\"window\": \"b.json\"}", ""), "isn't possible yet");
     }
 

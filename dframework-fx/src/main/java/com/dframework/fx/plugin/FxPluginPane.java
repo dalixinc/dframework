@@ -19,6 +19,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.stage.Window;
 
+import com.dframework.core.icon.IconColour;
 import com.dframework.core.plugin.PluginRuntime;
 import com.dframework.fx.FxIcons;
 
@@ -58,16 +59,19 @@ public class FxPluginPane extends BorderPane {
     };
     private Node watchedParent;
 
-    /** @param name what to call it here, usually the plugin's own name */
-    FxPluginPane(FxPlugin plugin, String name, ContextFactory contexts) {
+    /**
+     * @param name   what to call it here, usually the plugin's own name
+     * @param colour the colour of its icon
+     */
+    FxPluginPane(FxPlugin plugin, String name, IconColour colour, ContextFactory contexts) {
         this.plugin = plugin;
         this.context = contexts.create(plugin, this);
         this.runtime = new PluginRuntime<>(plugin, context, () -> plugin.createView(context));
 
         Label title = new Label(name);
         title.setStyle("-fx-font-weight: bold; -fx-font-size: 1.15em;");
-        title.setGraphic(headerIcon(plugin));
-        FxIcons.onChange(() -> title.setGraphic(headerIcon(plugin)));
+        title.setGraphic(headerIcon(plugin, colour));
+        FxIcons.onChange(() -> title.setGraphic(headerIcon(plugin, colour)));
         title.setGraphicTextGap(8);
         title.setMinWidth(Region.USE_PREF_SIZE);   // the description shortens first, never the name
         Label description = new Label(plugin.description());
@@ -204,9 +208,9 @@ public class FxPluginPane extends BorderPane {
     }
 
     /** The plugin's flat icon, or its own icon at 20 pixels under Classic or without an icon id. */
-    private static Node headerIcon(FxPlugin plugin) {
+    private static Node headerIcon(FxPlugin plugin, IconColour colour) {
         String id = plugin.iconId();
-        Optional<Image> flat = id == null ? Optional.empty() : FxIcons.small(id, 24);
+        Optional<Image> flat = id == null ? Optional.empty() : FxIcons.small(id, 24, colour);
         return flat.isPresent() ? FxIcons.view(flat, 24) : icon(plugin.iconUrl()).orElse(null);
     }
 

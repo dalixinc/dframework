@@ -101,8 +101,13 @@ public final class SwingIcons {
      * in the application's icon set, or else {@code classic}.
      */
     public static Icon forPlugin(Plugin plugin, int size, Icon classic) {
+        return forPlugin(plugin, size, classic, IconColour.DEFAULT);
+    }
+
+    /** {@link #forPlugin(Plugin, int, Icon)} in {@code colour}. {@code classic} has only its own colours. */
+    public static Icon forPlugin(Plugin plugin, int size, Icon classic, IconColour colour) {
         String id = plugin.iconId();
-        return id == null ? classic : large(id, size).orElse(classic);
+        return id == null ? classic : large(id, size, colour).orElse(classic);
     }
 
     /**

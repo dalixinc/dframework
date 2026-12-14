@@ -3,6 +3,9 @@ package com.dframework.swing.applet;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.awt.Graphics2D;
+import java.awt.image.BufferedImage;
+import java.net.URL;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -10,6 +13,7 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.prefs.Preferences;
 
+import javax.swing.Icon;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JTextArea;
@@ -22,11 +26,13 @@ import com.dframework.core.applet.AppletException;
 import com.dframework.core.applet.AppletReader;
 import com.dframework.core.audit.AuditLog;
 import com.dframework.core.icon.DIcons;
+import com.dframework.core.icon.IconColour;
 import com.dframework.core.icon.IconSet;
 import com.dframework.swing.nav.DOutlookBar;
 import com.dframework.swing.plugin.DPlugin;
 import com.dframework.swing.plugin.DPluginPane;
 import com.dframework.swing.plugin.PluginContext;
+import com.dframework.swing.util.SwingIcons;
 
 /** An application built from its file. */
 class DAppletTest {
@@ -75,6 +81,16 @@ class DAppletTest {
         @Override
         public String name() {
             return "Coloured";
+        }
+
+        @Override
+        public String iconId() {
+            return "os-commander";
+        }
+
+        @Override
+        public URL iconUrl() {
+            return DIcons.spectrum("os-commander", 32, false).orElseThrow();   // for Classic
         }
 
         @Override
@@ -154,5 +170,35 @@ class DAppletTest {
             assertThatThrownBy(() -> applet(FILE.replace("FlatLaf Dark", "Plaid"))).isInstanceOf(AppletException.class)
                     .hasMessageContaining("no theme called \"Plaid\"").hasMessageContaining("FlatLaf Dark");
         });
+    }
+
+    @Test
+    void eachItemHasItsOwnIconColour() throws Exception {
+        onUi(() -> {
+            DApplet applet = applet(FILE.replace("\"as\": \"Red\"", "\"as\": \"Red\", \"colour\": \"ruby\""));
+            DOutlookBar.Item red = applet.bar().getGroups().get(0).getItems().get(0);
+            DOutlookBar.Item blue = applet.bar().getGroups().get(0).getItems().get(1);
+            for (IconSet set : List.of(IconSet.JEWELS, IconSet.SPECTRUM)) {
+                DIcons.setIconSet(set);
+                int size = DIcons.barIconSize(set);
+                assertThat(pixels(red.getIcon())).as("%s", set)
+                        .isEqualTo(pixels(SwingIcons.large("os-commander", size, IconColour.RUBY).orElseThrow()));
+                assertThat(pixels(blue.getIcon())).as("%s: left out, so its usual one", set)
+                        .isEqualTo(pixels(SwingIcons.large("os-commander", size).orElseThrow())).isNotEqualTo(pixels(red.getIcon()));
+                assertThat(pixels(red.getPaletteIcon())).isNotEqualTo(pixels(blue.getPaletteIcon()));
+            }
+            DIcons.setIconSet(IconSet.CLASSIC);
+            assertThat(red.getIcon()).as("Classic has no colours, so the normal icon").isNotNull();
+            assertThat(pixels(red.getIcon())).isEqualTo(pixels(blue.getIcon()));
+            applet.dispose();
+        });
+    }
+
+    private static int[] pixels(Icon icon) {
+        BufferedImage image = new BufferedImage(icon.getIconWidth(), icon.getIconHeight(), BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = image.createGraphics();
+        icon.paintIcon(null, g, 0, 0);
+        g.dispose();
+        return image.getRGB(0, 0, image.getWidth(), image.getHeight(), null, 0, image.getWidth());
     }
 }

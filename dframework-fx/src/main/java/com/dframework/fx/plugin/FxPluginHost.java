@@ -27,6 +27,7 @@ import com.dframework.core.applet.AppletException;
 import com.dframework.core.applet.PluginConfig;
 import com.dframework.core.audit.AuditLog;
 import com.dframework.core.icon.DIcons;
+import com.dframework.core.icon.IconColour;
 import com.dframework.core.plugin.PluginCommand;
 import com.dframework.core.plugin.InstalledPlugins;
 import com.dframework.core.plugin.PluginEnvironment;
@@ -102,9 +103,14 @@ public final class FxPluginHost {
     /** @param item where the plugin is in an applet, or {@code null} if there isn't one */
     private FxPluginPane mount(FxPlugin plugin, AppletConfig.Item item) {
         PluginEnvironment.validateId(plugin.id());
-        FxPluginPane pane = new FxPluginPane(plugin, nameOf(plugin, item), (p, view) -> new Context(p, view, item));
+        FxPluginPane pane = new FxPluginPane(plugin, nameOf(plugin, item), colourOf(plugin, item), (p, view) -> new Context(p, view, item));
         panes.add(pane);
         return pane;
+    }
+
+    /** A missing plugin's warning keeps its own colour, which means something. */
+    private static IconColour colourOf(FxPlugin plugin, AppletConfig.Item item) {
+        return item == null || plugin instanceof Missing ? IconColour.DEFAULT : item.colour();
     }
 
     private static String nameOf(FxPlugin plugin, AppletConfig.Item item) {
@@ -135,7 +141,7 @@ public final class FxPluginHost {
         List<FxPluginPane> mounted = new ArrayList<>();
         for (FxPlugin plugin : plugins) {
             FxPluginPane pane = mount(plugin);
-            add(bar, groups.computeIfAbsent(plugin.category(), bar::addGroup), plugin, plugin.name(), plugin.id(), pane, show);
+            add(bar, groups.computeIfAbsent(plugin.category(), bar::addGroup), plugin, plugin.name(), IconColour.DEFAULT, plugin.id(), pane, show);
             mounted.add(pane);
         }
         return mounted;
@@ -160,7 +166,7 @@ public final class FxPluginHost {
                 FxPlugin plugin = found.orElseGet(() -> new Missing(item));
                 FxPluginPane pane = mount(plugin, item);
                 // Not offered to other plugins if it's missing, so they can hide their buttons for it.
-                add(bar, added, plugin, nameOf(plugin, item), found.isPresent() ? item.instance() : null, pane, show);
+                add(bar, added, plugin, nameOf(plugin, item), colourOf(plugin, item), found.isPresent() ? item.instance() : null, pane, show);
                 mounted.add(pane);
             }
         }
@@ -214,7 +220,7 @@ public final class FxPluginHost {
         @Override
         public void add(FxPlugin plugin) {
             DOutlookBar.Item item = item(bar, groups.computeIfAbsent(plugin.category(), bar::addGroup), plugin, plugin.name(),
-                    () -> show.accept(shown.get(plugin.id()).pane()));
+                    IconColour.DEFAULT, () -> show.accept(shown.get(plugin.id()).pane()));
             item.setVisible(false);
             items.put(plugin.id(), item);
         }
@@ -258,21 +264,22 @@ public final class FxPluginHost {
     }
 
     /** @param instance what {@link #open} finds it by, or {@code null} if it can't be */
-    private void add(DOutlookBar bar, DOutlookBar.Group group, FxPlugin plugin, String name, String instance, FxPluginPane pane,
-            Consumer<FxPluginPane> show) {
-        DOutlookBar.Item item = item(bar, group, plugin, name, () -> show.accept(pane));
+    private void add(DOutlookBar bar, DOutlookBar.Group group, FxPlugin plugin, String name, IconColour colour, String instance,
+            FxPluginPane pane, Consumer<FxPluginPane> show) {
+        DOutlookBar.Item item = item(bar, group, plugin, name, colour, () -> show.accept(pane));
         if (instance != null) {
             shown.putIfAbsent(instance, new Shown(pane, () -> bar.setSelectedItem(item)));
         }
     }
 
-    private static DOutlookBar.Item item(DOutlookBar bar, DOutlookBar.Group group, FxPlugin plugin, String name, Runnable show) {
-        DOutlookBar.Item item = group.addItem(name, barIcon(plugin, bar), show);
-        item.setPaletteIcon(paletteIcon(plugin));
+    private static DOutlookBar.Item item(DOutlookBar bar, DOutlookBar.Group group, FxPlugin plugin, String name, IconColour colour,
+            Runnable show) {
+        DOutlookBar.Item item = group.addItem(name, barIcon(plugin, bar, colour), show);
+        item.setPaletteIcon(paletteIcon(plugin, colour));
         // Follow the icon set and the theme (flat icons have light and dark versions).
         FxIcons.onChange(() -> {
-            item.setIcon(barIcon(plugin, bar));
-            item.setPaletteIcon(paletteIcon(plugin));
+            item.setIcon(barIcon(plugin, bar, colour));
+            item.setPaletteIcon(paletteIcon(plugin, colour));
         });
         return item;
     }
@@ -337,14 +344,14 @@ public final class FxPluginHost {
     }
 
     /** The plugin's Outlook bar icon in the application's icon set, for the bar's icon size. */
-    static Image barIcon(FxPlugin plugin, DOutlookBar bar) {
-        return FxIcons.forPlugin(plugin, (int) Math.round(Math.max(bar.getIconSize(), DIcons.barIconSize(DIcons.iconSet()))));
+    static Image barIcon(FxPlugin plugin, DOutlookBar bar, IconColour colour) {
+        return FxIcons.forPlugin(plugin, (int) Math.round(Math.max(bar.getIconSize(), DIcons.barIconSize(DIcons.iconSet()))), colour);
     }
 
     /** The plugin's 16-pixel flat icon for the command palette, or {@code null} to shrink the bar's. */
-    static Image paletteIcon(FxPlugin plugin) {
+    static Image paletteIcon(FxPlugin plugin, IconColour colour) {
         String id = plugin.iconId();
-        return id == null ? null : FxIcons.small(id, 16).orElse(null);
+        return id == null ? null : FxIcons.small(id, 16, colour).orElse(null);
     }
 
     /** Every pane this host has mounted. */
