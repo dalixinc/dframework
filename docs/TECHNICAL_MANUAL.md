@@ -2359,6 +2359,9 @@ because someone has to agree to its terms first.
    kept for 14 days, and only for failed runs.
 3. If no test failed, the trouble is in the build itself: open the job and
    read the step with the red cross.
+4. If a job was cancelled without running any steps, GitHub had no computer
+   free for it, which happens with macOS. Nothing is wrong with the code:
+   choose **Re-run jobs**, then **Re-run failed jobs**.
 
 **The same checks at home,** before pushing:
 
