@@ -53,10 +53,11 @@ containing a sortable, searchable table with a live row count.
 23. [The D Server plugin](#23-the-d-server-plugin)
 24. [The Port Watch plugin](#24-the-port-watch-plugin)
 25. [The Certificate Inspector plugin](#25-the-certificate-inspector-plugin)
-26. [Building tool plugins: `CommandRunner`, `DCommandPane`, `DExplainPane`](#26-building-tool-plugins-commandrunner-dcommandpane-dexplainpane)
-27. [Resources: `DResources`](#27-resources-dresources)
-28. [Putting it together](#28-putting-it-together)
-29. [Tips, rules and FAQ](#29-tips-rules-and-faq)
+26. [The OS Commander plugin](#26-the-os-commander-plugin)
+27. [Building tool plugins: `CommandRunner`, `DCommandPane`, `DExplainPane`](#27-building-tool-plugins-commandrunner-dcommandpane-dexplainpane)
+28. [Resources: `DResources`](#28-resources-dresources)
+29. [Putting it together](#29-putting-it-together)
+30. [Tips, rules and FAQ](#30-tips-rules-and-faq)
 
 ---
 
@@ -100,7 +101,7 @@ repositories {
     mavenCentral()
 }
 dependencies {
-    implementation("com.dframework:dframework-swing:4.1.2")
+    implementation("com.dframework:dframework-swing:4.2.0")
 }
 ```
 
@@ -109,7 +110,7 @@ dependencies {
 <dependency>
     <groupId>com.dframework</groupId>
     <artifactId>dframework-swing</artifactId>
-    <version>4.1.2</version>
+    <version>4.2.0</version>
 </dependency>
 ```
 
@@ -148,7 +149,7 @@ Run it and try closing the window. You'll be asked first.
 
 `./gradlew :dframework-demo:run` opens a tour of the whole framework. The
 **Outlook bar** on the left switches between screens, each with one of Erin's
-Spectrum Jewels ([§27](#icons-dicons-swingicons-fxicons)):
+Spectrum Jewels ([§28](#icons-dicons-swingicons-fxicons)):
 
 | Group | Screen | Shows |
 |---|---|---|
@@ -168,6 +169,7 @@ Spectrum Jewels ([§27](#icons-dicons-swingicons-fxicons)):
 | | D Server | Serve a folder over HTTP and watch each request arrive, with the `jwebserver` command that does the same |
 | | Port Watch | Which programs are listening on which ports and who they're talking to, with one click to the owning app in App Manager |
 | | Certificate Inspector | A server's whole TLS certificate chain: who each certificate is for, who signed it, and when it expires, with any problem in words |
+| | OS Commander | What's in this computer, what it's doing and what's gone wrong: 89 read-only operations in plain words, with the command behind each |
 
 Things to try:
 
@@ -212,6 +214,9 @@ Things to try:
   `expired.badssl.com` and `wrong.host.badssl.com`. Choose a certificate to
   see its details, and look at *Under the hood* for the `openssl` command
   that shows the same chain.
+- **Plugins › OS Commander**: on **Operations**, run *Logs › Errors since the
+  computer started* (Linux) or *Logs › Recent errors* (Windows), flip a
+  switch and watch *Under the hood* change. Then repeat it from **History**.
 - **Help › About DFramework**: the library's version, also at the right of
   the status bar.
 
@@ -222,8 +227,8 @@ side, laid out like the Swing demo with an **Outlook bar** on the left.
 `printer -acme status:open`; double-click a call to open it, and the
 breadcrumb trail above follows; **Refresh** shows the busy overlay with a
 progress ring, and Esc cancels it). *Plugins* holds every JavaFX plugin it finds:
-DNS Dig, the Git Browser, Time in Java, App Manager, the D Server, Port Watch
-and the Certificate Inspector. *Help › About DFramework* shows the version.
+DNS Dig, the Git Browser, Time in Java, App Manager, the D Server, Port Watch,
+the Certificate Inspector and OS Commander. *Help › About DFramework* shows the version.
 <kbd>Ctrl+Shift+P</kbd> or <kbd>F1</kbd> opens the command palette: try
 `go dig`, then `dracula`. *Theme › Classic Outlook Bar* gives the bar its
 Tracker 2 look, as in Swing, and *Theme › Icon Set* switches between the
@@ -1291,7 +1296,7 @@ META-INF/services/com.dframework.swing.plugin.DPlugin
 containing the class name, `com.example.hello.HelloPlugin`.
 
 Optional extras: `iconId()`, the id of one of DFramework's own icons
-([§27](#icons-dicons-swingicons-fxicons)), such as `"dns-dig"`, so the
+([§28](#icons-dicons-swingicons-fxicons)), such as `"dns-dig"`, so the
 plugin shows that jewel or flat icon to suit the application's icon set;
 `iconUrl()`, an image ideally 32×32, such as
 `getClass().getResource("hello.png")` (or override `icon()` to draw one in
@@ -2209,7 +2214,147 @@ for (CertInfo cert : inspection.path()) {
 
 ---
 
-## 26. Building tool plugins: `CommandRunner`, `DCommandPane`, `DExplainPane`
+## 26. The OS Commander plugin
+
+**OS Commander** answers "what's in this computer, what is it doing, and
+what's gone wrong?". It runs the commands an expert would, explains them in
+plain words, and shows each one so you can learn it. **It only looks.** It
+never changes the system and never asks for administrator rights.
+
+It comes for Swing (`dframework-os`) and JavaFX (`dframework-os-fx`). Both
+share one engine (`dframework-os-core`) and one plugin id, so they share
+settings, history and the audit log. In either demo, it's under
+**Plugins › OS Commander**. It has 48 operations for Linux, 31 for Windows
+and 10 for macOS. The macOS ones haven't been tested.
+
+### This computer
+
+The system's name and version, processor, memory, graphics, disks, desktop,
+Java and more. Choose a row to see under the hood where it came from.
+Anything that couldn't be found says why. **Copy all** copies everything as
+text, which is handy when asking someone for help.
+
+### Operations
+
+Choose a category, then an operation. A line below says what it tells you.
+Then:
+
+- flip its **switches**, such as *Everyone's programs*, and type any values
+  it needs. Under the hood shows the command changing as you do;
+- press **Run**. **Stop** ends it early and keeps what it had printed;
+- sort the table or filter it, with the same syntax as any
+  [`DTable`](#filtering). **As text** shows exactly what the command printed;
+- **Copy result** copies the table or the text, whichever you're looking at;
+- **Open App Manager** or **Open Port Watch** appears where that plugin can
+  show more. App Manager opens at the selected process.
+
+Grey operations can't run here. Choose one to see why: it's for another
+system, or a program is missing (with the command to install it), or it
+needs administrator rights, in which case you can copy the command and run
+it yourself.
+
+When a Windows drive is struggling, these are the ones to try: *Using the
+disk right now* and *Running VirtualBox machines* (Processes), *Which disk
+is a drive on?* and *Space and health of each drive* (Disks), and *Damaged
+files on a drive* (Logs).
+
+### History
+
+Every run, in this session and earlier ones: when, what, how it went, how
+long it took, on which system, and the exact command under the hood.
+Double-click a run, or press **Run again**, to repeat it with the same
+choices; **Open in Operations** lets you change them first. Runs from another
+system are grey and can't be repeated.
+
+What the commands printed isn't kept. The choices are, so a name you typed is
+in the file, which only you can read on Linux and macOS.
+**Clear history…** asks first, and leaves the audit log alone.
+
+### Settings
+
+| Setting | Starts at | |
+|---|---|---|
+| **Time limit** | 180 seconds | When an operation is stopped |
+| **Most lines** | 20,000 | When an operation has printed enough |
+| **Runs to remember** | 200 | 0 keeps no history |
+
+A change is saved as you type it, once it's allowed.
+
+### Adding your own operations
+
+Put a file ending in `.json` in `~/.dframework/os-commander/operations` and
+press the reload button beside **Stop**. Comments and a comma after the last
+item are fine:
+
+```json
+{
+  "format": 1,
+  "category": "Mine",
+  "os": ["linux"],
+  "operations": [
+    {
+      "id": "mine.big-files",
+      "title": "Big files in a folder",
+      "plain": "Files over a size you choose. It looks in folders inside it too.",
+      // One item per word. There's no shell, so no pipes, * or ~.
+      "command": ["find", "{{folder}}", "-type", "f", "-size", "+{{size}}M", "{{hidden}}", "-printf", "%s\\t%p\\n"],
+      "inputs": [
+        {"id": "folder", "label": "Folder", "plain": "Where to look.", "kind": "folder", "default": "/var/log"},
+        {"id": "size", "label": "Over (MB)", "plain": "The smallest to list.", "kind": "number", "min": 1, "max": 100000, "default": 10}
+      ],
+      "options": [
+        {"id": "hidden", "label": "Hidden files", "plain": "Off leaves out names that start with a dot.",
+         "default": true, "on": [], "off": ["-not", "-name", ".*"]}
+      ],
+      "risk": "read-only",
+      "table": {"split": "tabs", "columns": [{"title": "Size", "kind": "bytes"}, "File"], "sort": "-Size"}
+    }
+  ]
+}
+```
+
+- `id`, `title`, `plain`, `risk` and either `command` or `powershell` are
+  needed. Without a `table`, the result is shown as text.
+- `risk` is `read-only`, `changes-system` or `needs-elevation`. Only
+  `read-only` operations run. It's a promise by whoever wrote the file,
+  and OS Commander can't check it, so only add files you trust.
+- An input's `kind` is `number`, `name`, `drive`, `folder` or `choice`. Each
+  has rules about what can be typed, so a value can't become an option.
+- Commands can't go through a shell, `sudo` or the like.
+- Give yours the same `id` as a bundled operation and it takes its place.
+- Mistakes are listed in the Operations tab, with the file and the line or
+  operation. The rest still load. The files that come with OS Commander
+  (`dframework-os-core/src/main/resources`) show everything else that's
+  possible.
+
+### Under the hood, and AI
+
+Every command OS Commander runs is in the audit log. With an AI assistant set
+up, **Explain with AI** explains a result: what it says, whether anything
+looks wrong, and gentle things to try. It sends the operation, the command
+and up to 120 lines of the result to Anthropic. That can include program
+names, file names and log messages, so look before you press.
+
+```java
+// The engine, without a user interface:
+Commander commander = new Commander();
+OperationLibrary library = OperationLibrary.load(OsInfo.operationsFolder(OsInfo.folder()));
+for (Operation operation : library.operations()) {
+    System.out.println(operation.title() + ": " + commander.readiness(operation).reason());
+}
+Operation memory = library.find("linux.processes.memory").orElseThrow();
+if (commander.readiness(memory).ready()) {
+    Commander.Result result = commander.run(memory, Choices.DEFAULTS, new Probe.Limits(1000, 30));
+    System.out.println(result.prepared().exactly() + "\n" + result.text());
+}
+```
+
+Operations by Claudelet, from a brief by Quartus and the rest of the Image 7
+team, with Dale's Q: drive to thank for the disk ones. Icons by Erin.
+
+---
+
+## 27. Building tool plugins: `CommandRunner`, `DCommandPane`, `DExplainPane`
 
 DNS Dig and the Git Browser are built from three library components, ready
 for your own command-line tools.
@@ -2271,7 +2416,7 @@ report failures with `DToast.error(body, ...)`.
 
 ---
 
-## 27. Resources: `DResources`
+## 28. Resources: `DResources`
 
 Icons and text load from the **classpath**, so they work the same from an
 IDE, a jar or an installer:
@@ -2289,8 +2434,8 @@ DFramework's own text, such as dialog titles and validation messages, is in
 ### The version: `DFramework.version()`
 
 ```java
-String v = DFramework.version();               // "4.1.2"
-JLabel about = new JLabel(DFramework.nameAndVersion());   // "DFramework 4.1.2"
+String v = DFramework.version();               // "4.2.0"
+JLabel about = new JLabel(DFramework.nameAndVersion());   // "DFramework 4.2.0"
 ```
 
 The build stamps the version from `gradle.properties` into the jar, so it
@@ -2369,7 +2514,7 @@ what each icon is for.
 
 ---
 
-## 28. Putting it together
+## 29. Putting it together
 
 A small but complete application using most of the framework:
 
@@ -2429,7 +2574,7 @@ public final class Tracker {
 
 ---
 
-## 29. Tips, rules and FAQ
+## 30. Tips, rules and FAQ
 
 **Do I have to use the Swing event thread?**
 Yes, as with all Swing: create and change components on the event dispatch

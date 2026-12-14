@@ -2,15 +2,15 @@
 
 | | |
 |---|---|
-| **Date** | 13 December 2026 |
-| **`main`** | [`4d0ab68`](https://github.com/dalixinc/dframework/commit/4d0ab68), "Merge pull request #23 from dalixinc/cert-inspector" (13 Dec) |
-| **Version** | 4.1.2 (4.1.1 and 4.1.0 before that, 4.0.0 at the revival), shown at the right of both demos' status bars and in *Help › About DFramework* |
-| **Open work** | A clean-up on the branch `fx-cleanup`: "Under the hood" no longer squeezes the JavaFX plugins in a small window, and tests wait longer before giving up. Every earlier pull request (#1 to #23) is merged, the Certificate Inspector (#23) included. |
+| **Date** | 14 December 2026 |
+| **`main`** | [`9c85995`](https://github.com/dalixinc/dframework/commit/9c85995), "Merge pull request #26 from dalixinc/icon-gallery" (13 Dec) |
+| **Version** | 4.2.0 on the branch `os-commander`, 4.1.2 on `main` (4.1.1 and 4.1.0 before that, 4.0.0 at the revival), shown at the right of both demos' status bars and in *Help › About DFramework* |
+| **Open work** | OS Commander, the eighth plugin, on the branch `os-commander`: built and documented, waiting for Dale to test it on Windows and Arch. Every earlier pull request (#1 to #26) is merged. |
 | **Repository** | https://github.com/dalixinc/dframework (public) |
 
-*A living document. It will be edited as the work moves on. It describes `main`, which now holds everything.*
+*A living document. It will be edited as the work moves on. It describes the branch `os-commander`, which is `main` plus OS Commander.*
 
-*First written by Quartus for Dale on 9 December, from a read-only look at the repository. Brought up to date by Claudelet on 12 December, after PRs #6 to #18 landed, again after #19 (the D Server) and #20, and on 13 December with Port Watch and then the Certificate Inspector. The work described here is by Dale, Claudelet and the Image 7 team, with icons by Erin.*
+*First written by Quartus for Dale on 9 December, from a read-only look at the repository. Brought up to date by Claudelet on 12 December, after PRs #6 to #18 landed, again after #19 (the D Server) and #20, on 13 December with Port Watch and then the Certificate Inspector, and on 14 December with OS Commander. The work described here is by Dale, Claudelet and the Image 7 team, with icons by Erin.*
 
 ---
 
@@ -137,9 +137,9 @@ graph TD
     demo["dframework-demo<br/>Swing showcase"]
     fxdemo["dframework-fx-demo<br/>JavaFX showcase"]
     ai["dframework-ai<br/>Claude helper"]
-    pcore["seven plugin engines<br/>dig-core, git-core, time-core,<br/>apps-core, serve-core, ports-core, certs-core"]
-    pswing["seven Swing plugins<br/>dig, git, time, apps, serve, ports, certs"]
-    pfx["seven JavaFX plugins<br/>dig-fx, git-fx, time-fx,<br/>apps-fx, serve-fx, ports-fx, certs-fx"]
+    pcore["eight plugin engines<br/>dig-core, git-core, time-core,<br/>apps-core, serve-core, ports-core, certs-core, os-core"]
+    pswing["eight Swing plugins<br/>dig, git, time, apps, serve, ports, certs, os"]
+    pfx["eight JavaFX plugins<br/>dig-fx, git-fx, time-fx,<br/>apps-fx, serve-fx, ports-fx, certs-fx, os-fx"]
 
     swing --> core
     fx --> core
@@ -186,6 +186,8 @@ The key design idea: **neither `dframework-core` nor `dframework-fx` depends on 
 | `dframework-ports`, `dframework-ports-fx` | Port Watch for Swing and for JavaFX: who is listening on which port and who they're talking to, one click from the owning app in App Manager. | `PortsPlugin`, `PortsView` |
 | `dframework-certs-core` | The Certificate Inspector's engine: a server's TLS chain fetched with Java's own TLS, Java's verdict on it, and the trusted root it leads to. | `CertInspector`, `CertTarget`, `CertInfo`, `CertsReport`, `CertsInfo`, `CertsExplainPrompt` |
 | `dframework-certs`, `dframework-certs-fx` | The Certificate Inspector for Swing and for JavaFX: who each certificate is for, who signed it and when it expires, with any problem in words. | `CertsPlugin`, `CertsView` |
+| `dframework-os-core` | OS Commander's engine: what's in the computer, 89 read-only operations in JSON files, the checks before each runs, the run history and settings. | `SystemInfo`, `Operation`, `OperationLibrary`, `Commander`, `InputRule`, `ResultTable`, `RunHistory`, `OsSettings`, `Probe`, `OsExplainPrompt` |
+| `dframework-os`, `dframework-os-fx` | OS Commander for Swing and for JavaFX: what's in this computer, what it's doing and what's gone wrong. | `OsPlugin`, `OsView`, `OperationsPane`, `HistoryPane`, `SettingsPane` |
 | `dframework-ai` | A Claude-backed `AiAssistant`, optional, found at run time by Swing and JavaFX apps alike. Needs `ANTHROPIC_API_KEY`. | `ClaudeAssistant` |
 | `buildSrc` | The shared build logic (the convention plugin). | `dframework.java-conventions.gradle.kts` |
 
@@ -322,8 +324,9 @@ public final class HelloFxPlugin implements FxPlugin {
 | **D Server** | `dframework-serve` | `dframework-serve-fx` | Serves a folder over HTTP and lists each request live, with the equivalent `jwebserver` command. Local only unless shared on the network; hidden files stay private. |
 | **Port Watch** | `dframework-ports` | `dframework-ports-fx` | Every port a program is listening on, who can reach it, and the connections it has, from `ss` (Linux) or PowerShell (Windows). **Show in App Manager** selects the app that owns it. Read-only. |
 | **Certificate Inspector** | `dframework-certs` | `dframework-certs-fx` | A server's whole TLS chain: who each certificate is for, who signed it, when it expires, and the trusted root it leads to. Checks it as an HTTPS client would, says what's wrong in words, and shows the `openssl s_client` command for the same chain. |
+| **OS Commander** | `dframework-os` | `dframework-os-fx` | What's in this computer, and 89 read-only operations (48 Linux, 31 Windows, 10 untested macOS) in plain words, with the command behind each. History with replay, settings, and operations of your own. Windows and Arch still to be tested for real. |
 
-All seven share their engine (a `*-core` module), settings and audit history between the two toolkits, and all seven have "Under the hood" and "Explain with AI".
+All eight share their engine (a `*-core` module), settings and audit history between the two toolkits, and all eight have "Under the hood" and "Explain with AI".
 
 The Claude helper (`dframework-ai`) is also found through `ServiceLoader`, using `META-INF/services/com.dframework.core.ai.AiAssistant`.
 
@@ -420,26 +423,29 @@ As each JavaFX component was written, Claudelet moved the part that doesn't draw
 - **Headless first:** most component tests need no display.
 - **Seams instead of robots:** tests inject stand-ins (a `ConfirmCloser.Prompt` instead of a real dialog, `echo` and `sleep` instead of dig, a local fake server instead of Claude, a temporary git repository built by the test).
 
-### Results (13 Dec, on the `fx-cleanup` branch)
+### Results (14 Dec, on the `os-commander` branch)
 
-**598 tests, no failures, none skipped** (Quartus counted 387 on 9 Dec; 546 on `main` after Port Watch; 571 after the Certificate Inspector; 572 at 4.1.1; 587 with the v2 icons).
+**746 tests, no failures, none skipped** (Quartus counted 387 on 9 Dec; 598 on 13 Dec, before the icon gallery and OS Commander).
 
 | Module | Tests |
 |---|---|
-| `dframework-swing` | 157 |
-| `dframework-fx` | 85 |
-| `dframework-core` | 78 |
+| `dframework-swing` | 162 |
+| `dframework-core` | 119 |
+| `dframework-fx` | 90 |
+| `dframework-os-core` | 89 |
 | `dframework-time-core` | 50 |
-| `dframework-git-core`, `dframework-apps-core` | 33 each |
+| `dframework-apps-core`, `dframework-git-core` | 33 each |
 | `dframework-dig-core` | 27 |
 | `dframework-certs-core` | 16 |
-| `dframework-serve-core`, `dframework-ports-core` | 14 each |
-| `dframework-ai`, `dframework-ports`, `dframework-ports-fx` | 8 each |
-| `dframework-time-fx`, `dframework-git-fx` | 6 each |
-| `dframework-serve`, `dframework-certs` | 5 each |
-| `dframework-dig-fx`, `dframework-serve-fx`, `dframework-certs-fx` | 4 each |
-| `dframework-apps`, `dframework-apps-fx`, `dframework-dig` | 2 each |
-| `dframework-demo` | 1 (compiles every Java example in the User Guide) |
+| `dframework-ports-core`, `dframework-serve-core` | 14 each |
+| `dframework-os-fx`, `dframework-os` | 12 each |
+| `dframework-ai`, `dframework-ports-fx`, `dframework-ports` | 8 each |
+| `dframework-demo`, `dframework-git-fx`, `dframework-time-fx` | 6 each |
+| `dframework-certs`, `dframework-fx-demo`, `dframework-serve` | 5 each |
+| `dframework-certs-fx`, `dframework-dig-fx`, `dframework-serve-fx` | 4 each |
+| `dframework-apps-fx`, `dframework-apps`, `dframework-dig` | 2 each |
+
+`dframework-demo`'s include compiling every Java example in the User Guide and loading its sample operation file.
 
 The plugins' tests now live mostly with their engines, in the `*-core` modules. The Swing views of the Git Browser and Time in Java have none of their own.
 
@@ -457,7 +463,7 @@ Results are written as XML under each module's `build/test-results/test/`. For t
 
 ## 9. Branches and pull requests
 
-**All 23 pull requests are merged.** A clean-up is on its own branch, `fx-cleanup`, from `main`. The merged feature branches `fx-busy-overlay`, `fx-collapsible-pane`, `fx-icon-theme`, `d-server`, `state-of-play-dec12`, `port-watch` and `cert-inspector` are still on GitHub and can be deleted.
+**All 26 pull requests are merged.** OS Commander is on its own branch, `os-commander`, from `main`, with no pull request yet. The merged feature branches `fx-busy-overlay`, `fx-collapsible-pane`, `fx-icon-theme`, `d-server`, `state-of-play-dec12`, `port-watch` and `cert-inspector` are still on GitHub and can be deleted.
 
 | Pull requests | What | How they reached `main` |
 |---|---|---|
@@ -469,6 +475,7 @@ Results are written as XML under each module's `build/test-results/test/`. For t
 | #19, #20, #21 | The D Server; this document's two 12 December updates | Each directly |
 | #22 | Port Watch, and plugins opening one another (`open`/`onRequest`) | Directly |
 | #23 | The Certificate Inspector, and version 4.1.0 | Directly |
+| #24, #25, #26 | The "Under the hood" clean-up; Erin's Spectrum v2 icons; the icon gallery | Each directly |
 
 **The stacked-PR lesson.** The 9 December edition of this document explained why the stacked branches wouldn't fast-forward onto `main`. It happened again with #8 to #14: merged bottom-up, each one landed on the branch below it, not on `main`, until #15 carried them all in. Since #16, each piece of work has been its own branch from `main` and its own pull request into `main`, merged before the next one starts. That's how the work will go from now on.
 
@@ -514,8 +521,9 @@ Dale's order, agreed on 12 December: one at a time, each on its own branch and p
    - **Port Watch**: who is listening on which port and who they're talking to, one click from the owning app in App Manager. **Done** (#22), with `open`/`onRequest` for one plugin to open another. It now has its own jewel.
    - **Certificate Inspector**: a host's whole TLS chain as `openssl s_client` shows it, who signed what, and when each expires. **Done** (#23), with the version raised to 4.1.0. It uses Java's own TLS rather than running `openssl`. It now has its own jewel.
    - The brochure's other ideas, for later: Log Lens, Startup Manager, Disk Map, Package Desk, JVM Inspector.
-3. **Plugin infrastructure:** a Plugin Manager (turn plugins on and off, see versions and where each came from), a starter template for new plugins, and tidy-ups (icon listeners that can't be removed, plugins that can't be unloaded).
-4. **Finish roadmap step 5:** bring the JavaFX showcase's own screens up to the Swing one's.
+3. **OS Commander**: **built**, as 4.2.0, and waiting for Dale's tests. Several 4.2.x releases are expected. The [design note](design/os-commander-and-configuration.md) proposes what comes after: configuration files, applets, safety levels and a Hacking tab.
+4. **Plugin infrastructure** (on hold): a Plugin Manager (turn plugins on and off, see versions and where each came from), a starter template for new plugins, and tidy-ups (icon listeners that can't be removed, plugins that can't be unloaded).
+5. **Finish roadmap step 5:** bring the JavaFX showcase's own screens up to the Swing one's.
 
 Still worth doing, from the 9 December list:
 

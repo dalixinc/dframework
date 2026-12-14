@@ -20,6 +20,8 @@ import javax.tools.ToolProvider;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import com.dframework.os.OperationLibrary;
+
 /**
  * Compiles every Java example in docs/USER_GUIDE.md against the current library,
  * so the guide cannot drift from the API. Fragments become methods of a class that
@@ -41,6 +43,7 @@ class UserGuideExamplesTest {
             import com.dframework.serve.*;
             import com.dframework.ports.*;
             import com.dframework.certs.*;
+            import com.dframework.os.*;
             import com.dframework.swing.*;
             import com.dframework.swing.ai.*;
             import com.dframework.swing.busy.*;
@@ -201,6 +204,16 @@ class UserGuideExamplesTest {
                     null, files.getJavaFileObjectsFromPaths(sources)).call();
             assertThat(ok).as(() -> "User Guide examples failed to compile:\n" + describe(diagnostics) + output).isTrue();
         }
+    }
+
+    @Test
+    void theSampleOperationFileLoads(@TempDir Path dir) throws IOException {
+        Matcher m = Pattern.compile("```json\\n(\\{\\s+\"format\".*?)```", Pattern.DOTALL).matcher(Files.readString(guidePath()));
+        assertThat(m.find()).isTrue();
+        Files.writeString(dir.resolve("mine.json"), m.group(1));
+        OperationLibrary library = OperationLibrary.load(dir);
+        assertThat(library.problems()).isEmpty();
+        assertThat(library.find("mine.big-files")).isPresent();
     }
 
     private static Path guidePath() {

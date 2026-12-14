@@ -194,6 +194,8 @@ def render(src):
     body = body.replace("<table>", '<div class="table-wrap"><table>').replace("</table>", "</table></div>")
     for md_name, page in LINKS.items():
         body = body.replace(f'href="{md_name}', f'href="{page}')
+    # Other documents aren't part of the handbook, so link to them on GitHub.
+    body = body.replace('href="design/', 'href="https://github.com/dalixinc/dframework/blob/main/docs/design/')
     body = re.sub(r'<a href="(https?://[^"]+)"', r'<a href="\1" target="_blank" rel="noopener"', body)
     h2s = [(t["id"], t["name"]) for t in md.toc_tokens[0]["children"]] if md.toc_tokens else []
     return body, h2s
