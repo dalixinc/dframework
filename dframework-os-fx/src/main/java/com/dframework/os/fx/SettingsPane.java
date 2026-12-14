@@ -49,11 +49,12 @@ final class SettingsPane extends ScrollPane {
             field.setMaxWidth(90);
             field.setValidator(setting.rule().validator());
             field.textProperty().addListener((o, was, now) -> settings.set(setting, now));
+            field.setDisable(settings.isFixed(setting));
             fields.put(setting, field);
             Label label = new Label(setting.label());
             label.setMinWidth(Region.USE_PREF_SIZE);
             label.setLabelFor(field);
-            Label plain = wrapped(setting.plain());
+            Label plain = wrapped(explain(setting.plain(), settings.isFixed(setting)));
             GridPane.setHgrow(plain, Priority.ALWAYS);
             form.addRow(row++, label, field, plain);
         }
@@ -63,9 +64,10 @@ final class SettingsPane extends ScrollPane {
             settings.setLevel(now);
             safetyChanged.run();
         });
+        level.setDisable(settings.isLevelFixed());
         Label levelLabel = new Label(OsSettings.LEVEL_LABEL);
         levelLabel.setLabelFor(level);
-        form.addRow(row++, levelLabel, level, wrapped(OsSettings.LEVEL_PLAIN));
+        form.addRow(row++, levelLabel, level, wrapped(explain(OsSettings.LEVEL_PLAIN, settings.isLevelFixed())));
 
         never.setText(settings.neverText());
         never.setValidator(text -> OsSettings.unknown(text, menu.get()));
@@ -73,9 +75,10 @@ final class SettingsPane extends ScrollPane {
             settings.setNever(now);
             safetyChanged.run();
         });
+        never.setDisable(settings.isNeverFixed());
         Label neverLabel = new Label(OsSettings.NEVER_LABEL);
         neverLabel.setLabelFor(never);
-        form.addRow(row++, neverLabel, never, wrapped(OsSettings.NEVER_PLAIN));
+        form.addRow(row++, neverLabel, never, wrapped(explain(OsSettings.NEVER_PLAIN, settings.isNeverFixed())));
 
         Button reset = new Button("Back to defaults");
         reset.setTooltip(new Tooltip(OsSettings.RESET_HINT));
@@ -88,6 +91,11 @@ final class SettingsPane extends ScrollPane {
         setFitToWidth(true);
     }
 
+    /** Says when the application's file keeps a setting as it is: a grey control doesn't explain itself. */
+    private static String explain(String plain, boolean fixed) {
+        return fixed ? plain + " " + OsSettings.FIXED : plain;
+    }
+
     private static Label wrapped(String words) {
         Label label = new Label(words);
         label.setWrapText(true);
@@ -98,7 +106,8 @@ final class SettingsPane extends ScrollPane {
     void reset() {
         settings.reset();
         level.setValue(settings.level());
-        fields.forEach((setting, field) -> field.setText(String.valueOf(setting.byDefault())));
+        fields.forEach((setting, field) -> field.setText(String.valueOf(settings.get(setting))));
+        settings.reset();   // again: showing a starting value saved it, as if it had been chosen
     }
 
     /** For tests. */

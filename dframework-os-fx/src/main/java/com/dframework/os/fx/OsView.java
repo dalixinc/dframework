@@ -92,7 +92,7 @@ final class OsView extends BorderPane {
         this.context = context;
         this.engine = engine;
         this.commander = commander;
-        OsSettings settings = new OsSettings(context.preferences());
+        OsSettings settings = new OsSettings(context);
         RunHistory runs = new RunHistory(OsInfo.historyFile(folder));
         this.explainPane = context.ai()
                 .map(ai -> new FxExplainPane(ai, context.auditLog(), context.plugin().id(), context.preferences()))

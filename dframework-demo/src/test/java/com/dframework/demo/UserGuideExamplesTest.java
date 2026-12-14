@@ -44,7 +44,9 @@ class UserGuideExamplesTest {
             import com.dframework.ports.*;
             import com.dframework.certs.*;
             import com.dframework.os.*;
+            import com.dframework.core.applet.*;
             import com.dframework.swing.*;
+            import com.dframework.swing.applet.*;
             import com.dframework.swing.ai.*;
             import com.dframework.swing.busy.*;
             import com.dframework.swing.button.*;
@@ -63,6 +65,7 @@ class UserGuideExamplesTest {
             import com.dframework.swing.theme.*;
             import com.dframework.swing.util.*;
             import java.awt.*;
+            import java.nio.file.Path;
             import java.time.Duration;
             import java.time.Instant;
             import java.time.ZoneId;
@@ -208,7 +211,9 @@ class UserGuideExamplesTest {
 
     @Test
     void theSampleOperationFileLoads(@TempDir Path dir) throws IOException {
-        Matcher m = Pattern.compile("```json\\n(\\{\\s+\"format\".*?)```", Pattern.DOTALL).matcher(Files.readString(guidePath()));
+        String guide = Files.readString(guidePath());
+        Matcher m = Pattern.compile("```json\\n(\\{\\s+\"format\".*?)```", Pattern.DOTALL)
+                .matcher(guide.substring(guide.indexOf("### Adding your own operations")));
         assertThat(m.find()).isTrue();
         Files.writeString(dir.resolve("mine.json"), m.group(1));
         OperationLibrary library = OperationLibrary.load(dir);

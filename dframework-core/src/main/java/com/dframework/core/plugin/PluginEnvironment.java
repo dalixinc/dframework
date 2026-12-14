@@ -2,14 +2,21 @@ package com.dframework.core.plugin;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.ServiceConfigurationError;
 import java.util.ServiceLoader;
+import java.util.Set;
+import java.util.function.Supplier;
 import java.util.prefs.Preferences;
 
 import com.dframework.core.ai.AiAssistant;
+import com.dframework.core.applet.AppletConfig;
+import com.dframework.core.applet.AppletException;
+import com.dframework.core.applet.ConfiguredPreferences;
 import com.dframework.core.audit.AuditLog;
 
 /**
@@ -53,6 +60,66 @@ public final class PluginEnvironment {
     /** The settings node for {@code plugin}, created on first use. */
     public Preferences preferencesFor(Plugin plugin) {
         return settingsRoot.node(plugin.id());
+    }
+
+    /**
+     * The settings for one of an applet's plugins: what's saved under the item's own name, so the same plugin can be
+     * there twice, with the file's values in front.
+     */
+    public Preferences preferencesFor(AppletConfig.Item item) {
+        return new ConfiguredPreferences(settingsRoot.node(item.instance()), item.settings());
+    }
+
+    /**
+     * Checks that each installed plugin in {@code applet} understands the settings the file gives it. A plugin that
+     * isn't installed is left for the host to show as missing.
+     *
+     * @throws AppletException saying which it doesn't
+     */
+    static void check(AppletConfig applet, List<? extends Plugin> installed) throws AppletException {
+        for (AppletConfig.Item item : applet.items()) {
+            for (Plugin plugin : installed) {
+                if (plugin.id().equals(item.plugin())) {
+                    for (Map.Entry<String, Object> setting : item.settings().values().entrySet()) {
+                        Optional<String> problem = plugin.settingProblem(setting.getKey(), setting.getValue());
+                        if (problem.isPresent()) {
+                            throw new AppletException(applet.name() + ": \"" + setting.getKey() + "\" in " + item.plugin() + ", "
+                                    + item.with() + ": " + problem.get());
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * The plugin for each of an applet's items, in order, or empty where it isn't installed. The same plugin twice
+     * gets two instances, since each is one running copy.
+     *
+     * @param discover finds the installed plugins, with new instances each time
+     * @throws AppletException if a plugin doesn't understand its settings
+     */
+    public static <P extends Plugin> List<Optional<P>> pluginsFor(AppletConfig applet, Supplier<List<P>> discover)
+            throws AppletException {
+        List<P> unused = new ArrayList<>(discover.get());
+        check(applet, unused);
+        List<Optional<P>> found = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
+        for (AppletConfig.Item item : applet.items()) {
+            if (!seen.add(item.plugin())) {
+                unused.addAll(discover.get());
+            }
+            Optional<P> plugin = unused.stream().filter(each -> each.id().equals(item.plugin())).findFirst();
+            plugin.ifPresent(unused::remove);
+            found.add(plugin);
+        }
+        return found;
+    }
+
+    /** What to show in place of a plugin an applet uses that isn't installed. */
+    public static String missing(AppletConfig.Item item) {
+        return "This application uses a plugin that isn't installed: " + item.plugin()
+                + "\n\nAdd its jar beside the others and start again. The rest of the application is unaffected.";
     }
 
     /** The AI assistant offered to plugins, if any. */

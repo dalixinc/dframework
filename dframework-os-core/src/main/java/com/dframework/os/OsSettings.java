@@ -6,10 +6,14 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.prefs.BackingStoreException;
 import java.util.prefs.Preferences;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+
+import com.dframework.core.applet.PluginConfig;
+import com.dframework.core.plugin.PluginServices;
 
 /**
  * OS Commander's settings, kept with the plugin's others so Swing and JavaFX
@@ -78,10 +82,67 @@ public final class OsSettings implements Safety {
     private static final String NEVER = "safety.never";
     private static final String APPROVED = "approved";
 
-    private final Preferences preferences;
+    /** What an applet's file calls the categories and operations to offer. Only the file can say: there's no choosing it. */
+    private static final String ALLOW = "allow";
 
+    /** Added to a fixed setting's explanation. */
+    public static final String FIXED = "This application keeps it as it is.";
+
+    private final Preferences preferences;
+    private final Function<String, Optional<PluginConfig.Value>> configured;
+
+    /** With nothing configured. */
     public OsSettings(Preferences preferences) {
+        this(preferences, name -> Optional.empty());
+    }
+
+    /** The plugin's settings, with whatever the application's file says about them. */
+    public OsSettings(PluginServices services) {
+        this(services.preferences(), services::configured);
+    }
+
+    private OsSettings(Preferences preferences, Function<String, Optional<PluginConfig.Value>> configured) {
         this.preferences = preferences;
+        this.configured = configured;
+    }
+
+    /** What's wrong with a setting in an applet's file, or empty if it's fine. The names are the saved settings' own. */
+    public static Optional<String> problem(String name, Object value) {
+        for (Setting setting : Setting.values()) {
+            if (setting.key.equals(name)) {
+                return value instanceof Long ? setting.rule.problem(value.toString()) : Optional.of("it should be a whole number.");
+            }
+        }
+        return switch (name) {
+            case LEVEL -> Stream.of(Level.values()).anyMatch(level -> level.word().equals(value)) ? Optional.empty()
+                    : Optional.of("it can be " + Stream.of(Level.values()).map(Level::word).collect(Collectors.joining(" or ")) + ".");
+            case NEVER -> value instanceof List<?> ? Optional.empty() : Optional.of("it should be a list in [ ].");
+            case ALLOW -> value instanceof List<?> list && !list.isEmpty() ? Optional.empty()
+                    : Optional.of("it should be a list in [ ], with something in it.");
+            default -> Optional.of(OsInfo.NAME + " has no setting called that.");
+        };
+    }
+
+    /** The categories and operation ids to offer, in small letters, or empty for all of them. */
+    public Optional<Set<String>> allow() {
+        return configured.apply(ALLOW).map(value -> names(String.join(",", ((List<?>) value.value()).stream().map(String::valueOf).toList())));
+    }
+
+    public boolean isFixed(Setting setting) {
+        return isFixed(setting.key);
+    }
+
+    @Override
+    public boolean isLevelFixed() {
+        return isFixed(LEVEL);
+    }
+
+    public boolean isNeverFixed() {
+        return isFixed(NEVER);
+    }
+
+    private boolean isFixed(String name) {
+        return configured.apply(name).map(PluginConfig.Value::fixed).orElse(false);
     }
 
     public int get(Setting setting) {

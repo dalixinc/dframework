@@ -35,6 +35,11 @@ tasks.test {
     inputs.file(rootProject.file("docs/USER_GUIDE.md"))
 }
 
+// The applets both demos can run, such as Disk Doctor: --args="--applet disk-doctor"
+tasks.processResources {
+    from(rootProject.file("applets")) { into("applets") }
+}
+
 application {
     mainClass = "com.dframework.demo.DemoApp"
 }

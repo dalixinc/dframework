@@ -9,6 +9,7 @@ module com.dframework.fx {
     requires transitive com.dframework.core;
 
     exports com.dframework.fx;
+    exports com.dframework.fx.applet;
     exports com.dframework.fx.theme;
     exports com.dframework.fx.field;
     exports com.dframework.fx.graph;

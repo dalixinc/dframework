@@ -1,0 +1,44 @@
+// Disk Doctor: an application made of plugins, described by this file alone.
+// The Swing and JavaFX demos both run it:
+//   ./gradlew :dframework-demo:run    --args="--applet disk-doctor"
+//   ./gradlew :dframework-fx-demo:run --args="--applet disk-doctor"
+{
+  "format": 1,
+  "name": "Disk Doctor",
+  "global": {
+    "theme": {"swing": "FlatLaf Light", "javafx": "Primer Light"},
+    "breadcrumbs": true,
+    "iconSet": "jewels"
+  },
+
+  // The Outlook bar: its groups, and the plugins in each.
+  "bar": [
+    {"group": "Examine", "items": [
+      // The same plugin twice, each with its own settings from below.
+      {"plugin": "com.dframework.os", "as": "Disks", "with": "disks"},
+      {"plugin": "com.dframework.os", "as": "Logs", "with": "logs"}
+    ]},
+    {"group": "Tools", "items": [
+      {"plugin": "com.dframework.apps"}
+    ]}
+  ],
+
+  // Settings, by plugin, then by the name the bar asks for them with.
+  // They're where each one starts. Those under "fixed" can't be changed.
+  "plugins": {
+    "com.dframework.os": {
+      "disks": {
+        "allow": ["Disks"],
+        "limit.seconds": 300,        // adding up a big folder takes a while
+        "safety.level": "look",
+        "fixed": ["safety.level"]
+      },
+      "logs": {
+        "allow": ["Logs"],
+        "limit.lines": 5000,
+        "safety.level": "look",
+        "fixed": ["safety.level"]
+      }
+    }
+  }
+}

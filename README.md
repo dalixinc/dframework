@@ -249,6 +249,10 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   unless you allow more, asks before every change, and never asks for
   administrator rights. The operations are data files, and you can add your
   own, which are checked and confirmed before they first run.
+  **Applets** are whole applications described by one file: a name, a theme,
+  the plugins on the bar and their settings, some of which can be fixed. The
+  same file runs in Swing (`DApplet`) and JavaFX (`FxApplet`).
+  [Disk Doctor](applets/disk-doctor.json) is one.
   Plugins can also use an AI assistant (`AiAssistant`): with `dframework-ai`
   and an `ANTHROPIC_API_KEY`, Claude explains a result in plain English.
   The plugin API is shared by both toolkits: identity, lifecycle, settings,
@@ -299,6 +303,7 @@ Requires JDK 21 (`JAVA_HOME` must point at it).
 ./gradlew build                      # compile, test, javadoc
 ./gradlew :dframework-demo:run       # launch the showcase
 ./gradlew :dframework-fx-demo:run    # launch the JavaFX showcase
+./gradlew :dframework-demo:run --args="--applet disk-doctor"   # an application made from one file
 ```
 
 `DFrameTest` needs a display and skips itself when headless.

@@ -2,21 +2,26 @@ package com.dframework.fx.plugin;
 
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashMap;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.ServiceLoader;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 import java.util.prefs.Preferences;
 
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.scene.Node;
+import javafx.scene.control.TextArea;
 import javafx.scene.image.Image;
 
 import com.dframework.core.ai.AiAssistant;
+import com.dframework.core.applet.AppletConfig;
+import com.dframework.core.applet.AppletException;
+import com.dframework.core.applet.PluginConfig;
 import com.dframework.core.audit.AuditLog;
 import com.dframework.core.icon.DIcons;
 import com.dframework.core.plugin.PluginCommand;
@@ -47,8 +52,8 @@ public final class FxPluginHost {
 
     private final PluginEnvironment environment;
     private final List<FxPluginPane> panes = new ArrayList<>();
-    /** How to bring each plugin forward, by id: selecting its Outlook bar item. */
-    private final Map<String, Runnable> showers = new HashMap<>();
+    /** The plugins on an Outlook bar, by id, or by {@link AppletConfig.Item#instance} in an applet. */
+    private final Map<String, Shown> shown = new LinkedHashMap<>();
     private final ObservableList<PluginCommand> commands = FXCollections.observableArrayList();
 
     /** A host recording to {@link AuditLog#getDefault()}. */
@@ -85,10 +90,19 @@ public final class FxPluginHost {
 
     /** Creates a pane hosting {@code plugin}. Its view is created when the pane is first shown. */
     public FxPluginPane mount(FxPlugin plugin) {
+        return mount(plugin, null);
+    }
+
+    /** @param item where the plugin is in an applet, or {@code null} if there isn't one */
+    private FxPluginPane mount(FxPlugin plugin, AppletConfig.Item item) {
         PluginEnvironment.validateId(plugin.id());
-        FxPluginPane pane = new FxPluginPane(plugin, Context::new);
+        FxPluginPane pane = new FxPluginPane(plugin, nameOf(plugin, item), (p, view) -> new Context(p, view, item));
         panes.add(pane);
         return pane;
+    }
+
+    private static String nameOf(FxPlugin plugin, AppletConfig.Item item) {
+        return item == null || item.title().isEmpty() ? plugin.name() : item.title();
     }
 
     /** Sets the AI assistant offered to plugins; {@code null} offers none. */
@@ -115,18 +129,78 @@ public final class FxPluginHost {
         List<FxPluginPane> mounted = new ArrayList<>();
         for (FxPlugin plugin : plugins) {
             FxPluginPane pane = mount(plugin);
-            DOutlookBar.Group group = groups.computeIfAbsent(plugin.category(), bar::addGroup);
-            DOutlookBar.Item item = group.addItem(plugin.name(), barIcon(plugin, bar), () -> show.accept(pane));
-            item.setPaletteIcon(paletteIcon(plugin));
-            showers.put(plugin.id(), () -> bar.setSelectedItem(item));
-            // Follow the icon set and the theme (flat icons have light and dark versions).
-            FxIcons.onChange(() -> {
-                item.setIcon(barIcon(plugin, bar));
-                item.setPaletteIcon(paletteIcon(plugin));
-            });
+            add(bar, groups.computeIfAbsent(plugin.category(), bar::addGroup), plugin, plugin.name(), plugin.id(), pane, show);
             mounted.add(pane);
         }
         return mounted;
+    }
+
+    /**
+     * Adds an applet's plugins to {@code bar}, in the groups, in the order and under the names its file gives them,
+     * each with its own settings. One that isn't installed is there too, saying so.
+     *
+     * @param discover finds the installed plugins, usually {@code FxPluginHost::discover}
+     * @return the panes, in order
+     * @throws AppletException if a plugin doesn't understand the settings the file gives it; nothing is added then
+     */
+    public List<FxPluginPane> addToOutlookBar(DOutlookBar bar, AppletConfig applet, Supplier<List<FxPlugin>> discover,
+            Consumer<FxPluginPane> show) throws AppletException {
+        Iterator<Optional<FxPlugin>> plugins = PluginEnvironment.pluginsFor(applet, discover).iterator();
+        List<FxPluginPane> mounted = new ArrayList<>();
+        for (AppletConfig.Group group : applet.bar()) {
+            DOutlookBar.Group added = bar.addGroup(group.title());
+            for (AppletConfig.Item item : group.items()) {
+                Optional<FxPlugin> found = plugins.next();
+                FxPlugin plugin = found.orElseGet(() -> new Missing(item));
+                FxPluginPane pane = mount(plugin, item);
+                // Not offered to other plugins if it's missing, so they can hide their buttons for it.
+                add(bar, added, plugin, nameOf(plugin, item), found.isPresent() ? item.instance() : null, pane, show);
+                mounted.add(pane);
+            }
+        }
+        return mounted;
+    }
+
+    /** @param instance what {@link #open} finds it by, or {@code null} if it can't be */
+    private void add(DOutlookBar bar, DOutlookBar.Group group, FxPlugin plugin, String name, String instance, FxPluginPane pane,
+            Consumer<FxPluginPane> show) {
+        DOutlookBar.Item item = group.addItem(name, barIcon(plugin, bar), () -> show.accept(pane));
+        item.setPaletteIcon(paletteIcon(plugin));
+        if (instance != null) {
+            shown.putIfAbsent(instance, new Shown(pane, () -> bar.setSelectedItem(item)));
+        }
+        // Follow the icon set and the theme (flat icons have light and dark versions).
+        FxIcons.onChange(() -> {
+            item.setIcon(barIcon(plugin, bar));
+            item.setPaletteIcon(paletteIcon(plugin));
+        });
+    }
+
+    /** Stands in for a plugin an applet uses that isn't installed. */
+    private record Missing(AppletConfig.Item item) implements FxPlugin {
+
+        @Override
+        public String id() {
+            return item.plugin();
+        }
+
+        @Override
+        public String name() {
+            return item.plugin();
+        }
+
+        @Override
+        public String iconId() {
+            return "warning";
+        }
+
+        @Override
+        public Node createView(FxPluginContext context) {
+            TextArea text = new TextArea(PluginEnvironment.missing(item));
+            text.setEditable(false);
+            text.setWrapText(true);
+            return text;
+        }
     }
 
     /**
@@ -134,7 +208,7 @@ public final class FxPluginHost {
      * an Outlook bar by {@link #addToOutlookBar}.
      */
     public boolean canOpen(String pluginId) {
-        return showers.containsKey(pluginId) && pane(pluginId).isPresent();
+        return find(pluginId).isPresent();
     }
 
     /**
@@ -146,17 +220,19 @@ public final class FxPluginHost {
      * @return false if the plugin can't be opened, failed to start or didn't understand
      */
     public boolean open(String pluginId, Map<String, String> request) {
-        Runnable shower = showers.get(pluginId);
-        Optional<FxPluginPane> pane = pane(pluginId);
-        if (shower == null || pane.isEmpty()) {
-            return false;
-        }
-        shower.run();
-        return pane.get().request(request);
+        Optional<Shown> found = find(pluginId);
+        found.ifPresent(plugin -> plugin.select().run());
+        return found.map(plugin -> plugin.pane().request(request)).orElse(false);
     }
 
-    private Optional<FxPluginPane> pane(String pluginId) {
-        return panes.stream().filter(p -> p.getPlugin().id().equals(pluginId)).findFirst();
+    /** A plugin on an Outlook bar, and how to bring it forward: selecting its item. */
+    private record Shown(FxPluginPane pane, Runnable select) {
+    }
+
+    /** By its exact name, or else the first of that plugin on the bar, whichever settings it has. */
+    private Optional<Shown> find(String pluginId) {
+        return Optional.ofNullable(shown.get(pluginId)).or(() -> shown.values().stream()
+                .filter(each -> each.pane().getPlugin().id().equals(pluginId)).findFirst());
     }
 
     /** The plugin's Outlook bar icon in the application's icon set, for the bar's icon size. */
@@ -190,10 +266,18 @@ public final class FxPluginHost {
 
         private final FxPlugin plugin;
         private final FxPluginPane pane;
+        /** Where it is in an applet, or {@code null} if there isn't one. */
+        private final AppletConfig.Item item;
 
-        Context(FxPlugin plugin, FxPluginPane pane) {
+        Context(FxPlugin plugin, FxPluginPane pane, AppletConfig.Item item) {
             this.plugin = plugin;
             this.pane = pane;
+            this.item = item;
+        }
+
+        /** In a palette, commands go under what the applet calls the plugin, so two of the same can be told apart. */
+        private String category(String category) {
+            return plugin.name().equals(category) ? nameOf(plugin, item) : category;
         }
 
         @Override
@@ -213,12 +297,17 @@ public final class FxPluginHost {
 
         @Override
         public Preferences preferences() {
-            return environment.preferencesFor(plugin);
+            return item == null ? environment.preferencesFor(plugin) : environment.preferencesFor(item);
+        }
+
+        @Override
+        public Optional<PluginConfig.Value> configured(String setting) {
+            return item == null ? Optional.empty() : item.settings().value(setting);
         }
 
         @Override
         public void addCommand(String category, String name, Runnable action) {
-            commands.add(new PluginCommand(plugin.id(), category, name, action));
+            commands.add(new PluginCommand(plugin.id(), category(category), name, action));
         }
 
         @Override

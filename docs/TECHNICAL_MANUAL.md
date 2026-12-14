@@ -247,6 +247,7 @@ graph LR
 | `audit` | `AuditLog` |
 | `ai` | `AiAssistant`, `AiPrompt`, `AiAnswer`, `AiException` |
 | `exec` | `CommandRunner`, `CommandLines` |
+| `applet` | `AppletConfig`, `AppletReader`, `PluginConfig`, `ConfiguredPreferences`, `AppletException`: an application described by a file |
 | `plugin` | `Plugin`, `PluginServices`, `PluginRuntime` (the lifecycle), `PluginEnvironment` (discovery, settings, AI), `PluginCommand` |
 | `icon` | `DIcons` (the icon packs, by id), `IconSet` |
 
@@ -272,6 +273,7 @@ user-facing text), `version.properties` (stamped at build time),
 | `busy` | `DBusyPanel` |
 | `panel` | `DCollapsiblePane` |
 | `plugin` | `DPlugin`, `PluginContext`, `DPluginPane`, `DPluginHost` |
+| `applet` | `DApplet`, a window built from an applet's file |
 | `ai` | `DExplainPane` |
 | `exec` | `DCommandPane` |
 | `util` | `DResources` |
@@ -1383,6 +1385,33 @@ App Manager*.
   bring forward, so `canOpen` says no. The default `PluginServices`
   methods answer `false`, so a host that predates them still compiles.
 
+**Applets.** An applet is an application described by a file
+([guide §18](USER_GUIDE.md#an-application-from-a-file-applets)). The design
+note's [section 1](design/os-commander-and-configuration.md#1-a-configuration-file)
+says why.
+- **`AppletReader`** is strict, like `OperationReader`: an unknown field, a
+  setting nothing uses, or the same plugin and settings twice is an
+  `AppletException` with the reason.
+- **The file stays in front of `Preferences`.** `ConfiguredPreferences` is a
+  `Preferences` that answers from the file if the setting is fixed, then from
+  what's saved, then from the file's starting value. A plugin reads its
+  settings as it always did and needs no change. Nothing from the file is
+  copied into the saved settings, so a new version of the file takes effect
+  for everyone who hasn't chosen otherwise.
+- **Writing a fixed setting does nothing,** rather than throwing: a plugin
+  that doesn't know about applets may write one.
+- **Two of the same plugin** are two instances, because an instance is one
+  running copy. `PluginEnvironment.pluginsFor` calls `discover` again for each
+  repeat. Their settings and `open` go by `id#name`; `open` with the id alone
+  finds the first on the bar.
+- **`Plugin.settingProblem`** lets a plugin say what it accepts. The default
+  refuses everything, so a setting meant for a plugin that ignores it is
+  reported, not silently useless.
+- **`DApplet` and `FxApplet`** build the window. Choices are saved under
+  `com/dframework/applets/<applet id>`.
+- **Not yet:** opening another window from the bar, which the reader refuses
+  as "not possible yet", and signing the file.
+
 **Trust.** Plugins run in the host's class loader with the host's
 permissions, exactly like ActiveX controls. There's no sandbox, and
 documentation says so. Separate class loaders, for unloading plugins or
@@ -2323,7 +2352,11 @@ files and applets are in the [design note](design/os-commander-and-configuration
   up again and puts the choices through `readiness` and the input rules; the
   saved command is only shown, so editing the file can't run anything new.
 - **Settings** (`OsSettings`) are in the plugin's `Preferences`. A value out
-  of range counts as its default.
+  of range counts as its default. An applet's file can start or fix them, and
+  `OsSettings.problem` checks what it says by the same rules.
+- **`allow`**, from an applet's file only, is applied as the library loads
+  (`OperationLibrary.only`). What isn't listed isn't there, so the menus, the
+  palette and the history need no rule of their own.
 - **AI.** `OsExplainPrompt` sends at most 120 lines of 300 characters, 16,000
   in all, inside `<result>` tags as data, with `<` and `>` replaced, and says
   how much was left out.
@@ -2336,7 +2369,7 @@ files and applets are in the [design note](design/os-commander-and-configuration
 
 ## 7. Testing strategy
 
-**774 tests**, all run by `./gradlew build`, at home and on GitHub.
+**799 tests**, all run by `./gradlew build`, at home and on GitHub.
 
 ### Checks on GitHub
 
@@ -2456,6 +2489,7 @@ static void requireDisplay() {
 | looking at computers we don't have | `TestSystems` describes Zorin, Arch and Windows 11 machines for `FakeComputer`, a `Probe`. `CommanderTest` gives operations sample output and checks the tables; `OperationLibraryTest` checks every bundled file, including that no read-only command contains a word that changes a system |
 | OS Commander's views | `OsPluginTest` (Swing and JavaFX) mounts the plugin on a tiny made-up computer and a throwaway folder: runs, greyed operations, typed values, replaying from history, clearing it (the question answered through a hook) and settings |
 | the guide's sample operation file | `UserGuideExamplesTest` loads it with the real reader |
+| applets | `AppletReaderTest` and `ConfiguredPreferencesTest` need no toolkit. `DAppletTest` and `FxAppletTest` build a window from a file with one plugin twice and one missing. `AppletFilesTest` (both demos) checks every file in `applets/`, and the guide's sample, against the real plugins |
 | one plugin opening another | `DPluginHostTest` and `FxPluginHostTest` open a plugin that understands one key, ignores another and throws on a third |
 | App Manager's views | `AppsPluginTest` (Swing and JavaFX) mounts the plugin on an engine pointed at a throwaway home, answers its questions through hooks, and starts, quits and resets the test app, checking the command preview, the audit records and the status line |
 | calling Claude | a local fake Messages API serving server-sent events (`ClaudeAssistantTest`), and stand-in assistants (`DExplainPaneTest`, `FxExplainPaneTest`, which streams, stops and sends nothing without credentials) |
@@ -2627,6 +2661,9 @@ The user's own audit log showed which steps they had taken.
   application, so they suit screens that last as long as the app, not
   short-lived dialogs. A `remove` returning a handle is a possible
   refinement.
+- **Applets' files** are read by OS Commander alone so far; the other plugins
+  take no settings from them. Copies of OS Commander in one applet share a
+  history file.
 - **Port Watch shows only your own programs** unless run as an
   administrator, and its Windows listing has run on
   GitHub's Windows computers but not yet on a real desktop.

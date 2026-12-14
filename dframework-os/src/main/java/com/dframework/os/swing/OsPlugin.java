@@ -3,6 +3,7 @@ package com.dframework.os.swing;
 import java.net.URL;
 import java.nio.file.Path;
 import java.time.Clock;
+import java.util.Optional;
 import java.util.function.Supplier;
 
 import javax.swing.JComponent;
@@ -68,7 +69,7 @@ public final class OsPlugin implements DPlugin {
     @Override
     public JComponent createView(PluginContext context) {
         view = new OsView(context, new SystemInfo(computer.get(), Clock.systemUTC()),
-                new Commander(computer.get(), new OsSettings(context.preferences())), folder);
+                new Commander(computer.get(), new OsSettings(context)), folder);
         context.addCommand(OsInfo.NAME, "Look at This Computer Again", view::refresh);
         context.addCommand(OsInfo.NAME, "Copy Everything About This Computer", view::copyAll);
         context.addCommand(OsInfo.NAME, "Show Operations", view::showOperations);
@@ -84,6 +85,11 @@ public final class OsPlugin implements DPlugin {
         context.addCommand(OsInfo.NAME, "Copy Command", view::copyCommand);
         context.addCommand(OsInfo.NAME, "Show or Hide Under the Hood", view::toggleUnderTheHood);
         return view;
+    }
+
+    @Override
+    public Optional<String> settingProblem(String setting, Object value) {
+        return OsSettings.problem(setting, value);
     }
 
     @Override

@@ -41,13 +41,14 @@ public class DPluginPane extends JPanel {
     private final transient PluginRuntime<JComponent> runtime;
     private final JPanel header = new JPanel(new BorderLayout(8, 0));
 
-    DPluginPane(DPlugin plugin, PluginContextFactory contexts) {
+    /** @param name what to call it here, usually the plugin's own name */
+    DPluginPane(DPlugin plugin, String name, PluginContextFactory contexts) {
         super(new BorderLayout());
         this.plugin = plugin;
         this.context = contexts.create(plugin, this);
         this.runtime = new PluginRuntime<>(plugin, context, () -> plugin.createView(context));
 
-        JLabel title = new JLabel(plugin.name(), headerIcon(plugin), SwingConstants.LEADING);
+        JLabel title = new JLabel(name, headerIcon(plugin), SwingConstants.LEADING);
         SwingIcons.onChange(() -> title.setIcon(headerIcon(plugin)));
         title.setFont(title.getFont().deriveFont(Font.BOLD, title.getFont().getSize2D() * 1.15f));
         title.setIconTextGap(8);

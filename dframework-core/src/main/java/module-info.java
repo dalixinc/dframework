@@ -7,6 +7,7 @@ module com.dframework.core {
 
     exports com.dframework.core;
     exports com.dframework.core.ai;
+    exports com.dframework.core.applet;
     exports com.dframework.core.audit;
     exports com.dframework.core.command;
     exports com.dframework.core.nav;

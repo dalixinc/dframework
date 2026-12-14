@@ -1,0 +1,233 @@
+package com.dframework.swing.applet;
+
+import java.awt.BorderLayout;
+import java.awt.CardLayout;
+import java.awt.event.KeyEvent;
+import java.awt.event.WindowEvent;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Optional;
+import java.util.function.Supplier;
+import java.util.prefs.Preferences;
+import java.util.stream.Collectors;
+
+import javax.swing.ButtonGroup;
+import javax.swing.JMenu;
+import javax.swing.JMenuBar;
+import javax.swing.JMenuItem;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JRadioButtonMenuItem;
+import javax.swing.KeyStroke;
+
+import com.dframework.core.CloseAction;
+import com.dframework.core.DFramework;
+import com.dframework.core.applet.AppletConfig;
+import com.dframework.core.applet.AppletException;
+import com.dframework.core.audit.AuditLog;
+import com.dframework.core.icon.DIcons;
+import com.dframework.core.icon.IconSet;
+import com.dframework.swing.DFrame;
+import com.dframework.swing.command.DCommandPalette;
+import com.dframework.swing.nav.DBreadcrumbBar;
+import com.dframework.swing.nav.DBreadcrumbBar.Crumb;
+import com.dframework.swing.nav.DOutlookBar;
+import com.dframework.swing.plugin.DPlugin;
+import com.dframework.swing.plugin.DPluginHost;
+import com.dframework.swing.plugin.DPluginPane;
+import com.dframework.swing.theme.DTheme;
+import com.dframework.swing.theme.ThemeManager;
+import com.dframework.swing.util.SwingIcons;
+
+/**
+ * A whole application built from its {@link AppletConfig}: a window with the
+ * applet's name, an Outlook bar of its plugins, and menus for the theme and
+ * icons.
+ *
+ * <pre>{@code
+ * DApplet applet = DApplet.create(AppletReader.read(Path.of("disk-doctor.json")));
+ * applet.frame().setVisible(true);
+ * }</pre>
+ *
+ * <p>What people choose, in the applet and in its plugins, is saved under the
+ * applet's own id, so it shares nothing with other applets or with the same
+ * plugins elsewhere. Use it on the event dispatch thread.
+ */
+public final class DApplet {
+
+    /** Where applets' settings are: one child node per applet id. */
+    private static final String SETTINGS_NODE = "com/dframework/applets";
+
+    private static final String THEME = "theme";
+    private static final String ICON_SET = "iconSet";
+
+    private final AppletConfig config;
+    private final Preferences settings;
+    private final DPluginHost host;
+    private final DOutlookBar bar = new DOutlookBar();
+    private final CardLayout cards = new CardLayout();
+    private final JPanel screens = new JPanel(cards);
+    private final DFrame frame;
+
+    /**
+     * Builds the applet from the plugins on the classpath, ready to show.
+     *
+     * @throws AppletException if there's no such theme in Swing, or a plugin doesn't understand its settings
+     */
+    public static DApplet create(AppletConfig config) throws AppletException {
+        return new DApplet(config, DPluginHost::discover, AuditLog.getDefault(),
+                Preferences.userRoot().node(SETTINGS_NODE).node(config.id()));
+    }
+
+    /**
+     * @param discover finds the installed plugins, with new instances each time
+     * @param settings where to keep the applet's settings; tests pass a throwaway node
+     */
+    public DApplet(AppletConfig config, Supplier<List<DPlugin>> discover, AuditLog auditLog, Preferences settings)
+            throws AppletException {
+        this.config = config;
+        this.settings = settings;
+        DTheme start = startingTheme(config);
+        this.host = new DPluginHost(auditLog, settings.node("plugins"));
+
+        // Before anything is drawn, and the icons before the bar asks for them.
+        ThemeManager.applyOrFallback(theme(settings.get(THEME, "")).orElse(start), DTheme.FLAT_LIGHT);
+        DIcons.setIconSet(savedIconSet());
+
+        for (DPluginPane pane : host.addToOutlookBar(bar, config, discover, this::show)) {
+            screens.add(pane, String.valueOf(System.identityHashCode(pane)));
+        }
+        JPanel main = new JPanel(new BorderLayout());
+        main.add(screens, BorderLayout.CENTER);
+        if (config.breadcrumbs()) {
+            main.add(breadcrumbs(), BorderLayout.NORTH);
+        }
+        JPanel root = new JPanel(new BorderLayout());
+        root.add(bar, BorderLayout.WEST);
+        root.add(main, BorderLayout.CENTER);
+        this.frame = DFrame.builder()
+                .title(config.name())
+                .closeAction(CloseAction.EXIT)
+                .lafDecorated(true)
+                .content(root)
+                .size(1000, 640)
+                .rememberBounds("applet." + config.id())
+                .build();
+        DCommandPalette palette = DCommandPalette.install(frame).addOutlookBar(bar);
+        frame.setJMenuBar(menus(palette));
+        bar.setSelectedItem(bar.getGroups().get(0).getItems().get(0));
+    }
+
+    /** The window, not yet shown. */
+    public DFrame frame() {
+        return frame;
+    }
+
+    /** Its plugins, for setting the AI assistant, say. */
+    public DPluginHost host() {
+        return host;
+    }
+
+    public DOutlookBar bar() {
+        return bar;
+    }
+
+    /** Stops the plugins' background work. Call it as the application exits. */
+    public void dispose() {
+        host.disposeAll();
+    }
+
+    private void show(DPluginPane pane) {
+        cards.show(screens, String.valueOf(System.identityHashCode(pane)));
+    }
+
+    private static DTheme startingTheme(AppletConfig config) throws AppletException {
+        if (config.swingTheme().isEmpty()) {
+            return DTheme.FLAT_LIGHT;
+        }
+        return theme(config.swingTheme()).orElseThrow(() -> new AppletException(config.name() + ": Swing has no theme called \""
+                + config.swingTheme() + "\". It has " + Arrays.stream(DTheme.values()).map(DTheme::displayName)
+                .collect(Collectors.joining(", "))));
+    }
+
+    private static Optional<DTheme> theme(String name) {
+        return Arrays.stream(DTheme.values()).filter(theme -> theme.displayName().equals(name)).findFirst();
+    }
+
+    private IconSet savedIconSet() {
+        String saved = settings.get(ICON_SET, "");
+        return Arrays.stream(IconSet.values()).filter(set -> set.name().equals(saved)).findFirst()
+                .or(config::iconSet).orElse(IconSet.JEWELS);
+    }
+
+    /** The applet, the group and the plugin. The first two go to their first plugin. */
+    private DBreadcrumbBar breadcrumbs() {
+        DBreadcrumbBar crumbs = new DBreadcrumbBar();
+        Runnable sync = () -> bar.getSelectedItem().ifPresent(item -> crumbs.setPath(
+                new Crumb(config.name(), SwingIcons.small("dframework", 16).orElse(null), bar.getGroups().get(0).getItems().get(0)),
+                Crumb.of(item.group().getTitle(), item.group().getItems().get(0)),
+                Crumb.of(item.getText(), item)));
+        bar.addPropertyChangeListener(DOutlookBar.SELECTED_ITEM_PROPERTY, e -> sync.run());
+        SwingIcons.onChange(sync);
+        crumbs.addCrumbListener(crumb -> {
+            if (crumb.value() instanceof DOutlookBar.Item item) {
+                bar.setSelectedItem(item);
+            }
+        });
+        return crumbs;
+    }
+
+    private JMenuBar menus(DCommandPalette palette) {
+        JMenu file = new JMenu("File");
+        file.setMnemonic(KeyEvent.VK_F);
+        JMenuItem commands = new JMenuItem("Command Palette...");
+        commands.setAccelerator(DCommandPalette.DEFAULT_KEY_STROKE);
+        commands.addActionListener(e -> palette.open());
+        JMenuItem exit = new JMenuItem("Exit");
+        exit.setMnemonic(KeyEvent.VK_X);
+        exit.setAccelerator(KeyStroke.getKeyStroke("ctrl Q"));
+        exit.addActionListener(e -> frame.dispatchEvent(new WindowEvent(frame, WindowEvent.WINDOW_CLOSING)));
+        file.add(commands);
+        file.addSeparator();
+        file.add(exit);
+
+        JMenu theme = new JMenu("Theme");
+        theme.setMnemonic(KeyEvent.VK_T);
+        ButtonGroup themes = new ButtonGroup();
+        for (DTheme each : DTheme.available()) {
+            JRadioButtonMenuItem item = new JRadioButtonMenuItem(each.displayName(), ThemeManager.current().orElse(null) == each);
+            item.addActionListener(e -> {
+                ThemeManager.apply(each);
+                settings.put(THEME, each.displayName());
+            });
+            themes.add(item);
+            theme.add(item);
+        }
+        theme.addSeparator();
+        JMenu icons = new JMenu("Icon Set");
+        ButtonGroup sets = new ButtonGroup();
+        for (IconSet set : IconSet.values()) {
+            JRadioButtonMenuItem item = new JRadioButtonMenuItem(set.displayName(), DIcons.iconSet() == set);
+            item.addActionListener(e -> {
+                DIcons.setIconSet(set);
+                settings.put(ICON_SET, set.name());
+            });
+            sets.add(item);
+            icons.add(item);
+        }
+        theme.add(icons);
+
+        JMenu help = new JMenu("Help");
+        help.setMnemonic(KeyEvent.VK_H);
+        JMenuItem about = new JMenuItem("About " + config.name());
+        about.addActionListener(e -> JOptionPane.showMessageDialog(frame, config.name() + "\n\nMade with "
+                + DFramework.nameAndVersion() + ".\nJava " + Runtime.version(), about.getText(), JOptionPane.INFORMATION_MESSAGE));
+        help.add(about);
+
+        JMenuBar menus = new JMenuBar();
+        menus.add(file);
+        menus.add(theme);
+        menus.add(help);
+        return menus;
+    }
+}

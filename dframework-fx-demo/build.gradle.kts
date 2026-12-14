@@ -24,6 +24,11 @@ tasks.withType<JavaCompile>().configureEach {
     options.compilerArgs.add("-Xlint:-requires-automatic,-requires-transitive-automatic")
 }
 
+// The applets both demos can run, such as Disk Doctor: --args="--applet disk-doctor"
+tasks.processResources {
+    from(rootProject.file("applets")) { into("applets") }
+}
+
 application {
     mainModule = "com.dframework.fxdemo"
     mainClass = "com.dframework.fxdemo.FxDemoApp"

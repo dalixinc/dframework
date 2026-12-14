@@ -52,23 +52,25 @@ final class SettingsPane extends JPanel {
             DTextField field = new DTextField(String.valueOf(settings.get(setting)), 7);
             field.setValidator(setting.rule().validator());
             field.getDocument().addDocumentListener(onChange(() -> settings.set(setting, field.getText())));
+            field.setEnabled(!settings.isFixed(setting));
             fields.put(setting, field);
             JLabel label = new JLabel(setting.label());
             label.setLabelFor(field);
             place(form, label, 0, row, 1);
             place(form, field, 1, row, 1);
-            place(form, new WrappedText(setting.plain()), 2, row++, 1);
+            place(form, new WrappedText(explain(setting.plain(), settings.isFixed(setting))), 2, row++, 1);
         }
         level.setSelectedItem(settings.level());
         level.addActionListener(e -> {
             settings.setLevel((Safety.Level) level.getSelectedItem());
             safetyChanged.run();
         });
+        level.setEnabled(!settings.isLevelFixed());
         JLabel levelLabel = new JLabel(OsSettings.LEVEL_LABEL);
         levelLabel.setLabelFor(level);
         place(form, levelLabel, 0, row, 1);
         place(form, level, 1, row, 1);
-        place(form, new WrappedText(OsSettings.LEVEL_PLAIN), 2, row++, 1);
+        place(form, new WrappedText(explain(OsSettings.LEVEL_PLAIN, settings.isLevelFixed())), 2, row++, 1);
 
         never.setText(settings.neverText());
         never.setValidator(text -> OsSettings.unknown(text, menu.get()));
@@ -76,11 +78,12 @@ final class SettingsPane extends JPanel {
             settings.setNever(never.getText());
             safetyChanged.run();
         }));
+        never.setEnabled(!settings.isNeverFixed());
         JLabel neverLabel = new JLabel(OsSettings.NEVER_LABEL);
         neverLabel.setLabelFor(never);
         place(form, neverLabel, 0, row, 1);
         place(form, never, 1, row, 1);
-        place(form, new WrappedText(OsSettings.NEVER_PLAIN), 2, row++, 1);
+        place(form, new WrappedText(explain(OsSettings.NEVER_PLAIN, settings.isNeverFixed())), 2, row++, 1);
 
         JButton reset = new JButton("Back to defaults");
         reset.setToolTipText(OsSettings.RESET_HINT);
@@ -90,6 +93,11 @@ final class SettingsPane extends JPanel {
         place(form, new WrappedText("Your own operations go in " + OsInfo.operationsFolder(folder) + "\nThe history is in "
                 + OsInfo.historyFile(folder)), 0, row, 3);
         add(form, BorderLayout.NORTH);
+    }
+
+    /** Says when the application's file keeps a setting as it is: a grey control doesn't explain itself. */
+    private static String explain(String plain, boolean fixed) {
+        return fixed ? plain + " " + OsSettings.FIXED : plain;
     }
 
     private static DocumentListener onChange(Runnable change) {
@@ -128,7 +136,8 @@ final class SettingsPane extends JPanel {
     void reset() {
         settings.reset();
         level.setSelectedItem(settings.level());
-        fields.forEach((setting, field) -> field.setText(String.valueOf(setting.byDefault())));
+        fields.forEach((setting, field) -> field.setText(String.valueOf(settings.get(setting))));
+        settings.reset();   // again: showing a starting value saved it, as if it had been chosen
     }
 
     /** For tests. */
