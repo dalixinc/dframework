@@ -2121,6 +2121,14 @@ written, so it's built on the JDK instead.
 - **What it refuses**, checked by `DServerTest`: hidden files (`.env`,
   `.git`), symbolic links, and `..` or `%2e%2e` paths out of the folder,
   all as 404; and anything but `GET` and `HEAD`.
+- **Hidden files on Windows.** The JDK's handler asks the system what's
+  hidden, and on Windows a name beginning with a dot isn't, so until
+  December 2026 the D Server served `.env` there. The first build on
+  Windows caught it. A filter (`KeepPrivate`) now refuses them on every
+  system. It checks the file's real name too, since `.git` can also be asked
+  for as `GIT~1`, and refuses junctions that lead out of the folder. On
+  Windows a folder's listing still shows the names, and `jwebserver` itself
+  still serves them.
 - **Safe by default.** It binds to the loopback address unless *Share on
   my network* is on (`0.0.0.0`). Both views ask before sharing on the
   network, and before serving the home folder or a disk's root

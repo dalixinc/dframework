@@ -2020,7 +2020,9 @@ try `status:404` to see what's missing.
 The file server is careful, and the D Server keeps it that way:
 
 - it only reads, answering `GET` and `HEAD` and nothing that changes files;
-- hidden files and folders (`.env`, `.git`, `.ssh`) get *404 Not Found*;
+- hidden files and folders (`.env`, `.git`, `.ssh`) get *404 Not Found*. On
+  Windows their names can still appear in a folder's list, and the
+  `jwebserver` command would serve them;
 - so do symbolic links, and paths that try to climb out with `..`;
 - it asks before serving your whole home folder or the whole disk, and
   before sharing anything on your network.

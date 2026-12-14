@@ -68,9 +68,19 @@ class DServerTest {
         Path inside = Files.createDirectory(site.resolve("public"));
         Files.writeString(site.resolve("secret.txt"), "outside");
         Files.writeString(inside.resolve(".env"), "API_KEY=x");
+        Files.writeString(Files.createDirectory(inside.resolve(".git")).resolve("config"), "token=x");
+        Files.writeString(inside.resolve("a.b.txt"), "dots elsewhere are fine");
         Files.createSymbolicLink(inside.resolve("link"), site);
         try (DServer server = DServer.start(new ServeOptions(inside.toString(), 0, false), heard::add)) {
-            assertThat(get(server, "/.env").statusCode()).isEqualTo(404);
+            assertThat(get(server, "/a.b.txt").statusCode()).isEqualTo(200);
+            for (String hidden : List.of("/.env", "/%2Eenv", "/.git/", "/.git/config", "/%5C.env", "/.git%5Cconfig",
+                    "/ENV~1", "/GIT~1/config")) {   // the last two are Windows' short names for them
+                assertThat(get(server, hidden).statusCode()).as(hidden).isEqualTo(404);
+            }
+            HttpResponse<String> refused = get(server, "/.env");
+            assertThat(refused.body()).doesNotContain("API_KEY");
+            awaitHeard(10);
+            assertThat(heard).as("refused requests are listed too").filteredOn(ServeRequest::failed).hasSize(9);
             assertThat(get(server, "/link/secret.txt").statusCode()).isEqualTo(404);
             assertThat(get(server, "/../secret.txt").statusCode()).isEqualTo(404);
             assertThat(get(server, "/%2e%2e/secret.txt").statusCode()).isEqualTo(404);
