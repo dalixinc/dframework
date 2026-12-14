@@ -3,12 +3,12 @@
 | | |
 |---|---|
 | **Date** | 14 December 2026 |
-| **`main`** | [`130b025`](https://github.com/dalixinc/dframework/commit/130b025), "Merge pull request #33 from dalixinc/os-guardrails" (14 Dec) |
+| **`main`** | [`4e562ae`](https://github.com/dalixinc/dframework/commit/4e562ae), "Merge pull request #35 from dalixinc/applet-config" (14 Dec) |
 | **Version** | 4.2.0 (4.1.2, 4.1.1 and 4.1.0 before that, 4.0.0 at the revival), shown at the right of both demos' status bars and in *Help › About DFramework* |
-| **Open work** | The configuration system (applets), on the branch `applet-config`. Next: the Plugin Manager, then a release workflow. Dale's tests of OS Commander on Windows and Arch are still to come. |
+| **Open work** | The Plugin Manager, on the branch `plugin-manager`. Next: a release workflow. Dale's tests of OS Commander on Windows and Arch are still to come. |
 | **Repository** | https://github.com/dalixinc/dframework (public) |
 
-*A living document. It will be edited as the work moves on. It describes the branch `applet-config`, which is `main` plus the configuration system.*
+*A living document. It will be edited as the work moves on. It describes the branch `plugin-manager`, which is `main` plus the Plugin Manager.*
 
 *First written by Quartus for Dale on 9 December, from a read-only look at the repository. Brought up to date by Claudelet on 12 December, after PRs #6 to #18 landed, again after #19 (the D Server) and #20, on 13 December with Port Watch and then the Certificate Inspector, and on 14 December with OS Commander. The work described here is by Dale, Claudelet and the Image 7 team, with icons by Erin.*
 
@@ -425,7 +425,7 @@ As each JavaFX component was written, Claudelet moved the part that doesn't draw
 
 ### Results (14 Dec, on the `os-commander` branch)
 
-**799 tests, no failures, two skipped** (Quartus counted 387 on 9 Dec; 598 on 13 Dec, before the icon gallery and OS Commander).
+**816 tests, no failures, two skipped** (Quartus counted 387 on 9 Dec; 598 on 13 Dec, before the icon gallery and OS Commander).
 
 | Module | Tests |
 |---|---|
@@ -463,7 +463,7 @@ Results are written as XML under each module's `build/test-results/test/`. For t
 
 ## 9. Branches and pull requests
 
-**The work up to #33 is merged:** OS Commander (#27), the checks on GitHub (#28) and OS Commander's safety levels (#33) came after the table below. Dependabot also opens pull requests of its own, to update libraries. The merged feature branches `fx-busy-overlay`, `fx-collapsible-pane`, `fx-icon-theme`, `d-server`, `state-of-play-dec12`, `port-watch` and `cert-inspector` can be deleted if they're still on GitHub.
+**The work up to #35 is merged:** OS Commander (#27), the checks on GitHub (#28), OS Commander's safety levels (#33) and applets (#35) came after the table below. Dependabot also opens pull requests of its own, to update libraries. The merged feature branches `fx-busy-overlay`, `fx-collapsible-pane`, `fx-icon-theme`, `d-server`, `state-of-play-dec12`, `port-watch` and `cert-inspector` can be deleted if they're still on GitHub.
 
 | Pull requests | What | How they reached `main` |
 |---|---|---|
@@ -522,7 +522,7 @@ Dale's order, agreed on 12 December: one at a time, each on its own branch and p
    - **Certificate Inspector**: a host's whole TLS chain as `openssl s_client` shows it, who signed what, and when each expires. **Done** (#23), with the version raised to 4.1.0. It uses Java's own TLS rather than running `openssl`. It now has its own jewel.
    - The brochure's other ideas, for later: Log Lens, Startup Manager, Disk Map, Package Desk, JVM Inspector.
 3. **OS Commander**: **built**, as 4.2.0, and waiting for Dale's tests. Several 4.2.x releases are expected. The [design note](design/os-commander-and-configuration.md) proposes what comes after: configuration files, applets and a Hacking tab. Its safety levels are **built**, with a check on home-made operations, and so is the configuration file: an application described by one file, with Disk Doctor (`applets/disk-doctor.json`) as the example.
-4. **Plugin infrastructure** (next): a Plugin Manager (turn plugins on and off, see versions and where each came from), a starter template for new plugins, and tidy-ups (icon listeners that can't be removed, plugins that can't be unloaded).
+4. **Plugin infrastructure**: a Plugin Manager (turn plugins on and off, see versions and where each came from, change settings) is **built**. Still to come: a starter template for new plugins, and tidy-ups (icon listeners that can't be removed, plugins that can't be unloaded).
 5. **Finish roadmap step 5:** bring the JavaFX showcase's own screens up to the Swing one's.
 
 Still worth doing, from the 9 December list:
