@@ -158,7 +158,8 @@ public final class Commander {
         return switch (operation.risk()) {
             case READ_ONLY -> mislabelled(operation, () -> Destructive.in(operation));
             case CHANGES_SYSTEM -> safety.level() == Safety.Level.ASK ? Optional.empty()
-                    : Optional.of("This changes the system, and OS Commander is set to only look. The Settings tab can change that.");
+                    : Optional.of("This changes the system, and OS Commander is set to only look."
+                            + (safety.isLevelFixed() ? "" : " The Settings tab can change that."));
             case NEEDS_ELEVATION -> Optional.of("This needs administrator rights, which OS Commander never asks for. "
                     + "Copy the command and run it yourself" + (os.isWindows() ? " as an administrator." : " with sudo."));
         };

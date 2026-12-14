@@ -412,6 +412,7 @@ class OsPluginTest {
             pane.reset();
             assertThat(pane.field(OsSettings.Setting.SECONDS).getText()).isEqualTo("180");
         });
+        assertThat(settings.node("limits").get("limit.seconds", "nothing saved")).isEqualTo("nothing saved");
         assertThat(saved.get(OsSettings.Setting.SECONDS)).isEqualTo(180);
     }
 

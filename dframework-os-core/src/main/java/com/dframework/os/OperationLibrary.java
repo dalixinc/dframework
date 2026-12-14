@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -106,6 +107,34 @@ public final class OperationLibrary {
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
+    }
+
+    /**
+     * Only those in these categories or with these ids, as if the rest didn't exist: nothing can run one, not even
+     * the history. A name that's neither is one of the {@link #problems()}.
+     *
+     * @param names in small letters, as {@link OsSettings#allow} gives them
+     */
+    public OperationLibrary only(Set<String> names) {
+        Set<String> unknown = new LinkedHashSet<>(names);
+        List<Operation> kept = new ArrayList<>();
+        for (Operation operation : operations) {
+            String category = operation.category().strip().toLowerCase(Locale.ROOT);
+            unknown.remove(category);
+            unknown.remove(operation.id());
+            if (names.contains(category) || names.contains(operation.id())) {
+                kept.add(operation);
+            }
+        }
+        List<String> all = new ArrayList<>(problems);
+        unknown.forEach(name -> all.add("This application's own file allows \"" + name + "\", which isn't a category or an operation"));
+        return new OperationLibrary(kept, all);
+    }
+
+    /** What {@link #load} gives, less whatever {@code settings} doesn't allow. */
+    public static OperationLibrary load(Path userFolder, OsSettings settings) {
+        OperationLibrary library = load(userFolder);
+        return settings.allow().map(library::only).orElse(library);
     }
 
     /** All of them, whatever system they're for. */

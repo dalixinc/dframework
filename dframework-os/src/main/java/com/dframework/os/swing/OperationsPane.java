@@ -246,7 +246,7 @@ final class OperationsPane extends JPanel {
         stale = false;
         updateButtons();
         busy.run(OperationsReport.LOADING, false,
-                progress -> OperationMenu.of(OperationLibrary.load(userFolder), commander), this::showMenu, error -> {
+                progress -> OperationMenu.of(OperationLibrary.load(userFolder, settings), commander), this::showMenu, error -> {
                     loading = false;
                     status.setText(OperationsReport.couldNotRun(error));
                     updateButtons();

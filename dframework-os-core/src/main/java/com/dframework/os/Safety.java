@@ -63,6 +63,11 @@ public interface Safety {
 
     Level level();
 
+    /** Whether the application keeps the level as it is, so that nobody is told they can change it. */
+    default boolean isLevelFixed() {
+        return false;
+    }
+
     /** The categories and operation ids never to run, whatever the level, in small letters. */
     Set<String> never();
 
