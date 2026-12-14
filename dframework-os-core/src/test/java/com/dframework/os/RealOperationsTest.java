@@ -6,6 +6,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
@@ -25,6 +26,9 @@ class RealOperationsTest {
     /** For the inputs with no default. */
     private static final Map<String, String> TYPED = Map.of("name", "java", "service", "dbus");
 
+    /** winget won't list anything until someone has agreed to its terms, which isn't a test's to do. */
+    private static final Set<String> NEEDS_AGREEMENT = Set.of("windows.apps.winget", "windows.packages.winget-updates");
+
     @TempDir
     Path folder;
 
@@ -40,6 +44,10 @@ class RealOperationsTest {
             Commander.Readiness readiness = commander.readiness(operation);
             if (!readiness.ready()) {
                 all.add(operation.id() + ": not run. " + readiness.reason());
+                continue;
+            }
+            if (NEEDS_AGREEMENT.contains(operation.id())) {
+                all.add(operation.id() + ": not run. Someone has to agree to winget's terms first.");
                 continue;
             }
             Result result = commander.run(operation, new Choices(Map.of(), TYPED), new Probe.Limits(20_000, 120));

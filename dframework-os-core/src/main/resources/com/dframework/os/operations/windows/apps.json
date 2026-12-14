@@ -10,7 +10,9 @@
       "powershell": [
         "Get-ItemProperty -Path HKLM:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*, HKLM:\\Software\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*, HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\* -ErrorAction SilentlyContinue",
         "| Where-Object { $_.DisplayName -and -not $_.SystemComponent }",
-        "| Sort-Object DisplayName | Select-Object DisplayName, DisplayVersion, Publisher, InstallDate"
+        "| Sort-Object DisplayName | Select-Object DisplayName, DisplayVersion, Publisher, InstallDate",
+        // Without this it counts as failed when one of the three places isn't there, as for someone with no apps of their own.
+        "exit 0"
       ],
       "risk": "read-only",
       "table": {"split": "csv", "columns": ["Program", "Version", "Made by", "Installed on"]},
