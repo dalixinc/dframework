@@ -1,5 +1,7 @@
 # DFramework
 
+[![build](https://github.com/dalixinc/dframework/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/dalixinc/dframework/actions/workflows/build.yml?query=branch%3Amain)
+
 A Swing metaframework that extends the standard Swing components to give a
 better experience out of the box. First written in 2001, revived in 2026 for
 Java 21.
@@ -51,7 +53,7 @@ build (`UserGuideExamplesTest`), so they can't drift from the API.
 | `dframework-certs-core` | The Certificate Inspector's engine, with no user interface: a server's TLS chain fetched with Java's own TLS, and Java's verdict on it in words |
 | `dframework-certs` | **The Certificate Inspector**, a plugin for Swing: a server's whole certificate chain, who signed what, and when each certificate expires |
 | `dframework-certs-fx` | **The Certificate Inspector** for JavaFX: the same tool, settings and audit history as the Swing plugin |
-| `dframework-os-core` | OS Commander's engine (Linux, Windows and, untested, macOS), with no user interface: what's in the computer, and 89 read-only operations kept in data files |
+| `dframework-os-core` | OS Commander's engine (Linux, Windows and, less tested, macOS), with no user interface: what's in the computer, and 89 read-only operations kept in data files |
 | `dframework-os` | **OS Commander**, a plugin for Swing: what's in this computer, what it's doing and what's gone wrong, in plain words, with the command behind every answer |
 | `dframework-os-fx` | **OS Commander** for JavaFX: the same tool, settings, run history and audit history as the Swing plugin |
 | `dframework-time-core` | Time in Java's engine, with no user interface: the lessons, the snippet runner (`javax.tools`, in memory), Java syntax colouring and what it reports |
@@ -241,7 +243,7 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   missing intermediate). *Under the hood* shows the `openssl s_client`
   command that shows the same chain.
   **OS Commander** shows what's in the computer, and runs 89 operations
-  (48 for Linux, 31 for Windows, 10 untested ones for macOS) that say what
+  (48 for Linux, 31 for Windows, 10 for macOS) that say what
   it's doing and what's gone wrong. Each is explained in plain words, with
   the exact command, and can be run again from a history. It only looks: it
   never changes the system or asks for administrator rights. The operations
@@ -299,6 +301,11 @@ Requires JDK 21 (`JAVA_HOME` must point at it).
 ```
 
 `DFrameTest` needs a display and skips itself when headless.
+
+GitHub runs the same build on Linux, Windows and macOS for every pull
+request. The Technical Manual's
+[Checks on GitHub](docs/TECHNICAL_MANUAL.md#checks-on-github) says how to
+read it.
 
 ## Third-party look and feels
 

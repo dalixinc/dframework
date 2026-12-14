@@ -2227,7 +2227,8 @@ It comes for Swing (`dframework-os`) and JavaFX (`dframework-os-fx`). Both
 share one engine (`dframework-os-core`) and one plugin id, so they share
 settings, history and the audit log. In either demo, it's under
 **Plugins › OS Commander**. It has 48 operations for Linux, 31 for Windows
-and 10 for macOS. The macOS ones haven't been tested.
+and 10 for macOS. The macOS ones have
+only been tried on GitHub's computers.
 
 ### This computer
 

@@ -489,6 +489,11 @@ with no title bar at all.
   getSupportsWindowDecorations()`) with what is installed, and if they
   differ it disposes, toggles, and re-shows the frame, keeping its extended
   state.
+- **Windows:** FlatLaf themes the system's own title bar there, and marks the
+  root pane itself. So the frame remembers whether *it* handed over the title
+  bar, rather than going by that mark. It used to clear the mark, which lost
+  the theme and closed and reopened the window. The first build on Windows
+  caught it.
 - **Why it's deferred:** with `invokeLater`, because the first `updateUI`
   call happens inside `JFrame`'s constructor, before `DFrame`'s fields
   exist.
@@ -2180,8 +2185,8 @@ is listening on which port, and who they're talking to.
 - **Windows** runs one PowerShell script printing tab-separated lines,
   with no double quotes (as in App Manager's `WindowsApps`), and maps
   Windows' state names (`Established`, `TimeWait`) to `ss`'s so both read
-  alike. `Bound` sockets are skipped. It's tested with sample output only;
-  it hasn't yet run on Windows.
+  alike. `Bound` sockets are skipped. It's tested with sample output, and
+  for real on GitHub's Windows computers.
 - **Listening** means a TCP `LISTEN`, or a UDP socket with no fixed other
   end. **Who can reach it** is worked out from the bound address:
   loopback is *This computer only*; `0.0.0.0`, `::` and `*` are *Your
@@ -2310,14 +2315,71 @@ safety levels are in the [design note](design/os-commander-and-configuration.md)
 
 ## 7. Testing strategy
 
-**746 tests**, all run by `./gradlew build`.
+**749 tests**, all run by `./gradlew build`, at home and on GitHub.
+
+### Checks on GitHub
+
+GitHub builds and tests every pull request on Linux, Windows and macOS, and
+does it again each time `main` changes. The badge at the top of the README
+shows how `main` is doing.
+
+| File | What it does |
+|---|---|
+| `.github/workflows/build.yml` | Runs `./gradlew build` on all three systems, with Temurin Java 21. The checks are called `build (ubuntu)`, `build (windows)` and `build (macos)`. A failure on one doesn't stop the others |
+| `.github/scripts/TestSummary.java` | Counts the tests, and lists any that failed or were skipped, on the run's summary page |
+| `.github/dependabot.yml` | Each week, looks for newer libraries and actions, and opens a pull request for each. It waits until a release is two weeks old, except for security fixes, and stays on JavaFX 21 and AtlantaFX 2 |
+
+**A green tick isn't the whole story.** A test that can't run on a system
+skips itself, so look at the counts too. About a dozen are skipped on
+Windows and on macOS, mostly App Manager's tests of quitting a real Linux
+program. If JavaFX couldn't start, the tick could still be green, with
+about a hundred tests skipped.
+
+**The screen.** Swing and JavaFX tests open real windows. GitHub's Windows
+and macOS computers have a screen. Linux ones don't, so the build runs under
+`xvfb-run`, which pretends to be one. JavaFX works there as it is, so there
+was no need for Monocle.
+
+**Real commands.** `RealOperationsTest` runs every OS Commander operation
+that can run on that system. They only look, so it's safe. The summary page
+lists how each got on, under *OS Commander's operations, run for real*. On
+Windows, App Manager and Port Watch list the real apps, services and
+ports too. GitHub's computers have no Arch Linux, so the pacman operations
+are still tested from sample output only, and winget's two are left out,
+because someone has to agree to its terms first.
+
+**When a run fails:**
+
+1. On the pull request, choose **Details** beside the red check, then
+   **Summary**. The failed tests are listed there, each with its reason.
+2. For the whole story, scroll down to **Artifacts** and download
+   `test-reports-windows` (or `-ubuntu`, `-macos`). Unzip it and open
+   `index.html` in a module's `build/reports/tests/test` folder. They're
+   kept for 14 days, and only for failed runs.
+3. If no test failed, the trouble is in the build itself: open the job and
+   read the step with the red cross.
+
+**The same checks at home,** before pushing:
+
+```sh
+CI=true ./gradlew build --continue           # with the real operations, as GitHub does
+java .github/scripts/TestSummary.java        # the same summary
+xvfb-run -a ./gradlew build                  # on a Linux computer with no screen
+```
+
+In Windows PowerShell, the first is `$env:CI='true'; .\gradlew.bat build --continue`.
+Without `CI`, that one test is skipped and the rest run as usual.
+
+The tests run afresh each time (`--no-build-cache`), so a tick never comes
+from an earlier run's results. The workflow can only read the repository and
+uses no secrets.
 
 ### Headless first
 
 Lightweight components don't need a display. `JRootPane` can be built
 without a window and still gives a full layered pane. The toast, command
 palette, table, field, switch, Outlook bar, breadcrumb and busy tests all
-run headless, so they're CI-friendly.
+run headless.
 
 ### Display-dependent tests skip themselves
 
@@ -2542,10 +2604,11 @@ The user's own audit log showed which steps they had taken.
   short-lived dialogs. A `remove` returning a handle is a possible
   refinement.
 - **Port Watch shows only your own programs** unless run as an
-  administrator, and its Windows listing has been tested with sample output
-  only, not yet on Windows itself.
-- **OS Commander's Windows and Arch operations** have been tested with sample
-  output only, and its macOS ones only that they load. "Read-only" is
+  administrator, and its Windows listing has run on
+  GitHub's Windows computers but not yet on a real desktop.
+- **OS Commander's Windows and macOS operations** have run for real only on
+  GitHub's computers, which are freshly set up servers rather than anyone's
+  desktop. The pacman ones have been tested with sample output only. "Read-only" is
   declared by each operation's author; the bundled ones are checked by a
   test, but a user's own files are trusted. Two windows finishing a run at
   the same moment could lose one of them from the history; the audit log
@@ -2610,7 +2673,7 @@ The user's own audit log showed which steps they had taken.
   classes. An application hosting `dframework-ai` on the module path needs
   the same flag, or `--add-modules` naming the SDK's modules.
 - **App Manager is tested on GNOME** (Zorin OS 18) and, for Windows, only
-  against a sample listing so far. On Linux it sees your own processes and
+  against a sample listing and GitHub's Windows computers so far. On Linux it sees your own processes and
   systemd *user* services, and it can't manage system services, which need
   root. On Windows:
   - desktop programs are listed only while they run, because Start menu
