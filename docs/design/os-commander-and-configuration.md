@@ -41,7 +41,11 @@ settings unless they're meant to.
 |---|---|---|
 | Time limit, most lines, runs to remember | Settings tab | `limit.seconds`, `limit.lines`, `history.size`: the same names |
 | What's offered | Everything for this system | `allow`: categories or operation ids. Anything not listed isn't loaded, so it can't be reached from the menus, the palette or the history |
-| Safety level | None: it only looks | `safety`, below |
+| Safety level | Settings tab: only look, or ask before each change, and a Never run list | `safety`, below |
+
+**Since built.** The levels below are now in OS Commander's Settings tab, and
+so is a check on home-made operations: see §6.30 of the Technical Manual. The
+applet file's `safety` is still to come. What follows is the original note.
 
 **There's no safety setting in 4.2.0.** The brief asked for one that starts at
 read-only. Since nothing else is built, it would have been a switch with one
