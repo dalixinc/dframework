@@ -4,6 +4,10 @@ import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Image;
 import java.awt.event.KeyEvent;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -30,9 +34,13 @@ import javax.swing.event.MenuListener;
 import com.dframework.core.CloseAction;
 import com.dframework.swing.DFrame;
 import com.dframework.core.DFramework;
+import com.dframework.core.applet.AppletConfig;
+import com.dframework.core.applet.AppletException;
+import com.dframework.core.applet.AppletReader;
 import com.dframework.core.icon.DIcons;
 import com.dframework.core.icon.IconSet;
 import com.dframework.swing.WindowMemory;
+import com.dframework.swing.applet.DApplet;
 import com.dframework.swing.command.Command;
 import com.dframework.swing.command.DCommandPalette;
 import com.dframework.swing.dialog.MessageIcons;
@@ -70,12 +78,41 @@ public final class DemoApp {
     };
 
     public static void main(String[] args) {
+        if (args.length == 2 && args[0].equals("--applet")) {
+            SwingUtilities.invokeLater(() -> runApplet(args[1]));
+            return;
+        }
         ThemeManager.applyOrFallback(DTheme.FLAT_LIGHT, DTheme.SYSTEM);
         DIcons.setIconSet(savedIconSet());
         // Erin's flat icons on every dialog, or under Classic the spinning road signs:
         // a bit much, but this is a demo.
         MessageIcons.use(dialogStyle(DIcons.iconSet()));
         SwingUtilities.invokeLater(DemoApp::createAndShow);
+    }
+
+    /** Runs an application described by a file, rather than the demo. */
+    private static void runApplet(String name) {
+        try {
+            DApplet applet = DApplet.create(applet(name));
+            Runtime.getRuntime().addShutdownHook(new Thread(applet::dispose, "dframework-plugin-shutdown"));
+            applet.frame().setVisible(true);
+        } catch (AppletException | IOException e) {
+            System.err.println(e.getMessage());
+            JOptionPane.showMessageDialog(null, e.getMessage(), "This application can't start", JOptionPane.ERROR_MESSAGE);
+            System.exit(1);
+        }
+    }
+
+    /**
+     * The applet to run instead of the demo.
+     *
+     * @param name one that comes with the demo, such as "disk-doctor", or the path of a file
+     */
+    private static AppletConfig applet(String name) throws AppletException, IOException {
+        try (InputStream bundled = DemoApp.class.getResourceAsStream("/applets/" + name + ".json")) {
+            return bundled == null ? AppletReader.read(Path.of(name))
+                    : AppletReader.read(name + ".json", new String(bundled.readAllBytes(), StandardCharsets.UTF_8));
+        }
     }
 
     private static void createAndShow() {

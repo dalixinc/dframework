@@ -1,10 +1,15 @@
 package com.dframework.fxdemo;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Objects;
 import java.util.prefs.Preferences;
 
 import javafx.application.Application;
+import javafx.application.Platform;
 import javafx.beans.binding.Bindings;
 import javafx.beans.binding.BooleanBinding;
 import javafx.geometry.Insets;
@@ -45,11 +50,15 @@ import com.dframework.fx.theme.FxTheme;
 import com.dframework.fx.theme.FxThemeManager;
 import com.dframework.core.CloseAction;
 import com.dframework.core.DFramework;
+import com.dframework.core.applet.AppletConfig;
+import com.dframework.core.applet.AppletException;
+import com.dframework.core.applet.AppletReader;
 import com.dframework.core.field.InputFilter;
 import com.dframework.core.field.Validator;
 import com.dframework.core.icon.DIcons;
 import com.dframework.core.icon.IconSet;
 import com.dframework.fx.FxIcons;
+import com.dframework.fx.applet.FxApplet;
 
 /** The JavaFX showcase: a stage, live themes, validated fields, and every plugin on the module path. */
 public final class FxDemoApp extends Application {
@@ -59,6 +68,8 @@ public final class FxDemoApp extends Application {
     private final Label status = new Label();
     private final ToggleGroup themes = new ToggleGroup();
     private final FxPluginHost host = new FxPluginHost();
+    /** What's running instead of the demo, if anything is. */
+    private FxApplet applet;
 
     public static void main(String[] args) {
         launch(args);
@@ -66,6 +77,11 @@ public final class FxDemoApp extends Application {
 
     @Override
     public void start(Stage ignored) {
+        List<String> args = getParameters().getRaw();
+        if (args.size() == 2 && args.get(0).equals("--applet")) {
+            runApplet(args.get(1));
+            return;
+        }
         FxTheme theme = FxTheme.PRIMER_LIGHT;
         try {
             theme = FxTheme.valueOf(PREFS.get("theme", theme.name()));
@@ -103,6 +119,35 @@ public final class FxDemoApp extends Application {
     @Override
     public void stop() {
         host.disposeAll();
+        if (applet != null) {
+            applet.dispose();
+        }
+    }
+
+    /** Runs an application described by a file, rather than the demo. */
+    private void runApplet(String name) {
+        try {
+            applet = FxApplet.create(applet(name));
+            applet.stage().show();
+        } catch (AppletException | IOException e) {
+            System.err.println(e.getMessage());
+            Alert box = new Alert(Alert.AlertType.ERROR, e.getMessage());
+            box.setHeaderText("This application can't start");
+            box.showAndWait();
+            Platform.exit();
+        }
+    }
+
+    /**
+     * The applet to run instead of the demo.
+     *
+     * @param name one that comes with the demo, such as "disk-doctor", or the path of a file
+     */
+    private static AppletConfig applet(String name) throws AppletException, IOException {
+        try (InputStream bundled = FxDemoApp.class.getResourceAsStream("/applets/" + name + ".json")) {
+            return bundled == null ? AppletReader.read(Path.of(name))
+                    : AppletReader.read(name + ".json", new String(bundled.readAllBytes(), StandardCharsets.UTF_8));
+        }
     }
 
     /**

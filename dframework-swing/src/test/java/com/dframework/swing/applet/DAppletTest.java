@@ -1,0 +1,158 @@
+package com.dframework.swing.applet;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.prefs.Preferences;
+
+import javax.swing.JComponent;
+import javax.swing.JLabel;
+import javax.swing.JTextArea;
+import javax.swing.SwingUtilities;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+
+import com.dframework.core.applet.AppletException;
+import com.dframework.core.applet.AppletReader;
+import com.dframework.core.audit.AuditLog;
+import com.dframework.core.icon.DIcons;
+import com.dframework.core.icon.IconSet;
+import com.dframework.swing.nav.DOutlookBar;
+import com.dframework.swing.plugin.DPlugin;
+import com.dframework.swing.plugin.DPluginPane;
+import com.dframework.swing.plugin.PluginContext;
+
+/** An application built from its file. */
+class DAppletTest {
+
+    private static final String FILE = """
+            {"format": 1, "name": "Two of a Kind", "global": {"iconSet": "spectrum", "theme": "FlatLaf Dark"},
+             "bar": [
+               {"group": "First", "items": [
+                 {"plugin": "test.plugin", "as": "Red", "with": "red"}, {"plugin": "test.plugin", "as": "Blue", "with": "blue"}]},
+               {"group": "Second", "items": [{"plugin": "test.gone"}]}],
+             "plugins": {"test.plugin": {
+               "red": {"colour": "red", "fixed": ["colour"]}, "blue": {"colour": "blue"}}}}""";
+
+    private final AuditLog audit = AuditLog.inMemory();
+    private final Preferences settings = Preferences.userRoot().node("com/dframework/test/applet-" + UUID.randomUUID());
+    /** What each running copy was given, by the colour it started with. */
+    private final Map<String, PluginContext> running = new HashMap<>();
+
+    private interface Work {
+        void run() throws Exception;
+    }
+
+    private static void onUi(Work work) throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            try {
+                work.run();
+            } catch (Exception e) {
+                throw new AssertionError(e);
+            }
+        });
+    }
+
+    @AfterEach
+    void cleanUp() throws Exception {
+        settings.removeNode();
+        DIcons.setIconSet(IconSet.JEWELS);
+    }
+
+    private final class Coloured implements DPlugin {
+
+        @Override
+        public String id() {
+            return "test.plugin";
+        }
+
+        @Override
+        public String name() {
+            return "Coloured";
+        }
+
+        @Override
+        public Optional<String> settingProblem(String setting, Object value) {
+            return setting.equals("colour") ? Optional.empty() : Optional.of("it only knows about colours.");
+        }
+
+        @Override
+        public boolean onRequest(Map<String, String> request) {
+            return true;
+        }
+
+        @Override
+        public JComponent createView(PluginContext context) {
+            running.put(context.preferences().get("colour", "none"), context);
+            return new JLabel("a view");
+        }
+    }
+
+    private DApplet applet(String file) throws Exception {
+        return new DApplet(AppletReader.read("test.json", file), () -> List.of(new Coloured()), audit, settings);
+    }
+
+    @Test
+    void buildsTheWindowFromTheFile() throws Exception {
+        onUi(() -> {
+            DApplet applet = applet(FILE);
+            assertThat(applet.frame().getTitle()).isEqualTo("Two of a Kind");
+            assertThat(DIcons.iconSet()).isEqualTo(IconSet.SPECTRUM);
+            assertThat(applet.bar().getGroups()).extracting(DOutlookBar.Group::getTitle).containsExactly("First", "Second");
+            assertThat(applet.bar().getGroups().get(0).getItems()).extracting(DOutlookBar.Item::getText).containsExactly("Red", "Blue");
+            applet.dispose();
+        });
+    }
+
+    @Test
+    void theSamePluginTwiceKeepsItsSettingsApart() throws Exception {
+        onUi(() -> {
+            DApplet applet = applet(FILE);
+            applet.host().getPanes().forEach(DPluginPane::start);
+            assertThat(running).containsOnlyKeys("red", "blue");
+            running.get("blue").preferences().put("colour", "green");
+            running.get("red").preferences().put("colour", "green");
+            assertThat(running.get("blue").preferences().get("colour", "")).isEqualTo("green");
+            assertThat(running.get("red").preferences().get("colour", "")).as("fixed").isEqualTo("red");
+            assertThat(running.get("red").configured("colour")).get().satisfies(value -> assertThat(value.fixed()).isTrue());
+
+            assertThat(applet.host().open("test.plugin#blue", Map.of())).isTrue();
+            assertThat(applet.bar().getSelectedItem().orElseThrow().getText()).isEqualTo("Blue");
+            assertThat(applet.host().open("test.plugin", Map.of())).as("by its id alone: the first").isTrue();
+            assertThat(applet.bar().getSelectedItem().orElseThrow().getText()).isEqualTo("Red");
+            applet.dispose();
+        });
+    }
+
+    @Test
+    void aMissingPluginIsShownAsMissing() throws Exception {
+        onUi(() -> {
+            DApplet applet = applet(FILE);
+            assertThat(applet.bar().getGroups().get(1).getItems()).extracting(DOutlookBar.Item::getText).containsExactly("test.gone");
+            DPluginPane pane = applet.host().getPanes().get(2);
+            pane.start();
+            assertThat(pane.getView()).get().isInstanceOfSatisfying(JTextArea.class,
+                    text -> assertThat(text.getText()).contains("isn't installed: test.gone"));
+            assertThat(applet.host().canOpen("test.gone")).isFalse();
+            assertThat(applet.host().canOpen("test.plugin")).isTrue();
+            applet.dispose();
+        });
+    }
+
+    @Test
+    void refusesWhatItDoesntUnderstand() throws Exception {
+        onUi(() -> {
+            assertThatThrownBy(() -> applet(FILE.replace("\"colour\": \"blue\"", "\"color\": \"blue\"")))
+                    .isInstanceOf(AppletException.class)
+                    .hasMessage("Two of a Kind: \"color\" in test.plugin, blue: it only knows about colours.");
+            assertThatThrownBy(() -> applet(FILE.replace("FlatLaf Dark", "Plaid"))).isInstanceOf(AppletException.class)
+                    .hasMessageContaining("no theme called \"Plaid\"").hasMessageContaining("FlatLaf Dark");
+        });
+    }
+}

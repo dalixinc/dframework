@@ -1,0 +1,223 @@
+package com.dframework.fx.applet;
+
+import java.util.Arrays;
+import java.util.List;
+import java.util.Optional;
+import java.util.function.Supplier;
+import java.util.prefs.Preferences;
+import java.util.stream.Collectors;
+
+import javafx.scene.control.Alert;
+import javafx.scene.control.Menu;
+import javafx.scene.control.MenuBar;
+import javafx.scene.control.MenuItem;
+import javafx.scene.control.RadioMenuItem;
+import javafx.scene.control.SeparatorMenuItem;
+import javafx.scene.control.ToggleGroup;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.StackPane;
+import javafx.stage.WindowEvent;
+
+import com.dframework.core.CloseAction;
+import com.dframework.core.DFramework;
+import com.dframework.core.applet.AppletConfig;
+import com.dframework.core.applet.AppletException;
+import com.dframework.core.audit.AuditLog;
+import com.dframework.core.icon.DIcons;
+import com.dframework.core.icon.IconSet;
+import com.dframework.fx.DStage;
+import com.dframework.fx.FxIcons;
+import com.dframework.fx.command.DCommandPalette;
+import com.dframework.fx.nav.DBreadcrumbBar;
+import com.dframework.fx.nav.DBreadcrumbBar.Crumb;
+import com.dframework.fx.nav.DOutlookBar;
+import com.dframework.fx.plugin.FxPlugin;
+import com.dframework.fx.plugin.FxPluginHost;
+import com.dframework.fx.plugin.FxPluginPane;
+import com.dframework.fx.theme.FxTheme;
+import com.dframework.fx.theme.FxThemeManager;
+
+/**
+ * A whole application built from its {@link AppletConfig}: the JavaFX twin of
+ * Swing's {@code DApplet}. The two read the same file and share what people
+ * choose in the plugins, but each keeps its own theme.
+ *
+ * <pre>{@code
+ * FxApplet applet = FxApplet.create(AppletReader.read(Path.of("disk-doctor.json")));
+ * applet.stage().show();
+ * }</pre>
+ *
+ * <p>Use it on the JavaFX Application Thread.
+ */
+public final class FxApplet {
+
+    /** Where applets' settings are: one child node per applet id. */
+    private static final String SETTINGS_NODE = "com/dframework/applets";
+
+    private static final String THEME = "fxTheme";
+    private static final String ICON_SET = "iconSet";
+
+    private final AppletConfig config;
+    private final Preferences settings;
+    private final FxPluginHost host;
+    private final DOutlookBar bar = new DOutlookBar();
+    private final StackPane screens = new StackPane();
+    private final DStage stage;
+
+    /**
+     * Builds the applet from the plugins on the module path or class path, ready to show.
+     *
+     * @throws AppletException if there's no such theme in JavaFX, or a plugin doesn't understand its settings
+     */
+    public static FxApplet create(AppletConfig config) throws AppletException {
+        return new FxApplet(config, FxPluginHost::discover, AuditLog.getDefault(),
+                Preferences.userRoot().node(SETTINGS_NODE).node(config.id()));
+    }
+
+    /**
+     * @param discover finds the installed plugins, with new instances each time
+     * @param settings where to keep the applet's settings; tests pass a throwaway node
+     */
+    public FxApplet(AppletConfig config, Supplier<List<FxPlugin>> discover, AuditLog auditLog, Preferences settings)
+            throws AppletException {
+        this.config = config;
+        this.settings = settings;
+        FxTheme start = startingTheme(config);
+        this.host = new FxPluginHost(auditLog, settings.node("plugins"));
+
+        // Before anything is drawn, and the icons before the bar asks for them.
+        FxThemeManager.apply(theme(settings.get(THEME, "")).orElse(start));
+        DIcons.setIconSet(savedIconSet());
+        bar.setIconSize(DIcons.barIconSize(DIcons.iconSet()));
+        DIcons.addIconSetListener(set -> bar.setIconSize(DIcons.barIconSize(set)));
+
+        List<FxPluginPane> panes = host.addToOutlookBar(bar, config, discover, this::show);
+        panes.forEach(pane -> pane.setVisible(false));   // a plugin starts the first time it's shown
+        screens.getChildren().addAll(panes);
+        BorderPane main = new BorderPane(screens);
+        if (config.breadcrumbs()) {
+            main.setTop(breadcrumbs());
+        }
+        BorderPane root = new BorderPane(main);
+        root.setTop(menus());
+        root.setLeft(bar);
+        this.stage = DStage.builder()
+                .title(config.name())
+                .icon(DFramework.appIcon())
+                .content(root)
+                .size(1000, 640)
+                .closeAction(CloseAction.EXIT)
+                .rememberBounds("applet.fx." + config.id())
+                .build();
+        DCommandPalette.install(stage).addOutlookBar(bar).addPluginHost(host);
+        bar.setSelectedItem(bar.getGroups().get(0).getItems().get(0));
+    }
+
+    /** The window, not yet shown. */
+    public DStage stage() {
+        return stage;
+    }
+
+    /** Its plugins, for setting the AI assistant, say. */
+    public FxPluginHost host() {
+        return host;
+    }
+
+    public DOutlookBar bar() {
+        return bar;
+    }
+
+    /** Stops the plugins' background work. Call it as the application exits. */
+    public void dispose() {
+        host.disposeAll();
+    }
+
+    private void show(FxPluginPane pane) {
+        screens.getChildren().forEach(each -> each.setVisible(each == pane));
+    }
+
+    private static FxTheme startingTheme(AppletConfig config) throws AppletException {
+        if (config.fxTheme().isEmpty()) {
+            return FxTheme.PRIMER_LIGHT;
+        }
+        return theme(config.fxTheme()).orElseThrow(() -> new AppletException(config.name() + ": JavaFX has no theme called \""
+                + config.fxTheme() + "\". It has " + Arrays.stream(FxTheme.values()).map(FxTheme::displayName)
+                .collect(Collectors.joining(", "))));
+    }
+
+    private static Optional<FxTheme> theme(String name) {
+        return Arrays.stream(FxTheme.values()).filter(theme -> theme.displayName().equals(name)).findFirst();
+    }
+
+    private IconSet savedIconSet() {
+        String saved = settings.get(ICON_SET, "");
+        return Arrays.stream(IconSet.values()).filter(set -> set.name().equals(saved)).findFirst()
+                .or(config::iconSet).orElse(IconSet.JEWELS);
+    }
+
+    /** The applet, the group and the plugin. The first two go to their first plugin. */
+    private DBreadcrumbBar breadcrumbs() {
+        DBreadcrumbBar crumbs = new DBreadcrumbBar();
+        Runnable sync = () -> {
+            DOutlookBar.Item item = bar.getSelectedItem();
+            if (item != null) {
+                crumbs.setPath(
+                        new Crumb(config.name(), FxIcons.small("dframework", 16).orElse(null), bar.getGroups().get(0).getItems().get(0)),
+                        Crumb.of(item.group().getTitle(), item.group().getItems().get(0)),
+                        Crumb.of(item.getText(), item));
+            }
+        };
+        bar.selectedItemProperty().addListener(o -> sync.run());
+        FxIcons.onChange(sync);
+        crumbs.addCrumbListener(crumb -> {
+            if (crumb.value() instanceof DOutlookBar.Item item && item != bar.getSelectedItem()) {
+                bar.setSelectedItem(item);
+            } else {
+                sync.run();   // already there: put the trail back as it was
+            }
+        });
+        return crumbs;
+    }
+
+    private MenuBar menus() {
+        MenuItem exit = new MenuItem("Exit");
+        exit.setOnAction(e -> stage.fireEvent(new WindowEvent(stage, WindowEvent.WINDOW_CLOSE_REQUEST)));
+
+        Menu theme = new Menu("Theme");
+        ToggleGroup themes = new ToggleGroup();
+        for (FxTheme each : FxTheme.values()) {
+            RadioMenuItem item = new RadioMenuItem(each.displayName());
+            item.setToggleGroup(themes);
+            item.setSelected(FxThemeManager.current().orElse(null) == each);
+            item.setOnAction(e -> {
+                FxThemeManager.apply(each);
+                settings.put(THEME, each.displayName());
+            });
+            theme.getItems().add(item);
+        }
+        Menu icons = new Menu("Icon Set");
+        ToggleGroup sets = new ToggleGroup();
+        for (IconSet set : IconSet.values()) {
+            RadioMenuItem item = new RadioMenuItem(set.displayName());
+            item.setToggleGroup(sets);
+            item.setSelected(DIcons.iconSet() == set);
+            item.setOnAction(e -> {
+                DIcons.setIconSet(set);
+                settings.put(ICON_SET, set.name());
+            });
+            icons.getItems().add(item);
+        }
+        theme.getItems().addAll(new SeparatorMenuItem(), icons);
+
+        MenuItem about = new MenuItem("About " + config.name());
+        about.setOnAction(e -> {
+            Alert box = new Alert(Alert.AlertType.INFORMATION);
+            box.initOwner(stage);
+            box.setTitle(about.getText());
+            box.setHeaderText(config.name());
+            box.setContentText("Made with " + DFramework.nameAndVersion() + ".\nJava " + Runtime.version());
+            box.showAndWait();
+        });
+        return new MenuBar(new Menu("File", null, exit), theme, new Menu("Help", null, about));
+    }
+}

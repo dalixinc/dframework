@@ -2,12 +2,15 @@ package com.dframework.core.plugin;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.ServiceConfigurationError;
 import java.util.ServiceLoader;
+import java.util.Set;
+import java.util.function.Supplier;
 import java.util.prefs.Preferences;
 
 import com.dframework.core.ai.AiAssistant;
@@ -73,7 +76,7 @@ public final class PluginEnvironment {
      *
      * @throws AppletException saying which it doesn't
      */
-    public static void check(AppletConfig applet, List<? extends Plugin> installed) throws AppletException {
+    static void check(AppletConfig applet, List<? extends Plugin> installed) throws AppletException {
         for (AppletConfig.Item item : applet.items()) {
             for (Plugin plugin : installed) {
                 if (plugin.id().equals(item.plugin())) {
@@ -87,6 +90,36 @@ public final class PluginEnvironment {
                 }
             }
         }
+    }
+
+    /**
+     * The plugin for each of an applet's items, in order, or empty where it isn't installed. The same plugin twice
+     * gets two instances, since each is one running copy.
+     *
+     * @param discover finds the installed plugins, with new instances each time
+     * @throws AppletException if a plugin doesn't understand its settings
+     */
+    public static <P extends Plugin> List<Optional<P>> pluginsFor(AppletConfig applet, Supplier<List<P>> discover)
+            throws AppletException {
+        List<P> unused = new ArrayList<>(discover.get());
+        check(applet, unused);
+        List<Optional<P>> found = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
+        for (AppletConfig.Item item : applet.items()) {
+            if (!seen.add(item.plugin())) {
+                unused.addAll(discover.get());
+            }
+            Optional<P> plugin = unused.stream().filter(each -> each.id().equals(item.plugin())).findFirst();
+            plugin.ifPresent(unused::remove);
+            found.add(plugin);
+        }
+        return found;
+    }
+
+    /** What to show in place of a plugin an applet uses that isn't installed. */
+    public static String missing(AppletConfig.Item item) {
+        return "This application uses a plugin that isn't installed: " + item.plugin()
+                + "\n\nAdd its jar beside the others and start again. The rest of the application is unaffected.";
     }
 
     /** The AI assistant offered to plugins, if any. */

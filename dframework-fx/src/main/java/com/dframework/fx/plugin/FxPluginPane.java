@@ -58,12 +58,13 @@ public class FxPluginPane extends BorderPane {
     };
     private Node watchedParent;
 
-    FxPluginPane(FxPlugin plugin, ContextFactory contexts) {
+    /** @param name what to call it here, usually the plugin's own name */
+    FxPluginPane(FxPlugin plugin, String name, ContextFactory contexts) {
         this.plugin = plugin;
         this.context = contexts.create(plugin, this);
         this.runtime = new PluginRuntime<>(plugin, context, () -> plugin.createView(context));
 
-        Label title = new Label(plugin.name());
+        Label title = new Label(name);
         title.setStyle("-fx-font-weight: bold; -fx-font-size: 1.15em;");
         title.setGraphic(headerIcon(plugin));
         FxIcons.onChange(() -> title.setGraphic(headerIcon(plugin)));
