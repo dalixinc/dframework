@@ -33,11 +33,28 @@ public interface Probe {
     /** The space on the disk holding {@code path}; a total of 0 if it can't be read. */
     Space space(String path);
 
-    /** Runs a command and waits for it, up to a time limit. */
-    CommandRunner.Outcome run(List<String> command) throws IOException, InterruptedException;
+    /** Runs a command and waits for it, up to the usual limits. */
+    default CommandRunner.Outcome run(List<String> command) throws IOException, InterruptedException {
+        return run(command, Limits.USUAL);
+    }
+
+    /** Runs a command and waits for it, stopping it at either limit. */
+    CommandRunner.Outcome run(List<String> command, Limits limits) throws IOException, InterruptedException;
 
     /** Stops the command that's running, if one is. */
     default void cancel() {
+    }
+
+    /**
+     * When to stop a command.
+     *
+     * @param lines   after this many lines of output
+     * @param seconds after this long
+     */
+    record Limits(int lines, int seconds) {
+
+        /** PowerShell can take a while to start on a busy computer; little else comes near a minute. */
+        public static final Limits USUAL = new Limits(CommandRunner.DEFAULT_MAX_LINES, 60);
     }
 
     /**

@@ -1,0 +1,57 @@
+{
+  "format": 1,
+  "category": "Hardware",
+  "os": ["linux"],
+  "operations": [
+    {
+      "id": "linux.hardware.processor",
+      "title": "Processor",
+      "plain": "The processor in detail: its cores, speed, caches and known weaknesses.",
+      "command": ["lscpu"],
+      "risk": "read-only"
+    },
+    {
+      "id": "linux.hardware.memory",
+      "title": "Memory",
+      "plain": "How much memory is in use. Look at available, not free: Linux uses spare memory to remember files, and gives it back when asked.",
+      "command": ["free", "-h"],
+      "risk": "read-only"
+    },
+    {
+      "id": "linux.hardware.swapping",
+      "title": "Is it short of memory?",
+      "plain": "Five looks, a second apart. If si and so stay above 0, it's moving memory to and from the disk, which is slow. If wa is high, programs are waiting for a disk.",
+      "command": ["vmstat", "1", "5"],
+      "risk": "read-only",
+      "aiHint": "The first line is the average since the computer started; the other four are the last four seconds."
+    },
+    {
+      "id": "linux.hardware.cards",
+      "title": "Cards and chips",
+      "plain": "Everything on the computer's main board: graphics, sound, network and the rest.",
+      "command": ["lspci"],
+      "risk": "read-only",
+      "install": {"apt": "pciutils", "pacman": "pciutils"},
+      "table": {"split": "pattern", "pattern": "(\\S+) ([^:]+): (.*)", "columns": ["Slot", "Kind", "Device"]}
+    },
+    {
+      "id": "linux.hardware.usb",
+      "title": "USB devices",
+      "plain": "Everything plugged in by USB, and the sockets' own hubs.",
+      "command": ["lsusb"],
+      "risk": "read-only",
+      "install": {"apt": "usbutils", "pacman": "usbutils"},
+      "table": {"split": "pattern", "pattern": "Bus (\\d+) Device (\\d+): ID (\\S+) ?(.*)", "columns": ["Bus", "Device", "Id", "What it is"]},
+      "nothing": {"text": "Nothing is connected by USB.", "exitCodes": [1]}
+    },
+    {
+      "id": "linux.hardware.temperatures",
+      "title": "Temperatures and fans",
+      "plain": "What the computer's own sensors say. A virtual machine usually has none.",
+      "command": ["sensors"],
+      "risk": "read-only",
+      "install": {"apt": "lm-sensors", "pacman": "lm_sensors"},
+      "nothing": {"text": "No sensors were found. A virtual machine usually has none.", "says": ["No sensors found"]}
+    }
+  ]
+}

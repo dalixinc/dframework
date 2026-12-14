@@ -1,0 +1,71 @@
+{
+  "format": 1,
+  "category": "Packages",
+  "os": ["linux"],
+  "operations": [
+    {
+      "id": "linux.packages.apt-updates",
+      "title": "Updates waiting",
+      "plain": "Packages with a newer version, as of the last time the system checked.",
+      "distributions": ["debian", "ubuntu"],
+      "command": ["apt", "list", "--upgradable"],
+      "risk": "read-only",
+      "table": {
+        "split": "pattern",
+        "after": "Listing.*",
+        "pattern": "([^/]+)/(\\S+) (\\S+) (\\S+) \\[upgradable from: (.*)\\]",
+        "columns": ["Package", "From", "New version", null, "Installed"]
+      },
+      "nothing": {"text": "Nothing is waiting: everything is up to date, as of the last check."}
+    },
+    {
+      "id": "linux.packages.apt-held",
+      "title": "Packages held back",
+      "plain": "Packages someone has told apt never to update.",
+      "distributions": ["debian", "ubuntu"],
+      "command": ["apt-mark", "showhold"],
+      "risk": "read-only",
+      "table": {"split": "words", "columns": ["Package"]},
+      "nothing": {"text": "None are held back."}
+    },
+    {
+      "id": "linux.packages.pacman-updates",
+      "title": "Updates waiting",
+      "plain": "Packages with a newer version, as of the last time pacman fetched its lists. On Arch, update everything together, never one package alone.",
+      "distributions": ["arch"],
+      "command": ["pacman", "-Qu"],
+      "risk": "read-only",
+      "table": {"split": "pattern", "pattern": "(\\S+) (\\S+) -> (\\S+)(?: (.*))?", "columns": ["Package", "Installed", "New version", "Note"]},
+      "nothing": {"text": "Nothing is waiting, as of the last time pacman fetched its lists.", "exitCodes": [1]}
+    },
+    {
+      "id": "linux.packages.pacman-orphans",
+      "title": "Packages nothing needs",
+      "plain": "Packages that came along with another that's since gone. They can usually be removed, but check first.",
+      "distributions": ["arch"],
+      "command": ["pacman", "-Qdt"],
+      "risk": "read-only",
+      "table": {"split": "words", "columns": ["Package", "Version"]},
+      "nothing": {"text": "None: everything installed is needed.", "exitCodes": [1]}
+    },
+    {
+      "id": "linux.packages.flatpak-updates",
+      "title": "Flatpak updates waiting",
+      "plain": "Flatpak apps with a newer version. It asks over the internet.",
+      "command": ["flatpak", "remote-ls", "--updates", "--columns=name,application,version,origin"],
+      "risk": "read-only",
+      "install": {"apt": "flatpak", "pacman": "flatpak", "dnf": "flatpak"},
+      "table": {"split": "tabs", "columns": ["Name", "Id", "New version", "From"]},
+      "nothing": {"text": "Nothing is waiting."}
+    },
+    {
+      "id": "linux.packages.snap-updates",
+      "title": "Snap updates waiting",
+      "plain": "Snap apps with a newer version. It asks over the internet. Snaps update themselves, so this is only what hasn't happened yet.",
+      "command": ["snap", "refresh", "--list"],
+      "risk": "read-only",
+      "table": {"split": "words", "skip": 1, "columns": ["App", "New version", {"title": "Revision", "kind": "number"}, "Size", "Publisher", "Notes"]},
+      "nothing": {"text": "Nothing is waiting: every snap is up to date.", "says": ["All snaps up to date"]}
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "format": 1,
+  "category": "Hardware",
+  "os": ["windows"],
+  "operations": [
+    {
+      "id": "windows.hardware.processor",
+      "title": "Processor",
+      "plain": "The processor, its cores and its speed.",
+      "powershell": ["Get-CimInstance Win32_Processor | Select-Object Name, NumberOfCores, NumberOfLogicalProcessors, MaxClockSpeed, LoadPercentage"],
+      "risk": "read-only",
+      "table": {"split": "csv", "columns": ["Processor", {"title": "Cores", "kind": "number"}, {"title": "Threads", "kind": "number"}, {"title": "Speed in MHz", "kind": "number"}, {"title": "Busy %", "kind": "number"}]}
+    },
+    {
+      "id": "windows.hardware.memory",
+      "title": "Memory modules",
+      "plain": "The memory fitted, module by module.",
+      "powershell": ["Get-CimInstance Win32_PhysicalMemory | Select-Object DeviceLocator, Capacity, Speed, Manufacturer, PartNumber"],
+      "risk": "read-only",
+      "table": {"split": "csv", "columns": ["Slot", {"title": "Size", "kind": "bytes"}, {"title": "Speed", "kind": "number"}, "Made by", "Part"]},
+      "nothing": {"text": "Windows doesn't say. A virtual machine usually can't."}
+    },
+    {
+      "id": "windows.hardware.problems",
+      "title": "Devices with a problem",
+      "plain": "Anything Device Manager would mark with a warning.",
+      "powershell": ["Get-CimInstance Win32_PnPEntity | Where-Object { $_.ConfigManagerErrorCode -ne 0 } | Select-Object Name, ConfigManagerErrorCode, Manufacturer, DeviceID"],
+      "risk": "read-only",
+      "table": {"split": "csv", "columns": ["Device", {"title": "Problem", "kind": "number"}, "Made by", "Id"]},
+      "nothing": {"text": "None. Every device is working."},
+      "aiHint": "Problem is Device Manager's code: 22 is switched off, 28 has no driver, 43 stopped after reporting a fault, 45 isn't connected."
+    },
+    {
+      "id": "windows.hardware.summary",
+      "title": "Full system report",
+      "plain": "Windows' own summary: edition, processor, memory, updates and network cards. It can take half a minute.",
+      "command": ["systeminfo"],
+      "risk": "read-only"
+    }
+  ]
+}

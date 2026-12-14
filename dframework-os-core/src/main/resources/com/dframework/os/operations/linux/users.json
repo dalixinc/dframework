@@ -1,0 +1,39 @@
+{
+  "format": 1,
+  "category": "Users",
+  "os": ["linux"],
+  "operations": [
+    {
+      "id": "linux.users.now",
+      "title": "Who's signed in",
+      "plain": "Everyone using this computer now, here or from elsewhere.",
+      "command": ["who"],
+      "risk": "read-only",
+      "table": {"split": "pattern", "pattern": "(\\S+) +(\\S+) +(\\S+(?: +\\d+)? +\\d+:\\d+)(?: +\\((.*)\\))?.*", "columns": ["User", "Screen", "Since", "From"]},
+      "nothing": {"text": "Nobody is listed as signed in."}
+    },
+    {
+      "id": "linux.users.last",
+      "title": "Recent sign-ins",
+      "plain": "Who signed in and when, newest first, and each time the computer started.",
+      "command": ["last", "-n", "{{lines}}"],
+      "inputs": [{"id": "lines", "label": "How many", "plain": "The most to show.", "kind": "number", "min": 1, "max": 1000, "default": 30}],
+      "risk": "read-only"
+    },
+    {
+      "id": "linux.users.you",
+      "title": "Your account and groups",
+      "plain": "Your account's number, and the groups that decide what you may do. Being in sudo or wheel means you can act as administrator.",
+      "command": ["id"],
+      "risk": "read-only"
+    },
+    {
+      "id": "linux.users.accounts",
+      "title": "Every account",
+      "plain": "The accounts on this computer. Most belong to the system rather than to a person; people usually start at number 1000.",
+      "command": ["getent", "passwd"],
+      "risk": "read-only",
+      "table": {"split": "colons", "columns": ["Account", null, {"title": "Number", "kind": "number"}, {"title": "Group", "kind": "number"}, "Name", "Home", "Shell"], "sort": "-Number"}
+    }
+  ]
+}

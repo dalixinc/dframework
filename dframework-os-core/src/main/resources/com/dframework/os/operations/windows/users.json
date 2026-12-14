@@ -1,0 +1,31 @@
+{
+  "format": 1,
+  "category": "Users",
+  "os": ["windows"],
+  "operations": [
+    {
+      "id": "windows.users.now",
+      "title": "Who's signed in",
+      "plain": "Everyone using this computer now, here or from elsewhere. Home editions of Windows may not have this.",
+      "command": ["quser"],
+      "risk": "read-only",
+      // quser ends with 1 even when all is well.
+      "okExitCodes": [1]
+    },
+    {
+      "id": "windows.users.accounts",
+      "title": "Every account",
+      "plain": "The accounts on this computer, and whether they can be used.",
+      "powershell": ["Get-LocalUser | Select-Object Name, FullName, Enabled, LastLogon, Description"],
+      "risk": "read-only",
+      "table": {"split": "csv", "columns": ["Account", "Name", "Can be used", "Last sign-in", "What it's for"]}
+    },
+    {
+      "id": "windows.users.you",
+      "title": "Your account and groups",
+      "plain": "Your account, the groups it's in and what they allow.",
+      "command": ["whoami", "/all"],
+      "risk": "read-only"
+    }
+  ]
+}

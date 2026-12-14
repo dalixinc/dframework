@@ -1,0 +1,74 @@
+{
+  "format": 1,
+  "category": "Services",
+  "os": ["linux"],
+  "operations": [
+    {
+      "id": "linux.services.running",
+      "title": "Running services",
+      "plain": "The background programs the system keeps running.",
+      "command": ["systemctl", "{{yours}}", "list-units", "--type=service", "--state=running", "--plain", "--no-legend", "--no-pager"],
+      "options": [
+        {"id": "yours", "label": "Your own", "plain": "The ones running for your account, such as sound, instead of the system's.", "default": false, "on": ["--user"], "off": []}
+      ],
+      "needs": ["systemd"],
+      "risk": "read-only",
+      "table": {"split": "words", "columns": ["Service", null, null, "State", "What it is"]},
+      "related": "com.dframework.apps"
+    },
+    {
+      "id": "linux.services.failed",
+      "title": "Failed services",
+      "plain": "Services that should be running, or should have finished their job, and didn't. A good first look when something's wrong.",
+      "command": ["systemctl", "{{yours}}", "list-units", "--state=failed", "--plain", "--no-legend", "--no-pager"],
+      "options": [
+        {"id": "yours", "label": "Your own", "plain": "The ones for your account instead of the system's.", "default": false, "on": ["--user"], "off": []}
+      ],
+      "needs": ["systemd"],
+      "risk": "read-only",
+      "table": {"split": "words", "columns": ["Service", "Loaded", null, "State", "What it is"]},
+      "nothing": {"text": "None. Nothing has failed."}
+    },
+    {
+      "id": "linux.services.at-start",
+      "title": "Started with the computer",
+      "plain": "Services set to start by themselves.",
+      "command": ["systemctl", "{{yours}}", "list-unit-files", "--type=service", "--state=enabled", "--no-legend", "--no-pager"],
+      "options": [
+        {"id": "yours", "label": "Your own", "plain": "The ones that start when you sign in, instead of the system's.", "default": false, "on": ["--user"], "off": []}
+      ],
+      "needs": ["systemd"],
+      "risk": "read-only",
+      "table": {"split": "words", "columns": ["Service", "Now", "As supplied"]}
+    },
+    {
+      "id": "linux.services.one",
+      "title": "One service in detail",
+      "plain": "Whether a service is running, since when, and the last things it said.",
+      "command": ["systemctl", "status", "{{service}}", "--no-pager", "--full", "--lines=20"],
+      "inputs": [{"id": "service", "label": "Service", "plain": "Its name, such as cron or ssh. Running services lists them.", "kind": "name"}],
+      "needs": ["systemd"],
+      "risk": "read-only",
+      // 3 means it isn't running, which is an answer rather than a failure.
+      "okExitCodes": [3],
+      "nothing": {"text": "There's no service with that name here.", "exitCodes": [4], "says": ["could not be found"]}
+    },
+    {
+      "id": "linux.services.timers",
+      "title": "Scheduled jobs",
+      "plain": "Jobs the system runs by the clock, and when each is next due.",
+      "command": ["systemctl", "list-timers", "--all", "--no-pager"],
+      "needs": ["systemd"],
+      "risk": "read-only"
+    },
+    {
+      "id": "linux.services.start-time",
+      "title": "What slows the start",
+      "plain": "How long each service took to start when the computer did, slowest first. Several start at once, so they don't add up to the whole wait.",
+      "command": ["systemd-analyze", "blame", "--no-pager"],
+      "needs": ["systemd"],
+      "risk": "read-only",
+      "table": {"split": "pattern", "pattern": "\\s*((?:\\d+(?:h|min|ms|s)\\s|[\\d.]+(?:min|ms|s)\\s)+)\\s*(.*)", "columns": ["Took", "Service"]}
+    }
+  ]
+}

@@ -16,8 +16,8 @@ import com.dframework.core.exec.CommandRunner;
 /** {@link Probe} on the computer this is running on. */
 final class RealProbe implements Probe {
 
-    /** PowerShell can take a while to start on a busy computer; nothing else comes near this. */
-    private static final int TIME_LIMIT_SECONDS = 60;
+    /** English, so it can be parsed, but with every letter intact: plain C turns some into question marks. */
+    private static final Map<String, String> ENGLISH = Map.of("LC_ALL", "C.UTF-8", "LANGUAGE", "en");
 
     private volatile CommandRunner current;
 
@@ -71,13 +71,13 @@ final class RealProbe implements Probe {
     }
 
     @Override
-    public CommandRunner.Outcome run(List<String> command) throws IOException, InterruptedException {
-        CommandRunner runner = new CommandRunner();
+    public CommandRunner.Outcome run(List<String> command, Limits limits) throws IOException, InterruptedException {
+        CommandRunner runner = new CommandRunner(limits.lines());
         current = runner;
         CompletableFuture<Void> limit = CompletableFuture.runAsync(runner::cancel,
-                CompletableFuture.delayedExecutor(TIME_LIMIT_SECONDS, TimeUnit.SECONDS));
+                CompletableFuture.delayedExecutor(limits.seconds(), TimeUnit.SECONDS));
         try {
-            return runner.run(command, Map.of("LC_ALL", "C"), line -> { });   // English, so it can be parsed
+            return runner.run(command, ENGLISH, line -> { });
         } finally {
             limit.cancel(false);
             current = null;

@@ -1,0 +1,29 @@
+{
+  "format": 1,
+  "category": "Services",
+  "os": ["windows"],
+  "operations": [
+    {
+      "id": "windows.services.all",
+      "title": "Services",
+      "plain": "The background programs Windows looks after.",
+      // Not Get-Service: on Windows 11 it stops at services this account may not ask about.
+      "powershell": ["Get-CimInstance Win32_Service {{running}} | Sort-Object DisplayName | Select-Object DisplayName, Name, State, StartMode, StartName"],
+      "options": [
+        {"id": "running", "label": "Only running ones", "plain": "Off also shows those that are stopped.", "default": true, "on": ["| Where-Object { $_.State -eq 'Running' }"], "off": []}
+      ],
+      "risk": "read-only",
+      "table": {"split": "csv", "columns": ["What it is", "Service", "State", "Starts", "Runs as"]},
+      "related": "com.dframework.apps"
+    },
+    {
+      "id": "windows.services.stopped",
+      "title": "Should be running, but aren't",
+      "plain": "Services set to start with Windows that are stopped. Some stop by themselves once their job is done, and that's fine: for those the exit code is 0.",
+      "powershell": ["Get-CimInstance Win32_Service | Where-Object { $_.StartMode -eq 'Auto' -and $_.State -ne 'Running' } | Sort-Object DisplayName | Select-Object DisplayName, Name, State, ExitCode"],
+      "risk": "read-only",
+      "table": {"split": "csv", "columns": ["What it is", "Service", "State", {"title": "Exit code", "kind": "number"}]},
+      "nothing": {"text": "None: everything set to start with Windows is running."}
+    }
+  ]
+}

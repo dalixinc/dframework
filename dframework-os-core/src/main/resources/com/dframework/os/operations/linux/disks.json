@@ -1,0 +1,62 @@
+{
+  "format": 1,
+  "category": "Disks",
+  "os": ["linux"],
+  "operations": [
+    {
+      "id": "linux.disks.space",
+      "title": "Space on each disk",
+      "plain": "How full each disk is. Network drives are left out, because one that's switched off would hold this up.",
+      "command": ["df", "-l", "-k", "--output=target,fstype,size,used,avail,pcent,source", "-x", "tmpfs", "-x", "devtmpfs", "-x", "squashfs", "-x", "efivarfs", "-x", "overlay"],
+      "risk": "read-only",
+      "table": {
+        "split": "pattern", "skip": 1,
+        "pattern": "(.+?) +(\\S+) +(\\d+) +(\\d+) +(\\d+) +(\\d+%|-) +(.+)",
+        "columns": ["Folder", "Type", {"title": "Size", "kind": "kilobytes"}, {"title": "Used", "kind": "kilobytes"},
+                    {"title": "Free", "kind": "kilobytes"}, {"title": "Full", "kind": "number"}, "Device"]
+      },
+      // It complains about a disk it can't look into, and shows the others.
+      "okExitCodes": [1]
+    },
+    {
+      "id": "linux.disks.drives",
+      "title": "Drives and partitions",
+      "plain": "The drives in this computer, and how each is divided.",
+      "command": ["lsblk", "-P", "-b", "{{snaps}}", "-o", "NAME,TYPE,SIZE,FSTYPE,LABEL,MOUNTPOINT,MODEL"],
+      "options": [
+        {"id": "snaps", "label": "Hide loop devices", "plain": "Leaves out files posing as drives, such as snap apps.", "default": true, "on": ["-e", "7"], "off": []}
+      ],
+      "risk": "read-only",
+      "table": {"split": "pairs", "columns": ["Name", "Type", {"title": "Size", "kind": "bytes"}, "Format", "Label", "Folder", "Model"]}
+    },
+    {
+      "id": "linux.disks.mounts",
+      "title": "What's mounted where",
+      "plain": "Every disk, share and app image attached to a folder, with the options it's attached with.",
+      "command": ["findmnt", "-P", "--real", "-o", "TARGET,SOURCE,FSTYPE,OPTIONS"],
+      "risk": "read-only",
+      "table": {"split": "pairs", "columns": ["Folder", "From", "Type", "Options"]},
+      "aiHint": "ro means it can't be written to. An ext4 disk that should be writable but says ro may have been locked after an error."
+    },
+    {
+      "id": "linux.disks.biggest",
+      "title": "What's filling a folder",
+      "plain": "The size of each folder inside one you choose, biggest first. A big folder can take a while.",
+      "command": ["du", "-x", "-k", "-d", "1", "--", "{{folder}}"],
+      "inputs": [{"id": "folder", "label": "Folder", "plain": "Its full path. It stays on that folder's disk.", "kind": "folder", "default": "/var"}],
+      "risk": "read-only",
+      // 1: some folders couldn't be opened. The rest are still right.
+      "okExitCodes": [1],
+      "table": {"split": "pattern", "pattern": "(\\d+)\\t(.*)", "columns": [{"title": "Size", "kind": "kilobytes"}, "Folder"], "sort": "-Size"},
+      "nothing": {"text": "There's no folder there.", "says": ["No such file or directory"]}
+    },
+    {
+      "id": "linux.disks.activity",
+      "title": "Who's using the disk",
+      "plain": "The programs reading and writing right now, in three looks. Linux only tells an administrator this, so run it yourself.",
+      "command": ["iotop", "-b", "-o", "-P", "-n", "3"],
+      "risk": "needs-elevation",
+      "install": {"apt": "iotop", "pacman": "iotop"}
+    }
+  ]
+}

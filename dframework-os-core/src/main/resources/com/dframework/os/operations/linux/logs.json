@@ -1,0 +1,59 @@
+{
+  "format": 1,
+  "category": "Logs",
+  "os": ["linux"],
+  "operations": [
+    {
+      "id": "linux.logs.errors",
+      "title": "Errors since the computer started",
+      "plain": "What went wrong lately, newest first. Every computer logs some errors that don't matter.",
+      "command": ["journalctl", "-b", "{{before}}", "-p", "{{warnings}}", "-r", "-n", "{{lines}}", "-o", "short-iso", "--no-pager"],
+      "options": [
+        {"id": "before", "label": "The time before", "plain": "Looks at the run before this one: what happened before a crash or restart.", "default": false, "on": ["-1"], "off": ["0"]},
+        {"id": "warnings", "label": "Warnings too", "plain": "Also shows things that might matter but didn't fail.", "default": false, "on": ["warning"], "off": ["err"]}
+      ],
+      "inputs": [{"id": "lines", "label": "How many", "plain": "The most entries to show.", "kind": "number", "min": 1, "max": 5000, "default": 200}],
+      "needs": ["systemd"],
+      "risk": "read-only",
+      "table": {"split": "pattern", "pattern": "(\\d{4}-\\S+) \\S+ ([^:\\[]+)(?:\\[\\d+\\])?: (.*)", "columns": ["When", "Program", "Message"]},
+      "nothing": {"text": "No errors were logged.", "says": ["-- No entries --"]},
+      "tryThis": "If it says there's no such boot, the log from before wasn't kept."
+    },
+    {
+      "id": "linux.logs.service",
+      "title": "One service's log",
+      "plain": "The last things one service said, newest first.",
+      "command": ["journalctl", "{{yours}}", "{{service}}", "-r", "-n", "{{lines}}", "-o", "short-iso", "--no-pager"],
+      "options": [
+        {"id": "yours", "label": "Your own", "plain": "Looks among your account's services instead of the system's.", "default": false, "on": ["--user", "-u"], "off": ["-u"]}
+      ],
+      "inputs": [
+        {"id": "service", "label": "Service", "plain": "Its name, such as cron or NetworkManager.", "kind": "name"},
+        {"id": "lines", "label": "How many", "plain": "The most entries to show.", "kind": "number", "min": 1, "max": 5000, "default": 200}
+      ],
+      "needs": ["systemd"],
+      "risk": "read-only",
+      "table": {"split": "pattern", "pattern": "(\\d{4}-\\S+) \\S+ ([^:\\[]+)(?:\\[\\d+\\])?: (.*)", "columns": ["When", "Program", "Message"]},
+      "nothing": {"text": "It hasn't logged anything, or there's no service with that name.", "says": ["-- No entries --"]}
+    },
+    {
+      "id": "linux.logs.kernel",
+      "title": "Kernel messages",
+      "plain": "What Linux itself said about the hardware since the computer started, newest first. Look here for disk and USB trouble.",
+      "command": ["journalctl", "-k", "-b", "-r", "-n", "{{lines}}", "-o", "short-iso", "--no-pager"],
+      "inputs": [{"id": "lines", "label": "How many", "plain": "The most entries to show.", "kind": "number", "min": 1, "max": 5000, "default": 200}],
+      "needs": ["systemd"],
+      "risk": "read-only",
+      "table": {"split": "pattern", "pattern": "(\\d{4}-\\S+) \\S+ ([^:\\[]+)(?:\\[\\d+\\])?: (.*)", "columns": ["When", "From", "Message"]},
+      "nothing": {"text": "Nothing to show.", "says": ["-- No entries --"]}
+    },
+    {
+      "id": "linux.logs.boots",
+      "title": "When it started and stopped",
+      "plain": "Each time the computer has run, with the first and last thing logged. A last entry that's earlier than you expect can mean it crashed.",
+      "command": ["journalctl", "--list-boots", "--no-pager"],
+      "needs": ["systemd"],
+      "risk": "read-only"
+    }
+  ]
+}

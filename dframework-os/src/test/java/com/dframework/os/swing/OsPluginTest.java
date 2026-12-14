@@ -53,9 +53,11 @@ class OsPluginTest {
             view[0] = (OsView) panes.get(0).getView().orElseThrow();
             view[0].refresh();
         });
-        for (int i = 0; i < 1000 && view[0].shownFacts().isEmpty(); i++) {
+        // Looked for on the user-interface thread, so never halfway through being shown.
+        boolean[] shown = new boolean[1];
+        for (int i = 0; i < 1000 && !shown[0]; i++) {
             Thread.sleep(10);
-            onUi(() -> { });
+            onUi(() -> shown[0] = !view[0].shownFacts().isEmpty());
         }
         return view[0];
     }
@@ -141,7 +143,7 @@ class OsPluginTest {
         }
 
         @Override
-        public CommandRunner.Outcome run(List<String> command) {
+        public CommandRunner.Outcome run(List<String> command, Limits limits) {
             return new CommandRunner.Outcome(0, 7, false, false,
                     List.of("CPU(s): 8", "Model name: Test CPU", "Core(s) per socket: 4", "Socket(s): 1"));
         }

@@ -1,0 +1,84 @@
+{
+  "format": 1,
+  "category": "Processes",
+  "os": ["linux"],
+  "operations": [
+    {
+      "id": "linux.processes.busiest",
+      "title": "Busiest right now",
+      "plain": "Watches for two seconds, then lists programs by how much processor time they used. 100% is one whole core, so a program using several can be over 100%.",
+      // Two readings: the first only measures since each program started.
+      "command": ["top", "-b", "-d", "2", "-n", "2", "-w", "200"],
+      "risk": "read-only",
+      "table": {
+        "split": "pattern",
+        "after": "^\\s*PID\\s+USER\\s.*",
+        "pattern": "\\s*(\\d+) +(\\S+) +\\S+ +\\S+ +\\S+ +\\S+ +\\S+ +(\\S) +([\\d.]+) +([\\d.]+) +(\\S+) +(.*)",
+        "columns": [{"title": "PID", "kind": "number"}, "User", "State", {"title": "CPU %", "kind": "number"},
+                    {"title": "Memory %", "kind": "number"}, "CPU time", "Program"],
+        "sort": "-CPU %"
+      },
+      "install": {"apt": "procps", "pacman": "procps-ng"},
+      "tryThis": "If you've changed how top looks, its columns may not be the ones expected here.",
+      "aiHint": "CPU % is over two seconds, where 100% is one core. State R is running, S and I are idle, D is waiting for a disk, Z has ended but not been tidied up.",
+      "related": "com.dframework.apps"
+    },
+    {
+      "id": "linux.processes.memory",
+      "title": "Using the most memory",
+      "plain": "Programs by the memory they hold. Memory that programs share is counted for each of them, so the total can be more than the computer has.",
+      "command": ["ps", "{{everyone}}", "-o", "pid,user:20,rss,pmem,{{full}}", "--sort=-rss"],
+      "options": [
+        {"id": "everyone", "label": "Everyone's programs", "plain": "Off shows only your own.", "default": true, "on": ["-e"], "off": ["x"]},
+        {"id": "full", "label": "Full command", "plain": "Shows how each was started, options and all. That can include private things, such as file names.",
+         "default": false, "on": ["args"], "off": ["comm"]}
+      ],
+      "risk": "read-only",
+      "table": {
+        "split": "words", "skip": 1,
+        "columns": [{"title": "PID", "kind": "number"}, "User", {"title": "Memory", "kind": "kilobytes"}, {"title": "Memory %", "kind": "number"}, "Program"],
+        "sort": "-Memory"
+      },
+      "related": "com.dframework.apps"
+    },
+    {
+      "id": "linux.processes.all",
+      "title": "Everything running",
+      "plain": "Every program, with how long it's been running and which one started it (its parent). CPU % here is the average over its whole life, not now.",
+      "command": ["ps", "{{everyone}}", "-o", "pid,ppid,user:20,pcpu,pmem,etime,{{full}}"],
+      "options": [
+        {"id": "everyone", "label": "Everyone's programs", "plain": "Off shows only your own.", "default": true, "on": ["-e"], "off": ["x"]},
+        {"id": "full", "label": "Full command", "plain": "Shows how each was started, options and all. That can include private things, such as file names.",
+         "default": true, "on": ["args"], "off": ["comm"]}
+      ],
+      "risk": "read-only",
+      "table": {
+        "split": "words", "skip": 1,
+        "columns": [{"title": "PID", "kind": "number"}, {"title": "Parent", "kind": "number"}, "User", {"title": "CPU %", "kind": "number"},
+                    {"title": "Memory %", "kind": "number"}, "Running for", "Program"]
+      },
+      "aiHint": "Running for is days-hours:minutes:seconds. Names in [square brackets] are part of the Linux kernel."
+    },
+    {
+      "id": "linux.processes.tree",
+      "title": "Family tree",
+      "plain": "Draws which program started which.",
+      "command": ["ps", "-e", "--forest", "-o", "pid,user:20,{{full}}"],
+      "options": [
+        {"id": "full", "label": "Full command", "plain": "Shows how each was started, options and all. That can include private things, such as file names.",
+         "default": false, "on": ["args"], "off": ["comm"]}
+      ],
+      "risk": "read-only"
+    },
+    {
+      "id": "linux.processes.find",
+      "title": "Find a program",
+      "plain": "Whether a program is running, going by part of its name.",
+      "command": ["pgrep", "-l", "-i", "{{name}}"],
+      "inputs": [{"id": "name", "label": "Name", "plain": "Part of the program's name, such as java.", "kind": "name"}],
+      "risk": "read-only",
+      "table": {"split": "words", "columns": [{"title": "PID", "kind": "number"}, "Program"]},
+      "nothing": {"text": "Nothing with that in its name is running.", "exitCodes": [1]}
+    }
+  ]
+}

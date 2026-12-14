@@ -20,6 +20,8 @@ final class FakeComputer implements Probe {
     final Map<String, String> links = new HashMap<>();
     final Map<String, Space> spaces = new HashMap<>();
     final Map<String, List<String>> programs = new HashMap<>();
+    /** For programs that don't simply print something and end well. */
+    final Map<String, CommandRunner.Outcome> outcomes = new HashMap<>();
     final List<List<String>> ran = new ArrayList<>();
     final List<String> measured = new ArrayList<>();
 
@@ -59,7 +61,7 @@ final class FakeComputer implements Probe {
 
     @Override
     public boolean has(String program) {
-        return programs.containsKey(program);
+        return programs.containsKey(program) || outcomes.containsKey(program);
     }
 
     @Override
@@ -69,8 +71,11 @@ final class FakeComputer implements Probe {
     }
 
     @Override
-    public CommandRunner.Outcome run(List<String> command) throws IOException {
+    public CommandRunner.Outcome run(List<String> command, Limits limits) throws IOException {
         ran.add(command);
+        if (outcomes.containsKey(command.get(0))) {
+            return outcomes.get(command.get(0));
+        }
         List<String> output = programs.get(command.get(0));
         if (output == null) {
             throw new IOException("Cannot run program \"" + command.get(0) + "\": No such file or directory");

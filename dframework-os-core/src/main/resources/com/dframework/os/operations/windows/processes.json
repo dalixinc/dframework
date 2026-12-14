@@ -1,0 +1,74 @@
+{
+  "format": 1,
+  "category": "Processes",
+  "os": ["windows"],
+  "operations": [
+    {
+      "id": "windows.processes.busiest",
+      "title": "Busiest right now",
+      "plain": "Watches for about two seconds, then lists programs by how much processor time they used. 100% is one whole core, so a program using several can be over 100%.",
+      "powershell": [
+        "$before = @{}",
+        "Get-CimInstance Win32_Process | ForEach-Object { $before[$_.ProcessId] = $_ }",
+        "$start = Get-Date",
+        "Start-Sleep -Seconds 2",
+        "$after = Get-CimInstance Win32_Process",
+        "$seconds = ((Get-Date) - $start).TotalSeconds",
+        "$after | Where-Object { $_.ProcessId -ne 0 -and $before[$_.ProcessId] }",
+        "| ForEach-Object { $was = $before[$_.ProcessId]; [PSCustomObject]@{ Name = $_.Name; PID = $_.ProcessId; CPU = [math]::Round((($_.KernelModeTime + $_.UserModeTime) - ($was.KernelModeTime + $was.UserModeTime)) / 100000 / $seconds, 1); Memory = $_.WorkingSetSize } }",
+        "| Where-Object { $_.CPU -gt 0 } | Sort-Object CPU -Descending"
+      ],
+      "risk": "read-only",
+      "table": {"split": "csv", "columns": ["Program", {"title": "PID", "kind": "number"}, {"title": "CPU %", "kind": "number"}, {"title": "Memory", "kind": "bytes"}], "sort": "-CPU %"},
+      "nothing": {"text": "Nothing used the processor while it watched."},
+      "aiHint": "CPU % is over about two seconds, where 100% is one core.",
+      "related": "com.dframework.apps"
+    },
+    {
+      "id": "windows.processes.disk",
+      "title": "Using the disk right now",
+      "plain": "Watches for about two seconds, then lists the 15 programs reading and writing most. It works even when Task Manager's and Resource Monitor's counters are broken.",
+      "powershell": [
+        "$before = @{}",
+        "Get-CimInstance Win32_Process | ForEach-Object { $before[$_.ProcessId] = $_ }",
+        "$start = Get-Date",
+        "Start-Sleep -Seconds 2",
+        "$after = Get-CimInstance Win32_Process",
+        "$seconds = ((Get-Date) - $start).TotalSeconds",
+        "$after | Where-Object { $before[$_.ProcessId] }",
+        "| ForEach-Object { $was = $before[$_.ProcessId]; [PSCustomObject]@{ Name = $_.Name; PID = $_.ProcessId; Read = [math]::Round(($_.ReadTransferCount - $was.ReadTransferCount) / 1024 / $seconds, 1); Written = [math]::Round(($_.WriteTransferCount - $was.WriteTransferCount) / 1024 / $seconds, 1) } }",
+        "| Where-Object { $_.Read + $_.Written -gt 0 } | Sort-Object { $_.Read + $_.Written } -Descending | Select-Object -First 15"
+      ],
+      "risk": "read-only",
+      "table": {"split": "csv", "columns": ["Program", {"title": "PID", "kind": "number"}, {"title": "Read KB/s", "kind": "number"}, {"title": "Written KB/s", "kind": "number"}]},
+      "nothing": {"text": "Nothing was reading or writing while it watched."},
+      "aiHint": "Windows counts network and other traffic here too, not only disks. Two virtual machines on one USB drive can keep it 100% busy."
+    },
+    {
+      "id": "windows.processes.memory",
+      "title": "Using the most memory",
+      "plain": "Programs by the memory they hold.",
+      "powershell": ["Get-Process | Sort-Object WorkingSet64 -Descending | Select-Object ProcessName, Id, WorkingSet64, MainWindowTitle"],
+      "risk": "read-only",
+      "table": {"split": "csv", "columns": ["Program", {"title": "PID", "kind": "number"}, {"title": "Memory", "kind": "bytes"}, "Window"], "sort": "-Memory"},
+      "related": "com.dframework.apps"
+    },
+    {
+      "id": "windows.processes.all",
+      "title": "Everything running",
+      "plain": "Every program, which one started it (its parent), and the command that started it. That can include private things, such as file names. Windows leaves the command blank for other accounts' programs.",
+      "powershell": ["Get-CimInstance Win32_Process | Sort-Object Name | Select-Object Name, ProcessId, ParentProcessId, CommandLine"],
+      "risk": "read-only",
+      "table": {"split": "csv", "columns": ["Program", {"title": "PID", "kind": "number"}, {"title": "Parent", "kind": "number"}, "Command"]}
+    },
+    {
+      "id": "windows.processes.virtualbox",
+      "title": "Running VirtualBox machines",
+      "plain": "Each virtual machine that's running. Its name comes after --comment in the command.",
+      "powershell": ["Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'VirtualBoxVM.exe' } | Select-Object ProcessId, WorkingSetSize, CommandLine"],
+      "risk": "read-only",
+      "table": {"split": "csv", "columns": [{"title": "PID", "kind": "number"}, {"title": "Memory", "kind": "bytes"}, "Command"]},
+      "nothing": {"text": "No VirtualBox machines are running."}
+    }
+  ]
+}
