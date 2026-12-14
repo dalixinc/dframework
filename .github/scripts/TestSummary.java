@@ -78,11 +78,12 @@ class TestSummary {
         return files;
     }
 
-    /** Adds the test to {@code names}, with the first line of the reason, if it has a {@code tag} inside. */
+    /** Adds the test to {@code names}, with the start of the reason, if it has a {@code tag} inside. */
     private static void note(Element test, String tag, String name, List<String> names) {
         NodeList found = test.getElementsByTagName(tag);
         if (found.getLength() > 0) {
-            String reason = ((Element) found.item(0)).getAttribute("message").strip().lines().findFirst().orElse("");
+            String reason = ((Element) found.item(0)).getAttribute("message").replaceAll("\\s+", " ").strip();
+            reason = reason.length() > 250 ? reason.substring(0, 250) + "…" : reason;
             names.add(name + (reason.isEmpty() ? "" : " - " + reason));
         }
     }

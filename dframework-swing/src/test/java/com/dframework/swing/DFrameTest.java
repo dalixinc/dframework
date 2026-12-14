@@ -145,7 +145,8 @@ class DFrameTest {
             boolean drawn = UIManager.getLookAndFeel().getSupportsWindowDecorations();
             assertThat(drawn || !System.getProperty("os.name").equals("Linux")).isTrue();
             assertThat(frame.isUndecorated()).isEqualTo(drawn);
-            assertThat(frame.getRootPane().getWindowDecorationStyle()).isEqualTo(drawn ? JRootPane.FRAME : JRootPane.NONE);
+            boolean themed = drawn || System.getProperty("os.name").startsWith("Windows");
+            assertThat(frame.getRootPane().getWindowDecorationStyle()).isEqualTo(themed ? JRootPane.FRAME : JRootPane.NONE);
 
             // Nimbus cannot draw title bars, so the OS must take over again.
             ThemeManager.apply(DTheme.NIMBUS);

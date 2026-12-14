@@ -8,6 +8,8 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 14   # we avoid brand-new releases; security fixes don't wait
     ignore:
       # DFramework stays on Java 21, so on the JavaFX 21 line. AtlantaFX 3 needs Java 25.
       # Fixes to the versions we're on are still offered. See the Technical Manual, section 10.
@@ -21,3 +23,5 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 14   # we avoid brand-new releases; security fixes don't wait
