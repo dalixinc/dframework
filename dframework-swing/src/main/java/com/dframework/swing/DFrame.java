@@ -55,6 +55,8 @@ public class DFrame extends JFrame {
     private CloseAction closeAction;
     private transient ConfirmCloser closer;
     private boolean lafDecorated;
+    /** Whether this frame has handed its title bar to the look and feel. */
+    private boolean handedOver;
     private transient WindowMemory memory;
 
     /** An untitled frame with the {@linkplain #setDefaultIcon default icon} that exits the application on close. */
@@ -253,9 +255,12 @@ public class DFrame extends JFrame {
     /** Matches the decorations to {@link #lafDecorated} and what the current look and feel supports. */
     private void syncDecorations() {
         boolean decorate = lafDecorated && UIManager.getLookAndFeel().getSupportsWindowDecorations();
-        if (decorate == (getRootPane().getWindowDecorationStyle() != JRootPane.NONE)) {
+        // Not judged by the root pane's decoration style: on Windows, FlatLaf sets that itself when it themes
+        // the system's own title bar, and clearing it would take the theme away again.
+        if (decorate == handedOver) {
             return;
         }
+        handedOver = decorate;
         // Decorations can only change while the frame is not displayable.
         boolean visible = isVisible();
         int state = getExtendedState();

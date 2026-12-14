@@ -141,6 +141,7 @@ class DFrameTest {
         try {
             ThemeManager.apply(DTheme.FLAT_LIGHT);
             frame = onEdt(() -> DFrame.builder().lafDecorated(true).build());
+            SwingUtilities.invokeAndWait(() -> { });   // the frame checks its decorations once it's built
             // FlatLaf draws title bars on Linux. On Windows it themes the system's own, and on macOS it leaves them be.
             boolean drawn = UIManager.getLookAndFeel().getSupportsWindowDecorations();
             assertThat(drawn || !System.getProperty("os.name").equals("Linux")).isTrue();
@@ -158,9 +159,24 @@ class DFrameTest {
             ThemeManager.apply(DTheme.FLAT_DARK);
             SwingUtilities.invokeAndWait(() -> { });
             assertThat(frame.isUndecorated()).isEqualTo(drawn);
+            assertThat(frame.getRootPane().getWindowDecorationStyle()).isEqualTo(themed ? JRootPane.FRAME : JRootPane.NONE);
         } finally {
             UIManager.setLookAndFeel(original);
         }
+    }
+
+    /** FlatLaf marks the root pane itself on Windows. A frame that takes that for its own doing closes and reopens. */
+    @Test
+    void leavesADecorationTheThemeMadeAlone() throws Exception {
+        frame = onEdt(() -> {
+            DFrame made = new DFrame("Themed by the look and feel");
+            made.pack();
+            made.getRootPane().setWindowDecorationStyle(JRootPane.FRAME);
+            return made;
+        });
+        SwingUtilities.invokeAndWait(() -> frame.setLafDecorated(false));
+        assertThat(frame.getRootPane().getWindowDecorationStyle()).isEqualTo(JRootPane.FRAME);
+        assertThat(frame.isDisplayable()).as("not closed and reopened").isTrue();
     }
 
     private static <T> T onEdt(Supplier<T> supplier) throws Exception {
