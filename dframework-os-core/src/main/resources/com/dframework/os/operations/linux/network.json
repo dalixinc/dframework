@@ -1,0 +1,61 @@
+{
+  "format": 1,
+  "category": "Network and ports",
+  "os": ["linux"],
+  "operations": [
+    {
+      "id": "linux.network.listening",
+      "title": "Listening ports",
+      "plain": "Where programs on this computer are waiting for others to connect. Programs belonging to other users aren't named. Port Watch shows more.",
+      "command": ["ss", "-tulpnH"],
+      "risk": "read-only",
+      "install": {"apt": "iproute2", "pacman": "iproute2"},
+      "table": {"split": "words", "columns": ["Protocol", "State", null, null, "Address and port", null, "Program"]},
+      "nothing": {"text": "Nothing is listening."},
+      "aiHint": "Addresses 127.x and [::1] can only be reached from this computer; 0.0.0.0, * and [::] from the network too.",
+      "related": "com.dframework.ports"
+    },
+    {
+      "id": "linux.network.addresses",
+      "title": "Network addresses",
+      "plain": "Each network connection this computer has, whether it's up, and its addresses.",
+      "command": ["ip", "-brief", "address"],
+      "risk": "read-only",
+      "table": {"split": "words", "columns": ["Connection", "State", "Addresses"]},
+      "aiHint": "lo is the computer talking to itself. docker0, br- and veth are made by Docker."
+    },
+    {
+      "id": "linux.network.routes",
+      "title": "Routes",
+      "plain": "Which way traffic leaves. The default line is the way to the internet, usually your router.",
+      "command": ["ip", "route"],
+      "risk": "read-only",
+      "nothing": {"text": "There are no routes: this computer isn't connected to a network."}
+    },
+    {
+      "id": "linux.network.dns",
+      "title": "DNS servers",
+      "plain": "The servers that turn names like example.com into addresses.",
+      "command": ["resolvectl", "status", "--no-pager"],
+      "risk": "read-only",
+      "tryThis": "This works only where systemd-resolved runs. Try DNS settings file instead."
+    },
+    {
+      "id": "linux.network.dns-file",
+      "title": "DNS settings file",
+      "plain": "The file programs read to find the DNS servers. 127.0.0.53 means systemd-resolved answers, and DNS servers shows who it asks.",
+      "command": ["cat", "/etc/resolv.conf"],
+      "risk": "read-only"
+    },
+    {
+      "id": "linux.network.manager",
+      "title": "Wi-Fi and cables",
+      "plain": "Each network device NetworkManager looks after, and what it's connected to.",
+      "command": ["nmcli", "-t", "-e", "no", "-f", "DEVICE,TYPE,STATE,CONNECTION", "device"],
+      "risk": "read-only",
+      "install": {"apt": "network-manager", "pacman": "networkmanager"},
+      "table": {"split": "colons", "columns": ["Device", "Type", "State", "Connected to"]},
+      "tryThis": "NetworkManager may not be running here. Try Network addresses instead."
+    }
+  ]
+}

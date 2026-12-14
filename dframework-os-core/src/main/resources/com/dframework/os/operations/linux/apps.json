@@ -1,0 +1,76 @@
+{
+  "format": 1,
+  "category": "Installed apps",
+  "os": ["linux"],
+  "operations": [
+    {
+      "id": "linux.apps.apt",
+      "title": "Everything apt installed",
+      "plain": "Every package installed with apt, the system's own included, with how much room each takes.",
+      "distributions": ["debian", "ubuntu"],
+      "command": ["dpkg-query", "-W", "-f=${binary:Package}\\t${Version}\\t${Installed-Size}\\t${db:Status-Status}\\t${binary:Summary}\\n"],
+      "risk": "read-only",
+      "table": {
+        "split": "tabs",
+        "columns": ["Package", "Version", {"title": "Size", "kind": "kilobytes"}, "Status", "What it is"]
+      },
+      "related": "com.dframework.apps"
+    },
+    {
+      "id": "linux.apps.apt-chosen",
+      "title": "Apps chosen with apt",
+      "plain": "The packages marked as asked for, by you or by the system's installer, rather than brought in because another needed them.",
+      "distributions": ["debian", "ubuntu"],
+      "command": ["apt-mark", "showmanual"],
+      "risk": "read-only",
+      "table": {"split": "words", "columns": ["Package"]}
+    },
+    {
+      "id": "linux.apps.pacman",
+      "title": "Everything pacman installed",
+      "plain": "Every package installed with pacman, with its version.",
+      "distributions": ["arch"],
+      "command": ["pacman", "-Q", "{{chosen}}"],
+      "options": [
+        {"id": "chosen", "label": "Only those asked for", "plain": "Leaves out packages that came along because another needed them.",
+         "default": false, "on": ["-e"], "off": []}
+      ],
+      "risk": "read-only",
+      "table": {"split": "words", "columns": ["Package", "Version"]},
+      "related": "com.dframework.apps"
+    },
+    {
+      "id": "linux.apps.pacman-foreign",
+      "title": "Packages from outside the repositories",
+      "plain": "Packages pacman knows about but that aren't in its repositories: usually ones built from the AUR. They aren't updated with the rest.",
+      "distributions": ["arch"],
+      "command": ["pacman", "-Qm"],
+      "risk": "read-only",
+      "table": {"split": "words", "columns": ["Package", "Version"]},
+      "nothing": {"text": "None: everything came from the repositories.", "exitCodes": [0, 1]}
+    },
+    {
+      "id": "linux.apps.flatpak",
+      "title": "Flatpak apps",
+      "plain": "Apps installed with Flatpak, each in its own sandbox.",
+      "command": ["flatpak", "list", "{{apps}}", "--columns=name,application,version,size,installation"],
+      "options": [
+        {"id": "apps", "label": "Only apps", "plain": "Off also shows the shared parts the apps run on.",
+         "default": true, "on": ["--app"], "off": []}
+      ],
+      "risk": "read-only",
+      "install": {"apt": "flatpak", "pacman": "flatpak", "dnf": "flatpak"},
+      "table": {"split": "tabs", "columns": ["App", "Id", "Version", "Size", "Installed for"]},
+      "nothing": {"text": "No Flatpak apps are installed."}
+    },
+    {
+      "id": "linux.apps.snap",
+      "title": "Snap apps",
+      "plain": "Apps installed with Snap, with the channel each one follows.",
+      "command": ["snap", "list"],
+      "risk": "read-only",
+      "table": {"split": "words", "skip": 1, "columns": ["App", "Version", {"title": "Revision", "kind": "number"}, "Channel", "Publisher", "Notes"]},
+      "nothing": {"text": "No snaps are installed.", "says": ["No snaps are installed yet"]}
+    }
+  ]
+}

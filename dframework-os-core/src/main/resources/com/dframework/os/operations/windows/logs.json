@@ -1,0 +1,56 @@
+{
+  "format": 1,
+  "category": "Logs",
+  "os": ["windows"],
+  "operations": [
+    {
+      "id": "windows.logs.errors",
+      "title": "Recent errors",
+      "plain": "What went wrong lately, newest first. Every computer logs some errors that don't matter.",
+      "powershell": [
+        "Get-WinEvent -FilterHashtable @{ LogName = {{log}}; Level = {{warnings}} } -MaxEvents {{lines}}",
+        "| Select-Object @{ n = 'When'; e = { $_.TimeCreated.ToString('yyyy-MM-dd HH:mm:ss') } }, LevelDisplayName, ProviderName, Id, Message"
+      ],
+      "options": [
+        {"id": "warnings", "label": "Warnings too", "plain": "Also shows things that might matter but didn't fail.", "default": false, "on": ["1, 2, 3"], "off": ["1, 2"]}
+      ],
+      "inputs": [
+        {"id": "log", "label": "Log", "plain": "System is Windows itself; Application is the programs.", "kind": "choice", "choices": ["System", "Application"], "default": "System"},
+        {"id": "lines", "label": "How many", "plain": "The most entries to show.", "kind": "number", "min": 1, "max": 1000, "default": 50}
+      ],
+      "risk": "read-only",
+      "table": {"split": "csv", "columns": ["When", "Level", "From", {"title": "Event", "kind": "number"}, "Message"]},
+      "nothing": {"text": "No errors were logged.", "says": ["NoMatchingEventsFound"]}
+    },
+    {
+      "id": "windows.logs.storage",
+      "title": "Disk trouble",
+      "plain": "The latest warnings and errors about disks and the files on them, newest first.",
+      // Filtered afterwards: asking for a driver this computer doesn't have would be an error.
+      "powershell": [
+        "Get-WinEvent -FilterHashtable @{ LogName = 'System'; Level = 1, 2, 3 }",
+        "| Where-Object { $_.ProviderName -match '^(disk|Ntfs|Microsoft-Windows-Ntfs|storahci|stornvme|partmgr|volmgr|UASPStor|USBSTOR)$' } | Select-Object -First {{lines}}",
+        "| Select-Object @{ n = 'When'; e = { $_.TimeCreated.ToString('yyyy-MM-dd HH:mm:ss') } }, LevelDisplayName, ProviderName, Id, Message"
+      ],
+      "inputs": [{"id": "lines", "label": "How many", "plain": "The most entries to show.", "kind": "number", "min": 1, "max": 1000, "default": 20}],
+      "risk": "read-only",
+      "table": {"split": "csv", "columns": ["When", "Level", "From", {"title": "Event", "kind": "number"}, "Message"]},
+      "nothing": {"text": "No disk trouble was logged.", "says": ["NoMatchingEventsFound"]}
+    },
+    {
+      "id": "windows.logs.corruption",
+      "title": "Damaged files on a drive",
+      "plain": "Times Windows found damage in how a drive's files are organised (NTFS event 55), newest first, with the details it kept. Space and health of each drive shows whether one needs repair now.",
+      "powershell": [
+        "Get-WinEvent -FilterHashtable @{ LogName = 'System'; Id = 55 }",
+        "| Where-Object { $_.ProviderName -match 'Ntfs$' } | Select-Object -First {{lines}}",
+        "| Select-Object @{ n = 'When'; e = { $_.TimeCreated.ToString('yyyy-MM-dd HH:mm:ss') } }, Message, @{ n = 'Details'; e = { ($_.Properties | ForEach-Object { $_.Value }) -join ', ' } }"
+      ],
+      "inputs": [{"id": "lines", "label": "How many", "plain": "The most entries to show.", "kind": "number", "min": 1, "max": 1000, "default": 20}],
+      "risk": "read-only",
+      "table": {"split": "csv", "columns": ["When", "Message", "Details"]},
+      "nothing": {"text": "None. Windows hasn't logged any damage.", "says": ["NoMatchingEventsFound"]},
+      "aiHint": "If the message says volume ??, the details say which drive or shadow copy it was."
+    }
+  ]
+}

@@ -185,6 +185,13 @@ graph LR
     certsfx["dframework-certs-fx<br/><i>Certificate Inspector for JavaFX</i>"] --> fx
     certsfx --> certscore
     fxdemo -. "runtime (ServiceLoader)" .-> certsfx
+    oscore["dframework-os-core<br/><i>OS Commander's engine</i>"] --> core
+    os["dframework-os<br/><i>OS Commander for Swing</i>"] --> swing
+    os --> oscore
+    demo -. "runtime (ServiceLoader)" .-> os
+    osfx["dframework-os-fx<br/><i>OS Commander for JavaFX</i>"] --> fx
+    osfx --> oscore
+    fxdemo -. "runtime (ServiceLoader)" .-> osfx
     ai["dframework-ai<br/><i>Claude assistant</i>"] --> core
     ai --> sdk["Anthropic Java SDK 2.65.0"]
     demo -. "runtime (ServiceLoader)" .-> ai
@@ -217,6 +224,9 @@ graph LR
 | `dframework-certs-core` | The Certificate Inspector's engine, a JPMS module (`com.dframework.certs`) with no user interface: fetches a server's certificate chain with Java's own TLS, records Java's verdict on it (trust and name) without refusing the connection, finds the trusted root it leads to, and says in words what's wrong |
 | `dframework-certs` | The Certificate Inspector for Swing (`com.dframework.certs.swing`) |
 | `dframework-certs-fx` | The Certificate Inspector for JavaFX (`com.dframework.certs.fx`), a JPMS module that `provides` an `FxPlugin`. Same engine, same plugin id |
+| `dframework-os-core` | OS Commander's engine, a JPMS module (`com.dframework.os`) with no user interface: what's in the computer, the read-only operations in JSON files, the checks before each runs, reading results into tables, the run history and settings |
+| `dframework-os` | OS Commander for Swing (`com.dframework.os.swing`) |
+| `dframework-os-fx` | OS Commander for JavaFX (`com.dframework.os.fx`), a JPMS module that `provides` an `FxPlugin`. Same engine, same plugin id |
 | `dframework-time-core` | Time in Java's engine, a JPMS module (`com.dframework.time`) with no user interface: the lessons, `SnippetRunner`, `JavaSyntax` (the colouring both views use), the AI prompt, and `TimeReport` (titles, timings, the `javac` command, audit details). It brings Joda-Time with it, for the Joda-Time lessons |
 | `dframework-time` | Time in Java for Swing (`com.dframework.time.swing`), a talk about date and time APIs whose examples are compiled and run live |
 | `dframework-time-fx` | Time in Java for JavaFX (`com.dframework.time.fx`), a JPMS module that `provides` an `FxPlugin`. Same engine, same plugin id |
@@ -350,7 +360,7 @@ third-party dependencies, so the Kunststoff problem doesn't arise there.
   that adds something (a plugin, a component) raises the minor number, so
   4.1.0 brought the Certificate Inspector. A fix alone raises the patch,
   as 4.1.1 did. 4.1.2, with Erin's v2 icons, is an exception: it left
-  4.2.0 free for OS Commander.
+  4.2.0 for OS Commander.
   `-SNAPSHOT` isn't used while the library is only built from source.
 
 ---
@@ -1994,7 +2004,7 @@ The model types stay the same:
   Windows to respawn it. The engine starts Explorer and `ctfmon` itself if
   Windows doesn't; the rest start on demand.
 - **No double quotes.** The scripts use `[char]9` for tabs and
-  single-quoted strings (`WindowsApps.quote`): Java's Windows launcher
+  single-quoted strings (`PowerShell.quote`): Java's Windows launcher
   doesn't escape a `"` inside an argument reliably.
 - **Text encoding.** Output is set to UTF-8 without a BOM, and a stray
   BOM or `\r` is stripped anyway.
@@ -2234,11 +2244,65 @@ certificate expires.
   certificate's names are chosen by whoever made it.
 - **Its icon** is Erin's `certificate-inspector`, a jewel and a flat icon.
 
+### 6.30 OS Commander (`dframework-os-core`, `dframework-os`, `dframework-os-fx`)
+
+The eighth plugin, from a brief by Quartus: what's in this computer, what
+it's doing, and what's gone wrong, with the command behind every answer.
+Version one only looks. The proposals for configuration files, applets and
+safety levels are in the [design note](design/os-commander-and-configuration.md).
+
+- **Operations are data, not code.** `OperationLibrary` reads the files in
+  `operations/` (listed in `files.txt`, as a jar can't be browsed) and the
+  user's own from `~/.dframework/os-commander/operations`. An operation has
+  its command, a plain explanation, switches, typed inputs, how to read its
+  output as a table, and a hint for the AI. A user's
+  operation with the same id as a bundled one takes its place.
+- **JSON with comments.** The files use a small reader in core
+  (`com.dframework.core.json.Json`): no new library, `//` comments and
+  trailing commas allowed, a name written twice refused, and errors with the
+  line and character. It writes too, for the history and the audit log's
+  quoting. `OperationReader` is strict: a misspelt field is reported, never
+  ignored, and one bad operation doesn't spoil its file.
+- **No shell.** A command is a list of words for `CommandRunner`, and the
+  reader refuses shells, `sudo` and their like.
+  Typed values go through an `InputRule` (a number, a name, a drive letter, a
+  folder or a choice), so none can begin with a hyphen and pass as an option.
+- **PowerShell** scripts run through core's `PowerShell`, shared with App
+  Manager and Port Watch. They have no double quotes, and typed values are
+  quoted with `PowerShell.quote`.
+- **One gate.** `Commander.readiness` says whether an operation can run here
+  and why not: wrong system, no systemd, a program missing (and how to
+  install it), or a `risk` other than `read-only`. `run` asks it again, so a
+  view that forgot to grey something still couldn't run it.
+- **What "nothing" means.** `grep`-like programs end with 1 when there's
+  nothing to find. An operation can say which exit codes and words mean
+  that. The words count only when no table came out, because a log can
+  contain any words at all.
+- **`Probe`** is the seam to the real computer: properties, files, programs
+  and commands. Tests describe whole computers (Zorin, Arch, Windows 11) with
+  `FakeComputer`. The real one runs commands in `C.UTF-8`, so output reads
+  alike in every language.
+- **History** (`RunHistory`) is a file of JSON Lines beside the user's
+  operations. It's `rw-------` where the system has such permissions, and
+  written to a new file that then replaces the old. It holds the operation's id, choices, exact command,
+  system, result and time, never the output. Replaying looks the operation
+  up again and puts the choices through `readiness` and the input rules; the
+  saved command is only shown, so editing the file can't run anything new.
+- **Settings** (`OsSettings`) are in the plugin's `Preferences`. A value out
+  of range counts as its default.
+- **AI.** `OsExplainPrompt` sends at most 120 lines of 300 characters, 16,000
+  in all, inside `<result>` tags as data, with `<` and `>` replaced, and says
+  how much was left out.
+- **The views** share their wording through `OperationsReport` and
+  `HistoryReport`. In JavaFX, `Tab.isSelected()` is still old while the
+  selection is changing, so the view asks the selection model.
+- **Its icon** is Erin's `os-commander`, a jewel and a flat icon.
+
 ---
 
 ## 7. Testing strategy
 
-**598 tests**, all run by `./gradlew build`.
+**746 tests**, all run by `./gradlew build`.
 
 ### Headless first
 
@@ -2295,6 +2359,9 @@ static void requireDisplay() {
 | inspecting certificates | `TestPki` makes a root, an intermediate and server certificates (good, expired, wrong-name, self-signed) with the JDK's `keytool` in a temporary folder, and serves each over TLS on a local port. `CertInspectorTest` checks every verdict against them, with a trust store holding only the test root, plus a refused port, a server that isn't TLS and an unknown host |
 | the Certificate Inspector's views | `CertsPluginTest` (Swing and JavaFX) hands the view canned inspections through `show` and checks the chain rows, details, status line and audit record, then inspects a closed local port in the background and checks the failure and the remembered address |
 | Port Watch's views | `PortsPluginTest` (Swing and JavaFX) puts Port Watch on an Outlook bar beside a stand-in App Manager with the same id, which records the requests it hears, and hands the view canned scans through `show` |
+| looking at computers we don't have | `TestSystems` describes Zorin, Arch and Windows 11 machines for `FakeComputer`, a `Probe`. `CommanderTest` gives operations sample output and checks the tables; `OperationLibraryTest` checks every bundled file, including that no read-only command contains a word that changes a system |
+| OS Commander's views | `OsPluginTest` (Swing and JavaFX) mounts the plugin on a tiny made-up computer and a throwaway folder: runs, greyed operations, typed values, replaying from history, clearing it (the question answered through a hook) and settings |
+| the guide's sample operation file | `UserGuideExamplesTest` loads it with the real reader |
 | one plugin opening another | `DPluginHostTest` and `FxPluginHostTest` open a plugin that understands one key, ignores another and throws on a third |
 | App Manager's views | `AppsPluginTest` (Swing and JavaFX) mounts the plugin on an engine pointed at a throwaway home, answers its questions through hooks, and starts, quits and resets the test app, checking the command preview, the audit records and the status line |
 | calling Claude | a local fake Messages API serving server-sent events (`ClaudeAssistantTest`), and stand-in assistants (`DExplainPaneTest`, `FxExplainPaneTest`, which streams, stops and sends nothing without credentials) |
@@ -2405,6 +2472,9 @@ several problems the unit tests couldn't:
   pane's history held it at about 60% of the space, squeezing the results
   (App Manager's apps, Port Watch's ports, the Certificate Inspector's
   chain) into a strip. The history now gives way first (§6.21).
+- OS Commander at 1000×640: the long command in History squeezed the times to
+  "2026-12-14 00…" (the command now takes only the room left over), and in
+  JavaFX the Operations tab never loaded its operations.
 - the JavaFX busy overlay on the showcase's Calls screen: the card said
   "Press Esc to cancel", but Esc did nothing, because focus was still on
   Refresh. The same gap was in Swing.
@@ -2466,6 +2536,12 @@ The user's own audit log showed which steps they had taken.
 - **Port Watch shows only your own programs** unless run as an
   administrator, and its Windows listing has been tested with sample output
   only, not yet on Windows itself.
+- **OS Commander's Windows and Arch operations** have been tested with sample
+  output only, and its macOS ones only that they load. "Read-only" is
+  declared by each operation's author; the bundled ones are checked by a
+  test, but a user's own files are trusted. Two windows finishing a run at
+  the same moment could lose one of them from the history; the audit log
+  has both.
 - **The Certificate Inspector uses Java's trust store**, not the operating
   system's, so a root the browser trusts may not be one Java trusts, or the
   other way round. It doesn't check revocation (OCSP or CRLs), and it

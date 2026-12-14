@@ -1,0 +1,36 @@
+{
+  "format": 1,
+  "category": "Installed apps",
+  "os": ["windows"],
+  "operations": [
+    {
+      "id": "windows.apps.installed",
+      "title": "Installed programs",
+      "plain": "Programs that can be uninstalled from Settings, with who made them and when they were installed.",
+      "powershell": [
+        "Get-ItemProperty -Path HKLM:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*, HKLM:\\Software\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*, HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\* -ErrorAction SilentlyContinue",
+        "| Where-Object { $_.DisplayName -and -not $_.SystemComponent }",
+        "| Sort-Object DisplayName | Select-Object DisplayName, DisplayVersion, Publisher, InstallDate"
+      ],
+      "risk": "read-only",
+      "table": {"split": "csv", "columns": ["Program", "Version", "Made by", "Installed on"]},
+      "related": "com.dframework.apps"
+    },
+    {
+      "id": "windows.apps.store",
+      "title": "Store apps",
+      "plain": "Apps from the Microsoft Store and those that came with Windows, for your account.",
+      "powershell": ["Get-AppxPackage", "| Where-Object { -not $_.IsFramework } | Sort-Object Name | Select-Object Name, Version, Publisher"],
+      "risk": "read-only",
+      "table": {"split": "csv", "columns": ["App", "Version", "Made by"]}
+    },
+    {
+      "id": "windows.apps.winget",
+      "title": "Everything winget knows",
+      "plain": "What winget, Windows' own package manager, finds installed, and where each came from.",
+      "powershell": ["winget list --disable-interactivity"],
+      "risk": "read-only",
+      "tryThis": "winget asks you to agree to its terms the first time. Run winget list yourself once, then try again. It comes with App Installer, from the Microsoft Store."
+    }
+  ]
+}

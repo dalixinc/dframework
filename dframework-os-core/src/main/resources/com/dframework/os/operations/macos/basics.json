@@ -1,0 +1,95 @@
+{
+  // Written from Apple's documentation. Nobody has run these on a real Mac yet.
+  "format": 1,
+  "category": "Hardware",
+  "os": ["macos"],
+  "operations": [
+    {
+      "id": "macos.apps.installed",
+      "category": "Installed apps",
+      "title": "Applications",
+      "plain": "What's in the Applications folder.",
+      "command": ["ls", "-1", "/Applications"],
+      "risk": "read-only"
+    },
+    {
+      "id": "macos.processes.all",
+      "category": "Processes",
+      "title": "Everything running",
+      "plain": "Every program, with the memory it holds. CPU % is a recent average.",
+      "command": ["ps", "-A", "-o", "pid,ppid,user,pcpu,rss,comm"],
+      "risk": "read-only",
+      "table": {
+        "split": "words", "skip": 1,
+        "columns": [{"title": "PID", "kind": "number"}, {"title": "Parent", "kind": "number"}, "User", {"title": "CPU %", "kind": "number"}, {"title": "Memory", "kind": "kilobytes"}, "Program"],
+        "sort": "-CPU %"
+      }
+    },
+    {
+      "id": "macos.services.all",
+      "category": "Services",
+      "title": "Background jobs",
+      "plain": "The background programs macOS runs for your account. A PID of - means it isn't running at the moment.",
+      "command": ["launchctl", "list"],
+      "risk": "read-only",
+      "table": {"split": "words", "skip": 1, "columns": [{"title": "PID", "kind": "number"}, {"title": "Last exit code", "kind": "number"}, "Job"]}
+    },
+    {
+      "id": "macos.network.listening",
+      "category": "Network and ports",
+      "title": "Listening ports",
+      "plain": "Where your programs are waiting for others to connect.",
+      "command": ["lsof", "-nP", "-iTCP", "-sTCP:LISTEN"],
+      "risk": "read-only",
+      "nothing": {"text": "None of your programs is listening.", "exitCodes": [1]}
+    },
+    {
+      "id": "macos.network.addresses",
+      "category": "Network and ports",
+      "title": "Network addresses",
+      "plain": "Each network connection and its addresses.",
+      "command": ["ifconfig"],
+      "risk": "read-only"
+    },
+    {
+      "id": "macos.disks.space",
+      "category": "Disks",
+      "title": "Space on each disk",
+      "plain": "How full each disk is.",
+      "command": ["df", "-h", "-l"],
+      "risk": "read-only"
+    },
+    {
+      "id": "macos.disks.drives",
+      "category": "Disks",
+      "title": "Drives and partitions",
+      "plain": "The drives in this computer, and how each is divided.",
+      "command": ["diskutil", "list"],
+      "risk": "read-only"
+    },
+    {
+      "id": "macos.users.now",
+      "category": "Users",
+      "title": "Who's signed in",
+      "plain": "Everyone using this computer now.",
+      "command": ["who"],
+      "risk": "read-only"
+    },
+    {
+      "id": "macos.packages.brew-updates",
+      "category": "Packages",
+      "title": "Homebrew updates waiting",
+      "plain": "Packages installed with Homebrew that have a newer version.",
+      "command": ["brew", "outdated", "--verbose"],
+      "risk": "read-only",
+      "nothing": {"text": "Nothing is waiting."}
+    },
+    {
+      "id": "macos.hardware.summary",
+      "title": "This Mac",
+      "plain": "The model, processor, memory and graphics.",
+      "command": ["system_profiler", "SPHardwareDataType", "SPDisplaysDataType"],
+      "risk": "read-only"
+    }
+  ]
+}

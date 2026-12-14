@@ -109,6 +109,9 @@ public final class CommandRunner {
         }
         Process p = builder.start();
         process = p;
+        if (cancelled) {
+            p.destroy();   // cancelled while it was starting
+        }
         if (input == null) {
             p.getOutputStream().close();   // nothing is ever typed into it
         }

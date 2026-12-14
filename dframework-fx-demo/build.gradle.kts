@@ -15,6 +15,7 @@ dependencies {
     runtimeOnly(project(":dframework-serve-fx"))
     runtimeOnly(project(":dframework-ports-fx"))
     runtimeOnly(project(":dframework-certs-fx"))
+    runtimeOnly(project(":dframework-os-fx"))
     // The Claude-backed AI assistant, also found at run time (needs ANTHROPIC_API_KEY to answer).
     runtimeOnly(project(":dframework-ai"))
 }

@@ -11,6 +11,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
+import com.dframework.core.exec.PowerShell;
+
 /**
  * App Manager on Windows: the commands it runs, and how it reads what they
  * print. One PowerShell listing gives the session's processes, the Store
@@ -32,8 +34,6 @@ import java.util.Set;
  * doesn't escape them inside an argument reliably.
  */
 final class WindowsApps {
-
-    static final String POWERSHELL = "powershell.exe";
 
     /**
      * One of the shell's own programs.
@@ -90,7 +90,7 @@ final class WindowsApps {
     }
 
     private static List<String> powershell(String script) {
-        return List.of(POWERSHELL, "-NoProfile", "-NonInteractive", "-Command", script);
+        return PowerShell.command(script);
     }
 
     private static List<String> script(List<List<String>> parts) {
@@ -156,9 +156,8 @@ final class WindowsApps {
                 + " -ErrorAction Stop");
     }
 
-    /** A PowerShell single-quoted string: only a single quote needs escaping, by doubling it. */
-    static String quote(String text) {
-        return "'" + text.replace("'", "''") + "'";
+    private static String quote(String text) {
+        return PowerShell.quote(text);
     }
 
     static Helper helper(String exe) {

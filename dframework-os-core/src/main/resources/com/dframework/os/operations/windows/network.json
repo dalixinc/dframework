@@ -1,0 +1,53 @@
+{
+  "format": 1,
+  "category": "Network and ports",
+  "os": ["windows"],
+  "operations": [
+    {
+      "id": "windows.network.listening",
+      "title": "Listening ports",
+      "plain": "Where programs on this computer are waiting for others to connect. Port Watch shows more.",
+      "powershell": [
+        "$names = @{}",
+        "Get-Process | ForEach-Object { $names[[int]$_.Id] = $_.ProcessName }",
+        "Get-NetTCPConnection -State Listen | Sort-Object LocalPort | Select-Object LocalAddress, LocalPort, @{ n = 'Program'; e = { $names[[int]$_.OwningProcess] } }, OwningProcess"
+      ],
+      "risk": "read-only",
+      "table": {"split": "csv", "columns": ["Address", {"title": "Port", "kind": "number"}, "Program", {"title": "PID", "kind": "number"}]},
+      "aiHint": "127.0.0.1 and ::1 can only be reached from this computer; 0.0.0.0 and :: from the network too, unless the firewall stops it.",
+      "related": "com.dframework.ports"
+    },
+    {
+      "id": "windows.network.adapters",
+      "title": "Wi-Fi and cables",
+      "plain": "Each network adapter, whether it's connected, and how fast.",
+      "powershell": ["Get-NetAdapter | Sort-Object Name | Select-Object Name, Status, LinkSpeed, InterfaceDescription, MacAddress"],
+      "risk": "read-only",
+      "table": {"split": "csv", "columns": ["Connection", "State", "Speed", "Device", "Hardware address"]}
+    },
+    {
+      "id": "windows.network.addresses",
+      "title": "Network addresses",
+      "plain": "The addresses this computer has on each network.",
+      "powershell": ["Get-NetIPAddress | Sort-Object InterfaceAlias | Select-Object InterfaceAlias, AddressFamily, IPAddress, PrefixLength"],
+      "risk": "read-only",
+      "table": {"split": "csv", "columns": ["Connection", "Kind", "Address", {"title": "Prefix", "kind": "number"}]}
+    },
+    {
+      "id": "windows.network.dns",
+      "title": "DNS servers",
+      "plain": "The servers that turn names like example.com into addresses.",
+      "powershell": ["Get-DnsClientServerAddress | Where-Object { $_.ServerAddresses } | Select-Object InterfaceAlias, @{ n = 'Servers'; e = { $_.ServerAddresses -join ', ' } }"],
+      "risk": "read-only",
+      "table": {"split": "csv", "columns": ["Connection", "Servers"]},
+      "nothing": {"text": "No DNS servers are set."}
+    },
+    {
+      "id": "windows.network.details",
+      "title": "Every network setting",
+      "plain": "The full report people are usually asked for when something's wrong with a network.",
+      "command": ["ipconfig", "/all"],
+      "risk": "read-only"
+    }
+  ]
+}

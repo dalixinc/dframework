@@ -17,6 +17,7 @@ dependencies {
     runtimeOnly(project(":dframework-serve"))
     runtimeOnly(project(":dframework-ports"))
     runtimeOnly(project(":dframework-certs"))
+    runtimeOnly(project(":dframework-os"))
     // The Claude-backed AI assistant, also found at runtime (needs ANTHROPIC_API_KEY to answer).
     runtimeOnly(project(":dframework-ai"))
     // Only so the User Guide's JavaFX examples can be compiled by the test.
@@ -26,6 +27,7 @@ dependencies {
     // And Port Watch's.
     testImplementation(project(":dframework-ports-core"))
     testImplementation(project(":dframework-certs-core"))
+    testImplementation(project(":dframework-os-core"))
 }
 
 // The User Guide's examples are compiled by a test, so it must re-run when the guide changes.

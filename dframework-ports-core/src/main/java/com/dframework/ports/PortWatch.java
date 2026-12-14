@@ -9,6 +9,7 @@ import java.util.concurrent.TimeUnit;
 
 import com.dframework.core.exec.CommandLines;
 import com.dframework.core.exec.CommandRunner;
+import com.dframework.core.exec.PowerShell;
 
 /**
  * Port Watch's engine: lists every TCP and UDP socket on this computer, with
@@ -50,8 +51,6 @@ public final class PortWatch {
             return sockets.stream().filter(s -> !s.hasOwner()).count();
         }
     }
-
-    static final String POWERSHELL = "powershell.exe";
 
     /**
      * The Windows script: one tab-separated line per socket. No double quotes,
@@ -106,7 +105,7 @@ public final class PortWatch {
     /** What {@link #scan()} runs. */
     public List<String> command() {
         return windows
-                ? List.of(POWERSHELL, "-NoProfile", "-NonInteractive", "-Command", WINDOWS_SCRIPT)
+                ? PowerShell.command(WINDOWS_SCRIPT)
                 : List.of("ss", "-tunapH");
     }
 

@@ -1,0 +1,23 @@
+{
+  "format": 1,
+  "category": "Packages",
+  "os": ["windows"],
+  "operations": [
+    {
+      "id": "windows.packages.hotfixes",
+      "title": "Windows updates installed",
+      "plain": "The updates Windows has installed, newest first. Windows doesn't list every kind here.",
+      "powershell": ["Get-HotFix | Sort-Object InstalledOn -Descending | Select-Object HotFixID, Description, @{ n = 'Installed'; e = { if ($_.InstalledOn) { $_.InstalledOn.ToString('yyyy-MM-dd') } } }"],
+      "risk": "read-only",
+      "table": {"split": "csv", "columns": ["Update", "Kind", "Installed"]}
+    },
+    {
+      "id": "windows.packages.winget-updates",
+      "title": "App updates waiting",
+      "plain": "Programs winget could update. It asks over the internet, and only looks: nothing is updated.",
+      "powershell": ["winget upgrade --disable-interactivity"],
+      "risk": "read-only",
+      "tryThis": "winget asks you to agree to its terms the first time. Run winget upgrade yourself once, then try again. It comes with App Installer, from the Microsoft Store."
+    }
+  ]
+}

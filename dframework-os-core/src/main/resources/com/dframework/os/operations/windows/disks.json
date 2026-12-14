@@ -1,0 +1,42 @@
+{
+  "format": 1,
+  "category": "Disks",
+  "os": ["windows"],
+  "operations": [
+    {
+      "id": "windows.disks.health",
+      "title": "Space and health of each drive",
+      "plain": "How full each drive is, and whether Windows thinks it's healthy. Full Repair Needed means Windows has found damage: back up, then repair it with chkdsk.",
+      "powershell": ["Get-Volume | Sort-Object DriveLetter | Select-Object DriveLetter, FileSystemLabel, FileSystem, Size, SizeRemaining, HealthStatus, OperationalStatus"],
+      "risk": "read-only",
+      "table": {"split": "csv", "columns": ["Drive", "Label", "Format", {"title": "Size", "kind": "bytes"}, {"title": "Free", "kind": "bytes"}, "Health", "State"]},
+      "aiHint": "A drive with no letter is one Windows keeps for itself. The repair is chkdsk X: /f as an administrator, with everything using the drive closed first."
+    },
+    {
+      "id": "windows.disks.which",
+      "title": "Which disk is a drive on?",
+      "plain": "The actual disk behind a drive letter, and how it's connected.",
+      "powershell": ["Get-Partition -DriveLetter {{drive}} | Get-Disk | Select-Object Number, FriendlyName, BusType, Size, HealthStatus, OperationalStatus"],
+      "inputs": [{"id": "drive", "label": "Drive", "plain": "Its letter, such as C or Q.", "kind": "drive", "default": "C"}],
+      "risk": "read-only",
+      "table": {"split": "csv", "columns": [{"title": "Disk", "kind": "number"}, "Name", "Connected by", {"title": "Size", "kind": "bytes"}, "Health", "State"]},
+      "nothing": {"text": "There's no drive with that letter on a disk in this computer. A network drive isn't on one.", "says": ["No MSFT_Partition objects found"]}
+    },
+    {
+      "id": "windows.disks.physical",
+      "title": "Disks in this computer",
+      "plain": "Each disk, whether it's solid-state (SSD) or spinning (HDD), and its health.",
+      "powershell": ["Get-PhysicalDisk | Sort-Object DeviceId | Select-Object DeviceId, FriendlyName, MediaType, BusType, Size, HealthStatus, OperationalStatus"],
+      "risk": "read-only",
+      "table": {"split": "csv", "columns": [{"title": "Disk", "kind": "number"}, "Name", "Kind", "Connected by", {"title": "Size", "kind": "bytes"}, "Health", "State"]}
+    },
+    {
+      "id": "windows.disks.partitions",
+      "title": "How the disks are divided",
+      "plain": "The parts each disk is split into, and their letters.",
+      "powershell": ["Get-Partition | Select-Object DiskNumber, PartitionNumber, DriveLetter, Type, Size"],
+      "risk": "read-only",
+      "table": {"split": "csv", "columns": [{"title": "Disk", "kind": "number"}, {"title": "Part", "kind": "number"}, "Drive", "Kind", {"title": "Size", "kind": "bytes"}]}
+    }
+  ]
+}
