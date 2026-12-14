@@ -349,6 +349,9 @@ final class OsView extends BorderPane {
         if (last == null) {
             refresh();
         }
+        if (selectedTab() != computerTab && !operations.isLoaded()) {
+            operations.load();   // what's allowed was changed elsewhere, by the Plugin Manager
+        }
         if (!isOnOperations()) {
             table.requestFocus();
         }

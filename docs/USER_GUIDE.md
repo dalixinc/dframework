@@ -162,6 +162,7 @@ Spectrum Jewels ([§28](#icons-dicons-swingicons-fxicons)):
 | **Tracker 2** | My Calls | The call log pre-filtered to `engineer:dale -closed`. **Refresh** shows a cancellable progress ring; double-click a call to drill in |
 | | Log Call, Open Call, Time Sheet | Placeholders honouring the 2005 VB6 original |
 | **Admin** | Users, Settings, Backup, About | Placeholders, and an About box with the DFramework version, the Java version and the theme (also under *Help › About DFramework*) |
+| | Plugin Manager | Every installed plugin: turn one off or on while the demo runs, see its version and where it came from, and change its settings |
 | **Plugins** | DNS Dig | A plugin found at runtime: run `dig` lookups, see the parsed answers, and see exactly which command runs |
 | | Git Browser | Explore a git repository read-only: common commands from a dropdown, a drawn commit graph, and git's raw objects (commits, trees, blobs) |
 | | Time in Java | A talk in a plugin: Java's date and time APIs from 1996 to today, then GPS and Einstein, every example compiled and run live |
@@ -217,6 +218,9 @@ Things to try:
 - **Plugins › OS Commander**: on **Operations**, run *Logs › Errors since the
   computer started* (Linux) or *Logs › Recent errors* (Windows), flip a
   switch and watch *Under the hood* change. Then repeat it from **History**.
+- **Admin › Plugin Manager** (both demos): turn **D Server** off and watch it
+  leave the bar, then turn it on again. Choose **OS Commander** to change its
+  settings from there.
 - **Disk Doctor**: another application altogether, made of the same plugins
   and described by [one file](#an-application-from-a-file-applets). Start it
   with `./gradlew :dframework-demo:run --args="--applet disk-doctor"`, or the
@@ -232,7 +236,8 @@ side, laid out like the Swing demo with an **Outlook bar** on the left.
 breadcrumb trail above follows; **Refresh** shows the busy overlay with a
 progress ring, and Esc cancels it). *Plugins* holds every JavaFX plugin it finds:
 DNS Dig, the Git Browser, Time in Java, App Manager, the D Server, Port Watch,
-the Certificate Inspector and OS Commander. *Help › About DFramework* shows the version.
+the Certificate Inspector and OS Commander. *Admin* has the **Plugin Manager**.
+*Help › About DFramework* shows the version.
 <kbd>Ctrl+Shift+P</kbd> or <kbd>F1</kbd> opens the command palette: try
 `go dig`, then `dracula`. *Theme › Classic Outlook Bar* gives the bar its
 Tracker 2 look, as in Swing, and *Theme › Icon Set* switches between the
@@ -1446,6 +1451,83 @@ Swing and JavaFX versions share them. Commands that plugins offer collect
 in `host.getCommands()`, which the JavaFX command palette reads
 (`addPluginHost`).
 
+### The Plugin Manager: `DPluginManager`
+
+The **Plugin Manager** lists every installed plugin, with its version, the jar
+it came from, and how it's getting on:
+
+| Now | Means |
+|---|---|
+| Ready | It's on, but nobody has opened it yet, so it hasn't started |
+| Running | It has been opened |
+| Couldn't start | Something went wrong. The details say what. Turn it off and on to try again |
+| Off | It isn't on the bar, and nothing of it is running |
+
+Turning a plugin off takes effect at once: it stops whatever it was doing and
+leaves the bar and the command palette. It stays off next time, and its
+settings are kept. The Swing and JavaFX demos share their plugins' settings, so
+off in one is off in the other, the next time it starts.
+
+A plugin that says what settings it has can be set up here too, whether it's on
+or off. So far that's OS Commander. Anything that couldn't be loaded at all is
+named at the top.
+
+To have one in your own application, let the host add the plugins with
+`addInstalled`, then give the host to a `DPluginManager`:
+
+```java
+DPluginHost host = new DPluginHost();
+host.addInstalled(nav, pane -> {
+    String card = "plugin:" + System.identityHashCode(pane);
+    if (pane.getParent() == null) {
+        screens.add(pane, card);   // the first time, or a new copy after being turned off and on
+    }
+    cards.show(screens, card);
+});
+DPluginManager manager = new DPluginManager(host);
+screens.add(manager, "plugins");
+nav.addGroup("Admin").addItem("Plugins", null, e -> cards.show(screens, "plugins"));
+```
+
+JavaFX has the same, as `FxPluginHost.addInstalled` and `FxPluginManager`.
+`host.getInstalled()` does all of it without a screen: `list()`, `setOn` and
+`change`.
+
+**Describing your plugin's settings.** Return them from `settings()`. They're
+saved under their own names in `context.preferences()`, so you read them as you
+would any others:
+
+```java
+public final class Ticker implements DPlugin {
+    private JLabel label;
+    private PluginContext context;
+
+    public String id()   { return "com.example.ticker"; }
+    public String name() { return "Ticker"; }
+
+    public List<PluginSetting> settings() {
+        return List.of(
+                PluginSetting.whole("every", "Update every", "Seconds between updates.", 60, 5, 3600),
+                PluginSetting.choice("size", "Size", "How big the words are.", "small", Map.of("small", "Small", "big", "Big")));
+    }
+
+    public JComponent createView(PluginContext context) {
+        this.context = context;
+        label = new JLabel();
+        onSettingsChanged();
+        return label;
+    }
+
+    /** Called when one is changed in the Plugin Manager while this is running. */
+    public void onSettingsChanged() {
+        label.setText("Every " + context.preferences().get("every", "60") + " seconds");
+    }
+}
+```
+
+The same list is what an [applet's file](#an-application-from-a-file-applets) is
+checked against, so there's nothing more to write for that.
+
 ### An application from a file: applets
 
 An **applet** is a whole application described by one file: its name, its
@@ -1459,8 +1541,8 @@ one:
   "global": {"theme": {"swing": "FlatLaf Dark", "javafx": "Nord Dark"}, "iconSet": "jewels"},
   "bar": [                                 // the Outlook bar: groups, in order
     {"group": "Look", "items": [
-      {"plugin": "com.dframework.os", "as": "Logs", "with": "logs"},
-      {"plugin": "com.dframework.os", "as": "Disks", "with": "disks"},
+      {"plugin": "com.dframework.os", "as": "Logs", "colour": "emerald", "with": "logs"},
+      {"plugin": "com.dframework.os", "as": "Disks", "colour": "amber", "with": "disks"},
       {"plugin": "com.dframework.ports"}
     ]}
   ],
@@ -1493,7 +1575,7 @@ In JavaFX it's `FxApplet`, and `applet.stage().show()`. The file is the same.
 | `name` | What the application is called. Required, with `format` and `bar` |
 | `id` | What its saved settings go under. Made from the name if you leave it out, so give one if you might rename it |
 | `global` | `theme` (one name, or one for each toolkit), `breadcrumbs` (true or false) and `iconSet` (`jewels`, `spectrum` or `classic`). All optional |
-| `bar` | The groups, each with its `items`. `plugin` is a plugin's id, `as` is what to call it here, and `with` names its settings. The last two are optional |
+| `bar` | The groups, each with its `items`. `plugin` is a plugin's id, `as` is what to call it here, `colour` is its icon's colour (`cyan`, `amber`, `emerald` or `ruby`), and `with` names its settings. All but `plugin` are optional |
 | `plugins` | The settings, by plugin id and then by name |
 
 - **The file says where things start.** What people choose for themselves wins,
@@ -1502,6 +1584,8 @@ In JavaFX it's `FxApplet`, and `applet.stage().show()`. The file is the same.
 - **`fixed`** lists the settings people can't change. Those come from the file
   every time, whatever was saved, and the plugin shows them greyed.
 - **The same plugin can be there twice**, as above, each with its own settings.
+  Give each a `colour` to tell them apart. It works for the jewels and the flat
+  icons. The *Classic* pictures come in one colour only, so there they look alike.
 - **A mistake stops it, with the reason**: a misspelt setting, an unknown
   theme, settings nothing uses. A plugin that isn't installed doesn't stop it:
   its place on the bar says it's missing.
@@ -1515,15 +1599,16 @@ So far only OS Commander takes settings from the file
 
 **Taking settings in your own plugin.** Read them from
 `context.preferences()` as usual: the file's values are already in front of
-what's saved. Say which ones you understand, so that a mistake is caught:
+what's saved. List them in `settings()`, so that a mistake is caught, or a
+setting meant for something else:
 
 ```java
 public final class Swatch implements DPlugin {
     public String id()   { return "com.example.swatch"; }
     public String name() { return "Swatch"; }
 
-    public Optional<String> settingProblem(String setting, Object value) {
-        return setting.equals("colour") ? Optional.empty() : Optional.of("it only has a colour.");
+    public List<PluginSetting> settings() {
+        return List.of(PluginSetting.choice("colour", "Colour", "What colour it is.", "teal", Map.of("teal", "Teal", "red", "Red")));
     }
 
     public JComponent createView(PluginContext context) {
@@ -2393,7 +2478,9 @@ for ones you add. Those that need administrator rights are never run at
 either level. A name on **Never run** that isn't a category or an operation
 on this computer is pointed out, since a misspelt one would stop nothing.
 
-**In an [applet](#an-application-from-a-file-applets)**, the file can give
+All but `allow` are also in the
+[Plugin Manager](#the-plugin-manager-dpluginmanager). **In an
+[applet](#an-application-from-a-file-applets)**, the file can give
 these a starting value, or fix them:
 
 | Setting | Value |

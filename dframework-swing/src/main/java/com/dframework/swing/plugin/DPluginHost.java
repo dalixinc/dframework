@@ -1,7 +1,9 @@
 package com.dframework.swing.plugin;
 
+import java.awt.Container;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -9,6 +11,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.ServiceLoader;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.prefs.Preferences;
 
@@ -23,6 +26,8 @@ import com.dframework.core.applet.AppletException;
 import com.dframework.core.applet.PluginConfig;
 import com.dframework.core.audit.AuditLog;
 import com.dframework.core.icon.DIcons;
+import com.dframework.core.icon.IconColour;
+import com.dframework.core.plugin.InstalledPlugins;
 import com.dframework.core.plugin.PluginEnvironment;
 import com.dframework.swing.command.Command;
 import com.dframework.swing.command.DCommandPalette;
@@ -56,6 +61,10 @@ public final class DPluginHost {
     private final List<DPluginPane> panes = new ArrayList<>();
     /** The plugins on an Outlook bar, by id, or by {@link AppletConfig.Item#instance} in an applet. */
     private final Map<String, Shown> shown = new LinkedHashMap<>();
+    /** How to take back the commands each plugin gave the palette, for when it's turned off. */
+    private final Map<DPluginPane, List<Runnable>> withdrawals = new HashMap<>();
+    /** Those {@link #addInstalled} found, or {@code null}. */
+    private InstalledPlugins<DPlugin, DPluginPane> installed;
 
     /** A host recording to {@link AuditLog#getDefault()}. */
     public DPluginHost() {
@@ -98,9 +107,14 @@ public final class DPluginHost {
     /** @param item where the plugin is in an applet, or {@code null} if there isn't one */
     private DPluginPane mount(DPlugin plugin, AppletConfig.Item item) {
         PluginEnvironment.validateId(plugin.id());
-        DPluginPane pane = new DPluginPane(plugin, nameOf(plugin, item), (p, view) -> new Context(p, view, item));
+        DPluginPane pane = new DPluginPane(plugin, nameOf(plugin, item), colourOf(plugin, item), (p, view) -> new Context(p, view, item));
         panes.add(pane);
         return pane;
+    }
+
+    /** A missing plugin's warning keeps its own colour, which means something. */
+    private static IconColour colourOf(DPlugin plugin, AppletConfig.Item item) {
+        return item == null || plugin instanceof Missing ? IconColour.DEFAULT : item.colour();
     }
 
     private static String nameOf(DPlugin plugin, AppletConfig.Item item) {
@@ -138,7 +152,7 @@ public final class DPluginHost {
         List<DPluginPane> mounted = new ArrayList<>();
         for (DPlugin plugin : plugins) {
             DPluginPane pane = mount(plugin);
-            add(bar, groups.computeIfAbsent(plugin.category(), bar::addGroup), plugin, plugin.name(), plugin.id(), pane, show);
+            add(bar, groups.computeIfAbsent(plugin.category(), bar::addGroup), plugin, plugin.name(), IconColour.DEFAULT, plugin.id(), pane, show);
             mounted.add(pane);
         }
         return mounted;
@@ -163,26 +177,131 @@ public final class DPluginHost {
                 DPlugin plugin = found.orElseGet(() -> new Missing(item));
                 DPluginPane pane = mount(plugin, item);
                 // Not offered to other plugins if it's missing, so they can hide their buttons for it.
-                add(bar, added, plugin, nameOf(plugin, item), found.isPresent() ? item.instance() : null, pane, show);
+                add(bar, added, plugin, nameOf(plugin, item), colourOf(plugin, item), found.isPresent() ? item.instance() : null, pane, show);
                 mounted.add(pane);
             }
         }
         return mounted;
     }
 
-    /** @param instance what {@link #open} finds it by, or {@code null} if it can't be */
-    private void add(DOutlookBar bar, DOutlookBar.Group group, DPlugin plugin, String name, String instance, DPluginPane pane,
+    /**
+     * Finds every installed plugin and adds it to {@code bar}, as {@link #addToOutlookBar} does, except for any
+     * that are turned off. They can be turned on and off from then on through {@link #getInstalled}, which is what a
+     * {@link DPluginManager} does.
+     *
+     * @param show puts a plugin's pane on screen. A pane it hasn't seen before can come at any time, when a plugin is
+     *             turned on, so add it if it isn't there. One that's turned off is taken out of its parent.
+     * @throws IllegalStateException if this host has done it already
+     */
+    public InstalledPlugins<DPlugin, DPluginPane> addInstalled(DOutlookBar bar, Consumer<DPluginPane> show) {
+        ClassLoader own = Thread.currentThread().getContextClassLoader();
+        ClassLoader loader = own != null ? own : DPluginHost.class.getClassLoader();
+        return addInstalled(bar, skipped -> PluginEnvironment.discover(ServiceLoader.load(DPlugin.class, loader), skipped), show);
+    }
+
+    /** @param finder finds the plugins, with new instances each time, and tells what it's given about any it skips */
+    InstalledPlugins<DPlugin, DPluginPane> addInstalled(DOutlookBar bar, Function<Consumer<String>, List<DPlugin>> finder,
             Consumer<DPluginPane> show) {
-        DOutlookBar.Item item = group.addItem(name, barIcon(plugin), e -> show.accept(pane));
-        item.setPaletteIcon(paletteIcon(plugin));
+        if (installed != null) {
+            throw new IllegalStateException("The installed plugins have been added already");
+        }
+        installed = new InstalledPlugins<>(environment, finder, new Places(bar, show));
+        return installed;
+    }
+
+    /** The plugins {@link #addInstalled} found, for turning them on and off; empty if it hasn't been called. */
+    public Optional<InstalledPlugins<DPlugin, DPluginPane>> getInstalled() {
+        return Optional.ofNullable(installed);
+    }
+
+    /** The installed plugins' places on the bar. A place stays, hidden, while its plugin is off. */
+    private final class Places implements InstalledPlugins.Screen<DPlugin, DPluginPane> {
+
+        private final DOutlookBar bar;
+        private final Consumer<DPluginPane> show;
+        private final Map<String, DOutlookBar.Group> groups = new LinkedHashMap<>();
+        private final Map<String, DOutlookBar.Item> items = new HashMap<>();
+
+        Places(DOutlookBar bar, Consumer<DPluginPane> show) {
+            this.bar = bar;
+            this.show = show;
+            bar.getGroups().forEach(group -> groups.put(group.getTitle(), group));
+        }
+
+        @Override
+        public void add(DPlugin plugin) {
+            DOutlookBar.Item item = item(bar, groups.computeIfAbsent(plugin.category(), bar::addGroup), plugin, plugin.name(),
+                    IconColour.DEFAULT, () -> show.accept(shown.get(plugin.id()).pane()));
+            item.setVisible(false);
+            items.put(plugin.id(), item);
+        }
+
+        @Override
+        public DPluginPane open(DPlugin plugin) {
+            DPluginPane pane = mount(plugin);
+            DOutlookBar.Item item = items.get(plugin.id());
+            shown.put(plugin.id(), new Shown(pane, () -> bar.setSelectedItem(item)));
+            item.setVisible(true);
+            return pane;
+        }
+
+        @Override
+        public void close(DPlugin plugin, DPluginPane view) {
+            DOutlookBar.Item item = items.get(plugin.id());
+            if (bar.getSelectedItem().orElse(null) == item) {
+                // Something else has to be on screen: the first thing there is.
+                bar.getGroups().stream().flatMap(group -> group.getItems().stream()).filter(each -> each != item).findFirst()
+                        .ifPresent(bar::setSelectedItem);
+            }
+            item.setVisible(false);
+            shown.remove(plugin.id());
+            panes.remove(view);
+            withdraw(view);
+            view.dispose();
+            Container parent = view.getParent();
+            if (parent != null) {
+                parent.remove(view);
+                parent.repaint();
+            }
+        }
+
+        @Override
+        public boolean isStarted(DPluginPane view) {
+            return view.isStarted();
+        }
+
+        @Override
+        public Optional<Throwable> failure(DPluginPane view) {
+            return view.getFailure();
+        }
+    }
+
+    /** @param instance what {@link #open} finds it by, or {@code null} if it can't be */
+    private void add(DOutlookBar bar, DOutlookBar.Group group, DPlugin plugin, String name, IconColour colour, String instance,
+            DPluginPane pane, Consumer<DPluginPane> show) {
+        DOutlookBar.Item item = item(bar, group, plugin, name, colour, () -> show.accept(pane));
         if (instance != null) {
             shown.putIfAbsent(instance, new Shown(pane, () -> bar.setSelectedItem(item)));
         }
+    }
+
+    private static DOutlookBar.Item item(DOutlookBar bar, DOutlookBar.Group group, DPlugin plugin, String name, IconColour colour,
+            Runnable show) {
+        DOutlookBar.Item item = group.addItem(name, barIcon(plugin, colour), e -> show.run());
+        item.setPaletteIcon(paletteIcon(plugin, colour));
         // Follow the icon set and the theme (flat icons have light and dark versions).
         SwingIcons.onChange(() -> {
-            item.setIcon(barIcon(plugin));
-            item.setPaletteIcon(paletteIcon(plugin));
+            item.setIcon(barIcon(plugin, colour));
+            item.setPaletteIcon(paletteIcon(plugin, colour));
         });
+        return item;
+    }
+
+    private void withdraw(DPluginPane pane) {
+        List<Runnable> commands = withdrawals.remove(pane);
+        if (commands != null) {
+            commands.forEach(Runnable::run);
+        }
     }
 
     /** Stands in for a plugin an applet uses that isn't installed. */
@@ -246,14 +365,14 @@ public final class DPluginHost {
     }
 
     /** The plugin's Outlook bar icon in the application's icon set. */
-    static Icon barIcon(DPlugin plugin) {
-        return SwingIcons.forPlugin(plugin, DIcons.barIconSize(DIcons.iconSet()), plugin.icon());
+    static Icon barIcon(DPlugin plugin, IconColour colour) {
+        return SwingIcons.forPlugin(plugin, DIcons.barIconSize(DIcons.iconSet()), plugin.icon(), colour);
     }
 
     /** The plugin's 16-pixel flat icon for the command palette, or {@code null} to shrink the bar's. */
-    static Icon paletteIcon(DPlugin plugin) {
+    static Icon paletteIcon(DPlugin plugin, IconColour colour) {
         String id = plugin.iconId();
-        return id == null ? null : SwingIcons.small(id, 16).orElse(null);
+        return id == null ? null : SwingIcons.small(id, 16, colour).orElse(null);
     }
 
     /** Shuts every started plugin down, e.g. when the application exits. */
@@ -307,8 +426,12 @@ public final class DPluginHost {
 
         @Override
         public void addCommand(Command command) {
-            DCommandPalette.of(pane).ifPresent(palette -> palette.addCommand(new Command(command.name(),
-                    category(command.category()), command.icon(), command.shortcut(), command.checked(), command.action())));
+            DCommandPalette.of(pane).ifPresent(palette -> {
+                Command offered = new Command(command.name(), category(command.category()), command.icon(), command.shortcut(),
+                        command.checked(), command.action());
+                palette.addCommand(offered);
+                withdrawals.computeIfAbsent(pane, p -> new ArrayList<>()).add(() -> palette.removeCommand(offered));
+            });
         }
 
         @Override

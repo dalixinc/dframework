@@ -4,6 +4,7 @@ import static com.dframework.fx.FxToolkit.onFx;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.net.URL;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -14,6 +15,8 @@ import java.util.prefs.Preferences;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextArea;
+import javafx.scene.image.Image;
+import javafx.scene.image.PixelFormat;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -23,7 +26,9 @@ import com.dframework.core.applet.AppletException;
 import com.dframework.core.applet.AppletReader;
 import com.dframework.core.audit.AuditLog;
 import com.dframework.core.icon.DIcons;
+import com.dframework.core.icon.IconColour;
 import com.dframework.core.icon.IconSet;
+import com.dframework.fx.FxIcons;
 import com.dframework.fx.FxToolkit;
 import com.dframework.fx.nav.DOutlookBar;
 import com.dframework.fx.plugin.FxPlugin;
@@ -68,6 +73,16 @@ class FxAppletTest {
         @Override
         public String name() {
             return "Coloured";
+        }
+
+        @Override
+        public String iconId() {
+            return "os-commander";
+        }
+
+        @Override
+        public URL iconUrl() {
+            return DIcons.spectrum("os-commander", 32, false).orElseThrow();   // for Classic
         }
 
         @Override
@@ -151,5 +166,35 @@ class FxAppletTest {
                     .hasMessageContaining("no theme called \"Plaid\"").hasMessageContaining("Nord Light");
             return null;
         });
+    }
+
+    @Test
+    void eachItemHasItsOwnIconColour() throws Exception {
+        onFx(() -> {
+            FxApplet applet = applet(FILE.replace("\"as\": \"Red\"", "\"as\": \"Red\", \"colour\": \"ruby\""));
+            DOutlookBar.Item red = applet.bar().getGroups().get(0).getItems().get(0);
+            DOutlookBar.Item blue = applet.bar().getGroups().get(0).getItems().get(1);
+            for (IconSet set : List.of(IconSet.JEWELS, IconSet.SPECTRUM)) {
+                DIcons.setIconSet(set);
+                int size = DIcons.barIconSize(set);
+                assertThat(pixels(red.getIcon())).as("%s", set)
+                        .isEqualTo(pixels(FxIcons.large("os-commander", size, IconColour.RUBY).orElseThrow()));
+                assertThat(pixels(blue.getIcon())).as("%s: left out, so its usual one", set)
+                        .isEqualTo(pixels(FxIcons.large("os-commander", size).orElseThrow())).isNotEqualTo(pixels(red.getIcon()));
+                assertThat(pixels(red.getPaletteIcon())).isNotEqualTo(pixels(blue.getPaletteIcon()));
+            }
+            DIcons.setIconSet(IconSet.CLASSIC);
+            assertThat(red.getIcon()).as("Classic has no colours, so the normal icon").isNotNull();
+            assertThat(pixels(red.getIcon())).isEqualTo(pixels(blue.getIcon()));
+            applet.dispose();
+            return null;
+        });
+    }
+
+    private static int[] pixels(Image image) {
+        int width = (int) image.getWidth();
+        int[] pixels = new int[width * (int) image.getHeight()];
+        image.getPixelReader().getPixels(0, 0, width, (int) image.getHeight(), PixelFormat.getIntArgbInstance(), pixels, 0, width);
+        return pixels;
     }
 }

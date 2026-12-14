@@ -45,7 +45,7 @@ import com.dframework.fx.nav.DBreadcrumbBar.Crumb;
 import com.dframework.fx.nav.DBreadcrumbBar;
 import com.dframework.fx.nav.DOutlookBar;
 import com.dframework.fx.plugin.FxPluginHost;
-import com.dframework.fx.plugin.FxPluginPane;
+import com.dframework.fx.plugin.FxPluginManager;
 import com.dframework.fx.theme.FxTheme;
 import com.dframework.fx.theme.FxThemeManager;
 import com.dframework.core.CloseAction;
@@ -153,7 +153,7 @@ public final class FxDemoApp extends Application {
     /**
      * The Outlook bar, as in the Swing demo: the showcase screens, then every
      * plugin found on the module path (such as DNS Dig, from dframework-dig-fx),
-     * grouped by category. Nothing here names a plugin.
+     * grouped by category, and the Plugin Manager. Nothing here names a plugin.
      */
     private DOutlookBar navigation(StackPane screens, DBreadcrumbBar crumbs) {
         DOutlookBar bar = new DOutlookBar();
@@ -165,10 +165,13 @@ public final class FxDemoApp extends Application {
         addScreen(showcase, screens, "Calls", "BOOK02.GIF", "table", CallsPage.create(crumbs));
         addScreen(showcase, screens, "Icons", "palette.GIF", "showcase", new IconsPage());
 
-        List<FxPluginPane> panes = host.addToOutlookBar(bar, FxPluginHost.discover(), pane -> show(screens, pane));
-        screens.getChildren().addAll(panes);
-        panes.forEach(pane -> pane.setVisible(false));   // a plugin starts the first time it is shown
-
+        host.addInstalled(bar, pane -> {
+            if (pane.getParent() == null) {
+                screens.getChildren().add(pane);   // the first time, or a new copy after being turned off and on
+            }
+            show(screens, pane);
+        });
+        addScreen(bar.addGroup("Admin"), screens, "Plugin\nManager", "check.GIF", "plugins", new FxPluginManager(host));
         return bar;
     }
 

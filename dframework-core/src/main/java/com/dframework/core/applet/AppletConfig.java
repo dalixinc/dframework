@@ -3,6 +3,7 @@ package com.dframework.core.applet;
 import java.util.List;
 import java.util.Optional;
 
+import com.dframework.core.icon.IconColour;
 import com.dframework.core.icon.IconSet;
 
 /**
@@ -38,10 +39,12 @@ public record AppletConfig(String id, String name, String swingTheme, String fxT
      *
      * @param plugin   the plugin's id, such as "com.dframework.os"
      * @param title    what to call it here, or {@code ""} for its own name
+     * @param colour   the colour of its icon, so two of the same plugin look different; {@link IconColour#DEFAULT} for its
+     *                 usual one
      * @param with     the name of the settings it's given, or {@code ""} for none
      * @param settings those settings
      */
-    public record Item(String plugin, String title, String with, PluginConfig settings) {
+    public record Item(String plugin, String title, IconColour colour, String with, PluginConfig settings) {
 
         /**
          * Tells two of the same plugin apart: the plugin's id, then {@code #} and the name of its settings if it has

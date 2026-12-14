@@ -1,9 +1,12 @@
 package com.dframework.os;
 
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
@@ -14,6 +17,7 @@ import java.util.stream.Stream;
 
 import com.dframework.core.applet.PluginConfig;
 import com.dframework.core.plugin.PluginServices;
+import com.dframework.core.plugin.PluginSetting;
 
 /**
  * OS Commander's settings, kept with the plugin's others so Swing and JavaFX
@@ -106,21 +110,18 @@ public final class OsSettings implements Safety {
         this.configured = configured;
     }
 
-    /** What's wrong with a setting in an applet's file, or empty if it's fine. The names are the saved settings' own. */
-    public static Optional<String> problem(String name, Object value) {
+    /** Its settings, described for the Plugin Manager and for applets' files. The names are the saved settings' own. */
+    public static List<PluginSetting> described() {
+        List<PluginSetting> all = new ArrayList<>();
         for (Setting setting : Setting.values()) {
-            if (setting.key.equals(name)) {
-                return value instanceof Long ? setting.rule.problem(value.toString()) : Optional.of("it should be a whole number.");
-            }
+            all.add(PluginSetting.whole(setting.key, setting.label, setting.plain, setting.byDefault, setting.rule.min(), setting.rule.max()));
         }
-        return switch (name) {
-            case LEVEL -> Stream.of(Level.values()).anyMatch(level -> level.word().equals(value)) ? Optional.empty()
-                    : Optional.of("it can be " + Stream.of(Level.values()).map(Level::word).collect(Collectors.joining(" or ")) + ".");
-            case NEVER -> value instanceof List<?> ? Optional.empty() : Optional.of("it should be a list in [ ].");
-            case ALLOW -> value instanceof List<?> list && !list.isEmpty() ? Optional.empty()
-                    : Optional.of("it should be a list in [ ], with something in it.");
-            default -> Optional.of(OsInfo.NAME + " has no setting called that.");
-        };
+        Map<String, String> levels = new LinkedHashMap<>();
+        Stream.of(Level.values()).forEach(level -> levels.put(level.word(), level.toString()));
+        all.add(PluginSetting.choice(LEVEL, LEVEL_LABEL, LEVEL_PLAIN, Level.LOOK.word(), levels));
+        all.add(PluginSetting.names(NEVER, NEVER_LABEL, NEVER_PLAIN));
+        all.add(PluginSetting.namesFromFile(ALLOW, "Allow", "Categories, or operations by their id. The rest aren't offered at all."));
+        return List.copyOf(all);
     }
 
     /** The categories and operation ids to offer, in small letters, or empty for all of them. */

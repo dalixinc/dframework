@@ -93,8 +93,13 @@ public final class FxIcons {
      * application's icon set, or else its {@link Plugin#iconUrl()}, or {@code null}.
      */
     public static Image forPlugin(Plugin plugin, int size) {
+        return forPlugin(plugin, size, IconColour.DEFAULT);
+    }
+
+    /** {@link #forPlugin(Plugin, int)} in {@code colour}. The {@link Plugin#iconUrl()} has only its own colours. */
+    public static Image forPlugin(Plugin plugin, int size, IconColour colour) {
         String id = plugin.iconId();
-        Optional<Image> themed = id == null ? Optional.empty() : large(id, size);
+        Optional<Image> themed = id == null ? Optional.empty() : large(id, size, colour);
         if (themed.isPresent()) {
             return themed.get();
         }
