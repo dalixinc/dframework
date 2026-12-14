@@ -43,13 +43,16 @@ public final class OperationLibrary {
         Map<String, Operation> all = new LinkedHashMap<>();
         List<String> problems = new ArrayList<>();
         for (String name : bundled()) {
-            add(OperationReader.read(name, resource(name), false), all, problems);
+            add(OperationReader.read(name, resource(name), id -> Operation.Origin.BUNDLED), all, problems);
         }
+        Map<String, String> bundled = new LinkedHashMap<>();
+        all.forEach((id, operation) -> bundled.put(id, operation.title()));
         Map<String, String> whose = new LinkedHashMap<>();
         for (Path file : files(userFolder, problems)) {
             String name = file.getFileName().toString();
             try {
-                OperationReader read = OperationReader.read(name, Files.readString(file), true);
+                OperationReader read = OperationReader.read(name, Files.readString(file),
+                        id -> new Operation.Origin(name, bundled.getOrDefault(id, "")));
                 problems.addAll(read.problems());
                 for (Operation operation : read.operations()) {
                     String first = whose.putIfAbsent(operation.id(), name);

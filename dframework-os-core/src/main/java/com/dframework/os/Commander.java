@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -86,6 +87,10 @@ public final class Commander {
             return Readiness.no("This is for " + String.join(" and ", operation.distributions()) + " systems, and this is "
                     + os.name() + ".");
         }
+        Optional<String> changes = mislabelled(operation, () -> Destructive.in(operation));
+        if (changes.isPresent()) {
+            return Readiness.no(changes.get());
+        }
         if (operation.needs().contains(SYSTEMD) && probe.realPath("/run/systemd/system").isEmpty()) {
             return Readiness.no("This computer doesn't use systemd to run its services.");
         }
@@ -103,6 +108,16 @@ public final class Commander {
             case NEEDS_ELEVATION -> Readiness.no("This needs administrator rights, which OS Commander never asks for. "
                     + "Copy the command and run it yourself" + (os.isWindows() ? " as an administrator." : " with sudo."));
         };
+    }
+
+    /** Why one of the user's own that calls itself read-only won't be run, if {@code found} finds that it isn't. */
+    private static Optional<String> mislabelled(Operation operation, Supplier<Optional<String>> found) {
+        if (!operation.yours() || operation.risk() != Risk.READ_ONLY) {
+            return Optional.empty();
+        }
+        return found.get().map(what -> operation.origin().file() + " says this is read-only, but it uses " + what
+                + " and could change or delete things, so OS Commander won't run it. If it's meant to, say \"risk\": \""
+                + Risk.CHANGES_SYSTEM.word() + "\" instead.");
     }
 
     private static List<String> programs(Operation operation) {
@@ -124,6 +139,12 @@ public final class Commander {
             throw new IllegalStateException(readiness.reason());
         }
         Operation.Prepared prepared = operation.prepare(choices);
+        if (!operation.script()) {   // again, now that what was typed is in it
+            Optional<String> changes = mislabelled(operation, () -> Destructive.inCommand(prepared.command()));
+            if (changes.isPresent()) {
+                throw new IllegalStateException(changes.get());
+            }
+        }
         int lines = operation.maxLines() > 0 ? Math.min(operation.maxLines(), limits.lines()) : limits.lines();
         CommandRunner.Outcome outcome;
         try {

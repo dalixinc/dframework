@@ -28,12 +28,23 @@ import com.dframework.core.exec.PowerShell;
  * @param tryThis       what to suggest if it fails, or {@code ""}
  * @param aiHint        something that helps explain the result, or {@code ""}
  * @param related       the id of a plugin that shows more, or {@code ""}
- * @param yours         whether it came from the user's own folder
+ * @param origin        where it came from: OS Commander itself, or a file of the user's
  */
 public record Operation(String id, String title, String category, String plain, Set<OperatingSystem.Family> os,
         List<String> distributions, boolean script, List<String> command, List<Option> options, List<Input> inputs,
         Risk risk, List<String> needs, Map<String, String> install, Output output, Set<Integer> okExitCodes,
-        Nothing nothing, int maxLines, String tryThis, String aiHint, String related, boolean yours) {
+        Nothing nothing, int maxLines, String tryThis, String aiHint, String related, Origin origin) {
+
+    /**
+     * Where an operation came from.
+     *
+     * @param file     the user's file it's in, or {@code ""} for one that comes with OS Commander
+     * @param replaces the title of the bundled operation it takes the place of, or {@code ""}
+     */
+    public record Origin(String file, String replaces) {
+
+        static final Origin BUNDLED = new Origin("", "");
+    }
 
     /** What running it could do to the computer. */
     public enum Risk {
@@ -151,6 +162,11 @@ public record Operation(String id, String title, String category, String plain, 
         needs = List.copyOf(needs);
         install = Map.copyOf(install);
         okExitCodes = Set.copyOf(okExitCodes);
+    }
+
+    /** Whether it came from the user's own folder. */
+    public boolean yours() {
+        return !origin.file().isEmpty();
     }
 
     /** What's wrong with a typed value, in plain words, or empty if it's fine. */
