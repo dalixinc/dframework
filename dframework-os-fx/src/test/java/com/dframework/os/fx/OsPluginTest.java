@@ -3,7 +3,8 @@ package com.dframework.os.fx;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
-import java.time.Clock;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -18,6 +19,7 @@ import javafx.application.Platform;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import com.dframework.core.audit.AuditLog;
 import com.dframework.core.exec.CommandRunner;
@@ -27,7 +29,6 @@ import com.dframework.fx.plugin.FxPluginPane;
 import com.dframework.os.Fact;
 import com.dframework.os.OsInfo;
 import com.dframework.os.Probe;
-import com.dframework.os.SystemInfo;
 
 class OsPluginTest {
 
@@ -35,6 +36,9 @@ class OsPluginTest {
     private final Preferences settings = Preferences.userRoot().node("com/dframework/test/os-fx-" + UUID.randomUUID());
     private final AuditLog audit = AuditLog.inMemory();
     private final FxPluginHost host = new FxPluginHost(audit, settings);
+
+    @TempDir
+    Path folder;
 
     @BeforeAll
     static void startJavaFx() {
@@ -64,7 +68,7 @@ class OsPluginTest {
     private OsView lookedAt() throws Exception {
         OsView[] view = new OsView[1];
         onUi(() -> {
-            OsPlugin plugin = new OsPlugin(() -> new SystemInfo(new TinyComputer(), Clock.systemUTC()));
+            OsPlugin plugin = new OsPlugin(TinyComputer::new, folder);
             List<FxPluginPane> panes = host.addToOutlookBar(new DOutlookBar(), List.of(plugin), pane -> { });
             panes.get(0).start();
             assertThat(panes.get(0).isFailed()).isFalse();
@@ -120,6 +124,97 @@ class OsPluginTest {
                 .contains("Not available: /proc/meminfo couldn't be read"));
     }
 
+    // ---- operations -----------------------------------------------------------------------------
+
+    /** The Operations tab, once it has read the files, showing {@code id}. */
+    private OperationsPane showing(OsView view, String id) throws Exception {
+        onUi(view::showOperations);
+        settle(view);
+        onUi(() -> view.operations().select(id));
+        return view.operations();
+    }
+
+    private static void settle(OsView view) throws Exception {
+        boolean[] busy = {true};
+        for (int i = 0; i < 1000 && busy[0]; i++) {
+            Thread.sleep(10);
+            onUi(() -> busy[0] = view.operations().isBusy());
+        }
+        assertThat(busy[0]).isFalse();
+    }
+
+    @Test
+    void showsAResultAsATableThatSortsAndFiltersAndAsText() throws Exception {
+        OsView view = lookedAt();
+        OperationsPane pane = showing(view, "linux.processes.memory");
+        assertThat(pane.canRun()).isTrue();
+        assertThat(view.commandShown()).isEqualTo("ps -e -o pid,user:20,rss,pmem,comm --sort=-rss");
+        onUi(pane::flipFirstSwitch);
+        assertThat(view.commandShown()).as("under the hood follows the switches").startsWith("ps x -o");
+
+        onUi(view::runOperation);
+        settle(view);
+        List<String> copied = new ArrayList<>();
+        onUi(() -> {
+            assertThat(pane.statusText()).isEqualTo("Using the most memory: 3 rows.");
+            assertThat(pane.table().getItems()).hasSize(3);
+            pane.copyTo(copied::add);
+            pane.setAsText(true);
+            assertThat(pane.shownText()).startsWith("    PID USER");
+            pane.copyTo(copied::add);
+        });
+        assertThat(copied.get(0)).startsWith("PID\tUser\tMemory\tMemory %\tProgram\n8931\tdale\t2.0 GB\t9.4\tjava\n");
+        assertThat(copied.get(1)).startsWith("    PID USER");
+        assertThat(audit.recent(OsInfo.ID)).filteredOn(e -> e.action().equals(OsInfo.RUN_ACTION)).singleElement()
+                .satisfies(e -> assertThat(e.details()).containsEntry("operation", "linux.processes.memory")
+                        .containsEntry("outcome", "ok").containsEntry("command", "ps x -o pid,user:20,rss,pmem,comm --sort=-rss"));
+
+        showing(view, "linux.hardware.memory");
+        onUi(view::runOperation);
+        settle(view);
+        onUi(() -> assertThat(pane.shownText()).as("no table: text").contains("Mem:    20Gi"));
+    }
+
+    @Test
+    void aGreyOperationSaysWhyAndCantBeRun() throws Exception {
+        OsView view = lookedAt();
+        OperationsPane pane = showing(view, "linux.hardware.temperatures");
+        onUi(() -> {
+            assertThat(pane.canRun()).isFalse();
+            assertThat(pane.statusText()).isEqualTo(
+                    "Needs sensors, which this computer doesn't have. To get it: sudo pacman -S lm_sensors");
+            view.runOperation();
+            assertThat(pane.isBusy()).isFalse();
+        });
+        assertThat(audit.recent(OsInfo.ID)).noneMatch(e -> e.action().equals(OsInfo.RUN_ACTION));
+    }
+
+    @Test
+    void aTypedValueIsCheckedFirstAndStillThereOnComingBack() throws Exception {
+        OsView view = lookedAt();
+        OperationsPane pane = showing(view, "linux.processes.find");
+        onUi(() -> {
+            pane.type("--full");
+            view.runOperation();
+            assertThat(pane.statusText()).isEqualTo("Name: it can't begin with a hyphen.");
+            assertThat(pane.isBusy()).isFalse();
+            assertThat(view.commandShown()).isEmpty();
+            pane.type("java");
+            assertThat(view.commandShown()).isEqualTo("pgrep -l -i java");
+            pane.select("linux.hardware.memory");
+            pane.select("linux.processes.find");
+            assertThat(view.commandShown()).isEqualTo("pgrep -l -i java");
+        });
+    }
+
+    @Test
+    void mistakesInTheUsersOwnFilesAreShown() throws Exception {
+        Files.writeString(folder.resolve("mine.json"), "{\"format\": 1,, }");
+        OsView view = lookedAt();
+        OperationsPane pane = showing(view, "linux.hardware.memory");
+        onUi(() -> assertThat(pane.shownText()).contains("press Reload", "mine.json: Line 1, character 14:"));
+    }
+
     /** A made-up Linux computer with no programs but lscpu, so some facts are missing and one command is run. */
     private static final class TinyComputer implements Probe {
 
@@ -151,7 +246,7 @@ class OsPluginTest {
 
         @Override
         public boolean has(String program) {
-            return false;
+            return List.of("ps", "free", "pgrep").contains(program);
         }
 
         @Override
@@ -161,6 +256,13 @@ class OsPluginTest {
 
         @Override
         public CommandRunner.Outcome run(List<String> command, Limits limits) {
+            if (command.get(0).equals("ps")) {
+                return new CommandRunner.Outcome(0, 7, false, false, List.of("    PID USER       RSS %MEM COMMAND",
+                        "      9 root       900  0.1 init", "   8931 dale   2080944  9.4 java", "    100 dale     2048  0.2 bash"));
+            }
+            if (command.get(0).equals("free")) {
+                return new CommandRunner.Outcome(0, 7, false, false, List.of("       total  used", "Mem:    20Gi  13Gi", "Swap:  2.0Gi  20Ki"));
+            }
             return new CommandRunner.Outcome(0, 7, false, false,
                     List.of("CPU(s): 8", "Model name: Test CPU", "Core(s) per socket: 4", "Socket(s): 1"));
         }

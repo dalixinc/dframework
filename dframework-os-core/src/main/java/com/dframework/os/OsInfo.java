@@ -18,11 +18,14 @@ public final class OsInfo {
 
     public static final String NAME = "OS Commander";
 
-    public static final String DESCRIPTION = "See what's in this computer and what its operating system is, "
-            + "on Windows and Linux, with the command behind every fact.";
+    public static final String DESCRIPTION = "See what's in this computer, what it's doing and what's gone wrong, "
+            + "with the command behind every answer.";
 
     /** The audit action recorded for each command run to gather the facts. */
     public static final String INFO_ACTION = "system-info";
+
+    /** The audit action recorded for each operation run. */
+    public static final String RUN_ACTION = "run-operation";
 
     private OsInfo() {
     }

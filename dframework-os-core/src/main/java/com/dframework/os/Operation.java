@@ -190,7 +190,8 @@ public record Operation(String id, String title, String category, String plain, 
         boolean csv = output instanceof Output.Table table && table.split() == Split.CSV;
         List<String> run = new ArrayList<>(BEFORE_SCRIPT);
         run.addAll(List.of((csv ? all + AS_CSV : all).split("\n")));
-        return new Prepared(PowerShell.script(run), all);
+        // On one line, since that's what a command box holds, and PowerShell reads it the same.
+        return new Prepared(PowerShell.script(run), all.replace("\n", "; "));
     }
 
     /** The statements, with lines that begin with a | joined to the one before. */

@@ -1,19 +1,24 @@
 package com.dframework.os.swing;
 
 import java.net.URL;
+import java.nio.file.Path;
+import java.time.Clock;
 import java.util.function.Supplier;
 
 import javax.swing.JComponent;
 
+import com.dframework.os.Commander;
+import com.dframework.os.OperationLibrary;
 import com.dframework.os.OsInfo;
+import com.dframework.os.Probe;
 import com.dframework.os.SystemInfo;
 import com.dframework.swing.plugin.DPlugin;
 import com.dframework.swing.plugin.PluginContext;
 
 /**
- * OS Commander, a DFramework plugin: what's in this computer and
- * what its operating system is, with a command behind every fact. It only
- * reads, and never asks for administrator rights; what it runs is shown and
+ * OS Commander, a DFramework plugin: what's in this computer, what
+ * it's doing and what's gone wrong, with a command behind every answer. It only
+ * looks, and never asks for administrator rights; what it runs is shown and
  * recorded in the audit log.
  *
  * <p>Registered in {@code META-INF/services/com.dframework.swing.plugin.DPlugin},
@@ -21,16 +26,18 @@ import com.dframework.swing.plugin.PluginContext;
  */
 public final class OsPlugin implements DPlugin {
 
-    private final Supplier<SystemInfo> engine;
+    private final Supplier<Probe> computer;
+    private final Path userFolder;
     private OsView view;
 
     public OsPlugin() {
-        this(SystemInfo::new);
+        this(Probe::real, OperationLibrary.userFolder());
     }
 
-    /** For tests: an engine that looks at a made-up computer. */
-    OsPlugin(Supplier<SystemInfo> engine) {
-        this.engine = engine;
+    /** For tests: a made-up computer, and somewhere else to look for the user's own operations. */
+    OsPlugin(Supplier<Probe> computer, Path userFolder) {
+        this.computer = computer;
+        this.userFolder = userFolder;
     }
 
     @Override
@@ -60,9 +67,18 @@ public final class OsPlugin implements DPlugin {
 
     @Override
     public JComponent createView(PluginContext context) {
-        view = new OsView(context, engine.get());
+        view = new OsView(context, new SystemInfo(computer.get(), Clock.systemUTC()), new Commander(computer.get()),
+                userFolder);
         context.addCommand(OsInfo.NAME, "Look at This Computer Again", view::refresh);
         context.addCommand(OsInfo.NAME, "Copy Everything About This Computer", view::copyAll);
+        context.addCommand(OsInfo.NAME, "Show Operations", view::showOperations);
+        context.addCommand(OsInfo.NAME, "Run Operation", view::runOperation);
+        context.addCommand(OsInfo.NAME, "Stop Operation", view.operations()::stop);
+        context.addCommand(OsInfo.NAME, "Reload Operations", view.operations()::load);
+        context.addCommand(OsInfo.NAME, "Copy Result", view::copyResult);
+        if (view.canExplain()) {
+            context.addCommand(OsInfo.NAME, "Explain Result with AI", view::explain);
+        }
         context.addCommand(OsInfo.NAME, "Copy Command", view::copyCommand);
         context.addCommand(OsInfo.NAME, "Show or Hide Under the Hood", view::toggleUnderTheHood);
         return view;

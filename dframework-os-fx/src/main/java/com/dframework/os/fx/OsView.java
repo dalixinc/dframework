@@ -1,5 +1,6 @@
 package com.dframework.os.fx;
 
+import java.nio.file.Path;
 import java.util.List;
 import java.util.StringJoiner;
 import java.util.function.BiFunction;
@@ -26,6 +27,7 @@ import javafx.scene.layout.VBox;
 import javafx.stage.Screen;
 
 import com.dframework.fx.FxIcons;
+import com.dframework.fx.ai.FxExplainPane;
 import com.dframework.fx.busy.DBusyPane;
 import com.dframework.fx.exec.FxCommandPane;
 import com.dframework.fx.layout.DCollapsiblePane;
@@ -34,28 +36,38 @@ import com.dframework.fx.notify.DToast;
 import com.dframework.fx.plugin.FxPluginContext;
 import com.dframework.fx.table.DTablePane;
 import com.dframework.fx.table.DTableView;
+import com.dframework.os.Commander;
 import com.dframework.os.Fact;
+import com.dframework.os.OperationMenu;
+import com.dframework.os.OperationsReport;
+import com.dframework.os.OsExplainPrompt;
 import com.dframework.os.OsInfo;
 import com.dframework.os.OsReport;
 import com.dframework.os.SystemInfo;
 
 /**
  * The OS Commander user interface for JavaFX: the facts about this computer,
- * and, under the hood, a command that shows the selected one. It mirrors the
- * Swing view; what it says and records comes from {@link OsReport}, so the two
+ * the operations, an AI's explanation of a result, and, under the hood, the
+ * command behind whichever is showing. It mirrors the Swing view; what it says and records comes from {@link OsReport}, so the two
  * read and audit alike.
  */
 final class OsView extends BorderPane {
 
     private final FxPluginContext context;
     private final SystemInfo engine;
+    private final Commander commander;
 
     private final Button refresh = new Button("Refresh");
     private final Button copy = new Button("Copy all");
     private final Label status = new Label(" ");
     private final DTableView<Fact> table = new DTableView<>();
     private final DBusyPane busy;
+    private final TabPane tabs = new TabPane();
     private final Tab computerTab;
+    private final Tab operationsTab;
+    private final Tab explainTab;
+    private final OperationsPane operations;
+    private final FxExplainPane explainPane;
     private final FxCommandPane commandPane;
     private final DCollapsiblePane underTheHood;
     private Consumer<String> clipboard = text -> {
@@ -67,11 +79,16 @@ final class OsView extends BorderPane {
     private boolean looking;
     private SystemInfo.Report last;
 
-    OsView(FxPluginContext context, SystemInfo engine) {
+    OsView(FxPluginContext context, SystemInfo engine, Commander commander, Path userFolder) {
         this.context = context;
         this.engine = engine;
-        this.commandPane = new FxCommandPane(context.auditLog(), context.plugin().id(), OsInfo.INFO_ACTION);
-        commandPane.setCaption(OsReport.CAPTION);
+        this.commander = commander;
+        this.explainPane = context.ai()
+                .map(ai -> new FxExplainPane(ai, context.auditLog(), context.plugin().id(), context.preferences()))
+                .orElse(null);
+        this.operations = new OperationsPane(context, commander, userFolder, explainPane != null);
+        this.commandPane = new FxCommandPane(context.auditLog(), context.plugin().id(), OsInfo.INFO_ACTION,
+                OsInfo.RUN_ACTION);
         setPadding(new Insets(4, 12, 12, 12));
 
         refresh.setTooltip(new Tooltip("Look at this computer again"));
@@ -79,11 +96,21 @@ final class OsView extends BorderPane {
         FlowPane buttons = new FlowPane(12, 6, refresh, copy);
         buttons.setAlignment(Pos.CENTER_LEFT);
         status.setWrapText(true);
-        setTop(new VBox(6, buttons, status));
-
         busy = new DBusyPane(factsView());
-        computerTab = new Tab("This computer", busy);
-        TabPane tabs = new TabPane(computerTab);
+        BorderPane computer = new BorderPane(busy);
+        VBox top = new VBox(6, buttons, status);
+        top.setPadding(new Insets(8, 0, 6, 0));
+        computer.setTop(top);
+
+        computerTab = new Tab("This computer", computer);
+        operationsTab = new Tab("Operations", operations);
+        tabs.getTabs().addAll(computerTab, operationsTab);
+        if (explainPane != null) {
+            explainTab = new Tab("AI explanation", explainPane);
+            tabs.getTabs().add(explainTab);
+        } else {
+            explainTab = null;
+        }
         tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
         underTheHood = new DCollapsiblePane("Under the hood", commandPane, false);   // so the facts can be read at a glance
         underTheHood.rememberState(context.preferences(), "underTheHood.expanded");
@@ -93,13 +120,14 @@ final class OsView extends BorderPane {
 
         refresh.setOnAction(e -> refresh());
         copy.setOnAction(e -> copyAll());
-        table.getSelectionModel().selectedItemProperty().addListener((o, was, now) -> {
-            if (now != null) {
-                commandPane.setCommand(now.check());
-            }
-        });
+        table.getSelectionModel().selectedItemProperty().addListener((o, was, now) -> showCommand());
+        tabs.getSelectionModel().selectedItemProperty().addListener((o, was, now) -> tabChanged());
+        operations.setOnChange(this::showCommand);
+        operations.copyButton().setOnAction(e -> copyResult());
+        operations.explainButton().setOnAction(e -> explain());
         applyIcons();
         FxIcons.onChange(this::applyIcons);
+        showCommand();
         updateButtons();
     }
 
@@ -131,6 +159,11 @@ final class OsView extends BorderPane {
         refresh.setGraphic(FxIcons.view(FxIcons.small("refresh", 16), 16));
         copy.setGraphic(FxIcons.view(FxIcons.small("copy", 16), 16));
         computerTab.setGraphic(FxIcons.view(FxIcons.small("system-info", 16), 16));
+        operationsTab.setGraphic(FxIcons.view(FxIcons.small("terminal", 16), 16));
+        if (explainTab != null) {
+            explainTab.setGraphic(FxIcons.view(FxIcons.small("ai-explanation", 16), 16));
+        }
+        operations.applyIcons();
         table.refresh();
     }
 
@@ -165,11 +198,77 @@ final class OsView extends BorderPane {
         updateButtons();
     }
 
+    private void tabChanged() {
+        if (isOnOperations() && !operations.isLoaded()) {
+            operations.load();
+        }
+        showCommand();
+    }
+
+    /** Under the hood: the selected fact's command, or the one Run would run. */
+    private void showCommand() {
+        if (selectedTab() == computerTab) {
+            Fact fact = table.getSelectionModel().getSelectedItem();
+            commandPane.setCaption(OsReport.CAPTION);
+            commandPane.setCommand(fact == null ? "" : fact.check());
+        } else {
+            commandPane.setCaption(OperationsReport.caption(
+                    operations.selected().map(OperationMenu.Entry::operation).orElse(null), commander.os()));
+            commandPane.setCommand(operations.command());
+        }
+    }
+
+    /** Not {@link Tab#isSelected}, which is still the old answer while listeners hear about the new one. */
+    private Tab selectedTab() {
+        return tabs.getSelectionModel().getSelectedItem();
+    }
+
+    boolean isOnOperations() {
+        return selectedTab() == operationsTab;
+    }
+
+    void showOperations() {
+        tabs.getSelectionModel().select(operationsTab);
+    }
+
+    OperationsPane operations() {
+        return operations;
+    }
+
+    void runOperation() {
+        showOperations();
+        operations.run();
+    }
+
+    /** Asks the AI assistant about the last result. */
+    void explain() {
+        if (explainPane == null || explainPane.isRunning()) {
+            return;
+        }
+        tabs.getSelectionModel().select(explainTab);
+        operations.result().ifPresentOrElse(
+                result -> explainPane.explain(result.prepared().exactly(),
+                        OsExplainPrompt.build(commander.os(), result, operations.selectedRow())),
+                () -> explainPane.showMessage("Nothing to explain yet: run an operation first."));
+    }
+
+    boolean canExplain() {
+        return explainPane != null;
+    }
+
+    void copyResult() {
+        operations.copyable().ifPresent(result -> copy(result, OperationsReport.COPIED));
+    }
+
     void copyAll() {
         if (last != null) {
-            clipboard.accept(OsReport.text(last));
-            toast(DToast::success, OsReport.COPIED);
+            copy(OsReport.text(last), OsReport.COPIED);
         }
+    }
+
+    private void copy(String text, String done) {
+        clipboard.accept(text);
+        toast(DToast::success, done);
     }
 
     private static String screens() {
@@ -190,7 +289,9 @@ final class OsView extends BorderPane {
         if (last == null) {
             refresh();
         }
-        table.requestFocus();
+        if (!isOnOperations()) {
+            table.requestFocus();
+        }
     }
 
     void toggleUnderTheHood() {
@@ -203,6 +304,10 @@ final class OsView extends BorderPane {
 
     void dispose() {
         engine.cancel();
+        operations.dispose();
+        if (explainPane != null) {
+            explainPane.cancel();
+        }
         commandPane.dispose();
     }
 
