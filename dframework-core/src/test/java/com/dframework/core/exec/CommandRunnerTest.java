@@ -30,9 +30,11 @@ class CommandRunnerTest {
     void argumentsAreNotInterpretedByAShell() throws Exception {
         assumeTrue(CommandRunner.locate("echo").isPresent(), "needs echo");
 
-        CommandRunner.Outcome outcome = new CommandRunner().run(List.of("echo", "$(id)", ";", "*"), line -> { });
+        // On Windows, echo comes with Git, and turns a * into file names itself. No shell is involved.
+        String special = System.getProperty("os.name").startsWith("Windows") ? "%PATH%" : "*";
+        CommandRunner.Outcome outcome = new CommandRunner().run(List.of("echo", "$(id)", ";", special), line -> { });
 
-        assertThat(outcome.lines()).containsExactly("$(id) ; *");
+        assertThat(outcome.lines()).containsExactly("$(id) ; " + special);
     }
 
     @Test

@@ -20,7 +20,7 @@ class GitLogTest {
     @Test
     void theCommandIsAReadOnlyLogInTopologicalOrder() {
         List<String> command = GitLog.command(Path.of("/repo"), true, 200);
-        assertThat(command).startsWith("git", "-C", "/repo", "--no-pager", "log", "--all", "--topo-order")
+        assertThat(command).startsWith("git", "-C", Path.of("/repo").toString(), "--no-pager", "log", "--all", "--topo-order")
                 .contains("-n", "200", "--decorate=full");
         assertThat(GitLog.command(Path.of("/repo"), false, 5)).doesNotContain("--all");
         assertThatThrownBy(() -> GitLog.command(Path.of("/repo"), false, 0)).isInstanceOf(IllegalArgumentException.class);

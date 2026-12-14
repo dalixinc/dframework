@@ -9,6 +9,7 @@ import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 
+import com.dframework.core.exec.CommandLines;
 import com.dframework.core.exec.CommandRunner;
 import com.dframework.core.graph.GraphCommit;
 import com.dframework.core.graph.GraphCommit.Kind;
@@ -69,7 +70,7 @@ class GitReportTest {
         assertThat(GitReport.auditDetails(command, null, CANCELLED)).doesNotContainKey("preset")
                 .containsEntry("outcome", "cancelled");
         assertThat(GitReport.display(command))
-                .isEqualTo("GIT_OPTIONAL_LOCKS=0 GIT_TERMINAL_PROMPT=0 git -C /repo --no-pager status --short --branch");
+                .isEqualTo("GIT_OPTIONAL_LOCKS=0 GIT_TERMINAL_PROMPT=0 git -C " + CommandLines.quote(Path.of("/repo").toString()) + " --no-pager status --short --branch");
     }
 
     @Test
@@ -109,7 +110,7 @@ class GitReportTest {
         assertThat(GitReport.count(1, "line")).isEqualTo("1 line");
         assertThat(GitReport.count(0, "merge")).isEqualTo("0 merges");
         assertThat(GitReport.shortId("ab", 7)).isEqualTo("ab");
-        assertThat(GitReport.opened(Path.of("/repo"), Optional.empty())).isEqualTo("Open: /repo   ·   branch ?");
+        assertThat(GitReport.opened(Path.of("/repo"), Optional.empty())).isEqualTo("Open: " + Path.of("/repo") + "   ·   branch ?");
         assertThat(GitReport.lastLine(ok())).isEqualTo("no output");
         assertThat(GitReport.MISSING_GIT).startsWith("git was not found").contains("sudo apt install git");
     }

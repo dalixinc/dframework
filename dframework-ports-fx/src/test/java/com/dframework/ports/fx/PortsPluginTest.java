@@ -180,6 +180,7 @@ class PortsPluginTest {
 
     @Test
     void refreshRunsTheEngineInTheBackgroundAndAuditsTheCommand() throws Exception {
+        assumeTrue(PortWatch.isSupported(), "Port Watch is for Linux and Windows");
         PortsView view = view(true);
         onFx(() -> {
             view.refresh();

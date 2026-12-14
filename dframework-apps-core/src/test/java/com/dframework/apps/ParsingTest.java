@@ -6,6 +6,8 @@ import java.nio.file.Path;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.DisabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 
 /** The readers of desktop files, Exec lines, ps, flatpak ps and systemctl. */
 class ParsingTest {
@@ -106,6 +108,7 @@ class ParsingTest {
     }
 
     @Test
+    @DisabledOnOs(value = OS.WINDOWS, disabledReason = "these are Linux's commands")
     void buildsCommandsWithoutAShell() {
         assertThat(AppCommands.kill(AppCommands.Signal.TERM, List.of(12L, 34L))).containsExactly("kill", "-TERM",
                 "12", "34");

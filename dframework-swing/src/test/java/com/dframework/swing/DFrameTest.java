@@ -141,8 +141,11 @@ class DFrameTest {
         try {
             ThemeManager.apply(DTheme.FLAT_LIGHT);
             frame = onEdt(() -> DFrame.builder().lafDecorated(true).build());
-            assertThat(frame.isUndecorated()).isTrue();
-            assertThat(frame.getRootPane().getWindowDecorationStyle()).isEqualTo(JRootPane.FRAME);
+            // FlatLaf draws title bars on Linux. On Windows it themes the system's own, and on macOS it leaves them be.
+            boolean drawn = UIManager.getLookAndFeel().getSupportsWindowDecorations();
+            assertThat(drawn || !System.getProperty("os.name").equals("Linux")).isTrue();
+            assertThat(frame.isUndecorated()).isEqualTo(drawn);
+            assertThat(frame.getRootPane().getWindowDecorationStyle()).isEqualTo(drawn ? JRootPane.FRAME : JRootPane.NONE);
 
             // Nimbus cannot draw title bars, so the OS must take over again.
             ThemeManager.apply(DTheme.NIMBUS);
@@ -153,7 +156,7 @@ class DFrameTest {
 
             ThemeManager.apply(DTheme.FLAT_DARK);
             SwingUtilities.invokeAndWait(() -> { });
-            assertThat(frame.isUndecorated()).isTrue();
+            assertThat(frame.isUndecorated()).isEqualTo(drawn);
         } finally {
             UIManager.setLookAndFeel(original);
         }
