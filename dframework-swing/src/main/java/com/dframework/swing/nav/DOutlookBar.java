@@ -136,6 +136,9 @@ public class DOutlookBar extends JPanel {
      */
     public void setSelectedItem(Item item) {
         requireOwn(item.group());
+        if (!item.visible) {
+            throw new IllegalArgumentException(item.text + " is hidden");
+        }
         if (selectedGroup != item.group()) {
             setSelectedGroup(item.group());
         }
@@ -307,8 +310,9 @@ public class DOutlookBar extends JPanel {
             return title;
         }
 
+        /** Those on the bar, in order: not any that are {@linkplain Item#setVisible hidden}. */
         public List<Item> getItems() {
-            return Collections.unmodifiableList(items);
+            return items.stream().filter(Item::isVisible).toList();
         }
 
         /**
@@ -322,7 +326,7 @@ public class DOutlookBar extends JPanel {
             items.add(item);
             itemSelection.add(item.button);
             list.add(item.button);
-            list.add(Box.createVerticalStrut(4));
+            list.add(item.gap);
             DOutlookBar.this.revalidate();
             return item;
         }
@@ -348,6 +352,8 @@ public class DOutlookBar extends JPanel {
         private final ActionListener listener;
         private final ItemButton button;
         private Icon paletteIcon;
+        private final Component gap = Box.createVerticalStrut(4);
+        private boolean visible = true;
 
         private Item(Group group, String text, Icon icon, ActionListener listener) {
             this.group = group;
@@ -391,6 +397,24 @@ public class DOutlookBar extends JPanel {
          */
         public void setPaletteIcon(Icon icon) {
             this.paletteIcon = icon;
+        }
+
+        /** Whether it's on the bar. */
+        public boolean isVisible() {
+            return visible;
+        }
+
+        /**
+         * Takes it off the bar, keeping its place, or puts it back. While it's off it isn't one of its group's
+         * {@link Group#getItems() items}, so the command palette doesn't offer it either. Select something else first
+         * if it's selected.
+         */
+        public void setVisible(boolean visible) {
+            this.visible = visible;
+            button.setVisible(visible);
+            gap.setVisible(visible);
+            DOutlookBar.this.revalidate();
+            DOutlookBar.this.repaint();
         }
 
         @Override

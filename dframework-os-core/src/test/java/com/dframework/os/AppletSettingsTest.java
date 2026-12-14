@@ -35,9 +35,15 @@ class AppletSettingsTest {
         node.removeNode();
     }
 
+    /** As the plugins do it. */
+    private static Optional<String> problem(String name, Object value) {
+        return OsSettings.described().stream().filter(setting -> setting.name().equals(name)).findFirst()
+                .map(setting -> setting.problem(value)).orElse(Optional.of("no setting called that"));
+    }
+
     private OsSettings settings(Map<String, Object> values, String... fixed) {
         PluginConfig config = new PluginConfig(values, Set.of(fixed));
-        values.forEach((name, value) -> assertThat(OsSettings.problem(name, value)).as(name).isEmpty());
+        values.forEach((name, value) -> assertThat(problem(name, value)).as(name).isEmpty());
         return new OsSettings(new PluginServices() {
 
             @Override
@@ -111,11 +117,11 @@ class AppletSettingsTest {
 
     @Test
     void saysWhatsWrongWithASetting() {
-        assertThat(OsSettings.problem("limit.second", 60L)).get().asString().contains("no setting called that");
-        assertThat(OsSettings.problem("limit.seconds", 1L)).isPresent();
-        assertThat(OsSettings.problem("limit.seconds", "60")).isPresent();
-        assertThat(OsSettings.problem("safety.level", "everything")).get().asString().contains("look or ask");
-        assertThat(OsSettings.problem("allow", List.of())).isPresent();
-        assertThat(OsSettings.problem("safety.never", "Users")).isPresent();
+        assertThat(problem("limit.second", 60L)).get().asString().contains("no setting called that");
+        assertThat(problem("limit.seconds", 1L)).isPresent();
+        assertThat(problem("limit.seconds", "60")).isPresent();
+        assertThat(problem("safety.level", "everything")).get().asString().contains("look or ask");
+        assertThat(problem("allow", List.of())).isPresent();
+        assertThat(problem("safety.never", "Users")).isPresent();
     }
 }

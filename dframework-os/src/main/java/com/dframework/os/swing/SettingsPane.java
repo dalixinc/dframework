@@ -25,6 +25,7 @@ import com.dframework.os.OsSettings;
 import com.dframework.os.OsSettings.Setting;
 import com.dframework.os.Safety;
 import com.dframework.swing.field.DTextField;
+import com.dframework.swing.util.WrappedText;
 
 /** The Settings tab. A change is saved as it's typed, once it's allowed. */
 final class SettingsPane extends JPanel {
@@ -33,6 +34,8 @@ final class SettingsPane extends JPanel {
     private static final long serialVersionUID = 1L;
 
     private final transient OsSettings settings;
+    private final transient Runnable safetyChanged;
+    private boolean showing;
     private final transient Map<Setting, DTextField> fields = new EnumMap<>(Setting.class);
 
     private final JComboBox<Safety.Level> level = new JComboBox<>(Safety.Level.values());
@@ -45,6 +48,7 @@ final class SettingsPane extends JPanel {
     SettingsPane(OsSettings settings, Path folder, Supplier<OperationMenu> menu, Runnable safetyChanged) {
         super(new BorderLayout());
         this.settings = settings;
+        this.safetyChanged = safetyChanged;
         setBorder(BorderFactory.createEmptyBorder(12, 12, 8, 12));
         JPanel form = new JPanel(new GridBagLayout());
         int row = 0;
@@ -61,10 +65,10 @@ final class SettingsPane extends JPanel {
             place(form, new WrappedText(explain(setting.plain(), settings.isFixed(setting))), 2, row++, 1);
         }
         level.setSelectedItem(settings.level());
-        level.addActionListener(e -> {
+        level.addActionListener(e -> whenTyped(() -> {
             settings.setLevel((Safety.Level) level.getSelectedItem());
             safetyChanged.run();
-        });
+        }));
         level.setEnabled(!settings.isLevelFixed());
         JLabel levelLabel = new JLabel(OsSettings.LEVEL_LABEL);
         levelLabel.setLabelFor(level);
@@ -100,21 +104,28 @@ final class SettingsPane extends JPanel {
         return fixed ? plain + " " + OsSettings.FIXED : plain;
     }
 
-    private static DocumentListener onChange(Runnable change) {
+    /** Does it only if the change was someone's, rather than {@link #showCurrent}'s. */
+    private void whenTyped(Runnable change) {
+        if (!showing) {
+            change.run();
+        }
+    }
+
+    private DocumentListener onChange(Runnable change) {
         return new DocumentListener() {
             @Override
             public void insertUpdate(DocumentEvent e) {
-                change.run();
+                whenTyped(change);
             }
 
             @Override
             public void removeUpdate(DocumentEvent e) {
-                change.run();
+                whenTyped(change);
             }
 
             @Override
             public void changedUpdate(DocumentEvent e) {
-                change.run();
+                whenTyped(change);
             }
         };
     }
@@ -135,9 +146,20 @@ final class SettingsPane extends JPanel {
 
     void reset() {
         settings.reset();
-        level.setSelectedItem(settings.level());
-        fields.forEach((setting, field) -> field.setText(String.valueOf(settings.get(setting))));
-        settings.reset();   // again: showing a starting value saved it, as if it had been chosen
+        showCurrent();
+    }
+
+    /** Shows the settings as they are now, after they've been changed elsewhere. */
+    void showCurrent() {
+        showing = true;   // so that showing a starting value doesn't save it, as if it had been chosen
+        try {
+            level.setSelectedItem(settings.level());
+            fields.forEach((setting, field) -> field.setText(String.valueOf(settings.get(setting))));
+            never.setText(settings.neverText());
+        } finally {
+            showing = false;
+        }
+        safetyChanged.run();
     }
 
     /** For tests. */

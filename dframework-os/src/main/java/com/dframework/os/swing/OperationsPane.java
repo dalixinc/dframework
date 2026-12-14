@@ -67,6 +67,7 @@ import com.dframework.swing.plugin.PluginContext;
 import com.dframework.swing.table.DTable;
 import com.dframework.swing.table.DTablePanel;
 import com.dframework.swing.util.SwingIcons;
+import com.dframework.swing.util.WrappedText;
 
 /**
  * The Operations tab: pick one, set its switches, run it, and read what came

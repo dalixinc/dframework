@@ -27,6 +27,8 @@ import com.dframework.os.Safety;
 final class SettingsPane extends ScrollPane {
 
     private final OsSettings settings;
+    private final Runnable safetyChanged;
+    private boolean showing;
     private final Map<Setting, DTextField> fields = new EnumMap<>(Setting.class);
 
     private final ComboBox<Safety.Level> level = new ComboBox<>(FXCollections.observableArrayList(Safety.Level.values()));
@@ -38,6 +40,7 @@ final class SettingsPane extends ScrollPane {
      */
     SettingsPane(OsSettings settings, Path folder, Supplier<OperationMenu> menu, Runnable safetyChanged) {
         this.settings = settings;
+        this.safetyChanged = safetyChanged;
         GridPane form = new GridPane();
         form.setHgap(12);
         form.setVgap(8);
@@ -48,7 +51,7 @@ final class SettingsPane extends ScrollPane {
             field.setMinWidth(90);
             field.setMaxWidth(90);
             field.setValidator(setting.rule().validator());
-            field.textProperty().addListener((o, was, now) -> settings.set(setting, now));
+            field.textProperty().addListener((o, was, now) -> whenTyped(() -> settings.set(setting, now)));
             field.setDisable(settings.isFixed(setting));
             fields.put(setting, field);
             Label label = new Label(setting.label());
@@ -60,10 +63,10 @@ final class SettingsPane extends ScrollPane {
         }
         level.setValue(settings.level());
         level.setMinWidth(Region.USE_PREF_SIZE);
-        level.valueProperty().addListener((o, was, now) -> {
+        level.valueProperty().addListener((o, was, now) -> whenTyped(() -> {
             settings.setLevel(now);
             safetyChanged.run();
-        });
+        }));
         level.setDisable(settings.isLevelFixed());
         Label levelLabel = new Label(OsSettings.LEVEL_LABEL);
         levelLabel.setLabelFor(level);
@@ -71,10 +74,10 @@ final class SettingsPane extends ScrollPane {
 
         never.setText(settings.neverText());
         never.setValidator(text -> OsSettings.unknown(text, menu.get()));
-        never.textProperty().addListener((o, was, now) -> {
+        never.textProperty().addListener((o, was, now) -> whenTyped(() -> {
             settings.setNever(now);
             safetyChanged.run();
-        });
+        }));
         never.setDisable(settings.isNeverFixed());
         Label neverLabel = new Label(OsSettings.NEVER_LABEL);
         neverLabel.setLabelFor(never);
@@ -96,6 +99,13 @@ final class SettingsPane extends ScrollPane {
         return fixed ? plain + " " + OsSettings.FIXED : plain;
     }
 
+    /** Does it only if the change was someone's, rather than {@link #showCurrent}'s. */
+    private void whenTyped(Runnable change) {
+        if (!showing) {
+            change.run();
+        }
+    }
+
     private static Label wrapped(String words) {
         Label label = new Label(words);
         label.setWrapText(true);
@@ -105,9 +115,20 @@ final class SettingsPane extends ScrollPane {
 
     void reset() {
         settings.reset();
-        level.setValue(settings.level());
-        fields.forEach((setting, field) -> field.setText(String.valueOf(settings.get(setting))));
-        settings.reset();   // again: showing a starting value saved it, as if it had been chosen
+        showCurrent();
+    }
+
+    /** Shows the settings as they are now, after they've been changed elsewhere. */
+    void showCurrent() {
+        showing = true;   // so that showing a starting value doesn't save it, as if it had been chosen
+        try {
+            level.setValue(settings.level());
+            fields.forEach((setting, field) -> field.setText(String.valueOf(settings.get(setting))));
+            never.setText(settings.neverText());
+        } finally {
+            showing = false;
+        }
+        safetyChanged.run();
     }
 
     /** For tests. */
