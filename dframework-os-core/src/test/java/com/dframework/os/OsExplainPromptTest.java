@@ -27,7 +27,7 @@ class OsExplainPromptTest {
 
     private Commander.Result result(String id, List<String> lines) throws Exception {
         zorin.outcomes.put(operation(id).program(), new Outcome(0, 5, false, false, lines));
-        return commander.run(operation(id), Choices.DEFAULTS);
+        return commander.run(operation(id), Choices.DEFAULTS, Probe.Limits.USUAL);
     }
 
     @Test

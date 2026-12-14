@@ -11,7 +11,6 @@ import javafx.scene.Node;
 import com.dframework.fx.plugin.FxPlugin;
 import com.dframework.fx.plugin.FxPluginContext;
 import com.dframework.os.Commander;
-import com.dframework.os.OperationLibrary;
 import com.dframework.os.OsInfo;
 import com.dframework.os.Probe;
 import com.dframework.os.SystemInfo;
@@ -30,17 +29,17 @@ import com.dframework.os.SystemInfo;
 public final class OsPlugin implements FxPlugin {
 
     private final Supplier<Probe> computer;
-    private final Path userFolder;
+    private final Path folder;
     private OsView view;
 
     public OsPlugin() {
-        this(Probe::real, OperationLibrary.userFolder());
+        this(Probe::real, OsInfo.folder());
     }
 
-    /** For tests: a made-up computer, and somewhere else to look for the user's own operations. */
-    OsPlugin(Supplier<Probe> computer, Path userFolder) {
+    /** For tests: a made-up computer, and somewhere else to keep its files. */
+    OsPlugin(Supplier<Probe> computer, Path folder) {
         this.computer = computer;
-        this.userFolder = userFolder;
+        this.folder = folder;
     }
 
     @Override
@@ -71,13 +70,15 @@ public final class OsPlugin implements FxPlugin {
     @Override
     public Node createView(FxPluginContext context) {
         view = new OsView(context, new SystemInfo(computer.get(), Clock.systemUTC()), new Commander(computer.get()),
-                userFolder);
+                folder);
         context.addCommand(OsInfo.NAME, "Look at This Computer Again", view::refresh);
         context.addCommand(OsInfo.NAME, "Copy Everything About This Computer", view::copyAll);
         context.addCommand(OsInfo.NAME, "Show Operations", view::showOperations);
         context.addCommand(OsInfo.NAME, "Run Operation", view::runOperation);
         context.addCommand(OsInfo.NAME, "Stop Operation", view.operations()::stop);
         context.addCommand(OsInfo.NAME, "Reload Operations", view.operations()::load);
+        context.addCommand(OsInfo.NAME, "Show History", view::showHistory);
+        context.addCommand(OsInfo.NAME, "Clear History", view.history()::clear);
         context.addCommand(OsInfo.NAME, "Copy Result", view::copyResult);
         if (view.canExplain()) {
             context.addCommand(OsInfo.NAME, "Explain Result with AI", view::explain);

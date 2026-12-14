@@ -36,7 +36,7 @@ class CommanderTest {
     private Result run(FakeComputer computer, String id, Choices choices, int exitCode, String... lines) throws Exception {
         Operation operation = bundled(id);
         computer.outcomes.put(operation.program(), new Outcome(exitCode, 5, false, false, List.of(lines)));
-        return new Commander(computer).run(operation, choices);
+        return new Commander(computer).run(operation, choices, Probe.Limits.USUAL);
     }
 
     // ---- whether it can run ---------------------------------------------------------------------
@@ -74,7 +74,7 @@ class CommanderTest {
         Commander commander = new Commander(zorin);
         for (Operation operation : List.of(changes, bundled("linux.disks.activity"))) {
             assertThat(commander.readiness(operation).ready()).isFalse();
-            assertThatThrownBy(() -> commander.run(operation, Choices.DEFAULTS)).isInstanceOf(IllegalStateException.class)
+            assertThatThrownBy(() -> commander.run(operation, Choices.DEFAULTS, Probe.Limits.USUAL)).isInstanceOf(IllegalStateException.class)
                     .hasMessage(commander.readiness(operation).reason());
         }
         assertThat(zorin.ran).as("not even started").isEmpty();
@@ -100,7 +100,7 @@ class CommanderTest {
         zorin.programs.put("systemctl", List.of());
         assertThat(service.problem(Choices.DEFAULTS)).contains("Service: type something here.");
         for (String bad : List.of("--user", "a b", "$(reboot)", "")) {
-            assertThatThrownBy(() -> new Commander(zorin).run(service, typed("service", bad)))
+            assertThatThrownBy(() -> new Commander(zorin).run(service, typed("service", bad), Probe.Limits.USUAL))
                     .isInstanceOf(IllegalArgumentException.class).hasMessageStartingWith("Service: ");
         }
         assertThat(zorin.ran).isEmpty();
@@ -236,7 +236,7 @@ class CommanderTest {
     void saysWhenItWasCutShort() throws Exception {
         Operation tree = bundled("linux.processes.tree");
         zorin.outcomes.put("ps", new Outcome(143, 5, false, true, List.of("a", "b")));
-        assertThat(new Commander(zorin).run(tree, Choices.DEFAULTS).message()).isEqualTo("2 lines. Only the first 2 lines are shown.");
+        assertThat(new Commander(zorin).run(tree, Choices.DEFAULTS, Probe.Limits.USUAL).message()).isEqualTo("2 lines. Only the first 2 lines are shown.");
 
         zorin.outcomes.put("ps", new Outcome(143, 30_000, true, false, List.of("a")));
         Result late = new Commander(zorin).run(tree, Choices.DEFAULTS, new Probe.Limits(10, 30));
@@ -253,7 +253,7 @@ class CommanderTest {
                   {"id": "mine.echo", "title": "T", "plain": "P", "risk": "read-only", "command": ["echo", "$(id) é"]},
                   {"id": "mine.sleep", "title": "T", "plain": "P", "risk": "read-only", "command": ["sleep", "30"]}]}""");
         OperationLibrary library = OperationLibrary.load(folder);
-        assertThat(commander.run(library.find("mine.echo").orElseThrow(), Choices.DEFAULTS).text()).as("no shell").isEqualTo("$(id) é");
+        assertThat(commander.run(library.find("mine.echo").orElseThrow(), Choices.DEFAULTS, Probe.Limits.USUAL).text()).as("no shell").isEqualTo("$(id) é");
 
         Thread stopper = new Thread(() -> {
             try {
@@ -264,7 +264,7 @@ class CommanderTest {
             commander.stop();
         });
         stopper.start();
-        assertThat(commander.run(library.find("mine.sleep").orElseThrow(), Choices.DEFAULTS).ending()).isEqualTo(Ending.STOPPED);
+        assertThat(commander.run(library.find("mine.sleep").orElseThrow(), Choices.DEFAULTS, Probe.Limits.USUAL).ending()).isEqualTo(Ending.STOPPED);
         assertThat(commander.run(library.find("mine.sleep").orElseThrow(), Choices.DEFAULTS, new Probe.Limits(10, 1)).ending())
                 .isEqualTo(Ending.TIMED_OUT);
     }

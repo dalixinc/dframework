@@ -1,6 +1,8 @@
 package com.dframework.os.fx;
 
+import java.io.IOException;
 import java.nio.file.Path;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -42,13 +44,17 @@ import com.dframework.fx.table.DTablePane;
 import com.dframework.fx.table.DTableView;
 import com.dframework.os.Choices;
 import com.dframework.os.Commander;
+import com.dframework.os.HistoryReport;
 import com.dframework.os.InputRule;
 import com.dframework.os.Operation;
 import com.dframework.os.OperationLibrary;
 import com.dframework.os.OperationMenu;
 import com.dframework.os.OperationsReport;
 import com.dframework.os.OsInfo;
+import com.dframework.os.OsSettings;
+import com.dframework.os.PastRun;
 import com.dframework.os.ResultTable;
+import com.dframework.os.RunHistory;
 import com.dframework.os.ResultTable.Cell;
 
 /**
@@ -65,6 +71,8 @@ final class OperationsPane extends BorderPane {
     private final FxPluginContext context;
     private final Commander commander;
     private final Path userFolder;
+    private final RunHistory history;
+    private final OsSettings settings;
     private Runnable onChange = () -> { };
 
     private final ComboBox<String> category = new ComboBox<>();
@@ -99,13 +107,17 @@ final class OperationsPane extends BorderPane {
     private Commander.Result result;
     private List<String> lines = List.of();
     private boolean loading;
+    private volatile String trouble = "";
     private boolean running;
     private boolean filling;
 
-    OperationsPane(FxPluginContext context, Commander commander, Path userFolder, boolean canExplain) {
+    OperationsPane(FxPluginContext context, Commander commander, Path userFolder, RunHistory history, OsSettings settings,
+            boolean canExplain) {
         this.context = context;
         this.commander = commander;
         this.userFolder = userFolder;
+        this.history = history;
+        this.settings = settings;
         setPadding(new Insets(8, 0, 0, 0));
 
         category.setTooltip(new Tooltip("What it's about"));
@@ -237,7 +249,7 @@ final class OperationsPane extends BorderPane {
         }
         String why = selected().map(entry -> entry.readiness().reason()).orElse("");
         status.setText(why.isEmpty() || !menu.problems().isEmpty() ? OperationsReport.ready(menu, commander.os()) : why);
-        String problems = OperationsReport.problems(menu);
+        String problems = OperationsReport.problems(menu, userFolder);
         if (!problems.isEmpty()) {
             result = null;
             asText.setSelected(true);
@@ -378,11 +390,33 @@ final class OperationsPane extends BorderPane {
         running = true;
         status.setText(OperationsReport.running(chosen));
         updateButtons();
-        busy.run(OperationsReport.running(chosen), false, progress -> commander.run(chosen, choices), this::show, error -> {
+        busy.run(OperationsReport.running(chosen), false, progress -> runAndRemember(chosen, choices), this::show, error -> {
             running = false;
             status.setText(OperationsReport.couldNotRun(error));
             updateButtons();
         });
+    }
+
+    /** In the background. What's remembered is that it ran, not what it printed. */
+    private Commander.Result runAndRemember(Operation chosen, Choices choices) throws InterruptedException {
+        Commander.Result finished = commander.run(chosen, choices, settings.limits());
+        try {
+            history.add(PastRun.of(Instant.now(), commander.os(), choices, finished), settings.get(OsSettings.Setting.HISTORY));
+            trouble = "";
+        } catch (IOException | RuntimeException e) {
+            trouble = " " + HistoryReport.trouble(e);   // the result still matters more
+        }
+        return finished;
+    }
+
+    /** Shows an earlier run's operation with the choices it had. */
+    void open(PastRun past) {
+        remembered.put(past.operation(), past.choices());
+        select(past.operation());
+    }
+
+    OperationMenu menu() {
+        return menu;
     }
 
     void stop() {
@@ -401,7 +435,7 @@ final class OperationsPane extends BorderPane {
         finished.table().ifPresent(this::fill);
         asText.setSelected(false);
         showResult();
-        status.setText(OperationsReport.finished(finished));
+        status.setText(OperationsReport.finished(finished) + trouble);
         updateButtons();
         onChange.run();
     }

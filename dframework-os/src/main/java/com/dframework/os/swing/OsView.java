@@ -30,11 +30,15 @@ import javax.swing.table.DefaultTableCellRenderer;
 
 import com.dframework.os.Commander;
 import com.dframework.os.Fact;
+import com.dframework.os.HistoryReport;
 import com.dframework.os.OperationMenu;
 import com.dframework.os.OperationsReport;
 import com.dframework.os.OsExplainPrompt;
 import com.dframework.os.OsInfo;
 import com.dframework.os.OsReport;
+import com.dframework.os.OsSettings;
+import com.dframework.os.PastRun;
+import com.dframework.os.RunHistory;
 import com.dframework.os.SystemInfo;
 import com.dframework.swing.ai.DExplainPane;
 import com.dframework.swing.busy.DBusyPanel;
@@ -68,6 +72,7 @@ final class OsView extends JPanel {
     private final DBusyPanel busy = new DBusyPanel(new DTablePanel(table, OsReport.FILTER));
     private final JTabbedPane tabs = new JTabbedPane();
     private final OperationsPane operations;
+    private final HistoryPane history;
     private final transient DExplainPane explainPane;
     private final DCommandPane commandPane;
     private final DCollapsiblePane underTheHood;
@@ -77,15 +82,19 @@ final class OsView extends JPanel {
     private boolean looking;
     private transient SystemInfo.Report last;
 
-    OsView(PluginContext context, SystemInfo engine, Commander commander, Path userFolder) {
+    OsView(PluginContext context, SystemInfo engine, Commander commander, Path folder) {
         super(new BorderLayout(0, 6));
         this.context = context;
         this.engine = engine;
         this.commander = commander;
+        OsSettings settings = new OsSettings(context.preferences());
+        RunHistory runs = new RunHistory(OsInfo.historyFile(folder));
         this.explainPane = context.ai()
                 .map(ai -> new DExplainPane(ai, context.auditLog(), context.plugin().id(), context.preferences()))
                 .orElse(null);
-        this.operations = new OperationsPane(context, commander, userFolder, explainPane != null);
+        this.operations = new OperationsPane(context, commander, OsInfo.operationsFolder(folder), runs, settings,
+                explainPane != null);
+        this.history = new HistoryPane(runs, commander.os(), operations, this::runAgain, this::openAgain);
         this.commandPane = new DCommandPane(context.auditLog(), context.plugin().id(), OsInfo.INFO_ACTION, OsInfo.RUN_ACTION);
         setBorder(BorderFactory.createEmptyBorder(8, 10, 10, 10));
 
@@ -111,9 +120,11 @@ final class OsView extends JPanel {
         table.getColumnModel().getColumn(0).setCellRenderer(new NameRenderer());
         tabs.addTab("This computer", computer);
         tabs.addTab("Operations", operations);
+        tabs.addTab("History", history);
         if (explainPane != null) {
             tabs.addTab("AI explanation", explainPane);
         }
+        tabs.addTab("Settings", new SettingsPane(settings, folder));
         underTheHood = new DCollapsiblePane("Under the hood", commandPane);
         underTheHood.setExpanded(false);   // so the facts can be read at a glance
         underTheHood.rememberState(context.preferences(), "underTheHood.expanded");
@@ -123,7 +134,8 @@ final class OsView extends JPanel {
         copy.addActionListener(e -> copyAll());
         table.getSelectionModel().addListSelectionListener(e -> showCommand());
         tabs.addChangeListener(e -> tabChanged());
-        operations.setOnChange(this::showCommand);
+        operations.setOnChange(this::operationsChanged);
+        history.setOnSelect(this::showCommand);
         operations.copyButton().addActionListener(e -> copyResult());
         operations.explainButton().addActionListener(e -> explain());
         applyIcons();
@@ -137,10 +149,13 @@ final class OsView extends JPanel {
         copy.setIcon(SwingIcons.small("copy", 16).orElse(null));
         tabs.setIconAt(0, SwingIcons.small("system-info", 16).orElse(null));
         tabs.setIconAt(1, SwingIcons.small("terminal", 16).orElse(null));
+        tabs.setIconAt(2, SwingIcons.small("history", 16).orElse(null));
         if (explainPane != null) {
-            tabs.setIconAt(2, SwingIcons.small("ai-explanation", 16).orElse(null));
+            tabs.setIconAt(3, SwingIcons.small("ai-explanation", 16).orElse(null));
         }
+        tabs.setIconAt(tabs.getTabCount() - 1, SwingIcons.small("settings", 16).orElse(null));
         operations.applyIcons();
+        history.applyIcons();
         table.repaint();
     }
 
@@ -177,8 +192,11 @@ final class OsView extends JPanel {
     }
 
     private void tabChanged() {
-        if (isOnOperations() && !operations.isLoaded()) {
+        if ((isOnOperations() || isOnHistory()) && !operations.isLoaded()) {
             operations.load();
+        }
+        if (isOnHistory()) {
+            history.load();
         }
         showCommand();
     }
@@ -189,6 +207,9 @@ final class OsView extends JPanel {
             int row = table.getSelectedRow();
             commandPane.setCaption(OsReport.CAPTION);
             commandPane.setCommand(row < 0 ? "" : model.rows.get(table.convertRowIndexToModel(row)).check());
+        } else if (isOnHistory()) {
+            commandPane.setCaption(HistoryReport.CAPTION);
+            commandPane.setCommand(history.selected().map(PastRun::command).orElse(""));
         } else {
             commandPane.setCaption(OperationsReport.caption(
                     operations.selected().map(OperationMenu.Entry::operation).orElse(null), commander.os()));
@@ -196,8 +217,36 @@ final class OsView extends JPanel {
         }
     }
 
+    private void operationsChanged() {
+        history.menuChanged();
+        showCommand();
+    }
+
+    /** Runs an earlier run's operation again, through the same checks as the first time. */
+    private void runAgain(PastRun past) {
+        openAgain(past);
+        operations.run();
+    }
+
+    private void openAgain(PastRun past) {
+        showOperations();
+        operations.open(past);
+    }
+
+    HistoryPane history() {
+        return history;
+    }
+
     boolean isOnOperations() {
         return tabs.getSelectedComponent() == operations;
+    }
+
+    private boolean isOnHistory() {
+        return tabs.getSelectedComponent() == history;
+    }
+
+    void showHistory() {
+        tabs.setSelectedComponent(history);
     }
 
     void showOperations() {

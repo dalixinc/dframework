@@ -7,8 +7,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Reads JSON, the kind people write by hand as well as the kind programs do.
- * Beyond the standard it allows {@code //} comments and a comma after the last
+ * Reads and writes JSON. It reads the kind people write by hand as well as the
+ * kind programs do: beyond the standard it allows {@code //} comments and a comma after the last
  * item, the two things that make a settings file bearable to edit.
  *
  * <p>Objects become maps in the order written, arrays lists, whole numbers
@@ -39,6 +39,74 @@ public final class Json {
             throw json.problem("there's something after the end");
         }
         return value;
+    }
+
+    /**
+     * Writes what {@link #parse} reads, on one line.
+     *
+     * @param value maps with text names, lists, text, numbers, true or false, and {@code null}
+     * @throws IllegalArgumentException if there's anything else in it
+     */
+    public static String write(Object value) {
+        StringBuilder out = new StringBuilder();
+        write(value, out);
+        return out.toString();
+    }
+
+    private static void write(Object value, StringBuilder out) {
+        switch (value) {
+            case null -> out.append("null");
+            case String words -> quote(words, out);
+            case Boolean flag -> out.append(flag);
+            case Integer whole -> out.append(whole);
+            case Long whole -> out.append(whole);
+            case Double number when Double.isFinite(number) -> out.append(number);
+            case Map<?, ?> map -> {
+                out.append('{');
+                String comma = "";
+                for (Map.Entry<?, ?> entry : map.entrySet()) {
+                    out.append(comma);
+                    quote((String) entry.getKey(), out);
+                    out.append(':');
+                    write(entry.getValue(), out);
+                    comma = ",";
+                }
+                out.append('}');
+            }
+            case List<?> list -> {
+                out.append('[');
+                String comma = "";
+                for (Object item : list) {
+                    out.append(comma);
+                    write(item, out);
+                    comma = ",";
+                }
+                out.append(']');
+            }
+            default -> throw new IllegalArgumentException("Can't write a " + value.getClass().getName() + " as JSON");
+        }
+    }
+
+    private static void quote(String words, StringBuilder out) {
+        out.append('"');
+        for (int i = 0; i < words.length(); i++) {
+            char c = words.charAt(i);
+            switch (c) {
+                case '"' -> out.append("\\\"");
+                case '\\' -> out.append("\\\\");
+                case '\n' -> out.append("\\n");
+                case '\r' -> out.append("\\r");
+                case '\t' -> out.append("\\t");
+                default -> {
+                    if (c < 0x20) {
+                        out.append(String.format("\\u%04x", (int) c));
+                    } else {
+                        out.append(c);
+                    }
+                }
+            }
+        }
+        out.append('"');
     }
 
     private Object value(int depth) throws JsonException {

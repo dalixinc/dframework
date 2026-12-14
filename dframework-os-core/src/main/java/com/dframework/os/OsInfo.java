@@ -1,6 +1,7 @@
 package com.dframework.os;
 
 import java.net.URL;
+import java.nio.file.Path;
 
 import com.dframework.core.icon.DIcons;
 
@@ -26,6 +27,21 @@ public final class OsInfo {
 
     /** The audit action recorded for each operation run. */
     public static final String RUN_ACTION = "run-operation";
+
+    /** Where its files are: {@code ~/.dframework/os-commander}, beside the audit log. It needn't exist. */
+    public static Path folder() {
+        return Path.of(System.getProperty("user.home"), ".dframework", "os-commander");
+    }
+
+    /** The history file in {@code folder}. */
+    public static Path historyFile(Path folder) {
+        return folder.resolve("history.jsonl");
+    }
+
+    /** Where people put operations of their own, in {@code folder}. */
+    public static Path operationsFolder(Path folder) {
+        return folder.resolve("operations");
+    }
 
     private OsInfo() {
     }

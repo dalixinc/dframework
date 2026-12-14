@@ -54,9 +54,6 @@ public final class Commander {
         }
     }
 
-    /** Longer than for gathering facts: adding up a big folder takes a while, and there's a Stop button. */
-    public static final Probe.Limits LIMITS = new Probe.Limits(CommandRunner.DEFAULT_MAX_LINES, 180);
-
     private static final String SYSTEMD = "systemd";
 
     private final Probe probe;
@@ -113,13 +110,8 @@ public final class Commander {
                 .filter(program -> !program.equals(SYSTEMD)).distinct().toList();
     }
 
-    /** {@link #run(Operation, Choices, Probe.Limits)} with the usual limits. */
-    public Result run(Operation operation, Choices choices) throws InterruptedException {
-        return run(operation, choices, LIMITS);
-    }
-
     /**
-     * Runs {@code operation} and waits for it. A command that fails is a
+     * Runs {@code operation} and waits for it, stopping it at either limit. A command that fails is a
      * {@link Result} like any other, not an exception.
      *
      * @throws IllegalStateException    if it can't run here; {@link #readiness} says why beforehand

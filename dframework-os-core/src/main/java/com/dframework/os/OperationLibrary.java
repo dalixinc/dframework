@@ -18,7 +18,7 @@ import java.util.stream.Stream;
 
 /**
  * Every operation OS Commander knows: the ones bundled with it, then the
- * user's own, from {@code .json} files in {@link #userFolder()}. One of the
+ * user's own, from {@code .json} files in {@link OsInfo#operationsFolder}. One of the
  * user's with the same id as a bundled one replaces it. A file that's broken is
  * reported in {@link #problems()} and the rest carry on.
  */
@@ -36,11 +36,6 @@ public final class OperationLibrary {
     private OperationLibrary(List<Operation> operations, List<String> problems) {
         this.operations = List.copyOf(operations);
         this.problems = List.copyOf(problems);
-    }
-
-    /** Where people put their own: {@code ~/.dframework/os-commander/operations}. It needn't exist. */
-    public static Path userFolder() {
-        return Path.of(System.getProperty("user.home"), ".dframework", "os-commander", "operations");
     }
 
     /** Reads everything afresh. Reads files, so call it off the user-interface thread. */

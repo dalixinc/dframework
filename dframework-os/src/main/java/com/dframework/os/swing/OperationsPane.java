@@ -9,8 +9,10 @@ import java.awt.Font;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
+import java.io.IOException;
 import java.io.Serial;
 import java.nio.file.Path;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -43,13 +45,17 @@ import javax.swing.table.TableColumn;
 
 import com.dframework.os.Choices;
 import com.dframework.os.Commander;
+import com.dframework.os.HistoryReport;
 import com.dframework.os.InputRule;
 import com.dframework.os.Operation;
 import com.dframework.os.OperationLibrary;
 import com.dframework.os.OperationMenu;
 import com.dframework.os.OperationsReport;
 import com.dframework.os.OsInfo;
+import com.dframework.os.OsSettings;
+import com.dframework.os.PastRun;
 import com.dframework.os.ResultTable;
+import com.dframework.os.RunHistory;
 import com.dframework.os.ResultTable.Cell;
 import com.dframework.swing.busy.DBusyPanel;
 import com.dframework.swing.button.DToggleSwitch;
@@ -78,6 +84,8 @@ final class OperationsPane extends JPanel {
     private final transient PluginContext context;
     private final transient Commander commander;
     private final transient Path userFolder;
+    private final transient RunHistory history;
+    private final transient OsSettings settings;
     private transient Runnable onChange = () -> { };
 
     private final JComboBox<String> category = new JComboBox<>();
@@ -114,14 +122,18 @@ final class OperationsPane extends JPanel {
     private transient Commander.Result result;
     private transient List<String> lines = List.of();
     private boolean loading;
+    private volatile String trouble = "";
     private boolean running;
     private boolean filling;
 
-    OperationsPane(PluginContext context, Commander commander, Path userFolder, boolean canExplain) {
+    OperationsPane(PluginContext context, Commander commander, Path userFolder, RunHistory history, OsSettings settings,
+            boolean canExplain) {
         super(new BorderLayout(0, 6));
         this.context = context;
         this.commander = commander;
         this.userFolder = userFolder;
+        this.history = history;
+        this.settings = settings;
         setBorder(BorderFactory.createEmptyBorder(8, 4, 0, 4));
 
         category.setToolTipText("What it's about");
@@ -250,7 +262,7 @@ final class OperationsPane extends JPanel {
         }
         String why = selected().map(entry -> entry.readiness().reason()).orElse("");
         status.setText(why.isEmpty() || !menu.problems().isEmpty() ? OperationsReport.ready(menu, commander.os()) : why);
-        String problems = OperationsReport.problems(menu);
+        String problems = OperationsReport.problems(menu, userFolder);
         if (!problems.isEmpty()) {
             result = null;
             asText.setSelected(true);
@@ -413,11 +425,33 @@ final class OperationsPane extends JPanel {
         running = true;
         status.setText(OperationsReport.running(chosen));
         updateButtons();
-        busy.run(OperationsReport.running(chosen), false, progress -> commander.run(chosen, choices), this::show, error -> {
+        busy.run(OperationsReport.running(chosen), false, progress -> runAndRemember(chosen, choices), this::show, error -> {
             running = false;
             status.setText(OperationsReport.couldNotRun(error));
             updateButtons();
         });
+    }
+
+    /** In the background. What's remembered is that it ran, not what it printed. */
+    private Commander.Result runAndRemember(Operation chosen, Choices choices) throws InterruptedException {
+        Commander.Result finished = commander.run(chosen, choices, settings.limits());
+        try {
+            history.add(PastRun.of(Instant.now(), commander.os(), choices, finished), settings.get(OsSettings.Setting.HISTORY));
+            trouble = "";
+        } catch (IOException | RuntimeException e) {
+            trouble = " " + HistoryReport.trouble(e);   // the result still matters more
+        }
+        return finished;
+    }
+
+    /** Shows an earlier run's operation with the choices it had. */
+    void open(PastRun past) {
+        remembered.put(past.operation(), past.choices());
+        select(past.operation());
+    }
+
+    OperationMenu menu() {
+        return menu;
     }
 
     void stop() {
@@ -439,7 +473,7 @@ final class OperationsPane extends JPanel {
             packColumns();
         });
         showResult();
-        status.setText(OperationsReport.finished(finished));
+        status.setText(OperationsReport.finished(finished) + trouble);
         updateButtons();
         onChange.run();
     }

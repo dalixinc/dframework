@@ -38,11 +38,15 @@ import com.dframework.fx.table.DTablePane;
 import com.dframework.fx.table.DTableView;
 import com.dframework.os.Commander;
 import com.dframework.os.Fact;
+import com.dframework.os.HistoryReport;
 import com.dframework.os.OperationMenu;
 import com.dframework.os.OperationsReport;
 import com.dframework.os.OsExplainPrompt;
 import com.dframework.os.OsInfo;
 import com.dframework.os.OsReport;
+import com.dframework.os.OsSettings;
+import com.dframework.os.PastRun;
+import com.dframework.os.RunHistory;
 import com.dframework.os.SystemInfo;
 
 /**
@@ -65,8 +69,11 @@ final class OsView extends BorderPane {
     private final TabPane tabs = new TabPane();
     private final Tab computerTab;
     private final Tab operationsTab;
+    private final Tab historyTab;
+    private final Tab settingsTab;
     private final Tab explainTab;
     private final OperationsPane operations;
+    private final HistoryPane history;
     private final FxExplainPane explainPane;
     private final FxCommandPane commandPane;
     private final DCollapsiblePane underTheHood;
@@ -79,14 +86,18 @@ final class OsView extends BorderPane {
     private boolean looking;
     private SystemInfo.Report last;
 
-    OsView(FxPluginContext context, SystemInfo engine, Commander commander, Path userFolder) {
+    OsView(FxPluginContext context, SystemInfo engine, Commander commander, Path folder) {
         this.context = context;
         this.engine = engine;
         this.commander = commander;
+        OsSettings settings = new OsSettings(context.preferences());
+        RunHistory runs = new RunHistory(OsInfo.historyFile(folder));
         this.explainPane = context.ai()
                 .map(ai -> new FxExplainPane(ai, context.auditLog(), context.plugin().id(), context.preferences()))
                 .orElse(null);
-        this.operations = new OperationsPane(context, commander, userFolder, explainPane != null);
+        this.operations = new OperationsPane(context, commander, OsInfo.operationsFolder(folder), runs, settings,
+                explainPane != null);
+        this.history = new HistoryPane(runs, commander.os(), operations, this::runAgain, this::openAgain);
         this.commandPane = new FxCommandPane(context.auditLog(), context.plugin().id(), OsInfo.INFO_ACTION,
                 OsInfo.RUN_ACTION);
         setPadding(new Insets(4, 12, 12, 12));
@@ -104,13 +115,16 @@ final class OsView extends BorderPane {
 
         computerTab = new Tab("This computer", computer);
         operationsTab = new Tab("Operations", operations);
-        tabs.getTabs().addAll(computerTab, operationsTab);
+        historyTab = new Tab("History", history);
+        settingsTab = new Tab("Settings", new SettingsPane(settings, folder));
+        tabs.getTabs().addAll(computerTab, operationsTab, historyTab);
         if (explainPane != null) {
             explainTab = new Tab("AI explanation", explainPane);
             tabs.getTabs().add(explainTab);
         } else {
             explainTab = null;
         }
+        tabs.getTabs().add(settingsTab);
         tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
         underTheHood = new DCollapsiblePane("Under the hood", commandPane, false);   // so the facts can be read at a glance
         underTheHood.rememberState(context.preferences(), "underTheHood.expanded");
@@ -122,7 +136,8 @@ final class OsView extends BorderPane {
         copy.setOnAction(e -> copyAll());
         table.getSelectionModel().selectedItemProperty().addListener((o, was, now) -> showCommand());
         tabs.getSelectionModel().selectedItemProperty().addListener((o, was, now) -> tabChanged());
-        operations.setOnChange(this::showCommand);
+        operations.setOnChange(this::operationsChanged);
+        history.setOnSelect(this::showCommand);
         operations.copyButton().setOnAction(e -> copyResult());
         operations.explainButton().setOnAction(e -> explain());
         applyIcons();
@@ -160,10 +175,13 @@ final class OsView extends BorderPane {
         copy.setGraphic(FxIcons.view(FxIcons.small("copy", 16), 16));
         computerTab.setGraphic(FxIcons.view(FxIcons.small("system-info", 16), 16));
         operationsTab.setGraphic(FxIcons.view(FxIcons.small("terminal", 16), 16));
+        historyTab.setGraphic(FxIcons.view(FxIcons.small("history", 16), 16));
+        settingsTab.setGraphic(FxIcons.view(FxIcons.small("settings", 16), 16));
         if (explainTab != null) {
             explainTab.setGraphic(FxIcons.view(FxIcons.small("ai-explanation", 16), 16));
         }
         operations.applyIcons();
+        history.applyIcons();
         table.refresh();
     }
 
@@ -199,8 +217,11 @@ final class OsView extends BorderPane {
     }
 
     private void tabChanged() {
-        if (isOnOperations() && !operations.isLoaded()) {
+        if ((isOnOperations() || isOnHistory()) && !operations.isLoaded()) {
             operations.load();
+        }
+        if (isOnHistory()) {
+            history.load();
         }
         showCommand();
     }
@@ -211,6 +232,9 @@ final class OsView extends BorderPane {
             Fact fact = table.getSelectionModel().getSelectedItem();
             commandPane.setCaption(OsReport.CAPTION);
             commandPane.setCommand(fact == null ? "" : fact.check());
+        } else if (isOnHistory()) {
+            commandPane.setCaption(HistoryReport.CAPTION);
+            commandPane.setCommand(history.selected().map(PastRun::command).orElse(""));
         } else {
             commandPane.setCaption(OperationsReport.caption(
                     operations.selected().map(OperationMenu.Entry::operation).orElse(null), commander.os()));
@@ -223,8 +247,36 @@ final class OsView extends BorderPane {
         return tabs.getSelectionModel().getSelectedItem();
     }
 
+    private void operationsChanged() {
+        history.menuChanged();
+        showCommand();
+    }
+
+    /** Runs an earlier run's operation again, through the same checks as the first time. */
+    private void runAgain(PastRun past) {
+        openAgain(past);
+        operations.run();
+    }
+
+    private void openAgain(PastRun past) {
+        showOperations();
+        operations.open(past);
+    }
+
+    HistoryPane history() {
+        return history;
+    }
+
     boolean isOnOperations() {
         return selectedTab() == operationsTab;
+    }
+
+    private boolean isOnHistory() {
+        return selectedTab() == historyTab;
+    }
+
+    void showHistory() {
+        tabs.getSelectionModel().select(historyTab);
     }
 
     void showOperations() {

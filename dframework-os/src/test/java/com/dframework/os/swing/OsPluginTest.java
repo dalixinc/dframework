@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -19,9 +20,15 @@ import org.junit.jupiter.api.io.TempDir;
 
 import com.dframework.core.audit.AuditLog;
 import com.dframework.core.exec.CommandRunner;
+import com.dframework.os.Choices;
+import com.dframework.os.Commander;
 import com.dframework.os.Fact;
+import com.dframework.os.OperatingSystem;
 import com.dframework.os.OsInfo;
+import com.dframework.os.OsSettings;
+import com.dframework.os.PastRun;
 import com.dframework.os.Probe;
+import com.dframework.os.RunHistory;
 import com.dframework.swing.nav.DOutlookBar;
 import com.dframework.swing.plugin.DPluginHost;
 import com.dframework.swing.plugin.DPluginPane;
@@ -192,10 +199,99 @@ class OsPluginTest {
 
     @Test
     void mistakesInTheUsersOwnFilesAreShown() throws Exception {
-        Files.writeString(folder.resolve("mine.json"), "{\"format\": 1,, }");
+        Files.createDirectories(OsInfo.operationsFolder(folder));
+        Files.writeString(OsInfo.operationsFolder(folder).resolve("mine.json"), "{\"format\": 1,, }");
         OsView view = lookedAt();
         OperationsPane pane = showing(view, "linux.hardware.memory");
         onUi(() -> assertThat(pane.shownText()).contains("press Reload", "mine.json: Line 1, character 14:"));
+    }
+
+    // ---- history and settings --------------------------------------------------------------------
+
+    private static void settleHistory(OsView view) throws Exception {
+        boolean[] busy = {true};
+        for (int i = 0; i < 1000 && busy[0]; i++) {
+            Thread.sleep(10);
+            onUi(() -> busy[0] = view.history().isBusy() || view.operations().isBusy());
+        }
+        assertThat(busy[0]).isFalse();
+    }
+
+    @Test
+    void anEarlierRunCanBeRunAgainWithItsChoices() throws Exception {
+        OsView view = lookedAt();
+        OperationsPane pane = showing(view, "linux.processes.memory");
+        onUi(pane::flipFirstSwitch);
+        onUi(view::runOperation);
+        settle(view);
+        onUi(pane::flipFirstSwitch);
+        onUi(view::showHistory);
+        settleHistory(view);
+        onUi(() -> {
+            assertThat(view.history().runs()).singleElement()
+                    .satisfies(run -> assertThat(run.title()).isEqualTo("Using the most memory"));
+            assertThat(view.commandShown()).startsWith("ps x -o");
+            assertThat(view.history().canRunAgain()).isTrue();
+            view.history().runAgain();
+            assertThat(view.isOnOperations()).isTrue();
+        });
+        settle(view);
+        onUi(() -> assertThat(view.commandShown()).as("the switch is as it was then").startsWith("ps x -o"));
+        onUi(view::showHistory);
+        settleHistory(view);
+        onUi(() -> assertThat(view.history().runs()).hasSize(2));
+        assertThat(audit.recent(OsInfo.ID)).filteredOn(e -> e.action().equals(OsInfo.RUN_ACTION)).hasSize(2);
+    }
+
+    @Test
+    void aRunFromAnotherSystemCantBeRunAgain() throws Exception {
+        new RunHistory(OsInfo.historyFile(folder)).add(new PastRun(Instant.now(), "windows.disks.health", "Health", Choices.DEFAULTS,
+                "powershell x", "Windows 11", OperatingSystem.Family.WINDOWS, Commander.Ending.OK, 0, 5), 10);
+        OsView view = lookedAt();
+        onUi(view::showHistory);
+        settleHistory(view);
+        onUi(() -> {
+            assertThat(view.history().canRunAgain()).isFalse();
+            assertThat(view.history().statusText()).isEqualTo("This was run on Windows 11, so it can't be run again here.");
+            view.history().runAgain();
+            assertThat(view.isOnOperations()).isFalse();
+        });
+    }
+
+    @Test
+    void clearingAsksFirstAndLeavesTheAuditLog() throws Exception {
+        OsView view = lookedAt();
+        showing(view, "linux.hardware.memory");
+        onUi(view::runOperation);
+        settle(view);
+        int audited = audit.recent(OsInfo.ID).size();
+        onUi(view::showHistory);
+        settleHistory(view);
+        onUi(() -> {
+            view.history().confirm = () -> false;
+            view.history().clear();
+            assertThat(view.history().runs()).hasSize(1);
+            view.history().confirm = () -> true;
+            view.history().clear();
+        });
+        settleHistory(view);
+        onUi(() -> assertThat(view.history().runs()).isEmpty());
+        assertThat(OsInfo.historyFile(folder)).doesNotExist();
+        assertThat(audit.recent(OsInfo.ID)).hasSize(audited);
+    }
+
+    @Test
+    void settingsAreSavedOnceTheyMakeSense() throws Exception {
+        OsSettings saved = new OsSettings(settings.node("limits"));
+        onUi(() -> {
+            SettingsPane pane = new SettingsPane(saved, folder);
+            pane.field(OsSettings.Setting.SECONDS).setText("60");
+            pane.field(OsSettings.Setting.SECONDS).setText("6000000");
+            assertThat(saved.get(OsSettings.Setting.SECONDS)).isEqualTo(60);
+            pane.reset();
+            assertThat(pane.field(OsSettings.Setting.SECONDS).getText()).isEqualTo("180");
+        });
+        assertThat(saved.get(OsSettings.Setting.SECONDS)).isEqualTo(180);
     }
 
     /** A made-up Linux computer with no programs but lscpu, so some facts are missing and one command is run. */

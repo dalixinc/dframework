@@ -1,5 +1,6 @@
 package com.dframework.os;
 
+import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -44,8 +45,8 @@ public final class OperationsReport {
     }
 
     /** What's wrong with the user's files, for the text area, or {@code ""}. */
-    public static String problems(OperationMenu menu) {
-        return menu.problems().isEmpty() ? "" : "These were left out. Correct them in " + OperationLibrary.userFolder()
+    public static String problems(OperationMenu menu, Path userFolder) {
+        return menu.problems().isEmpty() ? "" : "These were left out. Correct them in " + userFolder
                 + " and press Reload.\n\n" + String.join("\n", menu.problems());
     }
 

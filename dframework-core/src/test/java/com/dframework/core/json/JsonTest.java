@@ -76,4 +76,12 @@ class JsonTest {
         assertThatThrownBy(() -> Json.parse("[".repeat(100_000))).isInstanceOf(JsonException.class)
                 .hasMessageContaining("too many brackets");
     }
+
+    @Test
+    void readsBackWhatItWrites() throws Exception {
+        String text = "{\"a\":[1,-2.5,true,null,\"q\\\"b\\\\n\\n\\t\\u0001é\"],\"b\":{},\"c\":[]}";
+        assertThat(Json.write(Json.parse(text))).isEqualTo(text);
+        assertThatThrownBy(() -> Json.write(new Object())).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> Json.write(Double.NaN)).isInstanceOf(IllegalArgumentException.class);
+    }
 }
