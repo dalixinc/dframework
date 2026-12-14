@@ -83,7 +83,17 @@ public final class AppletReader {
         }
 
         Part global = file.has("global") ? file.part("global") : new Part("\"global\"", Map.of());
-        String theme = global.text("theme");
+        String swingTheme;
+        String fxTheme;
+        if (global.value("theme") instanceof Map<?, ?>) {   // one for each toolkit
+            Part themes = global.part("theme");
+            swingTheme = themes.text("swing");
+            fxTheme = themes.text("javafx");
+            themes.done();
+        } else {
+            swingTheme = global.text("theme");
+            fxTheme = swingTheme;
+        }
         boolean breadcrumbs = global.flag("breadcrumbs", true);
         Optional<IconSet> iconSet = iconSet(global.text("iconSet"));
         global.done();
@@ -118,7 +128,7 @@ public final class AppletReader {
                 }
             }
         }
-        return new AppletConfig(id, name, theme, breadcrumbs, iconSet, bar);
+        return new AppletConfig(id, name, swingTheme, fxTheme, breadcrumbs, iconSet, bar);
     }
 
     private static Item item(Part item, Map<String, Map<String, PluginConfig>> settings, Set<String> used) throws AppletException {

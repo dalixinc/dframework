@@ -2,6 +2,7 @@ package com.dframework.core.plugin;
 
 import java.net.URL;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * What every DFramework plugin has, whichever toolkit draws it: who it is, how
@@ -85,5 +86,16 @@ public interface Plugin {
 
     /** Called when the host shuts the plugin down; release processes, threads and files here. */
     default void dispose() {
+    }
+
+    /**
+     * What's wrong with an application's file setting {@code setting} to {@code value}, in plain words, or empty if
+     * this plugin understands it. A plugin that accepts a setting also promises that a fixed one can't be changed in
+     * its view ({@link PluginServices#configured}).
+     *
+     * @param value text, a {@link Long}, a {@link Boolean} or a list of texts
+     */
+    default Optional<String> settingProblem(String setting, Object value) {
+        return Optional.of(name() + " has no setting called that.");
     }
 }

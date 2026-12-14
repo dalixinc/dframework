@@ -52,7 +52,7 @@ class AppletReaderTest {
         AppletConfig applet = AppletReader.read(file);
         assertThat(applet.name()).isEqualTo("Disk Doctor");
         assertThat(applet.id()).as("made from the name").isEqualTo("disk-doctor");
-        assertThat(applet.theme()).isEqualTo("Primer Light");
+        assertThat(applet.fxTheme()).isEqualTo("Primer Light");
         assertThat(applet.breadcrumbs()).isFalse();
         assertThat(applet.iconSet()).contains(IconSet.JEWELS);
         assertThat(applet.bar()).singleElement().satisfies(group -> assertThat(group.title()).isEqualTo("Look"));
@@ -67,10 +67,19 @@ class AppletReaderTest {
     void mostThingsCanBeLeftOut() throws Exception {
         AppletConfig applet = AppletReader.read("x", with("{\"plugin\": \"a.b\"}", ", \"id\": \"my-own\""));
         assertThat(applet.id()).isEqualTo("my-own");
-        assertThat(applet.theme()).isEmpty();
+        assertThat(applet.swingTheme()).isEmpty();
         assertThat(applet.breadcrumbs()).isTrue();
         assertThat(applet.iconSet()).isEmpty();
         assertThat(applet.items().get(0).title()).isEmpty();
+    }
+
+    @Test
+    void eachToolkitCanHaveItsOwnTheme() throws Exception {
+        AppletConfig applet = AppletReader.read("x", with("{\"plugin\": \"a.b\"}",
+                ", \"global\": {\"theme\": {\"swing\": \"FlatLaf Dark\", \"javafx\": \"Dracula\"}}"));
+        assertThat(applet.swingTheme()).isEqualTo("FlatLaf Dark");
+        assertThat(applet.fxTheme()).isEqualTo("Dracula");
+        refuses(with("{\"plugin\": \"a\"}", ", \"global\": {\"theme\": {\"swig\": \"x\"}}"), "\"swig\" isn't something");
     }
 
     @Test

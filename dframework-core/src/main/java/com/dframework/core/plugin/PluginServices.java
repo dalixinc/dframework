@@ -5,6 +5,7 @@ import java.util.Optional;
 import java.util.prefs.Preferences;
 
 import com.dframework.core.ai.AiAssistant;
+import com.dframework.core.applet.PluginConfig;
 import com.dframework.core.audit.AuditLog;
 
 /**
@@ -30,6 +31,14 @@ public interface PluginServices {
 
     /** This plugin's own saved settings, kept between runs. */
     Preferences preferences();
+
+    /**
+     * What the application's file says a setting should be, if it says. {@link #preferences()} already takes it into
+     * account, so this is for showing that a setting is fixed, and for those a person can't choose at all.
+     */
+    default Optional<PluginConfig.Value> configured(String setting) {
+        return Optional.empty();
+    }
 
     /**
      * Offers a command to the window's command palette, if it has one, e.g.

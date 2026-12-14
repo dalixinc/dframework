@@ -3,6 +3,7 @@ package com.dframework.core.plugin;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.ServiceConfigurationError;
@@ -10,6 +11,9 @@ import java.util.ServiceLoader;
 import java.util.prefs.Preferences;
 
 import com.dframework.core.ai.AiAssistant;
+import com.dframework.core.applet.AppletConfig;
+import com.dframework.core.applet.AppletException;
+import com.dframework.core.applet.ConfiguredPreferences;
 import com.dframework.core.audit.AuditLog;
 
 /**
@@ -53,6 +57,36 @@ public final class PluginEnvironment {
     /** The settings node for {@code plugin}, created on first use. */
     public Preferences preferencesFor(Plugin plugin) {
         return settingsRoot.node(plugin.id());
+    }
+
+    /**
+     * The settings for one of an applet's plugins: what's saved under the item's own name, so the same plugin can be
+     * there twice, with the file's values in front.
+     */
+    public Preferences preferencesFor(AppletConfig.Item item) {
+        return new ConfiguredPreferences(settingsRoot.node(item.instance()), item.settings());
+    }
+
+    /**
+     * Checks that each installed plugin in {@code applet} understands the settings the file gives it. A plugin that
+     * isn't installed is left for the host to show as missing.
+     *
+     * @throws AppletException saying which it doesn't
+     */
+    public static void check(AppletConfig applet, List<? extends Plugin> installed) throws AppletException {
+        for (AppletConfig.Item item : applet.items()) {
+            for (Plugin plugin : installed) {
+                if (plugin.id().equals(item.plugin())) {
+                    for (Map.Entry<String, Object> setting : item.settings().values().entrySet()) {
+                        Optional<String> problem = plugin.settingProblem(setting.getKey(), setting.getValue());
+                        if (problem.isPresent()) {
+                            throw new AppletException(applet.name() + ": \"" + setting.getKey() + "\" in " + item.plugin() + ", "
+                                    + item.with() + ": " + problem.get());
+                        }
+                    }
+                }
+            }
+        }
     }
 
     /** The AI assistant offered to plugins, if any. */

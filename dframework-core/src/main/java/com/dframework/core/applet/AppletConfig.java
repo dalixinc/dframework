@@ -11,13 +11,14 @@ import com.dframework.core.icon.IconSet;
  *
  * @param id          names its saved settings, so two applets don't share them: small letters, digits and hyphens
  * @param name        for the title bar and the About box
- * @param theme       the theme's name as a menu shows it, such as "Primer Light", or {@code ""} for the toolkit's usual one.
- *                    Swing and JavaFX have different themes, so only the toolkit can say if there is one
+ * @param swingTheme  the theme to start with in Swing, as a menu shows it, such as "FlatLaf Light", or {@code ""} for the
+ *                    usual one
+ * @param fxTheme     the same for JavaFX, which has its own, such as "Primer Light"
  * @param breadcrumbs whether to show the breadcrumb bar
  * @param iconSet     the icons to start with, or empty for the usual ones
  * @param bar         the Outlook bar's groups, in order
  */
-public record AppletConfig(String id, String name, String theme, boolean breadcrumbs, Optional<IconSet> iconSet,
+public record AppletConfig(String id, String name, String swingTheme, String fxTheme, boolean breadcrumbs, Optional<IconSet> iconSet,
         List<Group> bar) {
 
     public AppletConfig {

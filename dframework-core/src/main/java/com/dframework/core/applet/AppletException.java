@@ -8,7 +8,7 @@ public final class AppletException extends Exception {
     @Serial
     private static final long serialVersionUID = 1L;
 
-    AppletException(String message) {
+    public AppletException(String message) {
         super(message);
     }
 

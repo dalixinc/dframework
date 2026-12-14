@@ -5,6 +5,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -18,6 +19,19 @@ public record PluginConfig(Map<String, Object> values, Set<String> fixed) {
 
     /** Nothing configured. */
     public static final PluginConfig NONE = new PluginConfig(Map.of(), Set.of());
+
+    /**
+     * One configured setting.
+     *
+     * @param value text, a {@link Long}, a {@link Boolean} or a list of texts
+     * @param fixed whether someone using the applet is kept from changing it
+     */
+    public record Value(Object value, boolean fixed) {
+    }
+
+    public Optional<Value> value(String name) {
+        return Optional.ofNullable(values.get(name)).map(value -> new Value(value, fixed.contains(name)));
+    }
 
     public PluginConfig {
         Map<String, Object> copy = new LinkedHashMap<>();
