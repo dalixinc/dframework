@@ -217,6 +217,10 @@ Things to try:
 - **Plugins › OS Commander**: on **Operations**, run *Logs › Errors since the
   computer started* (Linux) or *Logs › Recent errors* (Windows), flip a
   switch and watch *Under the hood* change. Then repeat it from **History**.
+- **Disk Doctor**: another application altogether, made of the same plugins
+  and described by [one file](#an-application-from-a-file-applets). Start it
+  with `./gradlew :dframework-demo:run --args="--applet disk-doctor"`, or the
+  same with `:dframework-fx-demo:run` for JavaFX.
 - **Help › About DFramework**: the library's version, also at the right of
   the status bar.
 
@@ -1442,6 +1446,95 @@ Swing and JavaFX versions share them. Commands that plugins offer collect
 in `host.getCommands()`, which the JavaFX command palette reads
 (`addPluginHost`).
 
+### An application from a file: applets
+
+An **applet** is a whole application described by one file: its name, its
+theme, the plugins on its Outlook bar, and how each is set up. Here's a small
+one:
+
+```json
+{
+  "format": 1,
+  "name": "Log Reader",                    // the title bar and the About box
+  "global": {"theme": {"swing": "FlatLaf Dark", "javafx": "Nord Dark"}, "iconSet": "jewels"},
+  "bar": [                                 // the Outlook bar: groups, in order
+    {"group": "Look", "items": [
+      {"plugin": "com.dframework.os", "as": "Logs", "with": "logs"},
+      {"plugin": "com.dframework.os", "as": "Disks", "with": "disks"},
+      {"plugin": "com.dframework.ports"}
+    ]}
+  ],
+  "plugins": {                             // settings: by plugin, then by the name after "with"
+    "com.dframework.os": {
+      "logs": {"allow": ["Logs"], "limit.lines": 5000, "safety.level": "look", "fixed": ["safety.level"]},
+      "disks": {"allow": ["Disks"]}
+    }
+  }
+}
+```
+
+Either demo runs it, given the file's full path:
+
+```sh
+./gradlew :dframework-demo:run --args="--applet /home/me/log-reader.json"
+```
+
+or your own program can, with the plugins' jars beside it:
+
+```java
+DApplet applet = DApplet.create(AppletReader.read(Path.of("log-reader.json")));
+applet.frame().setVisible(true);
+```
+
+In JavaFX it's `FxApplet`, and `applet.stage().show()`. The file is the same.
+
+| Field | What it says |
+|---|---|
+| `name` | What the application is called. Required, with `format` and `bar` |
+| `id` | What its saved settings go under. Made from the name if you leave it out, so give one if you might rename it |
+| `global` | `theme` (one name, or one for each toolkit), `breadcrumbs` (true or false) and `iconSet` (`jewels`, `spectrum` or `classic`). All optional |
+| `bar` | The groups, each with its `items`. `plugin` is a plugin's id, `as` is what to call it here, and `with` names its settings. The last two are optional |
+| `plugins` | The settings, by plugin id and then by name |
+
+- **The file says where things start.** What people choose for themselves wins,
+  and is saved for that applet only: other applets, and the demos, aren't
+  affected.
+- **`fixed`** lists the settings people can't change. Those come from the file
+  every time, whatever was saved, and the plugin shows them greyed.
+- **The same plugin can be there twice**, as above, each with its own settings.
+- **A mistake stops it, with the reason**: a misspelt setting, an unknown
+  theme, settings nothing uses. A plugin that isn't installed doesn't stop it:
+  its place on the bar says it's missing.
+- Comments (`//`) are fine, and so is a comma after the last item.
+
+So far only OS Commander takes settings from the file
+([which ones](#settings)). Any plugin can be on the bar.
+
+> `allow` and `fixed` keep an application simple. They aren't a lock: anyone
+> who can edit the file can change them. Never put a password or a key in it.
+
+**Taking settings in your own plugin.** Read them from
+`context.preferences()` as usual: the file's values are already in front of
+what's saved. Say which ones you understand, so that a mistake is caught:
+
+```java
+public final class Swatch implements DPlugin {
+    public String id()   { return "com.example.swatch"; }
+    public String name() { return "Swatch"; }
+
+    public Optional<String> settingProblem(String setting, Object value) {
+        return setting.equals("colour") ? Optional.empty() : Optional.of("it only has a colour.");
+    }
+
+    public JComponent createView(PluginContext context) {
+        JTextField colour = new JTextField(context.preferences().get("colour", "teal"));
+        // Grey it if the application keeps it as it is.
+        colour.setEnabled(context.configured("colour").map(value -> !value.fixed()).orElse(true));
+        return colour;
+    }
+}
+```
+
 ### AI assistance: `AiAssistant`
 
 A host can offer plugins an AI model through `PluginContext.ai()`. The
@@ -2299,6 +2392,19 @@ Every operation that comes with OS Commander only looks, so this matters only
 for ones you add. Those that need administrator rights are never run at
 either level. A name on **Never run** that isn't a category or an operation
 on this computer is pointed out, since a misspelt one would stop nothing.
+
+**In an [applet](#an-application-from-a-file-applets)**, the file can give
+these a starting value, or fix them:
+
+| Setting | Value |
+|---|---|
+| `limit.seconds`, `limit.lines`, `history.size` | A whole number, within the same limits as the tab |
+| `safety.level` | `"look"` or `"ask"` |
+| `safety.never` | A list of categories or operation ids |
+| `allow` | A list of categories or operation ids to offer. The rest aren't loaded at all, your own included, so nothing can run them. Only the file can set it |
+
+Each copy of OS Commander in an applet has its own settings. They share one
+run history file. **Back to defaults** goes back to what the file says.
 
 ### Adding your own operations
 

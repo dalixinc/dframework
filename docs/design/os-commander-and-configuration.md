@@ -6,6 +6,15 @@ Quartus's brief. Nothing here is built yet except the operation files
 
 ## 1. A configuration file
 
+**Since built**, for Swing and JavaFX: see
+[the guide](../USER_GUIDE.md#an-application-from-a-file-applets) and §6.18 of
+the Technical Manual, with `applets/disk-doctor.json` as the example. Three
+differences from what follows: a theme can be named for each toolkit, since
+they have different ones; safety is two plain settings, `safety.level` and
+`safety.never`; and `window` items aren't possible yet. Points 1 and 2 of
+section 5 are done, and most of 5. Signing and encryption (section 4) aren't
+started.
+
 One file describes one application, or *applet*:
 
 ```
@@ -44,8 +53,8 @@ settings unless they're meant to.
 | Safety level | Settings tab: only look, or ask before each change, and a Never run list | `safety`, below |
 
 **Since built.** The levels below are now in OS Commander's Settings tab, and
-so is a check on home-made operations: see §6.30 of the Technical Manual. The
-applet file's `safety` is still to come. What follows is the original note.
+so is a check on home-made operations: see §6.30 of the Technical Manual. An
+applet's file can set them too. What follows is the original note.
 
 **There's no safety setting in 4.2.0.** The brief asked for one that starts at
 read-only. Since nothing else is built, it would have been a switch with one
