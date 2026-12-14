@@ -49,6 +49,13 @@ tasks.withType<Javadoc>().configureEach {
     }
 }
 
+// Each jar says which version it is, for the Plugin Manager to show.
+tasks.jar {
+    manifest {
+        attributes("Implementation-Version" to project.version)
+    }
+}
+
 tasks.test {
     useJUnitPlatform()
 }
