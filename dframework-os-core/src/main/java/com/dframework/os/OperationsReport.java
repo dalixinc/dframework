@@ -61,10 +61,56 @@ public final class OperationsReport {
         return title + (title.endsWith("?") ? " " : ": ") + result.message();
     }
 
-    /** Above the command under the hood. */
-    public static String caption(Operation operation, OperatingSystem os) {
-        if (operation != null && operation.risk() != Risk.READ_ONLY) {
-            return "OS Commander won't run this one. Copy it to run it yourself.";
+    /** The heading of the question before a run that has to be confirmed. */
+    public static String confirmTitle(Commander.Confirmation asked) {
+        return "Run \u201c" + visible(asked.operation().title()) + "\u201d?";
+    }
+
+    /** Why it's being asked. The command goes below. */
+    public static String confirmText(Commander.Confirmation asked) {
+        Operation operation = asked.operation();
+        String from = !operation.yours() ? "" : "It's from your own file, " + visible(operation.origin().file())
+                + (operation.origin().replaces().isEmpty() ? "." : ", in place of OS Commander's \u201c"
+                + operation.origin().replaces() + "\u201d.");
+        return operation.risk() == Risk.READ_ONLY
+                ? from + " It says it only looks, but OS Commander can't be sure, so read the command first. "
+                + "It won't ask again unless the operation changes."
+                : "This changes the system, and may not be possible to undo. " + from + (from.isEmpty() ? "" : " ")
+                + "OS Commander asks every time.";
+    }
+
+    /** The command that would be run, exactly. */
+    public static String confirmCommand(Commander.Confirmation asked) {
+        return visible(asked.prepared().typed());
+    }
+
+    /** With any invisible character spelt out, so that what's shown can't be made to look like something else. */
+    static String visible(String text) {
+        StringBuilder shown = new StringBuilder();
+        text.codePoints().forEach(c -> {
+            int type = Character.getType(c);
+            if (Character.isISOControl(c) || type == Character.FORMAT || type == Character.LINE_SEPARATOR
+                    || type == Character.PARAGRAPH_SEPARATOR) {
+                shown.append(String.format(Locale.ROOT, "\\u{%x}", c));
+            } else {
+                shown.appendCodePoint(c);
+            }
+        });
+        return shown.toString();
+    }
+
+    public static final String CONFIRM_YES = "Run it";
+    public static final String NOT_RUN = "Not run.";
+
+    /**
+     * Above the command under the hood.
+     *
+     * @param operation the one showing, or {@code null}
+     * @param allowed   whether OS Commander may run it, as {@link Commander#allows} says
+     */
+    public static String caption(Operation operation, boolean allowed, OperatingSystem os) {
+        if (operation != null && !allowed) {
+            return "OS Commander won't run this one." + (operation.risk() == Risk.NEEDS_ELEVATION ? " Copy it to run it yourself." : "");
         }
         return "What Run will do, as you'd type it in " + (os.isWindows() ? "PowerShell." : "a terminal.")
                 + " It changes as you flip the switches.";

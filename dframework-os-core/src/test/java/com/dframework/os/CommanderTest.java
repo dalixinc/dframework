@@ -244,6 +244,11 @@ class CommanderTest {
         assertThat(late.message()).startsWith("It was still going after 30 seconds, so it was stopped.");
     }
 
+    /** Runs one of the user's own, saying yes when asked. */
+    private static Result confirmed(Commander commander, Operation operation, Probe.Limits limits) throws InterruptedException {
+        return commander.run(operation, Choices.DEFAULTS, commander.confirmation(operation, Choices.DEFAULTS).orElse(null), limits);
+    }
+
     @Test
     void reallyRunsAndStopsACommand() throws Exception {
         Commander commander = new Commander();
@@ -253,7 +258,7 @@ class CommanderTest {
                   {"id": "mine.echo", "title": "T", "plain": "P", "risk": "read-only", "command": ["echo", "$(id) é"]},
                   {"id": "mine.sleep", "title": "T", "plain": "P", "risk": "read-only", "command": ["sleep", "30"]}]}""");
         OperationLibrary library = OperationLibrary.load(folder);
-        assertThat(commander.run(library.find("mine.echo").orElseThrow(), Choices.DEFAULTS, Probe.Limits.USUAL).text()).as("no shell").isEqualTo("$(id) é");
+        assertThat(confirmed(commander, library.find("mine.echo").orElseThrow(), Probe.Limits.USUAL).text()).as("no shell").isEqualTo("$(id) é");
 
         Thread stopper = new Thread(() -> {
             try {
@@ -264,8 +269,8 @@ class CommanderTest {
             commander.stop();
         });
         stopper.start();
-        assertThat(commander.run(library.find("mine.sleep").orElseThrow(), Choices.DEFAULTS, Probe.Limits.USUAL).ending()).isEqualTo(Ending.STOPPED);
-        assertThat(commander.run(library.find("mine.sleep").orElseThrow(), Choices.DEFAULTS, new Probe.Limits(10, 1)).ending())
+        assertThat(confirmed(commander, library.find("mine.sleep").orElseThrow(), Probe.Limits.USUAL).ending()).isEqualTo(Ending.STOPPED);
+        assertThat(confirmed(commander, library.find("mine.sleep").orElseThrow(), new Probe.Limits(10, 1)).ending())
                 .isEqualTo(Ending.TIMED_OUT);
     }
 }

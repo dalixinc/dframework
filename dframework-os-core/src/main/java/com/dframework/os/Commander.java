@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -13,9 +14,13 @@ import com.dframework.os.Operation.Output;
 import com.dframework.os.Operation.Risk;
 
 /**
- * Runs operations, and says beforehand whether one can run here. It runs only
- * those that are {@link Risk#READ_ONLY}, checks every time rather than trusting
+ * Runs operations, and says beforehand whether one can run here. How far they
+ * may go is up to a {@link Safety}. It checks every time rather than trusting
  * the screen to, and never asks for administrator rights.
+ *
+ * <p>Some have to be confirmed by a person first: every run of one that changes
+ * the system, and the first run of one of the user's own. {@link #confirmation}
+ * says so, and {@link #run} refuses without it.
  *
  * <p>{@link #run} blocks: call it off the user-interface thread, one at a time.
  */
@@ -33,6 +38,34 @@ public final class Commander {
 
         static Readiness no(String reason) {
             return new Readiness(false, reason, "");
+        }
+    }
+
+    /**
+     * A question for a person: may this exact command run? Pass it to {@link #run} if the answer is yes. It's good
+     * for one run of that command, so nothing can be confirmed once and then repeated, or changed in between.
+     */
+    public static final class Confirmation {
+
+        private final Operation operation;
+        private final Operation.Prepared prepared;
+        private final AtomicBoolean used = new AtomicBoolean();
+
+        private Confirmation(Operation operation, Operation.Prepared prepared) {
+            this.operation = operation;
+            this.prepared = prepared;
+        }
+
+        public Operation operation() {
+            return operation;
+        }
+
+        public Operation.Prepared prepared() {
+            return prepared;
+        }
+
+        private boolean accept(Operation running, Operation.Prepared command) {
+            return operation.equals(running) && prepared.equals(command) && used.compareAndSet(false, true);
         }
     }
 
@@ -59,16 +92,23 @@ public final class Commander {
 
     private final Probe probe;
     private final OperatingSystem os;
+    private final Safety safety;
     private volatile boolean stopped;
 
-    /** For this computer. */
+    /** For this computer, only looking. */
     public Commander() {
         this(Probe.real());
     }
 
     /** For tests: for whatever computer {@code probe} describes. */
     public Commander(Probe probe) {
+        this(probe, Safety.ONLY_LOOK);
+    }
+
+    /** For whatever computer {@code probe} describes, going as far as {@code safety} allows. */
+    public Commander(Probe probe, Safety safety) {
         this.probe = probe;
+        this.safety = safety;
         this.os = OperatingSystem.detect(probe);
     }
 
@@ -87,9 +127,9 @@ public final class Commander {
             return Readiness.no("This is for " + String.join(" and ", operation.distributions()) + " systems, and this is "
                     + os.name() + ".");
         }
-        Optional<String> changes = mislabelled(operation, () -> Destructive.in(operation));
-        if (changes.isPresent()) {
-            return Readiness.no(changes.get());
+        Optional<String> refusal = refusal(operation);
+        if (refusal.isPresent()) {
+            return Readiness.no(refusal.get());
         }
         if (operation.needs().contains(SYSTEMD) && probe.realPath("/run/systemd/system").isEmpty()) {
             return Readiness.no("This computer doesn't use systemd to run its services.");
@@ -102,12 +142,39 @@ public final class Commander {
                         + (install.isEmpty() ? "" : " To get it: " + install), install);
             }
         }
+        return Readiness.YES;
+    }
+
+    /** Whether it may run as far as safety goes, though it may still need something this computer doesn't have. */
+    public boolean allows(Operation operation) {
+        return refusal(operation).isEmpty();
+    }
+
+    /** The one place that decides what's too risky: why {@code operation} won't be run, or empty if it may be. */
+    private Optional<String> refusal(Operation operation) {
+        if (safety.isNever(operation)) {
+            return Optional.of("This is on your Never run list, in the Settings tab.");
+        }
         return switch (operation.risk()) {
-            case READ_ONLY -> Readiness.YES;
-            case CHANGES_SYSTEM -> Readiness.no("This changes the system, and OS Commander only looks for now.");
-            case NEEDS_ELEVATION -> Readiness.no("This needs administrator rights, which OS Commander never asks for. "
+            case READ_ONLY -> mislabelled(operation, () -> Destructive.in(operation));
+            case CHANGES_SYSTEM -> safety.level() == Safety.Level.ASK ? Optional.empty()
+                    : Optional.of("This changes the system, and OS Commander is set to only look. The Settings tab can change that.");
+            case NEEDS_ELEVATION -> Optional.of("This needs administrator rights, which OS Commander never asks for. "
                     + "Copy the command and run it yourself" + (os.isWindows() ? " as an administrator." : " with sudo."));
         };
+    }
+
+    /**
+     * What to ask a person before {@code operation} may run with these choices, or empty if there's no need to.
+     *
+     * @throws IllegalArgumentException if a typed value isn't allowed
+     */
+    public Optional<Confirmation> confirmation(Operation operation, Choices choices) {
+        return mustAsk(operation) ? Optional.of(new Confirmation(operation, operation.prepare(choices))) : Optional.empty();
+    }
+
+    private boolean mustAsk(Operation operation) {
+        return operation.risk() != Risk.READ_ONLY || (operation.yours() && !safety.isApproved(operation));
     }
 
     /** Why one of the user's own that calls itself read-only won't be run, if {@code found} finds that it isn't. */
@@ -129,10 +196,21 @@ public final class Commander {
      * Runs {@code operation} and waits for it, stopping it at either limit. A command that fails is a
      * {@link Result} like any other, not an exception.
      *
-     * @throws IllegalStateException    if it can't run here; {@link #readiness} says why beforehand
+     * @throws IllegalStateException    if it can't run here ({@link #readiness} says why beforehand), or someone has
+     *                                  to confirm it first
      * @throws IllegalArgumentException if a typed value isn't allowed
      */
     public Result run(Operation operation, Choices choices, Probe.Limits limits) throws InterruptedException {
+        return run(operation, choices, null, limits);
+    }
+
+    /**
+     * The same, once a person has said yes.
+     *
+     * @param confirmed what they said yes to, or {@code null} if there was nothing to ask
+     */
+    public Result run(Operation operation, Choices choices, Confirmation confirmed, Probe.Limits limits)
+            throws InterruptedException {
         stopped = false;
         Readiness readiness = readiness(operation);
         if (!readiness.ready()) {
@@ -143,6 +221,14 @@ public final class Commander {
             Optional<String> changes = mislabelled(operation, () -> Destructive.inCommand(prepared.command()));
             if (changes.isPresent()) {
                 throw new IllegalStateException(changes.get());
+            }
+        }
+        if (mustAsk(operation)) {
+            if (confirmed == null || !confirmed.accept(operation, prepared)) {
+                throw new IllegalStateException("This has to be confirmed before it's run.");
+            }
+            if (operation.risk() == Risk.READ_ONLY) {
+                safety.approve(operation);   // anything that changes the system is asked about every time instead
             }
         }
         int lines = operation.maxLines() > 0 ? Math.min(operation.maxLines(), limits.lines()) : limits.lines();

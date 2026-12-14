@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 import javax.swing.BorderFactory;
@@ -30,6 +31,7 @@ import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JList;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
@@ -124,7 +126,10 @@ final class OperationsPane extends JPanel {
     private boolean loading;
     private volatile String trouble = "";
     private boolean running;
+    private boolean stale;
     private boolean filling;
+    /** Replaced in tests, which can't answer a dialog. */
+    transient Predicate<Commander.Confirmation> confirm = this::ask;
 
     OperationsPane(PluginContext context, Commander commander, Path userFolder, RunHistory history, OsSettings settings,
             boolean canExplain) {
@@ -143,7 +148,7 @@ final class OperationsPane extends JPanel {
         operation.setRenderer(new EntryRenderer());
         operation.setMaximumRowCount(16);
         operation.setPreferredSize(new Dimension(270, operation.getPreferredSize().height));   // so Run stays put
-        run.setToolTipText("Run it. Operations only look; nothing is changed");
+        run.setToolTipText("Run it. Anything that changes the system asks first");
         stop.setToolTipText("Stop the operation that's running");
         reload.getAccessibleContext().setAccessibleName("Reload");
         reload.setToolTipText("Reload: read the operation files again, after changing your own in " + userFolder);
@@ -238,6 +243,7 @@ final class OperationsPane extends JPanel {
             return;
         }
         loading = true;
+        stale = false;
         updateButtons();
         busy.run(OperationsReport.LOADING, false,
                 progress -> OperationMenu.of(OperationLibrary.load(userFolder), commander), this::showMenu, error -> {
@@ -422,19 +428,41 @@ final class OperationsPane extends JPanel {
             status.setText(problem.get());
             return;
         }
+        Commander.Confirmation asked = commander.confirmation(chosen, choices).orElse(null);
+        if (asked != null && !confirm.test(asked)) {
+            status.setText(OperationsReport.NOT_RUN);
+            return;
+        }
         running = true;
         status.setText(OperationsReport.running(chosen));
         updateButtons();
-        busy.run(OperationsReport.running(chosen), false, progress -> runAndRemember(chosen, choices), this::show, error -> {
+        busy.run(OperationsReport.running(chosen), false, progress -> runAndRemember(chosen, choices, asked), this::show, error -> {
             running = false;
             status.setText(OperationsReport.couldNotRun(error));
             updateButtons();
         });
     }
 
+    /** Shows exactly what would run, with Cancel as the default so a stray Enter runs nothing. */
+    private boolean ask(Commander.Confirmation asked) {
+        JTextArea command = new JTextArea(OperationsReport.confirmCommand(asked), 5, 56);
+        command.setEditable(false);
+        command.setLineWrap(true);
+        command.setFont(new Font(Font.MONOSPACED, Font.PLAIN, table.getFont().getSize()));
+        command.setCaretPosition(0);
+        command.getAccessibleContext().setAccessibleName("The command");
+        JPanel question = new JPanel(new BorderLayout(0, 10));
+        question.add(new WrappedText(OperationsReport.confirmText(asked)), BorderLayout.NORTH);
+        question.add(new JScrollPane(command), BorderLayout.CENTER);
+        Object[] answers = {OperationsReport.CONFIRM_YES, "Cancel"};
+        return JOptionPane.showOptionDialog(this, question, OperationsReport.confirmTitle(asked), JOptionPane.DEFAULT_OPTION,
+                JOptionPane.WARNING_MESSAGE, null, answers, answers[1]) == 0;
+    }
+
     /** In the background. What's remembered is that it ran, not what it printed. */
-    private Commander.Result runAndRemember(Operation chosen, Choices choices) throws InterruptedException {
-        Commander.Result finished = commander.run(chosen, choices, settings.limits());
+    private Commander.Result runAndRemember(Operation chosen, Choices choices, Commander.Confirmation confirmed)
+            throws InterruptedException {
+        Commander.Result finished = commander.run(chosen, choices, confirmed, settings.limits());
         try {
             history.add(PastRun.of(Instant.now(), commander.os(), choices, finished), settings.get(OsSettings.Setting.HISTORY));
             trouble = "";
@@ -560,7 +588,12 @@ final class OperationsPane extends JPanel {
     }
 
     boolean isLoaded() {
-        return menu != OperationMenu.NONE;
+        return menu != OperationMenu.NONE && !stale;
+    }
+
+    /** What can run may be different now, so it's worked out again when this tab or the history is next shown. */
+    void safetyChanged() {
+        stale = true;
     }
 
     void dispose() {

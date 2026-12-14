@@ -32,7 +32,10 @@ import com.dframework.os.Commander;
 import com.dframework.os.Fact;
 import com.dframework.os.OperatingSystem;
 import com.dframework.os.OsInfo;
+import com.dframework.os.OperationMenu;
+import com.dframework.os.OperationsReport;
 import com.dframework.os.OsSettings;
+import com.dframework.os.Safety;
 import com.dframework.os.PastRun;
 import com.dframework.os.Probe;
 import com.dframework.os.RunHistory;
@@ -297,11 +300,112 @@ class OsPluginTest {
         assertThat(audit.recent(OsInfo.ID)).hasSize(audited);
     }
 
+    /** One of the user's own that changes the system, and one that looks, run with a program the tiny computer has. */
+    private void writeMine() throws Exception {
+        Files.createDirectories(OsInfo.operationsFolder(folder));
+        Files.writeString(OsInfo.operationsFolder(folder).resolve("mine.json"), """
+                {"format": 1, "category": "Mine", "os": ["linux"], "operations": [
+                  {"id": "mine.change", "title": "Change", "plain": "P", "risk": "changes-system", "command": ["free", "--change"]},
+                  {"id": "mine.look", "title": "Look", "plain": "P", "risk": "read-only", "command": ["free", "--look"]},
+                  {"id": "mine.rm", "title": "Sly", "plain": "P", "risk": "read-only", "command": ["rm", "-rf", "/x"]}]}""");
+    }
+
+    private long runs() {
+        return audit.recent(OsInfo.ID).stream().filter(e -> e.action().equals(OsInfo.RUN_ACTION)).count();
+    }
+
+    @Test
+    void aChangeIsAskedAboutEveryTimeEvenFromTheHistory() throws Exception {
+        writeMine();
+        OsView view = lookedAt();
+        OperationsPane pane = showing(view, "mine.change");
+        List<String> asked = new ArrayList<>();
+        onUi(() -> {
+            assertThat(pane.canRun()).as("only looking").isFalse();
+            assertThat(pane.statusText()).contains("set to only look");
+            view.settings().level().setValue(Safety.Level.ASK);
+            view.showHistory();
+        });
+        settleHistory(view);
+        showing(view, "mine.change");
+        onUi(() -> {
+            assertThat(pane.canRun()).isTrue();
+            pane.confirm = question -> !asked.add(OperationsReport.confirmCommand(question));
+            view.runOperation();
+            assertThat(pane.statusText()).isEqualTo("Not run.");
+            assertThat(pane.isBusy()).isFalse();
+        });
+        assertThat(runs()).isZero();
+        onUi(() -> {
+            pane.confirm = question -> asked.add(OperationsReport.confirmCommand(question));
+            view.runOperation();
+        });
+        settle(view);
+        assertThat(runs()).isEqualTo(1);
+        onUi(view::showHistory);
+        settleHistory(view);
+        onUi(() -> {
+            pane.confirm = question -> !asked.add(OperationsReport.confirmCommand(question));
+            view.history().runAgain();
+        });
+        settle(view);
+        assertThat(runs()).as("the history asked, and the answer was no").isEqualTo(1);
+        assertThat(asked).containsExactly("free --change", "free --change", "free --change");
+    }
+
+    @Test
+    void aHomeMadeOneIsAskedAboutOnceAndOneThatLiesIsRefused() throws Exception {
+        writeMine();
+        OsView view = lookedAt();
+        OperationsPane pane = showing(view, "mine.look");
+        List<String> asked = new ArrayList<>();
+        for (int i = 0; i < 2; i++) {
+            onUi(() -> {
+                pane.confirm = question -> asked.add(OperationsReport.confirmText(question));
+                view.runOperation();
+            });
+            settle(view);
+        }
+        assertThat(runs()).isEqualTo(2);
+        assertThat(asked).singleElement().asString().contains("mine.json");
+        onUi(() -> {
+            pane.select("mine.rm");
+            assertThat(pane.canRun()).isFalse();
+            assertThat(pane.statusText()).contains("says this is read-only, but it uses rm");
+            view.runOperation();
+            assertThat(pane.isBusy()).isFalse();
+        });
+        assertThat(runs()).isEqualTo(2);
+    }
+
+    @Test
+    void theNeverRunListGreysWhatItNames() throws Exception {
+        OsView view = lookedAt();
+        OperationsPane pane = showing(view, "linux.hardware.memory");
+        onUi(() -> {
+            assertThat(pane.canRun()).isTrue();
+            view.settings().never().setText("Hardwear");
+            assertThat(view.settings().never().validateInput()).as("misspelt").isFalse();
+            view.settings().never().setText("Hardware");
+            assertThat(view.settings().never().validateInput()).isTrue();
+            view.runOperation();   // before the menu has caught up
+        });
+        settle(view);
+        assertThat(runs()).as("the engine checks for itself").isZero();
+        onUi(view::showHistory);
+        settleHistory(view);
+        showing(view, "linux.hardware.memory");
+        onUi(() -> {
+            assertThat(pane.canRun()).isFalse();
+            assertThat(pane.statusText()).contains("Never run");
+        });
+    }
+
     @Test
     void settingsAreSavedOnceTheyMakeSense() throws Exception {
         OsSettings saved = new OsSettings(settings.node("limits"));
         onUi(() -> {
-            SettingsPane pane = new SettingsPane(saved, folder);
+            SettingsPane pane = new SettingsPane(saved, folder, () -> OperationMenu.NONE, () -> { });
             pane.field(OsSettings.Setting.SECONDS).setText("60");
             pane.field(OsSettings.Setting.SECONDS).setText("6000000");
             assertThat(saved.get(OsSettings.Setting.SECONDS)).isEqualTo(60);

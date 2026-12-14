@@ -12,6 +12,7 @@ import com.dframework.fx.plugin.FxPlugin;
 import com.dframework.fx.plugin.FxPluginContext;
 import com.dframework.os.Commander;
 import com.dframework.os.OsInfo;
+import com.dframework.os.OsSettings;
 import com.dframework.os.Probe;
 import com.dframework.os.SystemInfo;
 
@@ -69,8 +70,8 @@ public final class OsPlugin implements FxPlugin {
 
     @Override
     public Node createView(FxPluginContext context) {
-        view = new OsView(context, new SystemInfo(computer.get(), Clock.systemUTC()), new Commander(computer.get()),
-                folder);
+        view = new OsView(context, new SystemInfo(computer.get(), Clock.systemUTC()),
+                new Commander(computer.get(), new OsSettings(context.preferences())), folder);
         context.addCommand(OsInfo.NAME, "Look at This Computer Again", view::refresh);
         context.addCommand(OsInfo.NAME, "Copy Everything About This Computer", view::copyAll);
         context.addCommand(OsInfo.NAME, "Show Operations", view::showOperations);

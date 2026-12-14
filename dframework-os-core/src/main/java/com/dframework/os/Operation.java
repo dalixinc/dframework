@@ -1,6 +1,10 @@
 package com.dframework.os;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -185,6 +189,39 @@ public record Operation(String id, String title, String category, String plain, 
             throw new IllegalArgumentException(problem);
         });
         return script ? prepareScript(choices) : prepareProgram(choices);
+    }
+
+    /**
+     * Changes whenever anything does that decides what's run, or what someone was told when they allowed it.
+     * Each part is written with its length, so no two operations can come out the same.
+     */
+    String fingerprint() {
+        StringBuilder all = new StringBuilder();
+        List<String> about = List.of(id, title, category, plain, risk.word(), String.valueOf(script), origin.replaces());
+        for (List<String> parts : List.of(about, command)) {
+            write(all, parts);
+        }
+        for (Option option : options) {
+            write(all, List.of(option.id(), option.label(), option.plain(), String.valueOf(option.byDefault())));
+            write(all, option.on());
+            write(all, option.off());
+        }
+        for (Input input : inputs) {
+            write(all, List.of(input.id(), input.label(), input.plain(), input.rule().toString(), input.byDefault()));
+        }
+        write(all, List.of(String.valueOf(output instanceof Output.Table table && table.split() == Split.CSV)));
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+                    .digest(all.toString().getBytes(StandardCharsets.UTF_8)));
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);   // every Java has it
+        }
+    }
+
+    private static void write(StringBuilder all, List<String> parts) {
+        all.append(parts.size()).append('[');
+        parts.forEach(part -> all.append(part.length()).append(':').append(part));
+        all.append(']');
     }
 
     private Prepared prepareProgram(Choices choices) {

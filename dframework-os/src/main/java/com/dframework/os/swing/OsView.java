@@ -31,6 +31,7 @@ import javax.swing.table.DefaultTableCellRenderer;
 import com.dframework.os.Commander;
 import com.dframework.os.Fact;
 import com.dframework.os.HistoryReport;
+import com.dframework.os.Operation;
 import com.dframework.os.OperationMenu;
 import com.dframework.os.OperationsReport;
 import com.dframework.os.OsExplainPrompt;
@@ -73,6 +74,7 @@ final class OsView extends JPanel {
     private final JTabbedPane tabs = new JTabbedPane();
     private final OperationsPane operations;
     private final HistoryPane history;
+    private final SettingsPane settingsPane;
     private final transient DExplainPane explainPane;
     private final DCommandPane commandPane;
     private final DCollapsiblePane underTheHood;
@@ -95,6 +97,7 @@ final class OsView extends JPanel {
         this.operations = new OperationsPane(context, commander, OsInfo.operationsFolder(folder), runs, settings,
                 explainPane != null);
         this.history = new HistoryPane(runs, commander.os(), operations, this::runAgain, this::openAgain);
+        this.settingsPane = new SettingsPane(settings, folder, operations::menu, operations::safetyChanged);
         this.commandPane = new DCommandPane(context.auditLog(), context.plugin().id(), OsInfo.INFO_ACTION, OsInfo.RUN_ACTION);
         setBorder(BorderFactory.createEmptyBorder(8, 10, 10, 10));
 
@@ -124,7 +127,7 @@ final class OsView extends JPanel {
         if (explainPane != null) {
             tabs.addTab("AI explanation", explainPane);
         }
-        tabs.addTab("Settings", new SettingsPane(settings, folder));
+        tabs.addTab("Settings", settingsPane);
         underTheHood = new DCollapsiblePane("Under the hood", commandPane);
         underTheHood.setExpanded(false);   // so the facts can be read at a glance
         underTheHood.rememberState(context.preferences(), "underTheHood.expanded");
@@ -192,7 +195,8 @@ final class OsView extends JPanel {
     }
 
     private void tabChanged() {
-        if ((isOnOperations() || isOnHistory()) && !operations.isLoaded()) {
+        // For Settings too, which says if a name on the Never run list isn't one of them.
+        if (tabs.getSelectedIndex() != 0 && !operations.isLoaded()) {
             operations.load();
         }
         if (isOnHistory()) {
@@ -211,8 +215,8 @@ final class OsView extends JPanel {
             commandPane.setCaption(HistoryReport.CAPTION);
             commandPane.setCommand(history.selected().map(PastRun::command).orElse(""));
         } else {
-            commandPane.setCaption(OperationsReport.caption(
-                    operations.selected().map(OperationMenu.Entry::operation).orElse(null), commander.os()));
+            Operation showing = operations.selected().map(OperationMenu.Entry::operation).orElse(null);
+            commandPane.setCaption(OperationsReport.caption(showing, showing == null || commander.allows(showing), commander.os()));
             commandPane.setCommand(operations.command());
         }
     }
@@ -235,6 +239,10 @@ final class OsView extends JPanel {
 
     HistoryPane history() {
         return history;
+    }
+
+    SettingsPane settings() {
+        return settingsPane;
     }
 
     boolean isOnOperations() {
