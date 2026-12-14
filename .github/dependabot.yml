@@ -1,0 +1,27 @@
+# Once a week, GitHub looks for newer versions of what we use and opens a
+# pull request for each. The build runs on them like any other.
+version: 2
+updates:
+
+  # The libraries in gradle/libs.versions.toml, and Gradle itself.
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 14   # we avoid brand-new releases; security fixes don't wait
+    ignore:
+      # DFramework stays on Java 21, so on the JavaFX 21 line. AtlantaFX 3 needs Java 25.
+      # Fixes to the versions we're on are still offered. See the Technical Manual, section 10.
+      - dependency-name: "org.openjfx:*"
+        update-types: [version-update:semver-major]
+      - dependency-name: "io.github.mkpaz:atlantafx-base"
+        update-types: [version-update:semver-major]
+
+  # The actions used in .github/workflows.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 14   # we avoid brand-new releases; security fixes don't wait

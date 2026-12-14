@@ -149,9 +149,12 @@ class PortWatchTest {
     }
 
     @Test
-    void theRealSsRunsWhereItIsInstalled() throws Exception {
-        org.junit.jupiter.api.Assumptions.assumeTrue(!PortWatch.isWindows() && PortWatch.isSupported());
+    void theRealCommandRunsHere() throws Exception {
+        org.junit.jupiter.api.Assumptions.assumeTrue(PortWatch.isSupported(), "Port Watch is for Linux, with ss, and Windows");
         PortWatch.Scan scan = new PortWatch().scan();
         assertThat(scan.succeeded()).as(String.join("\n", scan.outcome().lines())).isTrue();
+        if (PortWatch.isWindows()) {
+            assertThat(scan.sockets()).as("Windows always listens on something").anyMatch(PortSocket::isListening);
+        }
     }
 }

@@ -7,6 +7,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.util.ArrayList;
 import java.util.List;
 
+import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckMenuItem;
@@ -91,8 +92,15 @@ class DCommandPaletteTest {
         });
     }
 
-    private void press(KeyCode code, boolean shift, boolean control) throws Exception {
-        onFx(() -> stage.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, shift, control, false, false)));
+    /** @param shortcut the key shortcuts use: Command on macOS, Ctrl elsewhere */
+    private void press(KeyCode code, boolean shift, boolean shortcut) throws Exception {
+        boolean mac = System.getProperty("os.name").startsWith("Mac");
+        onFx(() -> stage.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, shift, shortcut && !mac, false, shortcut && mac)));
+    }
+
+    /** Whether it has its window's focus. {@code isFocused} also needs the window to be in front, which macOS decides. */
+    private static boolean hasFocus(Node node) {
+        return node.getScene().getFocusOwner() == node;
     }
 
     private static List<String> texts(List<CommandSearch.Hit<Command>> hits) {
@@ -104,10 +112,10 @@ class DCommandPaletteTest {
         assertThat(DCommandPalette.DEFAULT_SHORTCUTS).hasSize(2);
         press(KeyCode.P, true, true);
         assertThat(onFx(() -> palette.isOpen())).isTrue();
-        assertThat(onFx(() -> palette.searchField().isFocused())).as("ready to type").isTrue();
+        assertThat(onFx(() -> hasFocus(palette.searchField()))).as("ready to type").isTrue();
         press(KeyCode.F1, false, false);
         assertThat(onFx(() -> palette.isOpen())).isFalse();
-        assertThat(onFx(() -> button.isFocused())).as("focus goes back").isTrue();
+        assertThat(onFx(() -> hasFocus(button))).as("focus goes back").isTrue();
         press(KeyCode.F1, false, false);
         assertThat(onFx(() -> palette.isOpen())).isTrue();
     }

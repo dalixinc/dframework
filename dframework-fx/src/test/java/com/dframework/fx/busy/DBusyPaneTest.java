@@ -9,6 +9,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
 import javafx.concurrent.Task;
+import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.TextField;
@@ -146,6 +147,11 @@ class DBusyPaneTest {
         assertThat(succeeded.get()).isFalse();
     }
 
+    /** Whether it has its window's focus. {@code isFocused} also needs the window to be in front, which macOS decides. */
+    private static boolean hasFocus(Node node) {
+        return node.getScene().getFocusOwner() == node;
+    }
+
     @Test
     void blockedContentGetsNoKeysAndLosesFocus() throws Exception {
         TextField inside = onFx(() -> new TextField());
@@ -164,7 +170,7 @@ class DBusyPaneTest {
                 busy.start("Busy");
             });
             settle();
-            assertThat(onFx(inside::isFocused)).isFalse();
+            assertThat(onFx(() -> hasFocus(inside))).isFalse();
             AtomicBoolean typed = new AtomicBoolean();
             onFx(() -> {
                 inside.addEventHandler(KeyEvent.KEY_PRESSED, e -> typed.set(true));
@@ -175,16 +181,16 @@ class DBusyPaneTest {
 
             onFx(inside::requestFocus);   // e.g. Tab from outside
             settle();
-            assertThat(onFx(inside::isFocused)).isFalse();
+            assertThat(onFx(() -> hasFocus(inside))).isFalse();
 
             onFx(outside::requestFocus);  // the rest of the window still works
             settle();
-            assertThat(onFx(outside::isFocused)).isTrue();
+            assertThat(onFx(() -> hasFocus(outside))).isTrue();
 
             onFx(busy::stop);
             onFx(inside::requestFocus);
             settle();
-            assertThat(onFx(inside::isFocused)).isTrue();
+            assertThat(onFx(() -> hasFocus(inside))).isTrue();
         } finally {
             onFx(stage::close);
         }

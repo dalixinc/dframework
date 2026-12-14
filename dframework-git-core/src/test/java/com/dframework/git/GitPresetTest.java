@@ -14,12 +14,14 @@ import com.dframework.core.exec.CommandLines;
 class GitPresetTest {
 
     private static final Path REPO = Path.of("/home/dale/repo");
+    /** As it looks in a command. On Windows it has backslashes, so it's in quotes. */
+    private static final String SHOWN = CommandLines.quote(REPO.toString());
 
     @Test
     void everyCommandNamesTheRepositoryAndDisablesThePager() {
         for (GitPreset p : GitPreset.values()) {
             List<String> command = p.command(REPO, p.input() == GitPreset.Input.PATH ? "README.md" : "", 20);
-            assertThat(command.subList(0, 4)).as(p.name()).containsExactly("git", "-C", "/home/dale/repo", "--no-pager");
+            assertThat(command.subList(0, 4)).as(p.name()).containsExactly("git", "-C", REPO.toString(), "--no-pager");
         }
     }
 
@@ -41,7 +43,7 @@ class GitPresetTest {
     @Test
     void limitAndDefaultRevisionAreFilledIn() {
         assertThat(CommandLines.display(GitPreset.LOG.command(REPO, "", 25)))
-                .isEqualTo("git -C /home/dale/repo --no-pager log --oneline --graph --decorate -n 25");
+                .isEqualTo("git -C " + SHOWN + " --no-pager log --oneline --graph --decorate -n 25");
         assertThat(GitPreset.SHOW.command(REPO, "", 5)).endsWith("--end-of-options", "HEAD");
         assertThat(GitPreset.SHOW.command(REPO, "v1.2~3", 5)).endsWith("--end-of-options", "v1.2~3");
     }
@@ -68,7 +70,7 @@ class GitPresetTest {
     @Test
     void theDisplayedCommandIncludesTheEnvironment() {
         assertThat(CommandLines.display(GitCommands.ENVIRONMENT, GitPreset.STATUS.command(REPO, "", 1)))
-                .isEqualTo("GIT_OPTIONAL_LOCKS=0 GIT_TERMINAL_PROMPT=0 git -C /home/dale/repo --no-pager status --short --branch");
+                .isEqualTo("GIT_OPTIONAL_LOCKS=0 GIT_TERMINAL_PROMPT=0 git -C " + SHOWN + " --no-pager status --short --branch");
     }
 
     @Test

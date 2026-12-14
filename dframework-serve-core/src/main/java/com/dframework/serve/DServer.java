@@ -3,6 +3,8 @@ package com.dframework.serve;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
@@ -22,9 +24,11 @@ import com.sun.net.httpserver.SimpleFileServer;
  * the one behind {@code jwebserver}.
  *
  * <p>That server only answers GET and HEAD, never writes anything, and won't
- * serve hidden files (such as {@code .env} or {@code .git}), follow symbolic
- * links, or step outside the folder with {@code ..}. Each request is passed
- * to a listener, on one of the server's own threads.
+ * follow symbolic links or step outside the folder with {@code ..}. Nor are
+ * hidden files (such as {@code .env} or {@code .git}) served: the JDK's server
+ * sees to that on Linux and macOS, and this class does on Windows, where a
+ * name beginning with a dot isn't hidden. Each request is passed to a
+ * listener, on one of the server's own threads.
  *
  * <pre>{@code
  * try (DServer server = DServer.start(new ServeOptions("~/site", 8000, false), log::add)) {
@@ -79,9 +83,71 @@ public final class DServer implements AutoCloseable {
                 // A listener's problem mustn't break serving.
             }
         }));
+        context.getFilters().add(new KeepPrivate(folder.toRealPath()));
         server.setExecutor(threads);
         server.start();
         return d;
+    }
+
+    /**
+     * Answers 404 for anything whose name, or whose folder's name, begins with
+     * a dot, and for anything that's really outside the folder.
+     *
+     * <p>It looks at the file's real name as well as the one asked for, because
+     * on Windows {@code .git} can also be asked for as {@code GIT~1}, and a
+     * folder can be a junction to somewhere else.
+     */
+    private static final class KeepPrivate extends Filter {
+
+        private final Path folder;
+
+        KeepPrivate(Path folder) {
+            this.folder = folder;
+        }
+
+        @Override
+        public String description() {
+            return "Keep hidden files private";
+        }
+
+        @Override
+        public void doFilter(HttpExchange exchange, Chain chain) throws IOException {
+            if (isPrivate(exchange.getRequestURI().getPath())) {
+                byte[] page = "<!DOCTYPE html><title>Not found</title><h1>File not found</h1>".getBytes(StandardCharsets.UTF_8);
+                exchange.getResponseHeaders().set("Content-Type", "text/html; charset=utf-8");
+                boolean head = exchange.getRequestMethod().equals("HEAD");
+                exchange.sendResponseHeaders(404, head ? -1 : page.length);
+                try (exchange) {
+                    if (!head) {
+                        exchange.getResponseBody().write(page);
+                    }
+                }
+            } else {
+                chain.doFilter(exchange);
+            }
+        }
+
+        private boolean isPrivate(String asked) {
+            for (String name : asked.split("[/\\\\]")) {
+                if (name.startsWith(".")) {
+                    return true;
+                }
+            }
+            try {
+                Path real = folder.resolve(asked.replaceFirst("^/+", "")).toRealPath();
+                if (!real.startsWith(folder)) {
+                    return true;
+                }
+                for (Path name : folder.relativize(real)) {
+                    if (name.toString().startsWith(".")) {
+                        return true;
+                    }
+                }
+                return false;
+            } catch (IOException | InvalidPathException notThere) {
+                return false;   // the file server says so itself
+            }
+        }
     }
 
     private ServeRequest describe(HttpExchange exchange) {

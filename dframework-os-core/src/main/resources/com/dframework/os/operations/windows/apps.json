@@ -8,7 +8,9 @@
       "title": "Installed programs",
       "plain": "Programs that can be uninstalled from Settings, with who made them and when they were installed.",
       "powershell": [
-        "Get-ItemProperty -Path HKLM:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*, HKLM:\\Software\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*, HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\* -ErrorAction SilentlyContinue",
+        "'HKLM:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*', 'HKLM:\\Software\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*', 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*'",
+        // The last isn't there for someone with no apps of their own, and PowerShell would end with an error.
+        "| Where-Object { Test-Path $_ } | Get-ItemProperty -ErrorAction SilentlyContinue",
         "| Where-Object { $_.DisplayName -and -not $_.SystemComponent }",
         "| Sort-Object DisplayName | Select-Object DisplayName, DisplayVersion, Publisher, InstallDate"
       ],

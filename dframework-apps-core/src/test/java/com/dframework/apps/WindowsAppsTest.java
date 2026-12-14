@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 
 class WindowsAppsTest {
 
@@ -137,5 +139,14 @@ class WindowsAppsTest {
         assertThat(AppsReport.itemLabel(pkg)).isEqualTo("Everything it stores: Microsoft.ScreenSketch");
         App chrome = App.notRunning(DesktopEntry.windowsProgram(CHROME, "Google Chrome", ""));
         assertThat(AppsReport.nothingToReset(chrome)).startsWith("Windows can only reset Store apps.");
+    }
+
+    @Test
+    @EnabledOnOs(value = OS.WINDOWS, disabledReason = "runs the real PowerShell listing")
+    void theRealListingWorksHere() {
+        AppManager.Snapshot snapshot = AppManager.forThisUser().snapshot(AppManager.QUIET);
+        assertThat(snapshot.steps()).isNotEmpty().allSatisfy(step -> assertThat(step.succeeded())
+                .as(step.display() + "\n" + String.join("\n", step.outcome().lines())).isTrue());
+        assertThat(snapshot.services()).isNotEmpty();
     }
 }

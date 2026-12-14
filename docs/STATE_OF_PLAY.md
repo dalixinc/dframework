@@ -324,7 +324,7 @@ public final class HelloFxPlugin implements FxPlugin {
 | **D Server** | `dframework-serve` | `dframework-serve-fx` | Serves a folder over HTTP and lists each request live, with the equivalent `jwebserver` command. Local only unless shared on the network; hidden files stay private. |
 | **Port Watch** | `dframework-ports` | `dframework-ports-fx` | Every port a program is listening on, who can reach it, and the connections it has, from `ss` (Linux) or PowerShell (Windows). **Show in App Manager** selects the app that owns it. Read-only. |
 | **Certificate Inspector** | `dframework-certs` | `dframework-certs-fx` | A server's whole TLS chain: who each certificate is for, who signed it, when it expires, and the trusted root it leads to. Checks it as an HTTPS client would, says what's wrong in words, and shows the `openssl s_client` command for the same chain. |
-| **OS Commander** | `dframework-os` | `dframework-os-fx` | What's in this computer, and 89 read-only operations (48 Linux, 31 Windows, 10 untested macOS) in plain words, with the command behind each. History with replay, settings, and operations of your own. Windows and Arch still to be tested for real. |
+| **OS Commander** | `dframework-os` | `dframework-os-fx` | What's in this computer, and 89 read-only operations (48 Linux, 31 Windows, 10 macOS) in plain words, with the command behind each. History with replay, settings, and operations of your own. All but the Arch and winget ones have run for real on GitHub's computers; still to be tried on a real Windows desktop and on Arch. |
 
 All eight share their engine (a `*-core` module), settings and audit history between the two toolkits, and all eight have "Under the hood" and "Explain with AI".
 
@@ -492,7 +492,7 @@ Results are written as XML under each module's `build/test-results/test/`. For t
 | **Wayland** | Under native Wayland, programs can't position their own windows, so remembered positions may be ignored. The manual says JavaFX runs through XWayland under the GNOME Wayland session, as Swing does, and that remembered bounds worked there. |
 | **AtlantaFX controls** | AtlantaFX's own `ToggleSwitch` only draws in AtlantaFX themes; under Modena it's invisible. Solved: DFramework's JavaFX `DToggleSwitch` replaced it everywhere. Worth remembering for any other AtlantaFX control. |
 | **No tags** | There are **no git tags and no releases**. The "checkpoints" are branch tips and commits only. |
-| **No automatic test runs** | There's no `.github` folder, so nothing runs the tests automatically when a pull request is opened. Tests have to be run by hand. |
+| **Skipped tests** | GitHub builds and tests every pull request on Linux, Windows and macOS. Tests that can't run on a system skip themselves, so look at the counts on the run's summary page, not just the tick. |
 | **Stacked pull requests** | Merged bottom-up, a stack never reaches `main` (see [section 9](#9-branches-and-pull-requests)). Work now goes in one branch and pull request at a time. |
 | **Global icon set** | The icon set (Jewels, Spectrum, Classic) is one setting for the whole application, like the theme, and the icon listeners are never removed, so short-lived dialogs shouldn't register them. |
 | **Smaller JavaFX limits** (manual, section 9) | JavaFX toasts are always bottom-right. `DTableView` highlights matches only in columns using JavaFX's default cells, and searches a value's `toString()`. A plugin's commands reach the palette only once the plugin has started. |
@@ -528,6 +528,6 @@ Dale's order, agreed on 12 December: one at a time, each on its own branch and p
 Still worth doing, from the 9 December list:
 
 - **Mark checkpoints with tags.** There are still no tags. A tag on `main` now, at the end of the JavaFX port, would be a good first one.
-- **Automatic test runs.** Still no `.github` folder. A small GitHub Actions workflow running `./gradlew build` under a virtual display would check each pull request.
+- ~~**Automatic test runs**~~: **done**, on Linux, Windows and macOS. Still to do on GitHub's website: protect `main` so the three checks must pass, and turn on CodeQL.
 - **Publishing:** decide how outside apps get the JavaFX 21 pin before publishing `dframework-fx`.
 - **The JavaFX training course for Dale:** the plan and lesson 1 are in `docs/javafx-course/`.

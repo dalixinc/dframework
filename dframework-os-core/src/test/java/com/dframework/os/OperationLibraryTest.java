@@ -74,7 +74,7 @@ class OperationLibraryTest {
     @Test
     void nothingBundledChangesTheSystem() {
         // In PowerShell, what a command does to things is its first word.
-        Pattern harmless = Pattern.compile("(Get|Where|Select|Sort|ForEach|New|Start)-(\\w+)");
+        Pattern harmless = Pattern.compile("(Get|Where|Select|Sort|ForEach|Test|New|Start)-(\\w+)");
         Set<String> exceptions = Set.of("Start-Sleep");
         Set<String> programs = Set.of("dpkg-query", "apt-mark", "apt", "pacman", "flatpak", "snap", "top", "ps", "pgrep", "systemctl",
                 "systemd-analyze", "ss", "ip", "resolvectl", "cat", "nmcli", "df", "lsblk", "findmnt", "du", "iotop", "journalctl",

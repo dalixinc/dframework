@@ -1,0 +1,74 @@
+# Builds and tests DFramework on Linux, Windows and macOS.
+# See "Checks on GitHub" in docs/TECHNICAL_MANUAL.md, section 7.
+name: build
+
+# For every pull request, and again whenever main changes.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# The build only needs to read the code.
+permissions:
+  contents: read
+
+jobs:
+  build:
+    # The protection rule for main refers to these names: build (ubuntu), build (windows), build (macos).
+    name: build (${{ matrix.system }})
+    runs-on: ${{ matrix.system }}-latest
+    timeout-minutes: 30
+    strategy:
+      # When one system fails, let the others finish, so every system's result is seen.
+      fail-fast: false
+      matrix:
+        system: [ubuntu, windows, macos]
+
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v7
+
+      # The same Java as the toolchain in buildSrc/src/main/kotlin/dframework.java-conventions.gradle.kts.
+      - name: Set up Java 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      # Keeps downloaded libraries between runs, and checks that gradle-wrapper.jar is a genuine one.
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic   # the open-source one; the default is proprietary
+
+      # --continue           carries on after a failure, so one run shows everything that's wrong.
+      # --no-build-cache     runs every test each time, rather than reusing an earlier run's result.
+      #
+      # Swing and JavaFX tests need a screen. Linux runners have none, so xvfb provides a pretend one.
+      - name: Build and test (Linux)
+        if: matrix.system == 'ubuntu'
+        run: xvfb-run --auto-servernum --server-args="-screen 0 1280x1024x24" ./gradlew build --continue --no-build-cache
+
+      - name: Build and test (macOS)
+        if: matrix.system == 'macos'
+        run: ./gradlew build --continue --no-build-cache
+
+      - name: Build and test (Windows)
+        if: matrix.system == 'windows'
+        run: .\gradlew.bat build --continue --no-build-cache
+
+      # Tests that can't run on a system skip themselves, so the number that did matters as much as the tick.
+      - name: Count the tests
+        if: always()
+        run: java .github/scripts/TestSummary.java "${{ matrix.system }}"
+
+      - name: Keep the test reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-reports-${{ matrix.system }}
+          path: |
+            **/build/reports/tests/
+            **/build/test-results/
+          if-no-files-found: ignore
+          retention-days: 14

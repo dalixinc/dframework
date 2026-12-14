@@ -9,6 +9,8 @@ import java.util.Map;
 import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.DisabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 
 class AppMatcherTest {
 
@@ -30,6 +32,7 @@ class AppMatcherTest {
     }
 
     @Test
+    @DisabledOnOs(value = OS.WINDOWS, disabledReason = "this is how apps are found on Linux; Windows has WindowsApps")
     void matchesByProgramLauncherSuffixFolderAndScript() {
         List<DesktopEntry> entries = List.of(
                 entry("org.gnome.Nautilus.desktop", "[Desktop Entry]", "Type=Application", "Name=Files",

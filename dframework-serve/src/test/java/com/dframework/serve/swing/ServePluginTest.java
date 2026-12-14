@@ -20,6 +20,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import com.dframework.core.audit.AuditLog;
+import com.dframework.core.exec.CommandLines;
 import com.dframework.serve.ServeInfo;
 import com.dframework.swing.plugin.DPluginHost;
 import com.dframework.swing.plugin.DPluginPane;
@@ -113,7 +114,7 @@ class ServePluginTest {
         assertThat(view[0].statusText()).startsWith("Stopped after").endsWith("1 request.");
         assertThat(served()).extracting(AuditLog.Entry::action).containsExactly("serve", "stop-serving");
         assertThat(served().get(0).details().get("command"))
-                .isEqualTo("jwebserver -b 127.0.0.1 -p " + port + " -d " + site);
+                .isEqualTo("jwebserver -b 127.0.0.1 -p " + port + " -d " + CommandLines.quote(site.toString()));
     }
 
     @Test

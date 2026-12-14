@@ -137,8 +137,15 @@ class CertInspectorTest {
         try (ServerSocket plain = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
             Thread answer = new Thread(() -> {
                 try (Socket s = plain.accept(); OutputStream out = s.getOutputStream()) {
+                    // Read first, as a real server does. Hanging up on unread data resets the connection,
+                    // and then the client may never see the answer.
+                    byte[] heard = new byte[16_384];
+                    s.getInputStream().read(heard);
                     out.write("HTTP/1.0 400 Bad Request\r\n\r\n".getBytes(StandardCharsets.US_ASCII));
                     out.flush();
+                    while (s.getInputStream().read(heard) >= 0) {
+                        // until the client hangs up
+                    }
                 } catch (Exception ignored) {
                     // the test is over
                 }

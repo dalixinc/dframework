@@ -1,6 +1,7 @@
 package com.dframework.ports.swing;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -157,6 +158,7 @@ class PortsPluginTest {
 
     @Test
     void refreshRunsTheEngineInTheBackgroundAndAuditsTheCommand() throws Exception {
+        assumeTrue(PortWatch.isSupported(), "Port Watch is for Linux and Windows");
         PortsView[] view = new PortsView[1];
         onEdt(() -> {
             view[0] = view(true);

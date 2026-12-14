@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import com.dframework.core.ai.AiPrompt;
+import com.dframework.core.exec.CommandLines;
 
 class ServeReportTest {
 
@@ -23,14 +24,24 @@ class ServeReportTest {
     @TempDir
     Path dir;
 
+    /** The whole path on this system: "/srv/site" is C:\\srv\\site on Windows. */
+    private static String inFull(String folder) {
+        return Path.of(HOME).resolve(folder).toString();
+    }
+
+    /** As it looks in a command, where backslashes need quotes. */
+    private static String shown(String folder) {
+        return CommandLines.quote(inFull(folder));
+    }
+
     @Test
     void theCommandIsTheEquivalentJwebserverLine() {
         assertThat(ServeCommand.display(ServeCommand.arguments(new ServeOptions("/srv/site", 8000, false))))
-                .isEqualTo("jwebserver -b 127.0.0.1 -p 8000 -d /srv/site");
+                .isEqualTo("jwebserver -b 127.0.0.1 -p 8000 -d " + shown("/srv/site"));
         assertThat(ServeCommand.arguments(new ServeOptions("/srv/my site", 8080, true)))
-                .containsExactly("jwebserver", "-b", "0.0.0.0", "-p", "8080", "-d", "/srv/my site");
-        assertThat(ServeReport.preview("", "", false)).isEqualTo("jwebserver -b 127.0.0.1 -p 8000 -d " + HOME + "/FOLDER");
-        assertThat(ServeReport.preview("~/site", "9000", true)).isEqualTo("jwebserver -b 0.0.0.0 -p 9000 -d " + HOME + "/site");
+                .containsExactly("jwebserver", "-b", "0.0.0.0", "-p", "8080", "-d", inFull("/srv/my site"));
+        assertThat(ServeReport.preview("", "", false)).isEqualTo("jwebserver -b 127.0.0.1 -p 8000 -d " + shown("FOLDER"));
+        assertThat(ServeReport.preview("~/site", "9000", true)).isEqualTo("jwebserver -b 0.0.0.0 -p 9000 -d " + shown("site"));
     }
 
     @Test
@@ -38,7 +49,7 @@ class ServeReportTest {
         assertThat(ServeInput.resolve("~")).isEqualTo(Path.of(HOME));
         assertThat(ServeInput.resolve("~/site/")).isEqualTo(Path.of(HOME, "site"));
         assertThat(ServeInput.resolve("site")).isEqualTo(Path.of(HOME, "site"));
-        assertThat(ServeInput.resolve(" /srv/x/../y ")).isEqualTo(Path.of("/srv/y"));
+        assertThat(ServeInput.resolve(" /srv/x/../y ")).isEqualTo(Path.of(inFull("/srv/y")));
     }
 
     @Test
