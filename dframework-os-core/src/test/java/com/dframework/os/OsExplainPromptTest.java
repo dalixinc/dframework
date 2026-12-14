@@ -76,7 +76,7 @@ class OsExplainPromptTest {
     void aCommandToRunByHandHasSudoInFrontAndSaysSo() {
         Operation iotop = operation("linux.disks.activity");
         assertThat(OperationsReport.command(iotop, Choices.DEFAULTS, commander.os())).isEqualTo("sudo iotop -b -o -P -n 3");
-        assertThat(OperationsReport.caption(iotop, commander.os())).contains("run it yourself");
+        assertThat(OperationsReport.caption(iotop, commander.allows(iotop), commander.os())).contains("run it yourself");
         assertThat(OperationsReport.command(operation("linux.services.one"), Choices.DEFAULTS, commander.os()))
                 .as("nothing typed yet").isEmpty();
     }

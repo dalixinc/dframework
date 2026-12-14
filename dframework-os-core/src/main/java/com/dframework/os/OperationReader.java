@@ -21,6 +21,7 @@ import java.util.stream.Stream;
 import com.dframework.core.json.Json;
 import com.dframework.core.json.JsonException;
 import com.dframework.os.Operation.Column;
+import com.dframework.os.Operation.Origin;
 import com.dframework.os.Operation.Output;
 import com.dframework.os.Operation.Risk;
 import com.dframework.os.Operation.Split;
@@ -53,18 +54,22 @@ final class OperationReader {
     }
 
     private final String fileName;
-    private final boolean yours;
+    private final Function<String, Origin> origins;
     private final List<Operation> operations = new ArrayList<>();
     private final List<String> problems = new ArrayList<>();
 
-    private OperationReader(String fileName, boolean yours) {
+    private OperationReader(String fileName, Function<String, Origin> origins) {
         this.fileName = fileName;
-        this.yours = yours;
+        this.origins = origins;
     }
 
-    /** Reads {@code text}. What's good is in {@link #operations()}, what isn't in {@link #problems()}. */
-    static OperationReader read(String fileName, String text, boolean yours) {
-        OperationReader reader = new OperationReader(fileName, yours);
+    /**
+     * Reads {@code text}. What's good is in {@link #operations()}, what isn't in {@link #problems()}.
+     *
+     * @param origins says where the operation with an id came from
+     */
+    static OperationReader read(String fileName, String text, Function<String, Origin> origins) {
+        OperationReader reader = new OperationReader(fileName, origins);
         try {
             reader.file(new Item(Json.parse(text)));
         } catch (JsonException | Wrong e) {
@@ -145,7 +150,7 @@ final class OperationReader {
                 item.map.containsKey("distributions") ? item.list("distributions") : fileDistributions,
                 script, command, options, inputs, risk, item.list("needs"), install, output(item, script),
                 item.numbers("okExitCodes"), nothing, (int) item.number("maxLines", 0, 0, 1_000_000),
-                item.optional("tryThis"), item.optional("aiHint"), item.optional("related"), yours);
+                item.optional("tryThis"), item.optional("aiHint"), item.optional("related"), origins.apply(id));
         item.done();
         return operation;
     }

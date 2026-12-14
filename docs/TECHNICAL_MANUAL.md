@@ -2262,8 +2262,8 @@ certificate expires.
 
 The eighth plugin, from a brief by Quartus: what's in this computer, what
 it's doing, and what's gone wrong, with the command behind every answer.
-Version one only looks. The proposals for configuration files, applets and
-safety levels are in the [design note](design/os-commander-and-configuration.md).
+It only looks unless someone allows more. The proposals for configuration
+files and applets are in the [design note](design/os-commander-and-configuration.md).
 
 - **Operations are data, not code.** `OperationLibrary` reads the files in
   `operations/` (listed in `files.txt`, as a jar can't be browsed) and the
@@ -2286,8 +2286,28 @@ safety levels are in the [design note](design/os-commander-and-configuration.md)
   quoted with `PowerShell.quote`.
 - **One gate.** `Commander.readiness` says whether an operation can run here
   and why not: wrong system, no systemd, a program missing (and how to
-  install it), or a `risk` other than `read-only`. `run` asks it again, so a
+  install it), or not allowed. `run` asks it again, so a
   view that forgot to grey something still couldn't run it.
+- **Safety levels.** `Safety` says what's allowed, and `OsSettings` saves it:
+  `LOOK` (the default, and what any unknown value counts as) or `ASK`, and a
+  list of categories and ids never to run. All of it is decided in
+  `Commander.refusal`, whatever the screen thinks.
+- **Confirming is the engine's rule, not the screen's.** `confirmation` gives
+  a question when one is needed: every run of a `changes-system` operation,
+  and the first of each home-made one. `run` refuses without it. A
+  `Confirmation` is good for one run of one exact command, so it can't be
+  reused, or given for one command and spent on another.
+- **What was approved** is kept as a SHA-256 of the operation: its command,
+  switches, inputs and everything the person was told. Any change to it, and
+  it's a new operation. It guards against mistakes and files from elsewhere,
+  not against a program already running as you, which could write the
+  approval itself.
+- **`Destructive`** is the list of commands known to change things, for a
+  user's `read-only` operations. It looks through every switch and list
+  however they're set, and again at the final command. Every bundled operation
+  is put through it in a test, to show it doesn't cry wolf.
+- **Nothing hidden in the question.** Invisible characters, such as those
+  that turn text round, are spelt out in the command shown.
 - **What "nothing" means.** `grep`-like programs end with 1 when there's
   nothing to find. An operation can say which exit codes and words mean
   that. The words count only when no table came out, because a log can
@@ -2316,7 +2336,7 @@ safety levels are in the [design note](design/os-commander-and-configuration.md)
 
 ## 7. Testing strategy
 
-**749 tests**, all run by `./gradlew build`, at home and on GitHub.
+**774 tests**, all run by `./gradlew build`, at home and on GitHub.
 
 ### Checks on GitHub
 
@@ -2613,8 +2633,10 @@ The user's own audit log showed which steps they had taken.
 - **OS Commander's Windows and macOS operations** have run for real only on
   GitHub's computers, which are freshly set up servers rather than anyone's
   desktop. The pacman ones have been tested with sample output only. "Read-only" is
-  declared by each operation's author; the bundled ones are checked by a
-  test, but a user's own files are trusted. Two windows finishing a run at
+  declared by each operation's author. The bundled ones are checked by a
+  test. A user's own are checked against a list of known commands and
+  confirmed before their first run, but something like `python3 -c` can
+  do anything and only the person reading it would know. Two windows finishing a run at
   the same moment could lose one of them from the history; the audit log
   has both.
 - **The Certificate Inspector uses Java's trust store**, not the operating

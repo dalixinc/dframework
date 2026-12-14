@@ -39,6 +39,7 @@ import com.dframework.fx.table.DTableView;
 import com.dframework.os.Commander;
 import com.dframework.os.Fact;
 import com.dframework.os.HistoryReport;
+import com.dframework.os.Operation;
 import com.dframework.os.OperationMenu;
 import com.dframework.os.OperationsReport;
 import com.dframework.os.OsExplainPrompt;
@@ -74,6 +75,7 @@ final class OsView extends BorderPane {
     private final Tab explainTab;
     private final OperationsPane operations;
     private final HistoryPane history;
+    private final SettingsPane settingsPane;
     private final FxExplainPane explainPane;
     private final FxCommandPane commandPane;
     private final DCollapsiblePane underTheHood;
@@ -98,6 +100,7 @@ final class OsView extends BorderPane {
         this.operations = new OperationsPane(context, commander, OsInfo.operationsFolder(folder), runs, settings,
                 explainPane != null);
         this.history = new HistoryPane(runs, commander.os(), operations, this::runAgain, this::openAgain);
+        this.settingsPane = new SettingsPane(settings, folder, operations::menu, operations::safetyChanged);
         this.commandPane = new FxCommandPane(context.auditLog(), context.plugin().id(), OsInfo.INFO_ACTION,
                 OsInfo.RUN_ACTION);
         setPadding(new Insets(4, 12, 12, 12));
@@ -116,7 +119,7 @@ final class OsView extends BorderPane {
         computerTab = new Tab("This computer", computer);
         operationsTab = new Tab("Operations", operations);
         historyTab = new Tab("History", history);
-        settingsTab = new Tab("Settings", new SettingsPane(settings, folder));
+        settingsTab = new Tab("Settings", settingsPane);
         tabs.getTabs().addAll(computerTab, operationsTab, historyTab);
         if (explainPane != null) {
             explainTab = new Tab("AI explanation", explainPane);
@@ -217,7 +220,8 @@ final class OsView extends BorderPane {
     }
 
     private void tabChanged() {
-        if ((isOnOperations() || isOnHistory()) && !operations.isLoaded()) {
+        // For Settings too, which says if a name on the Never run list isn't one of them.
+        if (selectedTab() != computerTab && !operations.isLoaded()) {
             operations.load();
         }
         if (isOnHistory()) {
@@ -236,8 +240,8 @@ final class OsView extends BorderPane {
             commandPane.setCaption(HistoryReport.CAPTION);
             commandPane.setCommand(history.selected().map(PastRun::command).orElse(""));
         } else {
-            commandPane.setCaption(OperationsReport.caption(
-                    operations.selected().map(OperationMenu.Entry::operation).orElse(null), commander.os()));
+            Operation showing = operations.selected().map(OperationMenu.Entry::operation).orElse(null);
+            commandPane.setCaption(OperationsReport.caption(showing, showing == null || commander.allows(showing), commander.os()));
             commandPane.setCommand(operations.command());
         }
     }
@@ -265,6 +269,10 @@ final class OsView extends BorderPane {
 
     HistoryPane history() {
         return history;
+    }
+
+    SettingsPane settings() {
+        return settingsPane;
     }
 
     boolean isOnOperations() {

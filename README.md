@@ -245,9 +245,10 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   **OS Commander** shows what's in the computer, and runs 89 operations
   (48 for Linux, 31 for Windows, 10 for macOS) that say what
   it's doing and what's gone wrong. Each is explained in plain words, with
-  the exact command, and can be run again from a history. It only looks: it
-  never changes the system or asks for administrator rights. The operations
-  are data files, and you can add your own.
+  the exact command, and can be run again from a history. It only looks
+  unless you allow more, asks before every change, and never asks for
+  administrator rights. The operations are data files, and you can add your
+  own, which are checked and confirmed before they first run.
   Plugins can also use an AI assistant (`AiAssistant`): with `dframework-ai`
   and an `ANTHROPIC_API_KEY`, Claude explains a result in plain English.
   The plugin API is shared by both toolkits: identity, lifecycle, settings,

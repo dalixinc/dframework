@@ -9,6 +9,7 @@ import javax.swing.JComponent;
 
 import com.dframework.os.Commander;
 import com.dframework.os.OsInfo;
+import com.dframework.os.OsSettings;
 import com.dframework.os.Probe;
 import com.dframework.os.SystemInfo;
 import com.dframework.swing.plugin.DPlugin;
@@ -66,8 +67,8 @@ public final class OsPlugin implements DPlugin {
 
     @Override
     public JComponent createView(PluginContext context) {
-        view = new OsView(context, new SystemInfo(computer.get(), Clock.systemUTC()), new Commander(computer.get()),
-                folder);
+        view = new OsView(context, new SystemInfo(computer.get(), Clock.systemUTC()),
+                new Commander(computer.get(), new OsSettings(context.preferences())), folder);
         context.addCommand(OsInfo.NAME, "Look at This Computer Again", view::refresh);
         context.addCommand(OsInfo.NAME, "Copy Everything About This Computer", view::copyAll);
         context.addCommand(OsInfo.NAME, "Show Operations", view::showOperations);

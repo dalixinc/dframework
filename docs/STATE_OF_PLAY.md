@@ -186,7 +186,7 @@ The key design idea: **neither `dframework-core` nor `dframework-fx` depends on 
 | `dframework-ports`, `dframework-ports-fx` | Port Watch for Swing and for JavaFX: who is listening on which port and who they're talking to, one click from the owning app in App Manager. | `PortsPlugin`, `PortsView` |
 | `dframework-certs-core` | The Certificate Inspector's engine: a server's TLS chain fetched with Java's own TLS, Java's verdict on it, and the trusted root it leads to. | `CertInspector`, `CertTarget`, `CertInfo`, `CertsReport`, `CertsInfo`, `CertsExplainPrompt` |
 | `dframework-certs`, `dframework-certs-fx` | The Certificate Inspector for Swing and for JavaFX: who each certificate is for, who signed it and when it expires, with any problem in words. | `CertsPlugin`, `CertsView` |
-| `dframework-os-core` | OS Commander's engine: what's in the computer, 89 read-only operations in JSON files, the checks before each runs, the run history and settings. | `SystemInfo`, `Operation`, `OperationLibrary`, `Commander`, `InputRule`, `ResultTable`, `RunHistory`, `OsSettings`, `Probe`, `OsExplainPrompt` |
+| `dframework-os-core` | OS Commander's engine: what's in the computer, 89 read-only operations in JSON files, the checks before each runs, safety levels, the run history and settings. | `SystemInfo`, `Operation`, `OperationLibrary`, `Commander`, `Safety`, `InputRule`, `ResultTable`, `RunHistory`, `OsSettings`, `Probe`, `OsExplainPrompt` |
 | `dframework-os`, `dframework-os-fx` | OS Commander for Swing and for JavaFX: what's in this computer, what it's doing and what's gone wrong. | `OsPlugin`, `OsView`, `OperationsPane`, `HistoryPane`, `SettingsPane` |
 | `dframework-ai` | A Claude-backed `AiAssistant`, optional, found at run time by Swing and JavaFX apps alike. Needs `ANTHROPIC_API_KEY`. | `ClaudeAssistant` |
 | `buildSrc` | The shared build logic (the convention plugin). | `dframework.java-conventions.gradle.kts` |
@@ -324,7 +324,7 @@ public final class HelloFxPlugin implements FxPlugin {
 | **D Server** | `dframework-serve` | `dframework-serve-fx` | Serves a folder over HTTP and lists each request live, with the equivalent `jwebserver` command. Local only unless shared on the network; hidden files stay private. |
 | **Port Watch** | `dframework-ports` | `dframework-ports-fx` | Every port a program is listening on, who can reach it, and the connections it has, from `ss` (Linux) or PowerShell (Windows). **Show in App Manager** selects the app that owns it. Read-only. |
 | **Certificate Inspector** | `dframework-certs` | `dframework-certs-fx` | A server's whole TLS chain: who each certificate is for, who signed it, when it expires, and the trusted root it leads to. Checks it as an HTTPS client would, says what's wrong in words, and shows the `openssl s_client` command for the same chain. |
-| **OS Commander** | `dframework-os` | `dframework-os-fx` | What's in this computer, and 89 read-only operations (48 Linux, 31 Windows, 10 macOS) in plain words, with the command behind each. History with replay, settings, and operations of your own. All but the Arch and winget ones have run for real on GitHub's computers; still to be tried on a real Windows desktop and on Arch. |
+| **OS Commander** | `dframework-os` | `dframework-os-fx` | What's in this computer, and 89 read-only operations (48 Linux, 31 Windows, 10 macOS) in plain words, with the command behind each. History with replay, settings, safety levels, and operations of your own, confirmed before their first run. All but the Arch and winget ones have run for real on GitHub's computers; still to be tried on a real Windows desktop and on Arch. |
 
 All eight share their engine (a `*-core` module), settings and audit history between the two toolkits, and all eight have "Under the hood" and "Explain with AI".
 
@@ -521,8 +521,8 @@ Dale's order, agreed on 12 December: one at a time, each on its own branch and p
    - **Port Watch**: who is listening on which port and who they're talking to, one click from the owning app in App Manager. **Done** (#22), with `open`/`onRequest` for one plugin to open another. It now has its own jewel.
    - **Certificate Inspector**: a host's whole TLS chain as `openssl s_client` shows it, who signed what, and when each expires. **Done** (#23), with the version raised to 4.1.0. It uses Java's own TLS rather than running `openssl`. It now has its own jewel.
    - The brochure's other ideas, for later: Log Lens, Startup Manager, Disk Map, Package Desk, JVM Inspector.
-3. **OS Commander**: **built**, as 4.2.0, and waiting for Dale's tests. Several 4.2.x releases are expected. The [design note](design/os-commander-and-configuration.md) proposes what comes after: configuration files, applets, safety levels and a Hacking tab.
-4. **Plugin infrastructure** (on hold): a Plugin Manager (turn plugins on and off, see versions and where each came from), a starter template for new plugins, and tidy-ups (icon listeners that can't be removed, plugins that can't be unloaded).
+3. **OS Commander**: **built**, as 4.2.0, and waiting for Dale's tests. Several 4.2.x releases are expected. The [design note](design/os-commander-and-configuration.md) proposes what comes after: configuration files, applets and a Hacking tab. Its safety levels are **built**, with a check on home-made operations. The configuration file is next.
+4. **Plugin infrastructure** (after the configuration file): a Plugin Manager (turn plugins on and off, see versions and where each came from), a starter template for new plugins, and tidy-ups (icon listeners that can't be removed, plugins that can't be unloaded).
 5. **Finish roadmap step 5:** bring the JavaFX showcase's own screens up to the Swing one's.
 
 Still worth doing, from the 9 December list:
