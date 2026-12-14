@@ -3,7 +3,7 @@ package com.dframework.os.fx;
 import java.net.URL;
 import java.nio.file.Path;
 import java.time.Clock;
-import java.util.Optional;
+import java.util.List;
 import java.util.function.Supplier;
 
 import javafx.application.Platform;
@@ -11,6 +11,7 @@ import javafx.scene.Node;
 
 import com.dframework.fx.plugin.FxPlugin;
 import com.dframework.fx.plugin.FxPluginContext;
+import com.dframework.core.plugin.PluginSetting;
 import com.dframework.os.Commander;
 import com.dframework.os.OsInfo;
 import com.dframework.os.OsSettings;
@@ -91,8 +92,13 @@ public final class OsPlugin implements FxPlugin {
     }
 
     @Override
-    public Optional<String> settingProblem(String setting, Object value) {
-        return OsSettings.problem(setting, value);
+    public List<PluginSetting> settings() {
+        return OsSettings.described();
+    }
+
+    @Override
+    public void onSettingsChanged() {
+        view.settings().showCurrent();
     }
 
     @Override

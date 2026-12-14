@@ -114,6 +114,11 @@ public class FxPluginPane extends BorderPane {
         return runtime.request(request);
     }
 
+    /** Why the plugin couldn't start, if it couldn't. */
+    public Optional<Throwable> getFailure() {
+        return runtime.failure();
+    }
+
     /** The plugin's view, once started. */
     public Optional<Node> getView() {
         return runtime.view();

@@ -231,6 +231,12 @@ public final class DCommandPalette {
         return this;
     }
 
+    /** Takes back a command given to {@link #addCommand}. Does nothing if it isn't there. */
+    public DCommandPalette removeCommand(Command command) {
+        commands.remove(command);
+        return this;
+    }
+
     public DCommandPalette addCommands(Collection<Command> commands) {
         commands.forEach(this::addCommand);
         return this;

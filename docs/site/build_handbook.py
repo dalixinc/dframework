@@ -27,6 +27,11 @@ MARKDOWN_WHEEL = ("https://files.pythonhosted.org/packages/64/69/4a5af2bc115a9a3
 MARKDOWN_SHA256 = "fa6c92a00a4a3c98b22728c64a935ae1928250ae65058a6ded814d2cc29a4cea"
 
 
+def version():
+    """DFramework's version, from gradle.properties."""
+    return re.search(r"^version\s*=\s*(\S+)", (REPO / "gradle.properties").read_text(), re.M).group(1)
+
+
 def load_markdown(cache):
     """Imports Markdown, fetching the pinned, checksum-verified wheel into `cache` if needed."""
     try:
@@ -221,7 +226,7 @@ for source, page, name, title in DOCS:
            + "".join(header(d, d[1] == page) for d in headers_above)
            + f'<div class="bar-items">{items}</div>'
            + '<div class="bar-foot">' + "".join(header(d, False) for d in headers_below)
-           + f'<div class="bar-meta">dframework-swing 4.0.0-SNAPSHOT<br>Java 21 · FlatLaf 3.7.2<br>commit {html.escape(commit)}</div></div>'
+           + f'<div class="bar-meta">DFramework {html.escape(version())}<br>Java 21<br>commit {html.escape(commit)}</div></div>'
            + "</nav>")
     subtitle = ("How to use every component, with examples that compile." if page == "index.html"
                 else "How DFramework is built, and why.")

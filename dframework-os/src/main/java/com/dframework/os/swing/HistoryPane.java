@@ -33,6 +33,7 @@ import com.dframework.swing.busy.DBusyPanel;
 import com.dframework.swing.table.DTable;
 import com.dframework.swing.table.DTablePanel;
 import com.dframework.swing.util.SwingIcons;
+import com.dframework.swing.util.WrappedText;
 
 /** The History tab: what was run, in this session and earlier ones, and running it again. */
 final class HistoryPane extends JPanel {

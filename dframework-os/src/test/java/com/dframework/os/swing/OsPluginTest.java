@@ -399,6 +399,18 @@ class OsPluginTest {
         assertThat(saved.get(OsSettings.Setting.SECONDS)).isEqualTo(180);
     }
 
+    @Test
+    void showsSettingsChangedElsewhere() throws Exception {
+        OsSettings saved = new OsSettings(settings.node("limits"));
+        onUi(() -> {
+            SettingsPane pane = new SettingsPane(saved, folder, () -> OperationMenu.NONE, () -> { });
+            settings.node("limits").put("safety.never", "Logs");   // as the Plugin Manager does
+            pane.showCurrent();
+            assertThat(pane.never().getText()).isEqualTo("Logs");
+        });
+        assertThat(settings.node("limits").get("limit.seconds", "nothing saved")).as("only shown, not saved").isEqualTo("nothing saved");
+    }
+
     /** A made-up Linux computer with no programs but lscpu, so some facts are missing and one command is run. */
     private static final class TinyComputer implements Probe {
 

@@ -93,6 +93,11 @@ public class DPluginPane extends JPanel {
         return runtime.isFailed();
     }
 
+    /** Why the plugin couldn't start, if it couldn't. */
+    public Optional<Throwable> getFailure() {
+        return runtime.failure();
+    }
+
     /** The plugin's view, once started. */
     public Optional<JComponent> getView() {
         return runtime.view();
