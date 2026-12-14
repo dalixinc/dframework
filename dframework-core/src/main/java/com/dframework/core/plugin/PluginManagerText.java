@@ -31,7 +31,7 @@ public final class PluginManagerText {
         if (!plugin.description().isEmpty()) {
             text.add(plugin.description());
         }
-        text.add((plugin.version().isEmpty() ? "" : "Version " + plugin.version() + " · ") + "in " + plugin.group() + " · " + plugin.id());
+        text.add((plugin.version().isEmpty() ? "" : "Version " + plugin.version() + " · ") + "under " + plugin.group() + " · " + plugin.id());
         if (!plugin.file().isEmpty()) {
             text.add("From " + plugin.file());
         }
