@@ -12,7 +12,8 @@ import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
 
 /**
- * Counts the tests Gradle ran, and lists those that failed or were skipped.
+ * Counts the tests Gradle ran, and lists those that failed or were skipped,
+ * and how each of OS Commander's operations got on when run for real.
  * On GitHub it goes on the run's summary page; run it from the repository's
  * folder after a build to see the same at home:
  *
@@ -26,6 +27,7 @@ class TestSummary {
         int tests = 0;
         List<String> failed = new ArrayList<>();
         List<String> skipped = new ArrayList<>();
+        String operations = "";
         for (Path file : resultFiles()) {
             Element suite = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file.toFile()).getDocumentElement();
             NodeList cases = suite.getElementsByTagName("testcase");
@@ -38,6 +40,9 @@ class TestSummary {
                 note(test, "error", name, failed);
                 note(test, "skipped", name, skipped);
             }
+            if (suite.getAttribute("name").endsWith(".RealOperationsTest")) {
+                operations = suite.getElementsByTagName("system-out").item(0).getTextContent().strip();
+            }
         }
 
         StringBuilder text = new StringBuilder("### Tests" + (args.length == 0 ? "" : " on " + args[0]) + "\n\n");
@@ -45,6 +50,10 @@ class TestSummary {
                 .append(failed.size()).append(" failed, ").append(skipped.size()).append(" skipped**\n");
         list("Failed", failed, text);
         list("Skipped", skipped, text);
+        if (!operations.isEmpty()) {
+            text.append("\n<details><summary>OS Commander's operations, run for real</summary>\n\n```\n")
+                    .append(operations).append("\n```\n\n</details>\n");
+        }
 
         System.out.println(text);
         String summaryPage = System.getenv("GITHUB_STEP_SUMMARY");
