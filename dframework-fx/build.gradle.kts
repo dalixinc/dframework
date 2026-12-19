@@ -5,9 +5,12 @@ plugins {
 
 description = "DFramework for JavaFX (early): DStage, themes and DTextField"
 
-// JavaFX jars are per platform. Pick this machine's, as the OpenJFX Gradle plugin would.
+// JavaFX jars are per platform. Pick this machine's, as the OpenJFX Gradle plugin would,
+// unless -PjavafxPlatform=win (or mac, mac-aarch64, linux, linux-aarch64) asks for another.
+// The release workflow uses that to make a JavaFX demo download for each system.
 val javafxVersion: String = libs.versions.javafx.get()
-val javafxPlatform = System.getProperty("os.name").lowercase().let { os ->
+val javafxPlatforms = listOf("linux", "linux-aarch64", "win", "mac", "mac-aarch64")
+val javafxPlatform: String = providers.gradleProperty("javafxPlatform").orNull ?: System.getProperty("os.name").lowercase().let { os ->
     val arm = System.getProperty("os.arch") == "aarch64"
     when {
         os.contains("win") -> "win"
@@ -15,6 +18,7 @@ val javafxPlatform = System.getProperty("os.name").lowercase().let { os ->
         else -> if (arm) "linux-aarch64" else "linux"
     }
 }
+require(javafxPlatform in javafxPlatforms) { "javafxPlatform can be one of $javafxPlatforms, not $javafxPlatform" }
 
 dependencies {
     for (module in listOf("base", "graphics", "controls")) {
