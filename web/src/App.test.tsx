@@ -1,0 +1,110 @@
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { App, screenFromHash } from './App';
+import { ToastProvider } from './shell/Toasts';
+
+/** Erin's manifests, cut down to the icons the app's bar uses. */
+const MANIFESTS: Record<string, string> = {
+  'icons/jewels.json': JSON.stringify({ icons: ['dframework', 'toasts', 'showcase', 'os-commander'].map((id) => ({ id, label: id, category: 'DFramework' })) }),
+  'icons/flat.json': JSON.stringify({ icons: [{ id: 'dframework', label: 'DFramework', group: 'Navigation' }] }),
+};
+
+async function renderApp() {
+  render(<ToastProvider><App fetchText={async (path) => MANIFESTS[path]} /></ToastProvider>);
+  await act(async () => {});   // the manifests arrive
+}
+
+function crumbs(): string {
+  return screen.getByRole('navigation', { name: 'Breadcrumbs' }).textContent ?? '';
+}
+
+function bar() {
+  return within(screen.getByRole('navigation', { name: 'Outlook bar' }));
+}
+
+describe('App', () => {
+  it('starts on Welcome, and the breadcrumbs follow what is chosen', async () => {
+    await renderApp();
+    expect(crumbs()).toBe('DFramework›Showcase›Welcome');
+    fireEvent.click(bar().getByRole('button', { name: 'Icons' }));
+    expect(crumbs()).toBe('DFramework›Showcase›Icons');
+    expect(window.location.hash).toBe('#/icons');
+    expect(screen.getByText(/of \d+/).textContent).toBe('4 of 4');   // the gallery's count
+
+    fireEvent.click(bar().getByRole('button', { name: 'Applets' }));
+    fireEvent.click(bar().getByRole('button', { name: 'Disk Doctor' }));
+    expect(crumbs()).toBe('DFramework›Applets›Disk Doctor');
+
+    // Every crumb but the last is a link.
+    fireEvent.click(within(screen.getByRole('navigation', { name: 'Breadcrumbs' })).getByRole('button', { name: 'DFramework' }));
+    expect(crumbs()).toBe('DFramework›Showcase›Welcome');
+  });
+
+  it('opens the screen in the address', async () => {
+    window.location.hash = '#/toasts';
+    await renderApp();
+    expect(crumbs()).toBe('DFramework›Showcase›Toasts');
+    expect(screenFromHash('#/nowhere')).toBe('welcome');
+  });
+
+  it('opens the palette with the desktop keys and the web ones', async () => {
+    await renderApp();
+    const keys = [
+      { key: 'P', ctrlKey: true, shiftKey: true },
+      { key: 'F1' },
+      { key: 'k', ctrlKey: true },
+      { key: 'k', metaKey: true },
+    ];
+    for (const key of keys) {
+      const allowed = fireEvent.keyDown(window, key);
+      expect(allowed, `the browser's own ${key.key} is stopped`).toBe(false);
+      const palette = screen.getByRole('dialog', { name: 'Command palette' });
+      fireEvent.keyDown(within(palette).getByRole('combobox', { name: 'Command' }), { key: 'Escape' });
+      expect(screen.queryByRole('dialog')).toBeNull();
+    }
+    expect(fireEvent.keyDown(window, { key: 'p', ctrlKey: true }), 'Ctrl+P alone is left to the browser').toBe(true);
+  });
+
+  it('runs a command from the palette', async () => {
+    await renderApp();
+    fireEvent.keyDown(window, { key: 'F1' });
+    const input = screen.getByRole('combobox', { name: 'Command' });
+    expect(within(screen.getByRole('listbox')).getAllByRole('option').map((o) => o.textContent)).toContain('Go to › Applets › Disk Doctor');
+    fireEvent.change(input, { target: { value: 'go icons' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(crumbs()).toBe('DFramework›Showcase›Icons');
+  });
+
+  it('switches the theme, and remembers it', async () => {
+    await renderApp();
+    expect(document.documentElement.dataset.theme).toBe('light');
+    fireEvent.keyDown(window, { key: 'F1' });
+    fireEvent.change(screen.getByRole('combobox', { name: 'Command' }), { target: { value: 'dark' } });
+    expect(within(screen.getByRole('listbox')).getAllByRole('option')[0].textContent).toBe('Theme › Dark');
+    fireEvent.keyDown(screen.getByRole('combobox', { name: 'Command' }), { key: 'Enter' });
+    expect(document.documentElement.dataset.theme).toBe('dark');
+    expect(JSON.parse(window.localStorage.getItem('dframework-web.prefs')!).theme).toBe('dark');
+    // Flat icons for a dark background now.
+    expect(document.querySelector('.app-header img')?.getAttribute('src')).toBe('icons/flat-dark/dframework.svg');
+  });
+
+  it('switches between Spectrum Jewels and Spectrum Collection', async () => {
+    await renderApp();
+    const icon = () => bar().getByRole('button', { name: 'Toasts' }).querySelector('img')!;
+    expect(icon().getAttribute('src')).toBe('icons/jewels/toasts.svg');
+    expect(icon().getAttribute('width')).toBe('48');
+    fireEvent.change(screen.getByRole('combobox', { name: 'Icons' }), { target: { value: 'spectrum' } });
+    expect(icon().getAttribute('src')).toBe('icons/flat-light/toasts.svg');
+    expect(icon().getAttribute('width')).toBe('32');
+  });
+
+  it('shows and hides the breadcrumbs', async () => {
+    await renderApp();
+    fireEvent.click(screen.getByRole('switch', { name: 'Breadcrumbs' }));
+    expect(screen.queryByRole('navigation', { name: 'Breadcrumbs' })).toBeNull();
+    fireEvent.keyDown(window, { key: 'F1' });
+    fireEvent.change(screen.getByRole('combobox', { name: 'Command' }), { target: { value: 'show bread' } });
+    fireEvent.keyDown(screen.getByRole('combobox', { name: 'Command' }), { key: 'Enter' });
+    expect(crumbs()).toBe('DFramework›Showcase›Welcome');
+  });
+});

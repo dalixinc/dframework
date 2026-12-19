@@ -168,9 +168,11 @@ graph LR
     serve["dframework-serve<br/><i>D Server for Swing</i>"] --> swing
     serve --> servecore
     demo -. "runtime (ServiceLoader)" .-> serve
+    demo --> servecore
     servefx["dframework-serve-fx<br/><i>D Server for JavaFX</i>"] --> fx
     servefx --> servecore
     fxdemo -. "runtime (ServiceLoader)" .-> servefx
+    fxdemo --> servecore
     portscore["dframework-ports-core<br/><i>Port Watch's engine</i>"] --> core
     ports["dframework-ports<br/><i>Port Watch for Swing</i>"] --> swing
     ports --> portscore
@@ -1439,6 +1441,33 @@ says why.
 - **Not yet:** opening another window from the bar, which the reader refuses
   as "not possible yet", and signing the file.
 
+**The Meta Creator** builds applet files on screen
+([guide](USER_GUIDE.md#the-meta-creator-building-an-applet-on-screen)). The
+work is in core, in `com.dframework.core.applet`, with no toolkit:
+
+| Class | What it does |
+|---|---|
+| `AppletDraft` | An applet being written. Unlike `AppletConfig`, it can be half finished. Each item keeps its own settings, so the same plugin can be there twice. `addAgain` copies an item under a new settings name, and `retitle` keeps a suggested settings name in step with the name on the bar |
+| `AppletWriter` | Writes a draft laid out like `disk-doctor.json`, leaving out what's at its usual value. Reading what it writes gives the same `AppletConfig`: the tests try it with Disk Doctor and the guide's sample |
+| `AppletCheck` | Every problem, each with the group or item it's about. It has no rules of its own: it writes the draft and reads it back with `AppletReader`, part by part so it doesn't stop at the first, then the whole applet for what's only wrong between parts. Plugins' settings are checked with `PluginEnvironment.settingProblems`, the same as an applet starting |
+| `MetaCreatorText` | The screen's words, and small decisions such as turning typed text into a setting's value, shared by `DMetaCreator` and `FxMetaCreator` |
+| `TestRun` | Starts a saved file as a separate program: the same Java, the same jars, and the demo's main class with `--applet` |
+
+- **`PluginEnvironment.settingProblems`** is new and public. It gives every
+  problem with an item's settings rather than throwing at the first, and the
+  package-private `check` used when an applet starts now calls it.
+- **`InstalledPlugins.plugins()`** gives the plugin objects, on or off, for the
+  check to ask. Starting and stopping them stays with the host.
+- **`Json.hasComments`** says whether saving over a file would lose comments.
+- **Test run is a separate program** because an applet sets the theme and
+  icon set for its whole program, and closing an applet ends its program. It
+  passes on `user.home`, `java.util.prefs.userRoot` and `prism.order`, so a
+  demo started with a throwaway settings folder test-runs with it too. A
+  modular program (the JavaFX demo) is started as a module again.
+- **Each toolkit lists its own themes.** The Swing library doesn't know
+  JavaFX's themes, nor JavaFX Swing's, so the other one is typed. Listing both
+  would need the theme names in core.
+
 **Trust.** Plugins run in the host's class loader with the host's
 permissions, exactly like ActiveX controls. There's no sandbox, and
 documentation says so. Separate class loaders, for unloading plugins or
@@ -2216,6 +2245,15 @@ written, so it's built on the JDK instead.
   `<requests>` tags, marked as data: request paths come from the network
   and can say anything.
 - **Its icon** is Erin's `d-server`, a jewel and a flat icon.
+- **DFramework Web from the demos.** `WebLauncher` serves the browser
+  version for the demos' *Web* group, which is why both demos depend on
+  this module directly. It looks for `web/dist` above where the demo started
+  and above its jars, so a demo run from Gradle or installed anywhere in the
+  repository finds it. It serves on port 8100 rather than the D Server's
+  8000, so the two can run together, and on the same port each time,
+  because the browser keeps the web app's choices for each address. If 8100
+  is taken, any free port does. `WebScreen` and `WebPage` in the demos only
+  show it; `WebLauncherTest` serves a made-up build.
 
 **A layout catch found on the way.** In JavaFX, *Under the hood*'s history
 table reported a larger minimum height once it had rows. The split had
@@ -2397,7 +2435,7 @@ files and applets are in the [design note](design/os-commander-and-configuration
 
 ## 7. Testing strategy
 
-**818 tests**, all run by `./gradlew build`, at home and on GitHub.
+**861 tests**, all run by `./gradlew build`, at home and on GitHub.
 
 ### Checks on GitHub
 
@@ -2409,7 +2447,7 @@ shows how `main` is doing.
 |---|---|
 | `.github/workflows/build.yml` | Runs `./gradlew build` on all three systems, with Temurin Java 21. The checks are called `build (ubuntu)`, `build (windows)` and `build (macos)`. A failure on one doesn't stop the others |
 | `.github/scripts/TestSummary.java` | Counts the tests, and lists any that failed or were skipped, on the run's summary page |
-| `.github/workflows/release.yml` | Puts the jars in a draft release when a version tag is pushed. See [Releases](#releases) below |
+| `.github/workflows/release.yml` | Puts the jars and the demos in a draft release when a version tag is pushed. See [Releases](#releases) below |
 | `.github/dependabot.yml` | Each week, looks for newer libraries and actions, and opens a pull request for each. It waits until a release is two weeks old, except for security fixes, and stays on JavaFX 21 and AtlantaFX 2 |
 
 **A green tick isn't the whole story.** A test that can't run on a system
@@ -2481,9 +2519,25 @@ Dale chooses both. To make a release:
    seen only by people who can change the repository.
 4. Read it, edit the notes, then choose **Publish release**, or delete it.
 
-**What's in it:** one zip, such as `dframework-4.3.0-jars.zip`, holding every
-module's jar with its `-sources` and `-javadoc` jars, 90 in all, and
-`SHA256SUMS.txt` to check them with `sha256sum -c SHA256SUMS.txt`. The notes start as a list of the pull requests
+**What's in it:**
+
+| Download | What it is |
+|---|---|
+| `dframework-4.3.0-jars.zip` | Every module's jar with its `-sources` and `-javadoc` jars, 90 in all, and a `SHA256SUMS.txt` for them |
+| `dframework-demo-4.3.0.zip` | The Swing showcase, for any system |
+| `dframework-fx-demo-4.3.0-linux.zip`, `-linux-aarch64`, `-win`, `-mac`, `-mac-aarch64` | The JavaFX showcase, one for each system |
+| `SHA256SUMS.txt` | Checksums for all the zips |
+
+Each demo is Gradle's usual distribution: a folder with `bin` (start
+scripts for Linux, macOS and Windows) and `lib` (every jar it needs). It
+needs Java 21 installed. JavaFX's own jars differ from system to system,
+so `dframework-fx/build.gradle.kts` takes `-PjavafxPlatform=win` (or `mac`,
+`mac-aarch64`, `linux`, `linux-aarch64`) to build for a system other than
+the one it's on. Without it, the build uses this computer's, as before.
+
+The release notes begin with `.github/release-notes.md`, which says what
+each download is and how to start it. Edit that file to change them for
+every release. The notes start as a list of the pull requests
 merged since the last release (the first lists them all).
 
 **It stops, and makes nothing,** if:
@@ -2501,9 +2555,10 @@ To try again, delete the tag (`git push --delete origin v4.3.0`, then
 release needs. GitHub gives each run its own key for that and takes it back
 when the run ends, so there's no secret to set up or keep.
 
-**A rehearsal.** A pull request that changes `release.yml` runs it too, as a
-check called `release`. It does everything except make the release, and the
-zip is kept on the run's page for a week as `release-rehearsal`.
+**A rehearsal.** A pull request that changes `release.yml`, the release notes,
+or the two JavaFX build files runs it too, as a check called `release`. It
+does everything except make the release. The downloads are kept on the run's
+page for a week as `release-rehearsal`, and the notes are on its summary.
 
 ### Headless first
 
@@ -2565,6 +2620,7 @@ static void requireDisplay() {
 | the guide's sample operation file | `UserGuideExamplesTest` loads it with the real reader |
 | the Plugin Manager | `InstalledPluginsTest` turns plugins on and off with a list for a screen. `DPluginManagerTest` and `FxPluginManagerTest` do it on a real bar, with one plugin that can't start, and change settings through the form |
 | applets | `AppletReaderTest` and `ConfiguredPreferencesTest` need no toolkit. `DAppletTest` and `FxAppletTest` build a window from a file with one plugin twice and one missing. `AppletFilesTest` (both demos) checks every file in `applets/`, and the guide's sample, against the real plugins |
+| the Meta Creator | `AppletWriterTest` writes Disk Doctor and the guide's sample and reads them back the same, and checks the layout. `AppletCheckTest` finds every kind of problem and warning, each in its place. `AppletDraftTest` builds a bar, and `TestRunTest` checks the command a test run starts. `DMetaCreatorTest` and `FxMetaCreatorTest` open Disk Doctor, change it, check it, save it and read it back, refuse to save one with errors, and build one from scratch with the same plugin twice |
 | one plugin opening another | `DPluginHostTest` and `FxPluginHostTest` open a plugin that understands one key, ignores another and throws on a third |
 | App Manager's views | `AppsPluginTest` (Swing and JavaFX) mounts the plugin on an engine pointed at a throwaway home, answers its questions through hooks, and starts, quits and resets the test app, checking the command preview, the audit records and the status line |
 | calling Claude | a local fake Messages API serving server-sent events (`ClaudeAssistantTest`), and stand-in assistants (`DExplainPaneTest`, `FxExplainPaneTest`, which streams, stops and sends nothing without credentials) |
@@ -2740,6 +2796,10 @@ The user's own audit log showed which steps they had taken.
 - **Applets' files** are read by OS Commander alone so far; the other plugins
   take no settings from them. Copies of OS Commander in one applet share a
   history file.
+- **The Meta Creator (V1)** drops comments when it saves, and opens only files
+  the reader accepts: a file with a mistake in it has to be fixed by hand
+  first. It doesn't build jars or installers, sign files, or open another
+  window from the bar.
 - **Port Watch shows only your own programs** unless run as an
   administrator, and its Windows listing has run on
   GitHub's Windows computers but not yet on a real desktop.

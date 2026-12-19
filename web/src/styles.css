@@ -1,0 +1,473 @@
+/*
+ * DFramework Web's look: plain and quiet, like a desktop application. The colours are FlatLaf Light's and
+ * FlatLaf Dark's, the desktop demos' plain themes. The Outlook bar and toasts are shaded as DOutlookBar and
+ * DToast shade them. The page's data-theme attribute ("light" or "dark") picks the set.
+ */
+
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f2f2f2;            /* Panel.background */
+  --fg: #000000;
+  --muted: #8c8c8c;         /* disabled text */
+  --field: #ffffff;
+  --border: #c2c2c2;
+  --button: #ffffff;
+  --button-hover: #f7f7f7;
+  --button-pressed: #e6e6e6;
+  --accent: #2675bf;
+  --focus: #89b0d4;
+  --selection: #2675bf;
+  --bar: #dfdfdf;           /* the panel colour shaded by 0.92, as DOutlookBar does */
+  --item-hover: rgb(0 0 0 / 12%);
+  --item-selected: rgb(0 0 0 / 24%);
+  --card: #ffffff;          /* a toast */
+  --shadow: rgb(0 0 0 / 18%);
+  --link: #2675bf;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #3c3f41;
+  --fg: #bbbbbb;
+  --muted: #888888;
+  --field: #45494a;
+  --border: #5e6060;
+  --button: #4c5052;
+  --button-hover: #53575a;
+  --button-pressed: #5c6164;
+  --accent: #4b6eaf;
+  --focus: #3d6185;
+  --selection: #4b6eaf;
+  --bar: #4b4f51;           /* shaded by 1.25 */
+  --item-hover: rgb(187 187 187 / 12%);
+  --item-selected: rgb(187 187 187 / 24%);
+  --card: #505254;          /* the panel lightened by a tenth */
+  --shadow: rgb(0 0 0 / 45%);
+  --link: #589df6;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font: 14px/1.4 system-ui, -apple-system, 'Segoe UI', Ubuntu, Cantarell, 'Noto Sans', sans-serif;
+}
+
+h1 { font-size: 1.6em; margin: 0 0 0.4em; font-weight: 600; }
+h2 { font-size: 1.2em; margin: 1.2em 0 0.4em; font-weight: 600; }
+h3 { font-size: 1.05em; margin: 1.2em 0 0.4em; font-weight: 600; }
+code, kbd { font-family: ui-monospace, 'Cascadia Mono', 'DejaVu Sans Mono', monospace; font-size: 0.95em; }
+kbd { border: 1px solid var(--border); border-radius: 3px; padding: 0 4px; background: var(--field); }
+.muted { color: var(--muted); }
+.problem { color: #e0443e; }
+
+/* Buttons, lists and fields, like FlatLaf's */
+button,
+select,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  background: var(--button);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 4px 12px;
+  cursor: pointer;
+}
+
+button:hover { background: var(--button-hover); }
+button:active { background: var(--button-pressed); }
+
+select,
+input {
+  background: var(--field);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 4px 6px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+/* The window: header, then the bar beside the screen, then the status bar */
+.app {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  height: 100%;
+}
+
+.app-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.app-name { font-weight: 600; }
+
+.header-choices {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.app-body {
+  display: flex;
+  min-height: 0;
+}
+
+.app-content {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+}
+
+.status-bar {
+  display: flex;
+  justify-content: space-between;
+  padding: 3px 10px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+}
+
+/* The Outlook bar */
+.outlook-bar {
+  display: flex;
+  flex-direction: column;
+  width: 150px;   /* about the desktop bar's width */
+  flex-shrink: 0;
+  border-right: 1px solid var(--border);
+}
+
+.bar-header {
+  border-radius: 0;
+  border-width: 0 0 1px;
+  padding: 5px 4px;
+  text-align: center;
+  width: 100%;
+}
+
+.bar-header[aria-expanded='true'] { font-weight: 600; }
+
+.bar-items {
+  flex: 1;
+  overflow-y: auto;
+  background: var(--bar);
+  padding: 6px 2px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border-bottom: 1px solid var(--border);
+}
+
+.bar-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  background: transparent;
+  border: none;
+  border-radius: 5px;
+  margin: 0 3px;
+  padding: 6px 4px;
+  text-align: center;
+}
+
+.bar-item:hover,
+.bar-item:focus-visible { background: var(--item-hover); }
+.bar-item.selected { background: var(--item-selected); }
+.bar-item:active { background: var(--item-selected); }
+.bar-caption { white-space: pre-line; }
+
+/* The breadcrumbs */
+.breadcrumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  padding: 7px 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.crumb { display: inline-flex; align-items: center; }
+.crumb-separator { color: var(--muted); margin: 0 7px; }
+.crumb-here { font-weight: 600; }
+
+.crumb-link {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--link);
+}
+
+.crumb-link:hover { background: none; text-decoration: underline; }
+
+/* A switch, like DToggleSwitch */
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: none;
+  border: none;
+  padding: 2px;
+}
+
+.switch:hover,
+.switch:active { background: none; }
+
+.switch-track {
+  position: relative;
+  width: 30px;
+  height: 17px;
+  border-radius: 9px;
+  background: var(--border);
+  transition: background 0.15s;
+}
+
+.switch-knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: #ffffff;
+  transition: left 0.15s;
+}
+
+.switch[aria-checked='true'] .switch-track { background: var(--accent); }
+.switch[aria-checked='true'] .switch-knob { left: 15px; }
+
+/* Screens */
+.screen { padding: 14px 18px; }
+
+.panel {
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 8px 14px 12px;
+  margin: 0 0 16px;
+}
+
+.panel legend { padding: 0 4px; }
+.form-row { display: flex; align-items: center; gap: 12px; margin: 8px 0; }
+.form-label { width: 90px; flex-shrink: 0; }
+.buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.about { display: flex; gap: 20px; align-items: flex-start; max-width: 720px; }
+.about p { margin: 0 0 0.7em; }
+.tries { max-width: 720px; padding-left: 20px; }
+.tries li { margin: 4px 0; }
+
+/* The icon gallery */
+.choices { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 10px; }
+.find { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.find input { flex: 1; max-width: 420px; }
+
+.icon-grid {
+  display: flex;
+  flex-wrap: wrap;
+  list-style: none;
+  margin: 0;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--field);
+}
+
+.icon-grid.backdrop-light { background: #ffffff; color: #243b50; }
+.icon-grid.backdrop-dark { background: #1e2a35; color: #d9e7f2; }
+
+.icon-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 4px;
+  background: transparent;
+  border: 1px solid transparent;
+  color: inherit;
+}
+
+.icon-tile:hover { background: rgb(127 127 127 / 14%); }
+.icon-tile span { font-size: 0.92em; overflow-wrap: anywhere; }
+.hint { margin-top: 8px; }
+
+/* An applet, in a frame of its own */
+.applet-frame {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+  box-shadow: 0 2px 10px var(--shadow);
+  max-width: 980px;
+}
+
+.applet-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  font-weight: 600;
+  border-bottom: 1px solid var(--border);
+}
+
+.applet-body { display: flex; height: 470px; }
+.applet-content { flex: 1; min-width: 0; overflow: auto; }
+.plugin-preview { padding: 10px 16px 16px; }
+.plugin-heading { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.plugin-heading h2 { margin: 0; }
+.sample-note { color: #b07d00; font-weight: 600; }
+[data-theme='dark'] .sample-note { color: #e2a100; }
+
+table.settings,
+table.sample {
+  border-collapse: collapse;
+  min-width: 60%;
+}
+
+table.settings th,
+table.settings td,
+table.sample th,
+table.sample td {
+  border: 1px solid var(--border);
+  padding: 4px 10px;
+  text-align: left;
+}
+
+table.settings th,
+table.sample th { background: var(--bar); font-weight: 600; }
+table.sample { font-style: italic; }
+
+/* The command palette */
+.palette-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgb(0 0 0 / 15%);
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding-top: 12vh;
+  z-index: 20;
+}
+
+.palette {
+  width: min(580px, 92vw);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 8px 28px var(--shadow);
+  overflow: hidden;
+}
+
+.palette-input {
+  width: 100%;
+  border: none;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  padding: 10px 12px;
+  font-size: 1.1em;
+  background: transparent;
+}
+
+.palette-input:focus-visible { outline: none; }
+
+.palette-list {
+  list-style: none;
+  margin: 0;
+  padding: 4px 0;
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+.palette-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 5px 12px;
+  cursor: pointer;
+}
+
+.palette-row.chosen { background: var(--selection); color: #ffffff; }
+.palette-row.chosen .palette-category { color: rgb(255 255 255 / 75%); }
+.palette-category { color: var(--muted); }
+.palette-match { font-weight: 700; }
+.palette-recent { color: var(--muted); font-size: 0.9em; }
+.palette-row.chosen .palette-recent { color: rgb(255 255 255 / 75%); }
+.palette-empty { padding: 8px 12px; color: var(--muted); }
+
+/* Toasts, like DToast: a card with the type's colour down the left */
+.toast-stack {
+  position: fixed;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(360px, 92vw);
+}
+
+.toast-top-left { top: 16px; left: 16px; }
+.toast-top-center { top: 16px; left: 50%; transform: translateX(-50%); }
+.toast-top-right { top: 16px; right: 16px; }
+.toast-bottom-left { bottom: 34px; left: 16px; }
+.toast-bottom-center { bottom: 34px; left: 50%; transform: translateX(-50%); }
+.toast-bottom-right { bottom: 34px; right: 16px; }
+
+.toast {
+  --accent-type: #2f80ed;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 10px 10px 14px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-left: 5px solid var(--accent-type);
+  border-radius: 8px;
+  box-shadow: 0 3px 12px var(--shadow);
+  cursor: pointer;
+  animation: toast-in 0.18s ease-out;
+}
+
+.toast-type-info { --accent-type: #2f80ed; }
+.toast-type-success { --accent-type: #27ae60; }
+.toast-type-warning { --accent-type: #e2a100; }
+.toast-type-error { --accent-type: #e0443e; }
+.toast-accent-fill { fill: var(--accent-type); }
+.toast-icon { flex-shrink: 0; margin-top: 1px; }
+.toast-text { flex: 1; overflow-wrap: anywhere; }
+.toast-title { font-weight: 600; }
+.toast-action { padding: 2px 10px; }
+
+.toast-close {
+  background: none;
+  border: none;
+  padding: 0 4px;
+  color: var(--muted);
+  font-size: 1.2em;
+  line-height: 1;
+}
+
+@keyframes toast-in {
+  from { opacity: 0; translate: 0 6px; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast { animation: none; }
+  .switch-track,
+  .switch-knob { transition: none; }
+}
