@@ -255,7 +255,9 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   **Applets** are whole applications described by one file: a name, a theme,
   the plugins on the bar and their settings, some of which can be fixed. The
   same file runs in Swing (`DApplet`) and JavaFX (`FxApplet`).
-  [Disk Doctor](applets/disk-doctor.json) is one.
+  [Disk Doctor](applets/disk-doctor.json) is one. **The Meta Creator**
+  (`DMetaCreator`, `FxMetaCreator`) builds them on screen, checks them with the
+  same rules, and saves the file.
   Plugins can also use an AI assistant (`AiAssistant`): with `dframework-ai`
   and an `ANTHROPIC_API_KEY`, Claude explains a result in plain English.
   The plugin API is shared by both toolkits: identity, lifecycle, settings,

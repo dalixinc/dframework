@@ -163,6 +163,7 @@ Spectrum Jewels ([§28](#icons-dicons-swingicons-fxicons)):
 | | Log Call, Open Call, Time Sheet | Placeholders honouring the 2005 VB6 original |
 | **Admin** | Users, Settings, Backup, About | Placeholders, and an About box with the DFramework version, the Java version and the theme (also under *Help › About DFramework*) |
 | | Plugin Manager | Every installed plugin: turn one off or on while the demo runs, see its version and where it came from, and change its settings |
+| | Meta Creator | Build an applet like Disk Doctor without writing its file by hand: choose the plugins, set them up, check, save and run it |
 | **Plugins** | DNS Dig | A plugin found at runtime: run `dig` lookups, see the parsed answers, and see exactly which command runs |
 | | Git Browser | Explore a git repository read-only: common commands from a dropdown, a drawn commit graph, and git's raw objects (commits, trees, blobs) |
 | | Time in Java | A talk in a plugin: Java's date and time APIs from 1996 to today, then GPS and Einstein, every example compiled and run live |
@@ -221,6 +222,9 @@ Things to try:
 - **Admin › Plugin Manager** (both demos): turn **D Server** off and watch it
   leave the bar, then turn it on again. Choose **OS Commander** to change its
   settings from there.
+- **Admin › Meta Creator** (both demos): **Open…** `applets/disk-doctor.json`,
+  choose *Disks*, change its time limit, and look at the **File** tab. Save it
+  under a new name, then **Test run** it.
 - **Disk Doctor**: another application altogether, made of the same plugins
   and described by [one file](#an-application-from-a-file-applets). Start it
   with `./gradlew :dframework-demo:run --args="--applet disk-doctor"`, or the
@@ -236,7 +240,8 @@ side, laid out like the Swing demo with an **Outlook bar** on the left.
 breadcrumb trail above follows; **Refresh** shows the busy overlay with a
 progress ring, and Esc cancels it). *Plugins* holds every JavaFX plugin it finds:
 DNS Dig, the Git Browser, Time in Java, App Manager, the D Server, Port Watch,
-the Certificate Inspector and OS Commander. *Admin* has the **Plugin Manager**.
+the Certificate Inspector and OS Commander. *Admin* has the **Plugin Manager**
+and the **Meta Creator**.
 *Help › About DFramework* shows the version.
 <kbd>Ctrl+Shift+P</kbd> or <kbd>F1</kbd> opens the command palette: try
 `go dig`, then `dracula`. *Theme › Classic Outlook Bar* gives the bar its
@@ -1619,6 +1624,48 @@ public final class Swatch implements DPlugin {
     }
 }
 ```
+
+### The Meta Creator: building an applet on screen
+
+The **Meta Creator** writes applet files for you. It's in the *Admin* group of
+both demos, beside the Plugin Manager.
+
+- **Start** with **New**, which gives an applet called *My applet* with one
+  group, or **Open…** an applet file, such as `applets/disk-doctor.json`.
+- **The bar** is on the left: groups in bold, with their plugins underneath.
+  Choose a plugin in the list below it and press **Add** to put it in the
+  chosen group. **Add group**, **Up**, **Down** and **Remove** do what they say.
+- **Choose a group or a plugin** to change it on the **Details** tab. The
+  applet's own settings come first: its name, id, themes, breadcrumbs and
+  icons. A plugin has the name it has on the bar, its icon colour, the name
+  its settings are kept under, and which group it's in.
+- **Its settings** are below, as the plugin describes them. Leave a setting
+  empty for the plugin's own default. Tick **Fixed** to stop people using the
+  applet from changing it. A plugin that describes no settings says so.
+- **The same plugin twice**: choose it and press **Add again**. The copy gets
+  its own settings, starting as a copy of the first one's. Rename it, and the
+  name its settings are kept under follows, unless you've chosen one yourself.
+- **Check** lists every problem on the **Problems** tab, each saying which
+  group or plugin it's about. Double-click one to go there. Errors stop the
+  file being saved. Warnings don't: a plugin that isn't installed here, or a
+  colour the *Classic* icons can't show.
+- **The File tab** shows exactly what will be saved.
+- **Save** and **Save as…** check first, and ask before saving over a file.
+- **Run it** shows the two commands that run the saved file, one for each
+  demo, with **Copy**. **Test run** starts it in a window of its own; closing
+  that window leaves the Meta Creator open.
+
+The JavaFX theme is a list in the JavaFX demo and typed in the Swing one, and
+the other way round for the Swing theme. The other demo checks a typed name
+when it runs the file.
+
+Plugins that are off in the Plugin Manager are still offered, marked *(off
+here)*: an applet starts its own copies, whatever the demo has turned off.
+
+> **Saving drops comments.** A file saved by the Meta Creator has no `//`
+> comments, because they're lost when the file is read. When you open a file
+> that has some, it says so. Saving over it offers to save a copy beside it
+> instead, such as `disk-doctor-copy.json`.
 
 ### AI assistance: `AiAssistant`
 
