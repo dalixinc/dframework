@@ -425,7 +425,7 @@ As each JavaFX component was written, Claudelet moved the part that doesn't draw
 
 ### Results (14 Dec, on the `os-commander` branch)
 
-**816 tests, no failures, two skipped** (Quartus counted 387 on 9 Dec; 598 on 13 Dec, before the icon gallery and OS Commander).
+**818 tests, no failures, two skipped** (Quartus counted 387 on 9 Dec; 598 on 13 Dec, before the icon gallery and OS Commander).
 
 | Module | Tests |
 |---|---|

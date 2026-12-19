@@ -19,6 +19,7 @@ import java.util.stream.Stream;
 
 import com.dframework.core.applet.AppletConfig.Group;
 import com.dframework.core.applet.AppletConfig.Item;
+import com.dframework.core.icon.IconColour;
 import com.dframework.core.icon.IconSet;
 import com.dframework.core.json.Json;
 import com.dframework.core.json.JsonException;
@@ -144,7 +145,7 @@ public final class AppletReader {
                 throw new AppletException("there are no settings called \"" + with + "\" for " + plugin + " under \"plugins\"");
             }
         }
-        Item read = new Item(plugin, item.text("as"), with, config);
+        Item read = new Item(plugin, item.text("as"), colour(item.text("colour")), with, config);
         item.done();
         if (!used.add(read.instance())) {
             throw new AppletException(plugin + " is on the bar twice with the same settings. Give each its own, with \"with\"");
@@ -217,7 +218,21 @@ public final class AppletReader {
         return set;
     }
 
-    private static String word(IconSet set) {
+    private static IconColour colour(String word) throws AppletException {
+        if (word.isEmpty()) {
+            return IconColour.DEFAULT;
+        }
+        List<IconColour> choices = Stream.of(IconColour.values()).filter(each -> each != IconColour.DEFAULT).toList();
+        for (IconColour each : choices) {
+            if (word(each).equals(word)) {
+                return each;
+            }
+        }
+        throw new AppletException("\"colour\" can be " + choices.stream().map(AppletReader::word).collect(Collectors.joining(", "))
+                + ", not \"" + word + "\"");
+    }
+
+    private static String word(Enum<?> set) {
         return set.name().toLowerCase(Locale.ROOT);
     }
 

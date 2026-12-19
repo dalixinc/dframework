@@ -14,9 +14,10 @@
   // The Outlook bar: its groups, and the plugins in each.
   "bar": [
     {"group": "Examine", "items": [
-      // The same plugin twice, each with its own settings from below.
-      {"plugin": "com.dframework.os", "as": "Disks", "with": "disks"},
-      {"plugin": "com.dframework.os", "as": "Logs", "with": "logs"}
+      // The same plugin twice, each with its own icon colour and its own settings from below.
+      // "colour" can be cyan, amber, emerald or ruby. Leave it out for the usual icon.
+      {"plugin": "com.dframework.os", "as": "Disks", "colour": "amber", "with": "disks"},
+      {"plugin": "com.dframework.os", "as": "Logs", "colour": "emerald", "with": "logs"}
     ]},
     {"group": "Tools", "items": [
       {"plugin": "com.dframework.apps"}

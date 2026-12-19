@@ -18,6 +18,7 @@ import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.SwingConstants;
 
+import com.dframework.core.icon.IconColour;
 import com.dframework.core.plugin.PluginRuntime;
 import com.dframework.swing.util.SwingIcons;
 
@@ -41,15 +42,18 @@ public class DPluginPane extends JPanel {
     private final transient PluginRuntime<JComponent> runtime;
     private final JPanel header = new JPanel(new BorderLayout(8, 0));
 
-    /** @param name what to call it here, usually the plugin's own name */
-    DPluginPane(DPlugin plugin, String name, PluginContextFactory contexts) {
+    /**
+     * @param name   what to call it here, usually the plugin's own name
+     * @param colour the colour of its icon
+     */
+    DPluginPane(DPlugin plugin, String name, IconColour colour, PluginContextFactory contexts) {
         super(new BorderLayout());
         this.plugin = plugin;
         this.context = contexts.create(plugin, this);
         this.runtime = new PluginRuntime<>(plugin, context, () -> plugin.createView(context));
 
-        JLabel title = new JLabel(name, headerIcon(plugin), SwingConstants.LEADING);
-        SwingIcons.onChange(() -> title.setIcon(headerIcon(plugin)));
+        JLabel title = new JLabel(name, headerIcon(plugin, colour), SwingConstants.LEADING);
+        SwingIcons.onChange(() -> title.setIcon(headerIcon(plugin, colour)));
         title.setFont(title.getFont().deriveFont(Font.BOLD, title.getFont().getSize2D() * 1.15f));
         title.setIconTextGap(8);
         JLabel description = new JLabel(plugin.description());
@@ -139,9 +143,9 @@ public class DPluginPane extends JPanel {
     }
 
     /** The plugin's flat icon, or its own icon at 20 pixels under Classic or without an icon id. */
-    private static Icon headerIcon(DPlugin plugin) {
+    private static Icon headerIcon(DPlugin plugin, IconColour colour) {
         String id = plugin.iconId();
-        return Optional.ofNullable(id).flatMap(i -> SwingIcons.small(i, 24)).orElseGet(() -> small(plugin.icon()));
+        return Optional.ofNullable(id).flatMap(i -> SwingIcons.small(i, 24, colour)).orElseGet(() -> small(plugin.icon()));
     }
 
     private static Icon small(Icon icon) {
