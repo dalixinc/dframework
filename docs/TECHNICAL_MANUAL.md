@@ -2409,6 +2409,7 @@ shows how `main` is doing.
 |---|---|
 | `.github/workflows/build.yml` | Runs `./gradlew build` on all three systems, with Temurin Java 21. The checks are called `build (ubuntu)`, `build (windows)` and `build (macos)`. A failure on one doesn't stop the others |
 | `.github/scripts/TestSummary.java` | Counts the tests, and lists any that failed or were skipped, on the run's summary page |
+| `.github/workflows/release.yml` | Puts the jars in a draft release when a version tag is pushed. See [Releases](#releases) below |
 | `.github/dependabot.yml` | Each week, looks for newer libraries and actions, and opens a pull request for each. It waits until a release is two weeks old, except for security fixes, and stays on JavaFX 21 and AtlantaFX 2 |
 
 **A green tick isn't the whole story.** A test that can't run on a system
@@ -2458,6 +2459,51 @@ Without `CI`, that one test is skipped and the rest run as usual.
 The tests run afresh each time (`--no-build-cache`), so a tick never comes
 from an earlier run's results. The workflow can only read the repository and
 uses no secrets.
+
+### Releases
+
+`.github/workflows/release.yml` makes a **draft** GitHub Release when a tag
+beginning with `v` is pushed. It never changes the version or makes a tag:
+Dale chooses both. To make a release:
+
+1. Set `version` in `gradle.properties` (say `4.3.0`), through a pull
+   request as usual, and merge it.
+2. Tag that commit on `main` and push the tag:
+
+   ```sh
+   git switch main && git pull
+   git tag -a v4.3.0 -m "DFramework 4.3.0"
+   git push origin v4.3.0
+   ```
+
+3. Under **Actions**, the *release* run builds and tests everything on Linux,
+   then makes the draft. It's under **Releases** on the repository's page,
+   seen only by people who can change the repository.
+4. Read it, edit the notes, then choose **Publish release**, or delete it.
+
+**What's in it:** one zip, such as `dframework-4.3.0-jars.zip`, holding every
+module's jar with its `-sources` and `-javadoc` jars, 90 in all, and
+`SHA256SUMS.txt` to check them with `sha256sum -c SHA256SUMS.txt`. The notes start as a list of the pull requests
+merged since the last release (the first lists them all).
+
+**It stops, and makes nothing,** if:
+
+- the tag doesn't match the version: `v4.3.0` with `version=4.2.0` would
+  give jars called 4.2.0;
+- the tag isn't on a commit on `main`;
+- a test fails;
+- a release for that tag already exists.
+
+To try again, delete the tag (`git push --delete origin v4.3.0`, then
+`git tag -d v4.3.0`) and any draft, fix the cause, and tag again.
+
+**Permissions.** This workflow alone can write to the repository, which a
+release needs. GitHub gives each run its own key for that and takes it back
+when the run ends, so there's no secret to set up or keep.
+
+**A rehearsal.** A pull request that changes `release.yml` runs it too, as a
+check called `release`. It does everything except make the release, and the
+zip is kept on the run's page for a week as `release-rehearsal`.
 
 ### Headless first
 

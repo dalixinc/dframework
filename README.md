@@ -314,7 +314,8 @@ Requires JDK 21 (`JAVA_HOME` must point at it).
 GitHub runs the same build on Linux, Windows and macOS for every pull
 request. The Technical Manual's
 [Checks on GitHub](docs/TECHNICAL_MANUAL.md#checks-on-github) says how to
-read it.
+read it. Pushing a version tag, such as `v4.3.0`, puts the jars in a draft
+release: see [Releases](docs/TECHNICAL_MANUAL.md#releases).
 
 ## Third-party look and feels
 
