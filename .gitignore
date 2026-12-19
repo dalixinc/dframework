@@ -13,3 +13,9 @@ bin/
 .classpath
 .project
 .settings/
+
+# DFramework Web: installed packages, the build, and what web/scripts/sync-assets.mjs copies in
+web/node_modules/
+web/dist/
+web/public/icons/
+web/public/applets/
