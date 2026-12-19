@@ -7,6 +7,8 @@ description = "JavaFX showcase for DFramework, hosting its JavaFX plugins"
 
 dependencies {
     implementation(project(":dframework-fx"))
+    // The D Server's engine, which serves DFramework Web for the Web group.
+    implementation(project(":dframework-serve-core"))
     // Found at run time through ServiceLoader, like the Swing demo's plugins.
     runtimeOnly(project(":dframework-dig-fx"))
     runtimeOnly(project(":dframework-git-fx"))

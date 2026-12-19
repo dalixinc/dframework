@@ -171,6 +171,7 @@ Spectrum Jewels ([§28](#icons-dicons-swingicons-fxicons)):
 | | Port Watch | Which programs are listening on which ports and who they're talking to, with one click to the owning app in App Manager |
 | | Certificate Inspector | A server's whole TLS certificate chain: who each certificate is for, who signed it, and when it expires, with any problem in words |
 | | OS Commander | What's in this computer, what it's doing and what's gone wrong: 89 read-only operations in plain words, with the command behind each |
+| **Web** | DFramework Web | The browser version, in the repository's `web/` folder: served on this computer and opened in your browser (both demos) |
 
 Things to try:
 
@@ -225,6 +226,9 @@ Things to try:
   and described by [one file](#an-application-from-a-file-applets). Start it
   with `./gradlew :dframework-demo:run --args="--applet disk-doctor"`, or the
   same with `:dframework-fx-demo:run` for JavaFX.
+- **Web › DFramework Web** (both demos): once it's built (`cd web`, `npm ci`,
+  `npm run build`), **Open DFramework Web** serves it on this computer and
+  opens it in your browser. Closing the demo stops it.
 - **Help › About DFramework**: the library's version, also at the right of
   the status bar.
 

@@ -59,6 +59,7 @@ import com.dframework.core.icon.DIcons;
 import com.dframework.core.icon.IconSet;
 import com.dframework.fx.FxIcons;
 import com.dframework.fx.applet.FxApplet;
+import com.dframework.serve.WebLauncher;
 
 /** The JavaFX showcase: a stage, live themes, validated fields, and every plugin on the module path. */
 public final class FxDemoApp extends Application {
@@ -68,6 +69,8 @@ public final class FxDemoApp extends Application {
     private final Label status = new Label();
     private final ToggleGroup themes = new ToggleGroup();
     private final FxPluginHost host = new FxPluginHost();
+    /** Serves DFramework Web for the Web group, once someone opens it. */
+    private final WebLauncher web = new WebLauncher();
     /** What's running instead of the demo, if anything is. */
     private FxApplet applet;
 
@@ -119,6 +122,7 @@ public final class FxDemoApp extends Application {
     @Override
     public void stop() {
         host.disposeAll();
+        web.stop();   // its server would otherwise keep the program running
         if (applet != null) {
             applet.dispose();
         }
@@ -172,6 +176,9 @@ public final class FxDemoApp extends Application {
             show(screens, pane);
         });
         addScreen(bar.addGroup("Admin"), screens, "Plugin\nManager", "check.GIF", "plugins", new FxPluginManager(host));
+        // DFramework Web, the browser version in web/: served on this computer and opened in the browser.
+        addScreen(bar.addGroup(WebLauncher.GROUP), screens, "DFramework\nWeb", "palette.GIF", "dframework",
+                new WebPage(web));
         return bar;
     }
 
