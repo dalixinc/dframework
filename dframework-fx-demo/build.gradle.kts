@@ -29,6 +29,12 @@ tasks.processResources {
     from(rootProject.file("applets")) { into("applets") }
 }
 
+// A download for another system (-PjavafxPlatform=win, see dframework-fx) is named for it,
+// such as dframework-fx-demo-4.3.0-win.zip, and unzips into a folder of the same name.
+providers.gradleProperty("javafxPlatform").orNull?.let { platform ->
+    distributions.main { distributionClassifier = platform }
+}
+
 application {
     mainModule = "com.dframework.fxdemo"
     mainClass = "com.dframework.fxdemo.FxDemoApp"

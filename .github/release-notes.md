@@ -1,0 +1,18 @@
+## Downloads
+
+The demos need **Java 21** installed. Unzip one, then run `bin/dframework-demo`
+(or `bin/dframework-fx-demo`). On Windows, run the `.bat` file in `bin` instead.
+
+| File | What it is |
+|---|---|
+| `dframework-demo-VERSION.zip` | The Swing showcase, for any system |
+| `dframework-fx-demo-VERSION-linux.zip` | The JavaFX showcase for Linux |
+| `dframework-fx-demo-VERSION-linux-aarch64.zip` | The JavaFX showcase for Linux on ARM, such as a Raspberry Pi |
+| `dframework-fx-demo-VERSION-win.zip` | The JavaFX showcase for Windows |
+| `dframework-fx-demo-VERSION-mac.zip` | The JavaFX showcase for a Mac with an Intel processor |
+| `dframework-fx-demo-VERSION-mac-aarch64.zip` | The JavaFX showcase for a Mac with Apple silicon (M1 and later) |
+| `dframework-VERSION-jars.zip` | Every module's jar, with its sources and Javadoc, for building on DFramework |
+| `SHA256SUMS.txt` | To check a download: `sha256sum -c SHA256SUMS.txt --ignore-missing` |
+
+Either showcase can also run Disk Doctor, an application made from one file:
+`bin/dframework-demo --applet disk-doctor`.

@@ -2409,7 +2409,7 @@ shows how `main` is doing.
 |---|---|
 | `.github/workflows/build.yml` | Runs `./gradlew build` on all three systems, with Temurin Java 21. The checks are called `build (ubuntu)`, `build (windows)` and `build (macos)`. A failure on one doesn't stop the others |
 | `.github/scripts/TestSummary.java` | Counts the tests, and lists any that failed or were skipped, on the run's summary page |
-| `.github/workflows/release.yml` | Puts the jars in a draft release when a version tag is pushed. See [Releases](#releases) below |
+| `.github/workflows/release.yml` | Puts the jars and the demos in a draft release when a version tag is pushed. See [Releases](#releases) below |
 | `.github/dependabot.yml` | Each week, looks for newer libraries and actions, and opens a pull request for each. It waits until a release is two weeks old, except for security fixes, and stays on JavaFX 21 and AtlantaFX 2 |
 
 **A green tick isn't the whole story.** A test that can't run on a system
@@ -2481,9 +2481,25 @@ Dale chooses both. To make a release:
    seen only by people who can change the repository.
 4. Read it, edit the notes, then choose **Publish release**, or delete it.
 
-**What's in it:** one zip, such as `dframework-4.3.0-jars.zip`, holding every
-module's jar with its `-sources` and `-javadoc` jars, 90 in all, and
-`SHA256SUMS.txt` to check them with `sha256sum -c SHA256SUMS.txt`. The notes start as a list of the pull requests
+**What's in it:**
+
+| Download | What it is |
+|---|---|
+| `dframework-4.3.0-jars.zip` | Every module's jar with its `-sources` and `-javadoc` jars, 90 in all, and a `SHA256SUMS.txt` for them |
+| `dframework-demo-4.3.0.zip` | The Swing showcase, for any system |
+| `dframework-fx-demo-4.3.0-linux.zip`, `-linux-aarch64`, `-win`, `-mac`, `-mac-aarch64` | The JavaFX showcase, one for each system |
+| `SHA256SUMS.txt` | Checksums for all the zips |
+
+Each demo is Gradle's usual distribution: a folder with `bin` (start
+scripts for Linux, macOS and Windows) and `lib` (every jar it needs). It
+needs Java 21 installed. JavaFX's own jars differ from system to system,
+so `dframework-fx/build.gradle.kts` takes `-PjavafxPlatform=win` (or `mac`,
+`mac-aarch64`, `linux`, `linux-aarch64`) to build for a system other than
+the one it's on. Without it, the build uses this computer's, as before.
+
+The release notes begin with `.github/release-notes.md`, which says what
+each download is and how to start it. Edit that file to change them for
+every release. The notes start as a list of the pull requests
 merged since the last release (the first lists them all).
 
 **It stops, and makes nothing,** if:
@@ -2501,9 +2517,10 @@ To try again, delete the tag (`git push --delete origin v4.3.0`, then
 release needs. GitHub gives each run its own key for that and takes it back
 when the run ends, so there's no secret to set up or keep.
 
-**A rehearsal.** A pull request that changes `release.yml` runs it too, as a
-check called `release`. It does everything except make the release, and the
-zip is kept on the run's page for a week as `release-rehearsal`.
+**A rehearsal.** A pull request that changes `release.yml`, the release notes,
+or the two JavaFX build files runs it too, as a check called `release`. It
+does everything except make the release. The downloads are kept on the run's
+page for a week as `release-rehearsal`, and the notes are on its summary.
 
 ### Headless first
 

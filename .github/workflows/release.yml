@@ -1,6 +1,6 @@
 # When Dale pushes a version tag, such as v4.2.0, builds and tests DFramework
-# and puts its jars in a draft GitHub Release. Nothing is made public: Dale
-# reads the draft, then publishes it or deletes it.
+# and puts its jars and the two demos in a draft GitHub Release. Nothing is
+# made public: Dale reads the draft, then publishes it or deletes it.
 # See "Releases" in docs/TECHNICAL_MANUAL.md, section 7.
 #
 # This workflow never changes the version or makes a tag. Dale does both.
@@ -11,10 +11,15 @@ on:
   push:
     tags: ['v*']
 
-  # A rehearsal: a pull request that changes this file. It does everything but
-  # make the release, so a change here is tried before it's needed.
+  # A rehearsal: a pull request that changes this file, the release notes, or
+  # how the JavaFX demo is built for each system. It does everything but make
+  # the release, so a change here is tried before it's needed.
   pull_request:
-    paths: ['.github/workflows/release.yml']
+    paths:
+      - .github/workflows/release.yml
+      - .github/release-notes.md
+      - dframework-fx/build.gradle.kts
+      - dframework-fx-demo/build.gradle.kts
 
 # The same tag pushed twice quickly mustn't make two releases at once.
 concurrency:
@@ -95,8 +100,35 @@ jobs:
           (cd build && zip -q -r "../release/$JARS.zip" "$JARS")
           ls -l release
 
-      # A rehearsal keeps the zip on the run's page for a week, to look at.
-      - name: Keep the jars (rehearsal)
+      # The demos, ready to run with Java 21: each zip is a folder with bin/ (start
+      # scripts for Linux, macOS and Windows) and lib/ (every jar it needs).
+      # The Swing demo runs anywhere. JavaFX's own jars differ from system to
+      # system, so the JavaFX demo is made once for each, choosing its JavaFX
+      # with -PjavafxPlatform (see dframework-fx/build.gradle.kts).
+      - name: Zip the demos
+        run: |
+          VERSION=$(sed -n 's/^version=//p' gradle.properties)
+          ./gradlew :dframework-demo:distZip
+          cp "dframework-demo/build/distributions/dframework-demo-$VERSION.zip" release/
+          for PLATFORM in linux linux-aarch64 win mac mac-aarch64; do
+            ./gradlew :dframework-fx-demo:distZip -PjavafxPlatform="$PLATFORM"
+            cp "dframework-fx-demo/build/distributions/dframework-fx-demo-$VERSION-$PLATFORM.zip" release/
+          done
+          # One list of checksums for every download.
+          (cd release && sha256sum *.zip > SHA256SUMS.txt)
+          ls -l release
+
+      # The notes begin with .github/release-notes.md, which says what each
+      # download is, with VERSION replaced by the version. They are shown on the
+      # run's summary page too, so a rehearsal shows them.
+      - name: Write the notes
+        run: |
+          VERSION=$(sed -n 's/^version=//p' gradle.properties)
+          sed "s/VERSION/$VERSION/g" .github/release-notes.md > build/release-notes.md
+          cat build/release-notes.md >> "$GITHUB_STEP_SUMMARY"
+
+      # A rehearsal keeps the downloads on the run's page for a week, to look at.
+      - name: Keep the downloads (rehearsal)
         if: env.IS_TAG != 'true'
         uses: actions/upload-artifact@v7
         with:
@@ -105,14 +137,14 @@ jobs:
           retention-days: 7
 
       # A draft, seen only by people who can change the repository, until Dale
-      # publishes it. --generate-notes lists the pull requests merged since the
-      # last release, for Dale to edit. --verify-tag stops it making a tag of
-      # its own if the one pushed has gone.
+      # publishes it. --notes puts the notes above first, and --generate-notes
+      # adds the pull requests merged since the last release, for Dale to edit.
+      # --verify-tag stops it making a tag of its own if the one pushed has gone.
       - name: Make the draft release
         if: env.IS_TAG == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$TAG" release/* \
-            --draft --verify-tag --generate-notes \
+            --draft --verify-tag --generate-notes --notes "$(cat build/release-notes.md)" \
             --title "DFramework ${TAG#v}"
