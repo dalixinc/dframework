@@ -77,7 +77,7 @@ public final class AppletReader {
         String name = file.needed("name");
         String id = file.text("id");
         if (id.isEmpty()) {
-            id = name.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-").replaceAll("^-|-$", "");
+            id = idFrom(name);
         }
         if (!id.matches(NAME) || id.length() > Preferences.MAX_NAME_LENGTH) {
             throw new AppletException("it needs an \"id\" of small letters, digits and hyphens, to keep its settings under");
@@ -130,6 +130,11 @@ public final class AppletReader {
             }
         }
         return new AppletConfig(id, name, swingTheme, fxTheme, breadcrumbs, iconSet, bar);
+    }
+
+    /** The id an applet gets when its file gives none: its name in small letters, with hyphens between the words. */
+    static String idFrom(String name) {
+        return name.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-").replaceAll("^-|-$", "");
     }
 
     private static Item item(Part item, Map<String, Map<String, PluginConfig>> settings, Set<String> used) throws AppletException {

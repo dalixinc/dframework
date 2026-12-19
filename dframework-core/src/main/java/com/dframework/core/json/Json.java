@@ -42,6 +42,25 @@ public final class Json {
     }
 
     /**
+     * Whether {@code text} has a {@code //} comment in it, outside its texts in quotes. Writing what was read loses
+     * them, so this says when saving over a file would.
+     */
+    public static boolean hasComments(String text) {
+        boolean quoted = false;
+        for (int at = 0; at < text.length(); at++) {
+            char c = text.charAt(at);
+            if (quoted && c == '\\') {
+                at++;   // whatever comes next is part of the text, even a quote
+            } else if (c == '"') {
+                quoted = !quoted;
+            } else if (!quoted && text.startsWith("//", at)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
      * Writes what {@link #parse} reads, on one line.
      *
      * @param value maps with text names, lists, text, numbers, true or false, and {@code null}
