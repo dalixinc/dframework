@@ -45,6 +45,7 @@ import com.dframework.fx.nav.DBreadcrumbBar.Crumb;
 import com.dframework.fx.nav.DBreadcrumbBar;
 import com.dframework.fx.nav.DOutlookBar;
 import com.dframework.fx.plugin.FxPluginHost;
+import com.dframework.fx.plugin.FxMetaCreator;
 import com.dframework.fx.plugin.FxPluginManager;
 import com.dframework.fx.theme.FxTheme;
 import com.dframework.fx.theme.FxThemeManager;
@@ -153,7 +154,7 @@ public final class FxDemoApp extends Application {
     /**
      * The Outlook bar, as in the Swing demo: the showcase screens, then every
      * plugin found on the module path (such as DNS Dig, from dframework-dig-fx),
-     * grouped by category, and the Plugin Manager. Nothing here names a plugin.
+     * grouped by category, and the Plugin Manager and Meta Creator. Nothing here names a plugin.
      */
     private DOutlookBar navigation(StackPane screens, DBreadcrumbBar crumbs) {
         DOutlookBar bar = new DOutlookBar();
@@ -171,7 +172,12 @@ public final class FxDemoApp extends Application {
             }
             show(screens, pane);
         });
-        addScreen(bar.addGroup("Admin"), screens, "Plugin\nManager", "check.GIF", "plugins", new FxPluginManager(host));
+        DOutlookBar.Group admin = bar.addGroup("Admin");
+        addScreen(admin, screens, "Plugin\nManager", "check.GIF", "plugins", new FxPluginManager(host));
+        // Builds applet files like Disk Doctor. Its Test run starts this demo again, with --applet and the file.
+        FxMetaCreator creator = new FxMetaCreator(host);
+        creator.allowTestRun(FxDemoApp.class);
+        addScreen(admin, screens, "Meta\nCreator", "BOOK02.GIF", "applet-builder", creator);
         return bar;
     }
 

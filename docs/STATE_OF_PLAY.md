@@ -423,15 +423,15 @@ As each JavaFX component was written, Claudelet moved the part that doesn't draw
 - **Headless first:** most component tests need no display.
 - **Seams instead of robots:** tests inject stand-ins (a `ConfirmCloser.Prompt` instead of a real dialog, `echo` and `sleep` instead of dig, a local fake server instead of Claude, a temporary git repository built by the test).
 
-### Results (19 Dec, on `main`)
+### Results (19 Dec, on `meta-creator`)
 
-**818 tests, no failures, two skipped** (Quartus counted 387 on 9 Dec; 598 on 13 Dec, before the icon gallery and OS Commander).
+**851 tests, no failures, two skipped** (Quartus counted 387 on 9 Dec; 598 on 13 Dec, before the icon gallery and OS Commander).
 
 | Module | Tests |
 |---|---|
-| `dframework-swing` | 162 |
-| `dframework-core` | 119 |
-| `dframework-fx` | 90 |
+| `dframework-swing` | 176 |
+| `dframework-core` | 160 |
+| `dframework-fx` | 103 |
 | `dframework-os-core` | 89 |
 | `dframework-time-core` | 50 |
 | `dframework-apps-core`, `dframework-git-core` | 33 each |
@@ -522,7 +522,7 @@ Dale's order, agreed on 12 December: one at a time, each on its own branch and p
    - **Certificate Inspector**: a host's whole TLS chain as `openssl s_client` shows it, who signed what, and when each expires. **Done** (#23), with the version raised to 4.1.0. It uses Java's own TLS rather than running `openssl`. It now has its own jewel.
    - The brochure's other ideas, for later: Log Lens, Startup Manager, Disk Map, Package Desk, JVM Inspector.
 3. **OS Commander**: **built**, as 4.2.0, and waiting for Dale's tests. Several 4.2.x releases are expected. The [design note](design/os-commander-and-configuration.md) proposes what comes after: configuration files, applets and a Hacking tab. Its safety levels are **built**, with a check on home-made operations, and so is the configuration file: an application described by one file, with Disk Doctor (`applets/disk-doctor.json`) as the example.
-4. **Plugin infrastructure**: a Plugin Manager (turn plugins on and off, see versions and where each came from, change settings) is **built**. Still to come: a starter template for new plugins, and tidy-ups (icon listeners that can't be removed, plugins that can't be unloaded).
+4. **Plugin infrastructure**: a Plugin Manager (turn plugins on and off, see versions and where each came from, change settings) is **built**, and so is the first part of the **Meta Creator**: building, checking and saving applet files on screen, in both demos. Still to come: a starter template for new plugins, and tidy-ups (icon listeners that can't be removed, plugins that can't be unloaded).
 5. **Finish roadmap step 5:** bring the JavaFX showcase's own screens up to the Swing one's.
 
 Still worth doing, from the 9 December list:

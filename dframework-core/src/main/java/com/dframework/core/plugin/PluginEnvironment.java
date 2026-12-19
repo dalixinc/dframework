@@ -95,18 +95,30 @@ public final class PluginEnvironment {
      */
     static void check(AppletConfig applet, List<? extends Plugin> installed) throws AppletException {
         for (AppletConfig.Item item : applet.items()) {
-            for (Plugin plugin : installed) {
-                if (plugin.id().equals(item.plugin())) {
-                    for (Map.Entry<String, Object> setting : item.settings().values().entrySet()) {
-                        Optional<String> problem = plugin.settingProblem(setting.getKey(), setting.getValue());
-                        if (problem.isPresent()) {
-                            throw new AppletException(applet.name() + ": \"" + setting.getKey() + "\" in " + item.plugin() + ", "
-                                    + item.with() + ": " + problem.get());
-                        }
-                    }
-                }
+            List<String> problems = settingProblems(item, installed);
+            if (!problems.isEmpty()) {
+                throw new AppletException(applet.name() + ": " + problems.get(0));
             }
         }
+    }
+
+    /**
+     * What's wrong with the settings {@code item} gives its plugin, in plain words: every problem, in the order the
+     * file gives the settings, each naming the setting, such as {@code "limit.seconds" in com.dframework.os, disks:
+     * it should be a whole number.} Empty if they're all right, or if the plugin isn't installed. It goes by the
+     * plugin's own {@link Plugin#settingProblem}, as an applet starting does. The Meta Creator uses it to check before
+     * saving.
+     */
+    public static List<String> settingProblems(AppletConfig.Item item, List<? extends Plugin> installed) {
+        List<String> problems = new ArrayList<>();
+        Optional<? extends Plugin> plugin = installed.stream().filter(each -> each.id().equals(item.plugin())).findFirst();
+        if (plugin.isPresent()) {
+            for (Map.Entry<String, Object> setting : item.settings().values().entrySet()) {
+                plugin.get().settingProblem(setting.getKey(), setting.getValue()).ifPresent(problem -> problems.add(
+                        "\"" + setting.getKey() + "\" in " + item.plugin() + ", " + item.with() + ": " + problem));
+            }
+        }
+        return problems;
     }
 
     /**

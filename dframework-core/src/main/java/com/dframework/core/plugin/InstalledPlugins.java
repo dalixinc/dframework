@@ -100,6 +100,14 @@ public final class InstalledPlugins<P extends Plugin, V> {
         return entries.values().stream().map(Entry::info).toList();
     }
 
+    /**
+     * The plugins themselves, on or off, in the same order. The Meta Creator asks them whether they understand an
+     * applet's settings. Leave starting and stopping them to the host.
+     */
+    public List<P> plugins() {
+        return entries.values().stream().map(entry -> entry.plugin).toList();
+    }
+
     /** What couldn't be loaded, and why: a line for each. */
     public List<String> skipped() {
         return Collections.unmodifiableList(skipped);

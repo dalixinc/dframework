@@ -1439,6 +1439,33 @@ says why.
 - **Not yet:** opening another window from the bar, which the reader refuses
   as "not possible yet", and signing the file.
 
+**The Meta Creator** builds applet files on screen
+([guide](USER_GUIDE.md#the-meta-creator-building-an-applet-on-screen)). The
+work is in core, in `com.dframework.core.applet`, with no toolkit:
+
+| Class | What it does |
+|---|---|
+| `AppletDraft` | An applet being written. Unlike `AppletConfig`, it can be half finished. Each item keeps its own settings, so the same plugin can be there twice. `addAgain` copies an item under a new settings name, and `retitle` keeps a suggested settings name in step with the name on the bar |
+| `AppletWriter` | Writes a draft laid out like `disk-doctor.json`, leaving out what's at its usual value. Reading what it writes gives the same `AppletConfig`: the tests try it with Disk Doctor and the guide's sample |
+| `AppletCheck` | Every problem, each with the group or item it's about. It has no rules of its own: it writes the draft and reads it back with `AppletReader`, part by part so it doesn't stop at the first, then the whole applet for what's only wrong between parts. Plugins' settings are checked with `PluginEnvironment.settingProblems`, the same as an applet starting |
+| `MetaCreatorText` | The screen's words, and small decisions such as turning typed text into a setting's value, shared by `DMetaCreator` and `FxMetaCreator` |
+| `TestRun` | Starts a saved file as a separate program: the same Java, the same jars, and the demo's main class with `--applet` |
+
+- **`PluginEnvironment.settingProblems`** is new and public. It gives every
+  problem with an item's settings rather than throwing at the first, and the
+  package-private `check` used when an applet starts now calls it.
+- **`InstalledPlugins.plugins()`** gives the plugin objects, on or off, for the
+  check to ask. Starting and stopping them stays with the host.
+- **`Json.hasComments`** says whether saving over a file would lose comments.
+- **Test run is a separate program** because an applet sets the theme and
+  icon set for its whole program, and closing an applet ends its program. It
+  passes on `user.home`, `java.util.prefs.userRoot` and `prism.order`, so a
+  demo started with a throwaway settings folder test-runs with it too. A
+  modular program (the JavaFX demo) is started as a module again.
+- **Each toolkit lists its own themes.** The Swing library doesn't know
+  JavaFX's themes, nor JavaFX Swing's, so the other one is typed. Listing both
+  would need the theme names in core.
+
 **Trust.** Plugins run in the host's class loader with the host's
 permissions, exactly like ActiveX controls. There's no sandbox, and
 documentation says so. Separate class loaders, for unloading plugins or
@@ -2397,7 +2424,7 @@ files and applets are in the [design note](design/os-commander-and-configuration
 
 ## 7. Testing strategy
 
-**818 tests**, all run by `./gradlew build`, at home and on GitHub.
+**851 tests**, all run by `./gradlew build`, at home and on GitHub.
 
 ### Checks on GitHub
 
@@ -2582,6 +2609,7 @@ static void requireDisplay() {
 | the guide's sample operation file | `UserGuideExamplesTest` loads it with the real reader |
 | the Plugin Manager | `InstalledPluginsTest` turns plugins on and off with a list for a screen. `DPluginManagerTest` and `FxPluginManagerTest` do it on a real bar, with one plugin that can't start, and change settings through the form |
 | applets | `AppletReaderTest` and `ConfiguredPreferencesTest` need no toolkit. `DAppletTest` and `FxAppletTest` build a window from a file with one plugin twice and one missing. `AppletFilesTest` (both demos) checks every file in `applets/`, and the guide's sample, against the real plugins |
+| the Meta Creator | `AppletWriterTest` writes Disk Doctor and the guide's sample and reads them back the same, and checks the layout. `AppletCheckTest` finds every kind of problem and warning, each in its place. `AppletDraftTest` builds a bar, and `TestRunTest` checks the command a test run starts. `DMetaCreatorTest` and `FxMetaCreatorTest` open Disk Doctor, change it, check it, save it and read it back, refuse to save one with errors, and build one from scratch with the same plugin twice |
 | one plugin opening another | `DPluginHostTest` and `FxPluginHostTest` open a plugin that understands one key, ignores another and throws on a third |
 | App Manager's views | `AppsPluginTest` (Swing and JavaFX) mounts the plugin on an engine pointed at a throwaway home, answers its questions through hooks, and starts, quits and resets the test app, checking the command preview, the audit records and the status line |
 | calling Claude | a local fake Messages API serving server-sent events (`ClaudeAssistantTest`), and stand-in assistants (`DExplainPaneTest`, `FxExplainPaneTest`, which streams, stops and sends nothing without credentials) |
@@ -2757,6 +2785,10 @@ The user's own audit log showed which steps they had taken.
 - **Applets' files** are read by OS Commander alone so far; the other plugins
   take no settings from them. Copies of OS Commander in one applet share a
   history file.
+- **The Meta Creator (V1)** drops comments when it saves, and opens only files
+  the reader accepts: a file with a mistake in it has to be fixed by hand
+  first. It doesn't build jars or installers, sign files, or open another
+  window from the bar.
 - **Port Watch shows only your own programs** unless run as an
   administrator, and its Windows listing has run on
   GitHub's Windows computers but not yet on a real desktop.
