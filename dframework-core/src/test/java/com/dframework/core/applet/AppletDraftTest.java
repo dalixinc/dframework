@@ -64,6 +64,12 @@ class AppletDraftTest {
         AppletDraft.Item more = draft.addAgain(logs, "Logs");
         assertThat(more.with()).as("not the same as another copy's").isEqualTo("logs-2");
         assertThat(draft.suggestWith("com.dframework.os", "!!!", null)).isEqualTo("settings");
+
+        draft.retitle(more, "Errors");
+        assertThat(more.with()).as("still the suggested one, so it follows").isEqualTo("errors");
+        more.setWith("my-own");
+        draft.retitle(more, "Warnings");
+        assertThat(more.with()).as("chosen, so it stays").isEqualTo("my-own");
     }
 
     @Test

@@ -195,6 +195,18 @@ public final class AppletDraft {
     }
 
     /**
+     * Gives {@code item} a new name on the bar. If its settings name is still the one suggested from its old name, it
+     * follows, so "Disks 2" renamed "Logs" keeps its settings under "logs". A settings name someone chose stays.
+     */
+    public void retitle(Item item, String title) {
+        boolean suggested = !item.with.isEmpty() && item.with.equals(suggestWith(item.plugin, item.title, item));
+        item.setTitle(title);
+        if (suggested) {
+            item.with = suggestWith(item.plugin, title, item);
+        }
+    }
+
+    /**
      * A name for {@code item}'s settings made from {@code title}, such as "disks" from "Disks", that no other copy of
      * {@code plugin} on the bar uses. It follows the file's rule for names: small letters, digits and hyphens.
      */

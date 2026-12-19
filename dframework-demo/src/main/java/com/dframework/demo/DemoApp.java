@@ -48,6 +48,7 @@ import com.dframework.swing.nav.DBreadcrumbBar;
 import com.dframework.swing.nav.DBreadcrumbBar.Crumb;
 import com.dframework.swing.nav.DOutlookBar;
 import com.dframework.swing.notify.DToast;
+import com.dframework.swing.plugin.DMetaCreator;
 import com.dframework.swing.plugin.DPluginHost;
 import com.dframework.swing.plugin.DPluginManager;
 import com.dframework.swing.theme.DTheme;
@@ -246,8 +247,9 @@ public final class DemoApp {
 
     /**
      * Adds every plugin on the classpath (such as DNS Dig, from the dframework-dig
-     * jar) to the Outlook bar, and the Plugin Manager to the Admin group. Nothing here names a plugin: dropping another plugin
-     * jar on the classpath is enough for it to appear.
+     * jar) to the Outlook bar, and the Plugin Manager and Meta Creator to the Admin
+     * group. Nothing here names a plugin: dropping another plugin jar on the
+     * classpath is enough for it to appear.
      */
     private static void installPlugins(DOutlookBar nav, JPanel screens, CardLayout cards) {
         DPluginHost host = new DPluginHost();
@@ -260,6 +262,10 @@ public final class DemoApp {
         });
         DOutlookBar.Group admin = nav.getGroups().stream().filter(group -> group.getTitle().equals("Admin")).findFirst().orElseThrow();
         addScreen(admin, screens, cards, "Plugin\nManager", "cdrom1.gif", "plugins", new DPluginManager(host));
+        // Builds applet files like Disk Doctor. Its Test run starts this demo again, with --applet and the file.
+        DMetaCreator creator = new DMetaCreator(host);
+        creator.allowTestRun(DemoApp.class);
+        addScreen(admin, screens, cards, "Meta\nCreator", "BOOK02.GIF", "applet-builder", creator);
         // Stop plugins' background work (such as a running dig) when the application exits.
         Runtime.getRuntime().addShutdownHook(new Thread(host::disposeAll, "dframework-plugin-shutdown"));
     }
