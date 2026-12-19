@@ -2,15 +2,15 @@
 
 | | |
 |---|---|
-| **Date** | 14 December 2026 |
-| **`main`** | [`4e562ae`](https://github.com/dalixinc/dframework/commit/4e562ae), "Merge pull request #35 from dalixinc/applet-config" (14 Dec) |
+| **Date** | 19 December 2026 |
+| **`main`** | [`6551b06`](https://github.com/dalixinc/dframework/commit/6551b06), "Merge pull request #37 from dalixinc/applet-icon-colours" (19 Dec) |
 | **Version** | 4.2.0 (4.1.2, 4.1.1 and 4.1.0 before that, 4.0.0 at the revival), shown at the right of both demos' status bars and in *Help › About DFramework* |
-| **Open work** | The Plugin Manager, on the branch `plugin-manager`. Next: a release workflow. Dale's tests of OS Commander on Windows and Arch are still to come. |
+| **Open work** | A release workflow, on the branch `release-workflow`. Dale's tests of OS Commander on Windows and Arch are still to come. |
 | **Repository** | https://github.com/dalixinc/dframework (public) |
 
-*A living document. It will be edited as the work moves on. It describes the branch `plugin-manager`, which is `main` plus the Plugin Manager.*
+*A living document. It will be edited as the work moves on. It describes the branch `release-workflow`, which is `main` plus the release workflow.*
 
-*First written by Quartus for Dale on 9 December, from a read-only look at the repository. Brought up to date by Claudelet on 12 December, after PRs #6 to #18 landed, again after #19 (the D Server) and #20, on 13 December with Port Watch and then the Certificate Inspector, and on 14 December with OS Commander. The work described here is by Dale, Claudelet and the Image 7 team, with icons by Erin.*
+*First written by Quartus for Dale on 9 December, from a read-only look at the repository. Brought up to date by Claudelet on 12 December, after PRs #6 to #18 landed, again after #19 (the D Server) and #20, on 13 December with Port Watch and then the Certificate Inspector, on 14 December with OS Commander, and on 19 December with the Plugin Manager and releases. The work described here is by Dale, Claudelet and the Image 7 team, with icons by Erin.*
 
 ---
 
@@ -423,7 +423,7 @@ As each JavaFX component was written, Claudelet moved the part that doesn't draw
 - **Headless first:** most component tests need no display.
 - **Seams instead of robots:** tests inject stand-ins (a `ConfirmCloser.Prompt` instead of a real dialog, `echo` and `sleep` instead of dig, a local fake server instead of Claude, a temporary git repository built by the test).
 
-### Results (14 Dec, on the `os-commander` branch)
+### Results (19 Dec, on `main`)
 
 **818 tests, no failures, two skipped** (Quartus counted 387 on 9 Dec; 598 on 13 Dec, before the icon gallery and OS Commander).
 
@@ -463,7 +463,7 @@ Results are written as XML under each module's `build/test-results/test/`. For t
 
 ## 9. Branches and pull requests
 
-**The work up to #35 is merged:** OS Commander (#27), the checks on GitHub (#28), OS Commander's safety levels (#33) and applets (#35) came after the table below. Dependabot also opens pull requests of its own, to update libraries. The merged feature branches `fx-busy-overlay`, `fx-collapsible-pane`, `fx-icon-theme`, `d-server`, `state-of-play-dec12`, `port-watch` and `cert-inspector` can be deleted if they're still on GitHub.
+**The work up to #37 is merged:** OS Commander (#27), the checks on GitHub (#28), OS Commander's safety levels (#33), applets (#35), the Plugin Manager (#36) and icon colours for applets (#37) came after the table below. Dependabot also opens pull requests of its own, to update libraries. The merged feature branches `fx-busy-overlay`, `fx-collapsible-pane`, `fx-icon-theme`, `d-server`, `state-of-play-dec12`, `port-watch` and `cert-inspector` can be deleted if they're still on GitHub.
 
 | Pull requests | What | How they reached `main` |
 |---|---|---|
@@ -491,7 +491,7 @@ Results are written as XML under each module's `build/test-results/test/`. For t
 | **`Platform.exit`** | `DStage`'s `EXIT` and `CONFIRM_EXIT` call `Platform.exit()`, which ends the whole JavaFX application. In JavaFX, closing a stage only hides it, so `DISPOSE` and `HIDE` behave alike (the window can be shown again). |
 | **Wayland** | Under native Wayland, programs can't position their own windows, so remembered positions may be ignored. The manual says JavaFX runs through XWayland under the GNOME Wayland session, as Swing does, and that remembered bounds worked there. |
 | **AtlantaFX controls** | AtlantaFX's own `ToggleSwitch` only draws in AtlantaFX themes; under Modena it's invisible. Solved: DFramework's JavaFX `DToggleSwitch` replaced it everywhere. Worth remembering for any other AtlantaFX control. |
-| **No tags** | There are **no git tags and no releases**. The "checkpoints" are branch tips and commits only. |
+| **No tags yet** | There are **no git tags and no releases** so far. Pushing a tag such as `v4.2.0` now makes a draft release with the jars ([manual, section 7](TECHNICAL_MANUAL.md#releases)). |
 | **Skipped tests** | GitHub builds and tests every pull request on Linux, Windows and macOS. Tests that can't run on a system skip themselves, so look at the counts on the run's summary page, not just the tick. |
 | **Stacked pull requests** | Merged bottom-up, a stack never reaches `main` (see [section 9](#9-branches-and-pull-requests)). Work now goes in one branch and pull request at a time. |
 | **Global icon set** | The icon set (Jewels, Spectrum, Classic) is one setting for the whole application, like the theme, and the icon listeners are never removed, so short-lived dialogs shouldn't register them. |
@@ -527,7 +527,7 @@ Dale's order, agreed on 12 December: one at a time, each on its own branch and p
 
 Still worth doing, from the 9 December list:
 
-- **Mark checkpoints with tags.** There are still no tags. A tag on `main` now, at the end of the JavaFX port, would be a good first one.
+- **Mark checkpoints with tags.** There are still no tags. Pushing one now makes a draft release. A tag on `main` now, at the end of the JavaFX port, would be a good first one.
 - ~~**Automatic test runs**~~: **done**, on Linux, Windows and macOS. Still to do on GitHub's website: protect `main` so the three checks must pass, and turn on CodeQL.
 - **Publishing:** decide how outside apps get the JavaFX 21 pin before publishing `dframework-fx`.
 - **The JavaFX training course for Dale:** the plan and lesson 1 are in `docs/javafx-course/`.
