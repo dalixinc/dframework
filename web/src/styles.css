@@ -61,7 +61,7 @@ body,
 body {
   background: var(--bg);
   color: var(--fg);
-  font: 13px/1.4 system-ui, -apple-system, 'Segoe UI', Ubuntu, Cantarell, 'Noto Sans', sans-serif;
+  font: 14px/1.4 system-ui, -apple-system, 'Segoe UI', Ubuntu, Cantarell, 'Noto Sans', sans-serif;
 }
 
 h1 { font-size: 1.6em; margin: 0 0 0.4em; font-weight: 600; }
@@ -152,7 +152,7 @@ input {
 .outlook-bar {
   display: flex;
   flex-direction: column;
-  width: 132px;
+  width: 150px;   /* about the desktop bar's width */
   flex-shrink: 0;
   border-right: 1px solid var(--border);
 }
