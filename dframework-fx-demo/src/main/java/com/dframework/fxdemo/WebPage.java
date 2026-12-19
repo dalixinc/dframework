@@ -65,6 +65,12 @@ final class WebPage extends VBox {
         }));
         look.setOnAction(e -> lookAgain());
         lookAgain();
+        // Look again each time the page is shown, so a build made while the demo runs is found.
+        visibleProperty().addListener((o, was, now) -> {
+            if (now && !(found instanceof WebLauncher.Built)) {
+                lookAgain();
+            }
+        });
     }
 
     /** Serves the app if it isn't being served, and asks the system to open it. */

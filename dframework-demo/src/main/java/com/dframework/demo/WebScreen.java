@@ -5,6 +5,7 @@ import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.Toolkit;
 import java.awt.datatransfer.StringSelection;
+import java.awt.event.HierarchyEvent;
 import java.io.IOException;
 import java.util.function.Supplier;
 
@@ -84,6 +85,13 @@ final class WebScreen extends JPanel {
         }));
         look.addActionListener(e -> lookAgain());
         lookAgain();
+        // Look again each time the screen is shown, so a build made while the demo runs is found.
+        addHierarchyListener(e -> {
+            if ((e.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0 && isShowing()
+                    && !(found instanceof WebLauncher.Built)) {
+                lookAgain();
+            }
+        });
     }
 
     /** Serves the app if it isn't being served, and asks the system to open it. */

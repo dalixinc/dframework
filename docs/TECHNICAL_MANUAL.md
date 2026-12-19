@@ -2435,7 +2435,7 @@ files and applets are in the [design note](design/os-commander-and-configuration
 
 ## 7. Testing strategy
 
-**861 tests**, all run by `./gradlew build`, at home and on GitHub.
+**862 tests**, all run by `./gradlew build`, at home and on GitHub.
 
 ### Checks on GitHub
 

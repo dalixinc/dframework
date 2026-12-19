@@ -65,7 +65,8 @@ class WebPageTest {
             Files.writeString(web.resolve("dist/index.html"), "<!DOCTYPE html>");
             found.set(WebLauncher.find(List.of(repo)));
             onFx(() -> {
-                screen[0].look.fire();
+                screen[0].setVisible(false);
+                screen[0].setVisible(true);   // shown again, as the showcase does: it looks again by itself
                 assertThat(screen[0].status.getText()).startsWith("Ready to open");
                 assertThat(screen[0].open.isDisabled()).isFalse();
                 assertThat(screen[0].stop.isDisabled()).isTrue();

@@ -425,7 +425,7 @@ As each JavaFX component was written, Claudelet moved the part that doesn't draw
 
 ### Results (19 Dec, on `web-launcher`)
 
-**861 tests, no failures, two skipped** (Quartus counted 387 on 9 Dec; 598 on 13 Dec, before the icon gallery and OS Commander).
+**862 tests, no failures, two skipped** (Quartus counted 387 on 9 Dec; 598 on 13 Dec, before the icon gallery and OS Commander).
 
 | Module | Tests |
 |---|---|
@@ -440,7 +440,7 @@ As each JavaFX component was written, Claudelet moved the part that doesn't draw
 | `dframework-certs-core` | 16 |
 | `dframework-ports-core` | 14 |
 | `dframework-os-fx`, `dframework-os` | 12 each |
-| `dframework-demo` | 10 |
+| `dframework-demo` | 11 |
 | `dframework-ai`, `dframework-fx-demo`, `dframework-ports-fx`, `dframework-ports` | 8 each |
 | `dframework-git-fx`, `dframework-time-fx` | 6 each |
 | `dframework-certs`, `dframework-serve` | 5 each |
