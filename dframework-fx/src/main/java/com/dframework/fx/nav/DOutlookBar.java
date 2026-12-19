@@ -148,6 +148,9 @@ public class DOutlookBar extends BorderPane {
      */
     public void setSelectedItem(Item item) {
         requireOwn(item.group());
+        if (!item.visible) {
+            throw new IllegalArgumentException(item.text + " is hidden");
+        }
         if (getSelectedGroup() != item.group()) {
             setSelectedGroup(item.group());
         }
@@ -300,8 +303,9 @@ public class DOutlookBar extends BorderPane {
             return title;
         }
 
+        /** Those on the bar, in order: not any that are {@linkplain Item#setVisible hidden}. */
         public List<Item> getItems() {
-            return Collections.unmodifiableList(items);
+            return items.stream().filter(Item::isVisible).toList();
         }
 
         /**
@@ -334,6 +338,7 @@ public class DOutlookBar extends BorderPane {
         private final String text;
         private Image icon;
         private Image paletteIcon;
+        private boolean visible = true;
         private final Runnable action;
         private final VBox node = new VBox(4);
         private final ImageView view = new ImageView();
@@ -424,6 +429,22 @@ public class DOutlookBar extends BorderPane {
         /** Whether this is the bar's selected item. */
         public boolean isSelected() {
             return getSelectedItem() == this;
+        }
+
+        /** Whether it's on the bar. */
+        public boolean isVisible() {
+            return visible;
+        }
+
+        /**
+         * Takes it off the bar, keeping its place, or puts it back. While it's off it isn't one of its group's
+         * {@link Group#getItems() items}, so the command palette doesn't offer it either. Select something else first
+         * if it's selected.
+         */
+        public void setVisible(boolean visible) {
+            this.visible = visible;
+            node.setVisible(visible);
+            node.setManaged(visible);
         }
 
         /** For tests and tools: the node that shows the item. */

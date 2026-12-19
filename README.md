@@ -249,6 +249,9 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   unless you allow more, asks before every change, and never asks for
   administrator rights. The operations are data files, and you can add your
   own, which are checked and confirmed before they first run.
+  **The Plugin Manager** (`DPluginManager`, `FxPluginManager`) lists what's
+  installed, with versions, turns plugins on and off while the application
+  runs, and changes the settings of those that describe them.
   **Applets** are whole applications described by one file: a name, a theme,
   the plugins on the bar and their settings, some of which can be fixed. The
   same file runs in Swing (`DApplet`) and JavaFX (`FxApplet`).

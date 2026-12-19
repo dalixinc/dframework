@@ -1,6 +1,7 @@
 package com.dframework.core.plugin;
 
 import java.net.URL;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -89,13 +90,30 @@ public interface Plugin {
     }
 
     /**
+     * The settings this plugin has, for the Plugin Manager to show and an applet's file to set. They're saved in
+     * {@link PluginServices#preferences()} under their own names, so the plugin reads them as it would any others.
+     * The default says there are none.
+     */
+    default List<PluginSetting> settings() {
+        return List.of();
+    }
+
+    /**
+     * One of {@link #settings()} was changed from outside, by the Plugin Manager, while the plugin was running. Show the
+     * new value if it's on screen. Called on the toolkit's UI thread.
+     */
+    default void onSettingsChanged() {
+    }
+
+    /**
      * What's wrong with an application's file setting {@code setting} to {@code value}, in plain words, or empty if
      * this plugin understands it. A plugin that accepts a setting also promises that a fixed one can't be changed in
-     * its view ({@link PluginServices#configured}).
+     * its view ({@link PluginServices#configured}). The default goes by {@link #settings()}.
      *
      * @param value text, a {@link Long}, a {@link Boolean} or a list of texts
      */
     default Optional<String> settingProblem(String setting, Object value) {
-        return Optional.of(name() + " has no setting called that.");
+        return settings().stream().filter(each -> each.name().equals(setting)).findFirst()
+                .map(each -> each.problem(value)).orElseGet(() -> Optional.of(name() + " has no setting called that."));
     }
 }

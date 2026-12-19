@@ -10,6 +10,7 @@ import java.util.Optional;
 import java.util.ServiceConfigurationError;
 import java.util.ServiceLoader;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.prefs.Preferences;
 
@@ -32,6 +33,8 @@ public final class PluginEnvironment {
     /** Sorts plugins as hosts list them: by category, then by name ignoring case. */
     public static final Comparator<Plugin> ORDER =
             Comparator.comparing(Plugin::category).thenComparing(Plugin::name, String.CASE_INSENSITIVE_ORDER);
+
+    private static final String OFF = "off";
 
     private static final System.Logger LOG = System.getLogger(PluginEnvironment.class.getName());
 
@@ -68,6 +71,20 @@ public final class PluginEnvironment {
      */
     public Preferences preferencesFor(AppletConfig.Item item) {
         return new ConfiguredPreferences(settingsRoot.node(item.instance()), item.settings());
+    }
+
+    /** Whether the plugin with this id is on. They all are until someone turns one off. */
+    public boolean isOn(String id) {
+        return !settingsRoot.get(id, "").equals(OFF);
+    }
+
+    /** Saves whether a plugin is on: under its id beside the plugins' own settings, so clearing those doesn't turn it on. */
+    void setOn(String id, boolean on) {
+        if (on) {
+            settingsRoot.remove(id);
+        } else {
+            settingsRoot.put(id, OFF);
+        }
     }
 
     /**
@@ -141,6 +158,13 @@ public final class PluginEnvironment {
      * a module that declares {@code uses} for a service may load it.
      */
     public static <P extends Plugin> List<P> discover(ServiceLoader<P> loader) {
+        return discover(loader, problem -> { });
+    }
+
+    /**
+     * The same, telling {@code skipped} about each plugin that couldn't be loaded, in a line.
+     */
+    public static <P extends Plugin> List<P> discover(ServiceLoader<P> loader, Consumer<String> skipped) {
         List<P> found = new ArrayList<>();
         loader.stream().forEach(provider -> {
             try {
@@ -149,6 +173,7 @@ public final class PluginEnvironment {
                 found.add(plugin);
             } catch (ServiceConfigurationError | RuntimeException | LinkageError e) {
                 LOG.log(System.Logger.Level.ERROR, "Skipping plugin " + provider.type().getName(), e);
+                skipped.accept(provider.type().getName() + ": " + (e.getCause() == null ? e : e.getCause()));
             }
         });
         found.sort(ORDER);

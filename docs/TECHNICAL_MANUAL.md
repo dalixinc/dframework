@@ -248,7 +248,7 @@ graph LR
 | `ai` | `AiAssistant`, `AiPrompt`, `AiAnswer`, `AiException` |
 | `exec` | `CommandRunner`, `CommandLines` |
 | `applet` | `AppletConfig`, `AppletReader`, `PluginConfig`, `ConfiguredPreferences`, `AppletException`: an application described by a file |
-| `plugin` | `Plugin`, `PluginServices`, `PluginRuntime` (the lifecycle), `PluginEnvironment` (discovery, settings, AI), `PluginCommand` |
+| `plugin` | `Plugin`, `PluginServices`, `PluginRuntime` (the lifecycle), `PluginEnvironment` (discovery, settings, AI), `PluginCommand`, `InstalledPlugins` (on, off and settings), `PluginInfo`, `PluginSetting` |
 | `icon` | `DIcons` (the icon packs, by id), `IconSet` |
 
 Resources live under `com/dframework/core/`: `messages.properties` (all
@@ -272,7 +272,7 @@ user-facing text), `version.properties` (stamped at build time),
 | `button` | `DToggleSwitch` |
 | `busy` | `DBusyPanel` |
 | `panel` | `DCollapsiblePane` |
-| `plugin` | `DPlugin`, `PluginContext`, `DPluginPane`, `DPluginHost` |
+| `plugin` | `DPlugin`, `PluginContext`, `DPluginPane`, `DPluginHost`, `DPluginManager` |
 | `applet` | `DApplet`, a window built from an applet's file |
 | `ai` | `DExplainPane` |
 | `exec` | `DCommandPane` |
@@ -1385,6 +1385,29 @@ App Manager*.
   bring forward, so `canOpen` says no. The default `PluginServices`
   methods answer `false`, so a host that predates them still compiles.
 
+**The Plugin Manager.** `InstalledPlugins` in core does the work, with no
+toolkit: what was found, which are on, their settings. `DPluginManager` and
+`FxPluginManager` only show it. It's meant to become the Meta Creator's
+management console, which will need the same facts without this screen.
+- **Off means stopped.** Turning a plugin off disposes its pane, takes back its
+  palette commands and hides its Outlook bar item. The item keeps its place,
+  so the bar's order never changes; `getItems()` leaves out hidden ones, so the
+  palette and breadcrumbs need no rule of their own.
+- **On means a new copy.** A disposed plugin can't start again, so
+  `discover` is called for a fresh instance.
+- **Where it's saved:** under the plugin's id, as a key beside the plugins'
+  own nodes rather than inside one, so a plugin clearing its settings doesn't
+  turn itself on.
+- **`PluginSetting`** describes a setting: its name, words, what it can be and
+  its default. The manager draws a form from them and the applet reader checks
+  files against them. Each is saved as text under its own name, which is how
+  plugins read them already.
+- **`onSettingsChanged`** tells a running plugin, which shows the new value.
+  Showing must not save it: OS Commander's tab ignores its own updates.
+- **Versions** come from `Implementation-Version` in each jar's manifest, read
+  from the file, because `Package` doesn't offer it for a named module.
+- **In applets** there's no Plugin Manager: the file decides what's there.
+
 **Applets.** An applet is an application described by a file
 ([guide §18](USER_GUIDE.md#an-application-from-a-file-applets)). The design
 note's [section 1](design/os-commander-and-configuration.md#1-a-configuration-file)
@@ -1404,8 +1427,8 @@ says why.
   running copy. `PluginEnvironment.pluginsFor` calls `discover` again for each
   repeat. Their settings and `open` go by `id#name`; `open` with the id alone
   finds the first on the bar.
-- **`Plugin.settingProblem`** lets a plugin say what it accepts. The default
-  refuses everything, so a setting meant for a plugin that ignores it is
+- **`Plugin.settings`** lets a plugin say what it accepts, and
+  `settingProblem` checks a value against that. The default accepts nothing, so a setting meant for a plugin that ignores it is
   reported, not silently useless.
 - **`DApplet` and `FxApplet`** build the window. Choices are saved under
   `com/dframework/applets/<applet id>`.
@@ -2353,7 +2376,8 @@ files and applets are in the [design note](design/os-commander-and-configuration
   saved command is only shown, so editing the file can't run anything new.
 - **Settings** (`OsSettings`) are in the plugin's `Preferences`. A value out
   of range counts as its default. An applet's file can start or fix them, and
-  `OsSettings.problem` checks what it says by the same rules.
+  `OsSettings.described` gives the Plugin Manager and the applet reader the
+  same rules.
 - **`allow`**, from an applet's file only, is applied as the library loads
   (`OperationLibrary.only`). What isn't listed isn't there, so the menus, the
   palette and the history need no rule of their own.
@@ -2369,7 +2393,7 @@ files and applets are in the [design note](design/os-commander-and-configuration
 
 ## 7. Testing strategy
 
-**799 tests**, all run by `./gradlew build`, at home and on GitHub.
+**816 tests**, all run by `./gradlew build`, at home and on GitHub.
 
 ### Checks on GitHub
 
@@ -2489,6 +2513,7 @@ static void requireDisplay() {
 | looking at computers we don't have | `TestSystems` describes Zorin, Arch and Windows 11 machines for `FakeComputer`, a `Probe`. `CommanderTest` gives operations sample output and checks the tables; `OperationLibraryTest` checks every bundled file, including that no read-only command contains a word that changes a system |
 | OS Commander's views | `OsPluginTest` (Swing and JavaFX) mounts the plugin on a tiny made-up computer and a throwaway folder: runs, greyed operations, typed values, replaying from history, clearing it (the question answered through a hook) and settings |
 | the guide's sample operation file | `UserGuideExamplesTest` loads it with the real reader |
+| the Plugin Manager | `InstalledPluginsTest` turns plugins on and off with a list for a screen. `DPluginManagerTest` and `FxPluginManagerTest` do it on a real bar, with one plugin that can't start, and change settings through the form |
 | applets | `AppletReaderTest` and `ConfiguredPreferencesTest` need no toolkit. `DAppletTest` and `FxAppletTest` build a window from a file with one plugin twice and one missing. `AppletFilesTest` (both demos) checks every file in `applets/`, and the guide's sample, against the real plugins |
 | one plugin opening another | `DPluginHostTest` and `FxPluginHostTest` open a plugin that understands one key, ignores another and throws on a third |
 | App Manager's views | `AppsPluginTest` (Swing and JavaFX) mounts the plugin on an engine pointed at a throwaway home, answers its questions through hooks, and starts, quits and resets the test app, checking the command preview, the audit records and the status line |
@@ -2659,7 +2684,8 @@ The user's own audit log showed which steps they had taken.
 - **Icon listeners are never removed.** `SwingIcons.onChange` and
   `FxIcons.onChange` keep what they're given for the life of the
   application, so they suit screens that last as long as the app, not
-  short-lived dialogs. A `remove` returning a handle is a possible
+  short-lived dialogs. Turning a plugin off and on leaves the old copy's
+  listeners behind too: a little memory each time, until the app closes. A `remove` returning a handle is a possible
   refinement.
 - **Applets' files** are read by OS Commander alone so far; the other plugins
   take no settings from them. Copies of OS Commander in one applet share a
@@ -2868,8 +2894,8 @@ from the module path, JavaFX's supported setup. Run it with
   path, prints nothing.
 
 **Plugins:**
-- a plugin manager screen listing what's installed, with versions and
-  failures
+- ~~a plugin manager screen listing what's installed, with versions and
+  failures~~ Done, December 2026, with switches and settings too
 - an optional separate class loader per plugin directory, so plugins can be
   unloaded and their dependencies isolated
 - more plugins, written the same way as DNS Dig (ping, traceroute)

@@ -49,7 +49,7 @@ import com.dframework.swing.nav.DBreadcrumbBar.Crumb;
 import com.dframework.swing.nav.DOutlookBar;
 import com.dframework.swing.notify.DToast;
 import com.dframework.swing.plugin.DPluginHost;
-import com.dframework.swing.plugin.DPluginPane;
+import com.dframework.swing.plugin.DPluginManager;
 import com.dframework.swing.theme.DTheme;
 import com.dframework.swing.theme.ThemeManager;
 import com.dframework.swing.util.DResources;
@@ -246,14 +246,20 @@ public final class DemoApp {
 
     /**
      * Adds every plugin on the classpath (such as DNS Dig, from the dframework-dig
-     * jar) to the Outlook bar. Nothing here names a plugin: dropping another plugin
+     * jar) to the Outlook bar, and the Plugin Manager to the Admin group. Nothing here names a plugin: dropping another plugin
      * jar on the classpath is enough for it to appear.
      */
     private static void installPlugins(DOutlookBar nav, JPanel screens, CardLayout cards) {
         DPluginHost host = new DPluginHost();
-        List<DPluginPane> panes = host.addToOutlookBar(nav, DPluginHost.discover(),
-                pane -> cards.show(screens, "plugin:" + pane.getPlugin().id()));
-        panes.forEach(pane -> screens.add(pane, "plugin:" + pane.getPlugin().id()));
+        host.addInstalled(nav, pane -> {
+            String card = "plugin:" + System.identityHashCode(pane);
+            if (pane.getParent() == null) {
+                screens.add(pane, card);   // the first time, or a new copy after being turned off and on
+            }
+            cards.show(screens, card);
+        });
+        DOutlookBar.Group admin = nav.getGroups().stream().filter(group -> group.getTitle().equals("Admin")).findFirst().orElseThrow();
+        addScreen(admin, screens, cards, "Plugin\nManager", "cdrom1.gif", "plugins", new DPluginManager(host));
         // Stop plugins' background work (such as a running dig) when the application exits.
         Runtime.getRuntime().addShutdownHook(new Thread(host::disposeAll, "dframework-plugin-shutdown"));
     }

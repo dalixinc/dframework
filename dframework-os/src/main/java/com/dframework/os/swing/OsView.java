@@ -328,6 +328,9 @@ final class OsView extends JPanel {
         if (last == null) {
             refresh();
         }
+        if (tabs.getSelectedIndex() != 0 && !operations.isLoaded()) {
+            operations.load();   // what's allowed was changed elsewhere, by the Plugin Manager
+        }
         if (!isOnOperations()) {
             table.requestFocusInWindow();
         }
