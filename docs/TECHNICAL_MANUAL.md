@@ -2481,9 +2481,9 @@ Dale chooses both. To make a release:
    seen only by people who can change the repository.
 4. Read it, edit the notes, then choose **Publish release**, or delete it.
 
-**What's in it:** every module's jar, with its `-sources` and `-javadoc` jars,
-90 in all, and `SHA256SUMS.txt` to check a download with
-`sha256sum -c SHA256SUMS.txt`. The notes start as a list of the pull requests
+**What's in it:** one zip, such as `dframework-4.3.0-jars.zip`, holding every
+module's jar with its `-sources` and `-javadoc` jars, 90 in all, and
+`SHA256SUMS.txt` to check them with `sha256sum -c SHA256SUMS.txt`. The notes start as a list of the pull requests
 merged since the last release (the first lists them all).
 
 **It stops, and makes nothing,** if:
@@ -2503,7 +2503,7 @@ when the run ends, so there's no secret to set up or keep.
 
 **A rehearsal.** A pull request that changes `release.yml` runs it too, as a
 check called `release`. It does everything except make the release, and the
-jars are kept on the run's page for a week as `release-rehearsal`.
+zip is kept on the run's page for a week as `release-rehearsal`.
 
 ### Headless first
 

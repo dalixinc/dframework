@@ -82,17 +82,20 @@ jobs:
         if: always()
         run: java .github/scripts/TestSummary.java release
 
-      # Every module's jar, with its sources and its Javadoc, all in one folder.
-      # SHA256SUMS.txt lets someone check a download: sha256sum -c SHA256SUMS.txt
-      - name: Collect the jars
+      # Every module's jar, with its sources and its Javadoc, in one zip, such as
+      # dframework-4.3.0-jars.zip. Unzipped, it's a folder of that name.
+      # SHA256SUMS.txt inside lets someone check them: sha256sum -c SHA256SUMS.txt
+      - name: Zip the jars
         run: |
-          mkdir release
-          cp dframework-*/build/libs/*.jar release/
-          cd release
-          sha256sum *.jar > SHA256SUMS.txt
-          echo "$(ls *.jar | wc -l) jars:" && ls
+          VERSION=$(sed -n 's/^version=//p' gradle.properties)
+          JARS="dframework-$VERSION-jars"
+          mkdir -p "build/$JARS" release
+          cp dframework-*/build/libs/*.jar "build/$JARS/"
+          (cd "build/$JARS" && sha256sum *.jar > SHA256SUMS.txt && echo "$(ls *.jar | wc -l) jars")
+          (cd build && zip -q -r "../release/$JARS.zip" "$JARS")
+          ls -l release
 
-      # A rehearsal keeps the jars on the run's page for a week, to look at.
+      # A rehearsal keeps the zip on the run's page for a week, to look at.
       - name: Keep the jars (rehearsal)
         if: env.IS_TAG != 'true'
         uses: actions/upload-artifact@v7
