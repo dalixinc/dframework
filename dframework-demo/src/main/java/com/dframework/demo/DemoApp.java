@@ -39,6 +39,7 @@ import com.dframework.core.applet.AppletException;
 import com.dframework.core.applet.AppletReader;
 import com.dframework.core.icon.DIcons;
 import com.dframework.core.icon.IconSet;
+import com.dframework.serve.WebLauncher;
 import com.dframework.swing.WindowMemory;
 import com.dframework.swing.applet.DApplet;
 import com.dframework.swing.command.Command;
@@ -208,6 +209,10 @@ public final class DemoApp {
         addPlaceholder(admin, screens, cards, "Backup", "COflp16.gif", "backup");
         DOutlookBar.Item about = admin.addItem("About\nDFramework", icon("alien10.gif"), e -> showAbout(bar));
         themed(about, "alien10.gif", "about");
+
+        // DFramework Web, the browser version in web/: served on this computer and opened in the browser.
+        addScreen(bar.addGroup(WebLauncher.GROUP), screens, cards, "DFramework\nWeb", "apiIcon.gif", "dframework",
+                new WebScreen(new WebLauncher()));
 
         bar.setSelectedItem(showcase.getItems().get(0));
         return bar;

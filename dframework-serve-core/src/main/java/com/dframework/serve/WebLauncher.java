@@ -1,0 +1,159 @@
+package com.dframework.serve;
+
+import java.io.IOException;
+import java.net.BindException;
+import java.net.URISyntaxException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * Opens DFramework Web, the browser version in the repository's {@code web/} folder, from the desktop demos'
+ * <em>Web</em> group. It finds the built app in {@code web/dist}, serves it on this computer with the D Server's
+ * engine, and leaves the screens to open the browser with {@link Browser}.
+ *
+ * <pre>{@code
+ * WebLauncher launcher = new WebLauncher();
+ * if (WebLauncher.find(WebLauncher.usualStarts(DemoApp.class)) instanceof WebLauncher.Built built) {
+ *     Browser.open(launcher.start(built.dist()));
+ * }
+ * launcher.stop();
+ * }</pre>
+ *
+ * <p>It always serves on {@link #PORT} if it can, because the browser keeps the web app's choices (theme, icon
+ * set) for each address: the same address each time keeps them. If that port is taken, any free one is used.
+ */
+public final class WebLauncher implements AutoCloseable {
+
+    /** The port it serves on when it's free: not the D Server's usual 8000, so the two can run side by side. */
+    public static final int PORT = 8100;
+
+    /** What the demos' Web group is called, and its one screen. */
+    public static final String GROUP = "Web";
+    public static final String TITLE = "DFramework Web";
+
+    public static final String INTRO = "The browser version of DFramework: the same Outlook bar, breadcrumbs, "
+            + "command palette, themes, toasts and Erin's icons, built with React. This demo serves it on this "
+            + "computer only, and opens it in your browser.";
+
+    /** What was found: where the built app is, or why there isn't one. */
+    public sealed interface Found permits Built, NotBuilt, Missing {
+        /** A line saying where things stand. */
+        String status();
+    }
+
+    /** The app is built, in {@code dist}. */
+    public record Built(Path dist) implements Found {
+        @Override
+        public String status() {
+            return "Ready to open, from " + dist + ".";
+        }
+    }
+
+    /** The web folder is there, but hasn't been built. */
+    public record NotBuilt(Path web) implements Found {
+        @Override
+        public String status() {
+            return "DFramework Web hasn't been built yet. In a terminal, in " + web + ", run npm ci and then "
+                    + "npm run build (see its README.md). Then press Look again.";
+        }
+    }
+
+    /** There's no web folder above anywhere it looked. */
+    public record Missing(List<Path> looked) implements Found {
+        @Override
+        public String status() {
+            return "DFramework Web isn't in this copy: there's no web folder with a package.json above "
+                    + String.join(" or ", looked.stream().map(Path::toString).toList()) + ".";
+        }
+    }
+
+    private DServer server;
+
+    /** A launcher serving nothing yet: {@link #start} serves the app. */
+    public WebLauncher() {
+    }
+
+    /**
+     * Where to look from: the folder the program started in, and the folder of the jar or classes {@code main}
+     * came from. A demo run with Gradle starts in its own folder; an installed one can start anywhere, but its jars
+     * are still inside the repository.
+     */
+    public static List<Path> usualStarts(Class<?> main) {
+        List<Path> starts = new ArrayList<>();
+        starts.add(Path.of(System.getProperty("user.dir")).toAbsolutePath());
+        try {
+            var source = main.getProtectionDomain().getCodeSource();
+            if (source != null && "file".equals(source.getLocation().getProtocol())) {
+                starts.add(Path.of(source.getLocation().toURI()).toAbsolutePath());
+            }
+        } catch (URISyntaxException | SecurityException | IllegalArgumentException unusual) {
+            // Then the starting folder alone will have to do.
+        }
+        return starts;
+    }
+
+    /**
+     * Looks in each of {@code starts} and the folders above it for {@code web/package.json}, the web app's own
+     * file, and then for {@code web/dist/index.html}, what building it makes.
+     */
+    public static Found find(List<Path> starts) {
+        Path notBuilt = null;
+        for (Path start : starts) {
+            for (Path folder = start; folder != null; folder = folder.getParent()) {
+                Path web = folder.resolve("web");
+                if (Files.isRegularFile(web.resolve("package.json"))) {
+                    if (Files.isRegularFile(web.resolve("dist").resolve("index.html"))) {
+                        return new Built(web.resolve("dist"));
+                    }
+                    notBuilt = notBuilt == null ? web : notBuilt;
+                }
+            }
+        }
+        return notBuilt != null ? new NotBuilt(notBuilt) : new Missing(List.copyOf(starts));
+    }
+
+    /**
+     * Serves {@code dist} on this computer, unless it's being served already.
+     *
+     * @return the address to open, such as {@code http://127.0.0.1:8100/}
+     * @throws IOException if it can't be served on any port
+     */
+    public synchronized String start(Path dist) throws IOException {
+        if (server != null && server.isRunning() && server.folder().equals(dist.toAbsolutePath())) {
+            return server.url();
+        }
+        stop();
+        try {
+            server = DServer.start(new ServeOptions(dist.toString(), PORT, false), request -> { });
+        } catch (BindException taken) {
+            server = DServer.start(new ServeOptions(dist.toString(), 0, false), request -> { });   // any free port
+        }
+        return server.url();
+    }
+
+    /** The address being served, if it is. */
+    public synchronized Optional<String> url() {
+        return server != null && server.isRunning() ? Optional.of(server.url()) : Optional.empty();
+    }
+
+    /** How many requests it has answered since it started, or 0. */
+    public synchronized int requests() {
+        return server == null ? 0 : server.requestCount();
+    }
+
+    /** Stops serving, if it is. */
+    public synchronized void stop() {
+        if (server != null) {
+            server.stop();
+            server = null;
+        }
+    }
+
+    @Override
+    public void close() {
+        stop();
+    }
+}

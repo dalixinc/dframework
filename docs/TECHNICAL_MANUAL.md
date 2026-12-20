@@ -168,9 +168,11 @@ graph LR
     serve["dframework-serve<br/><i>D Server for Swing</i>"] --> swing
     serve --> servecore
     demo -. "runtime (ServiceLoader)" .-> serve
+    demo --> servecore
     servefx["dframework-serve-fx<br/><i>D Server for JavaFX</i>"] --> fx
     servefx --> servecore
     fxdemo -. "runtime (ServiceLoader)" .-> servefx
+    fxdemo --> servecore
     portscore["dframework-ports-core<br/><i>Port Watch's engine</i>"] --> core
     ports["dframework-ports<br/><i>Port Watch for Swing</i>"] --> swing
     ports --> portscore
@@ -2243,6 +2245,15 @@ written, so it's built on the JDK instead.
   `<requests>` tags, marked as data: request paths come from the network
   and can say anything.
 - **Its icon** is Erin's `d-server`, a jewel and a flat icon.
+- **DFramework Web from the demos.** `WebLauncher` serves the browser
+  version for the demos' *Web* group, which is why both demos depend on
+  this module directly. It looks for `web/dist` above where the demo started
+  and above its jars, so a demo run from Gradle or installed anywhere in the
+  repository finds it. It serves on port 8100 rather than the D Server's
+  8000, so the two can run together, and on the same port each time,
+  because the browser keeps the web app's choices for each address. If 8100
+  is taken, any free port does. `WebScreen` and `WebPage` in the demos only
+  show it; `WebLauncherTest` serves a made-up build.
 
 **A layout catch found on the way.** In JavaFX, *Under the hood*'s history
 table reported a larger minimum height once it had rows. The split had
@@ -2424,7 +2435,7 @@ files and applets are in the [design note](design/os-commander-and-configuration
 
 ## 7. Testing strategy
 
-**851 tests**, all run by `./gradlew build`, at home and on GitHub.
+**862 tests**, all run by `./gradlew build`, at home and on GitHub.
 
 ### Checks on GitHub
 

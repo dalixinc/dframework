@@ -7,6 +7,8 @@ description = "Showcase application for DFramework"
 
 dependencies {
     implementation(project(":dframework-swing"))
+    // The D Server's engine, which serves DFramework Web for the Web group.
+    implementation(project(":dframework-serve-core"))
     // Kunststoff (2004) is not published to Maven Central, so it is vendored in libs/.
     runtimeOnly(files("$rootDir/libs/kunststoff.jar"))
     // Plugins are found at runtime through ServiceLoader; the demo's code never refers to them.
@@ -23,7 +25,6 @@ dependencies {
     // Only so the User Guide's JavaFX examples can be compiled by the test.
     testImplementation(project(":dframework-fx"))
     // And the D Server chapter's engine example.
-    testImplementation(project(":dframework-serve-core"))
     // And Port Watch's.
     testImplementation(project(":dframework-ports-core"))
     testImplementation(project(":dframework-certs-core"))
