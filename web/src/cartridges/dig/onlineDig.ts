@@ -46,6 +46,23 @@ export function reverseName(address: string): string {
   return expandIpv6(ip).split('').reverse().join('.') + '.ip6.arpa';
 }
 
+/**
+ * What's wrong with the name for an online reverse lookup, beyond the desktop's rules, or null. The desktop
+ * lets dig judge an IPv6 address; here it must expand to 32 hex digits to make the ip6.arpa name, so text
+ * that's still being typed, such as 2001:4860:, gets the desktop's own message instead.
+ */
+export function onlineNameError(options: DigOptions): string | null {
+  if (!has(options, 'reverse') || isIpv4(options.name.trim())) {
+    return null;
+  }
+  try {
+    expandIpv6(options.name.trim());
+    return null;
+  } catch {
+    return 'A reverse lookup needs an IP address, like 8.8.8.8';
+  }
+}
+
 /** An IPv6 address as its 32 hex digits, with :: filled in and a final IPv4 part (::ffff:1.2.3.4) converted. */
 export function expandIpv6(address: string): string {
   let text = address.toLowerCase();
@@ -67,7 +84,7 @@ export function expandIpv6(address: string): string {
   return groups.map((g) => g.padStart(4, '0')).join('');
 }
 
-/** The exact address asked for, as "Under the hood" shows it. */
+/** The exact address asked for, as "Under the hood" shows it. Check {@link onlineNameError} first: it throws for a reverse lookup of something that isn't an address. */
 export function requestUrl(p: Provider, options: DigOptions): string {
   const reverse = has(options, 'reverse');
   const params = new URLSearchParams({

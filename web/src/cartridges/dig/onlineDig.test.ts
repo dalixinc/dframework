@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { DigOptions } from './digOptions';
-import { expandIpv6, onlineLookup, provider, requestUrl, reverseName } from './onlineDig';
+import { expandIpv6, onlineLookup, onlineNameError, provider, requestUrl, reverseName } from './onlineDig';
 import mx from './samples/cloudflare-mx.json';
 
 const options = (change: Partial<DigOptions> = {}): DigOptions => ({ name: 'example.com', type: 'A', server: '', flags: [], timeout: 5, ...change });
@@ -29,6 +29,14 @@ describe('the online request', () => {
     expect(expandIpv6('2001:4860:4860::8888')).toBe('20014860486000000000000000008888');
     expect(expandIpv6('::ffff:192.0.2.1')).toBe('00000000000000000000ffffc0000201');
     expect(() => expandIpv6('1:2:3')).toThrow();
+  });
+
+  it('says an IPv6 address that is still being typed is not one yet, rather than failing', () => {
+    // The desktop's rule lets "2001:4860:" through; the ip6.arpa name needs the whole address.
+    expect(onlineNameError(options({ name: '2001:4860:', flags: ['reverse'] }))).toBe('A reverse lookup needs an IP address, like 8.8.8.8');
+    expect(onlineNameError(options({ name: '2001:4860::8888', flags: ['reverse'] }))).toBeNull();
+    expect(onlineNameError(options({ name: '8.8.8.8', flags: ['reverse'] }))).toBeNull();
+    expect(onlineNameError(options({ name: '2001:4860:' }))).toBeNull();   // only reverse lookups are built from it
   });
 
   it('asks Cloudflare for JSON, which it needs, and reads the answer', async () => {

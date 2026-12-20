@@ -498,12 +498,13 @@ table.sample { font-style: italic; }
 .dig-name { flex: 1; min-width: 160px; }
 .dig-server { flex: 1; min-width: 160px; max-width: 320px; }
 .dig-timeout { width: 56px; }
+.dig-presets { width: 3em; }   /* a small ▾, as on the desktop; the list it opens is full width */
 .dig-field-problem { margin: -4px 0 6px 72px; }
 
 .dig-flags { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 6px 0 2px; }
 .dig-flags-note { margin: 2px 0 6px; }
 
-.dig-status { min-height: 1.4em; margin: 8px 0; }
+.dig-status { min-height: 1.4em; margin: 8px 0; white-space: pre-wrap; }   /* keeps the desktop's double spaces around · */
 .tone-good { color: #2e9e44; }
 .tone-warning { color: #c88a00; }
 .tone-bad { color: #e0443e; }

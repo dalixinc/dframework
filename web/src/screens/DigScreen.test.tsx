@@ -119,6 +119,20 @@ describe('DigScreen', () => {
     expect(within(screen.getByRole('table', { name: 'Answers' })).getAllByRole('row')).toHaveLength(2);
   });
 
+  it('keeps working while an IPv6 address is typed for an online reverse lookup', async () => {
+    serve(null);
+    await open();
+    fireEvent.click(flag('Reverse (-x)'));
+    const dig = screen.getByRole('button', { name: 'Dig' }) as HTMLButtonElement;
+    for (const typed of ['2', '2001', '2001:', '2001:4860:', '2001:4860::', '2001:4860::8888']) {
+      fireEvent.change(screen.getByLabelText('Name'), { target: { value: typed } });
+    }
+    expect(dig.disabled).toBe(false);
+    expect(screen.getByLabelText('Online request').textContent).toContain('.ip6.arpa&type=PTR');
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: '2001:4860:' } });
+    expect(dig.disabled).toBe(true);
+  });
+
   it('keeps Dig off until the name is a real one, and keeps out text dig would read as an option', async () => {
     serve(null);
     await open();

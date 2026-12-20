@@ -17,7 +17,7 @@ import type { DnsRecord, Tone } from '../cartridges/dig/dnsJson';
 import { onlineSummary, readDnsJson, toneFor } from '../cartridges/dig/dnsJson';
 import type { LocalStatus } from '../cartridges/dig/localDig';
 import { NO_ENDPOINT, localLookup, newRunId, probe, stopLocal } from '../cartridges/dig/localDig';
-import { LOCAL_ONLY_FLAGS, PROVIDERS, onlineLookup, provider, requestUrl } from '../cartridges/dig/onlineDig';
+import { LOCAL_ONLY_FLAGS, PROVIDERS, onlineLookup, onlineNameError, provider, requestUrl } from '../cartridges/dig/onlineDig';
 import type { DigPrefs, Source } from '../cartridges/dig/digPrefs';
 import { loadDigPrefs, saveDigPrefs } from '../cartridges/dig/digPrefs';
 import { Switch } from '../shell/Switch';
@@ -85,7 +85,7 @@ export function DigScreen({ icons }: ScreenProps) {
     }
   }, []);
 
-  const nameProblem = nameError(options.name, reverse);
+  const nameProblem = nameError(options.name, reverse) ?? (online ? onlineNameError(options) : null);
   const serverProblem = online ? null : serverError(options.server);
   const ready = nameProblem === null && serverProblem === null && !running;
 
@@ -260,7 +260,7 @@ export function DigScreen({ icons }: ScreenProps) {
               aria-invalid={serverProblem !== null}
               onChange={(e) => allowedServer(e.target.value) && setOptions({ server: e.target.value })}
               onKeyDown={onEnter} />
-            <select aria-label="Choose a public DNS server" title="Choose a public DNS server" value=""
+            <select className="dig-presets" aria-label="Choose a public DNS server" title="Choose a public DNS server" value=""
               onChange={(e) => setOptions({ server: e.target.value === '-' ? '' : e.target.value })}>
               <option value="" disabled>▾</option>
               {SERVERS.map(([label, address]) => <option key={label} value={address || '-'}>{label}</option>)}
