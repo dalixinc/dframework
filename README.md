@@ -44,6 +44,7 @@ build (`UserGuideExamplesTest`), so they can't drift from the API.
 | `dframework-apps-core` | App Manager's engine (Linux and Windows), with no user interface: which apps and services you're running, and the commands that quit, restart, reset or restore them |
 | `dframework-apps` | **App Manager**, a plugin for Swing, like Windows 11's *Settings › Apps*: quit, force quit, restart or reset a misbehaving app, and restart the services behind sound and the clipboard |
 | `dframework-apps-fx` | **App Manager** for JavaFX: the same tool, settings and audit history as the Swing plugin |
+| `dframework-web-api` | DFramework Web's local API, with no user interface: Local dig for its DNS Dig, run with DNS Dig's own engine, for the demos to serve on this computer only |
 | `dframework-serve-core` | The D Server's engine, with no user interface: serves a folder with the JDK's own file server and reports each request |
 | `dframework-serve` | **The D Server**, a plugin for Swing: serve a folder over HTTP, watch the requests arrive, and see the `jwebserver` command that does the same |
 | `dframework-serve-fx` | **The D Server** for JavaFX: the same tool, settings and audit history as the Swing plugin |
@@ -59,7 +60,7 @@ build (`UserGuideExamplesTest`), so they can't drift from the API.
 | `dframework-time-core` | Time in Java's engine, with no user interface: the lessons, the snippet runner (`javax.tools`, in memory), Java syntax colouring and what it reports |
 | `dframework-time` | **Time in Java**, a plugin for talks: Java's date and time APIs from 1996 to today, then GPS and Einstein, every example compiled and run live |
 | `dframework-time-fx` | **Time in Java** for JavaFX: the same lessons, settings and audit history as the Swing plugin |
-| `web/` | **DFramework Web**, not a Gradle module: the dframework look in a browser, with React and TypeScript. The Outlook bar, palette, themes, toasts, Erin's icons and Disk Doctor, built with npm. See [below](#dframework-web) |
+| `web/` | **DFramework Web**, not a Gradle module: the dframework look in a browser, with React and TypeScript. The Outlook bar, palette, themes, toasts, Erin's icons, DNS Dig (live) and Disk Doctor, built with npm. See [below](#dframework-web) |
 | `dframework-ai` | Claude-backed `AiAssistant` (Anthropic Java SDK), found at runtime in Swing and JavaFX apps alike; powers **Explain with AI** in the plugins |
 
 JavaFX has begun: a spike (`dframework-fx`) proved the build, themes, shared
@@ -314,7 +315,7 @@ It needs [Node.js](https://nodejs.org/) 24 or later. From the top folder:
 ```sh
 cd web
 npm ci            # installs what package-lock.json lists
-npm test          # 42 tests
+npm test          # 85 tests
 npm run build     # makes web/dist, plain files any web server can serve
 ```
 

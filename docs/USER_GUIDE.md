@@ -2794,16 +2794,16 @@ in the repository's `web/` folder, built with React and TypeScript, using
 Vite. It has the same Outlook bar, breadcrumbs, command palette, light and
 dark themes and toasts, with Erin's Spectrum icons.
 
-This is the first version, a starter. It runs entirely in the browser and
-doesn't look at the computer. A later version will talk to the Java side
-through a small JSON service.
+Its first working Cartridge (plugin) is DNS Dig. Everything else runs
+entirely in the browser.
 
 | On the bar | Screen | What it shows |
 |---|---|---|
 | Showcase | Welcome | What DFramework Web is, and things to try |
 | | Toasts | The four kinds of toast, where they appear, and the theme and breadcrumbs switches |
 | | Icons | Every icon in Erin's two packs, in any colour and size, on a light or dark backdrop, with a search |
-| Applets | Disk Doctor | `applets/disk-doctor.json`, the same file the demos run, read-only, with sample data |
+| Cartridges | DNS Dig | Live DNS lookups, with the desktop's form and results: Online dig or Local dig |
+| App Decks | Disk Doctor | `applets/disk-doctor.json`, the same file the demos run, read-only, with sample data |
 
 ### Build it
 
@@ -2842,9 +2842,22 @@ else, it says it can't find a lock file.
 - **Each screen has an address** after the `#`, such as `#/icons`, so a
   reload or a bookmark comes back to it.
 
+### DNS Dig: Online dig and Local dig
+
+**Online dig** asks Cloudflare or Google over HTTPS, from the browser, so it
+works on any server. **Local dig** runs this computer's `dig`, and is there
+when a demo serves the page (**Web › DFramework Web**) and `dig` is installed.
+
+For Local dig, the demos answer a small local service beside the page, at
+`/dframework-api/`. It only answers this computer and DFramework Web itself,
+checks every lookup with DNS Dig's own rules, runs `dig` without a shell, and
+records each lookup in the audit log, as DNS Dig does. Anywhere else, such as
+the D Server plugin or GitHub Pages, it isn't there, and Local dig is off with
+the reason. More is in `web/README.md`.
+
 ### Tests
 
-`npm test` in `web/` runs its 42 tests. GitHub runs `npm ci`, `npm test` and
+`npm test` in `web/` runs its 85 tests. GitHub runs `npm ci`, `npm test` and
 `npm run build` too, as the **web** check, when a pull request changes `web/`,
 Erin's icons or `applets/`.
 

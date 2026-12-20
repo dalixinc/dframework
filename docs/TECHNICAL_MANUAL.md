@@ -173,6 +173,9 @@ graph LR
     servefx --> servecore
     fxdemo -. "runtime (ServiceLoader)" .-> servefx
     fxdemo --> servecore
+    webapi["dframework-web-api<br/><i>DFramework Web's local API</i>"] --> digcore
+    demo --> webapi
+    fxdemo --> webapi
     portscore["dframework-ports-core<br/><i>Port Watch's engine</i>"] --> core
     ports["dframework-ports<br/><i>Port Watch for Swing</i>"] --> swing
     ports --> portscore
@@ -217,6 +220,7 @@ graph LR
 | `dframework-apps-core` | App Manager's engine, a JPMS module (`com.dframework.apps`) with no user interface, for Linux and Windows. On Linux it reads the installed apps' desktop files, matches the user's processes (`ps`) to them and lists their systemd user services; on Windows one PowerShell listing gives the same (`WindowsApps`). It quits, restarts, resumes, launches, resets and restores, every command run without a shell and returned for showing and auditing. On Linux, Reset moves an app's data into a backup rather than deleting it |
 | `dframework-apps` | App Manager for Swing (`com.dframework.apps.swing`) |
 | `dframework-apps-fx` | App Manager for JavaFX (`com.dframework.apps.fx`), a JPMS module that `provides` an `FxPlugin`. Same engine, same plugin id |
+| `dframework-web-api` | DFramework Web's local API, a JPMS module (`com.dframework.webapi`) with no user interface: `WebApi` answers `/dframework-api/` for the demos' `WebLauncher`, and `DigEndpoint` runs Local dig with DNS Dig's own engine. See [§6.31](#631-dframework-web-web) |
 | `dframework-serve-core` | The D Server's engine, a JPMS module (`com.dframework.serve`) with no user interface: serves a folder with the JDK's own file server (`jdk.httpserver`'s `SimpleFileServer`, the one behind `jwebserver`), reports each request, and gives the equivalent `jwebserver` command |
 | `dframework-serve` | The D Server for Swing (`com.dframework.serve.swing`) |
 | `dframework-serve-fx` | The D Server for JavaFX (`com.dframework.serve.fx`), a JPMS module that `provides` an `FxPlugin`. Same engine, same plugin id |
@@ -2460,9 +2464,42 @@ doesn't touch it. Its own `web/README.md` has the layout and the steps.
   A fixed port matters because the browser keeps the saved theme and icon
   set separately for each address. The screens look again each time
   they're shown, so a build made while a demo runs is found.
+- **Local dig, through a local API.** The demos give `WebLauncher` a
+  `WebApi` (module `dframework-web-api`), which it answers at
+  `/dframework-api/` beside the files. `DServer` takes it through a
+  package-private `start`, so the D Server plugin stays a plain file server.
+  It's a module of its own so that the D Server's engine needn't depend on
+  DNS Dig's:
+  - **Who may ask.** GET only, from 127.0.0.1, with a `Host` of `127.0.0.1`
+    or `localhost` and this port, so a page on another name pointed at
+    127.0.0.1 (DNS rebinding) is refused, and no `Origin` but its own. No
+    `Access-Control-Allow-Origin` is ever sent.
+  - **What may be asked.** `DigEndpoint` refuses unknown or repeated
+    parameters, and checks the rest with `DigInput`, `DigOptions.TYPES` and
+    the `DigOptions.Flag` names. There are no free flags. `DigCommand` builds
+    the arguments, and `CommandRunner` runs them without a shell, two at once
+    at most, 5,000 lines at most, and stopped after 60 seconds, or sooner
+    for a short timeout.
+  - **What comes back.** The command as displayed, the exit code, the lines,
+    and `DigOutput`'s records with `DigReport`'s status line, so the page
+    needs no dig parser of its own. A missing `dig` is a JSON answer with
+    `DigReport.MISSING_DIG`, not an error page.
+  - **Stop** names the lookup by the run id the page chose
+    (`dig/stop?run=…`), and cancels its `CommandRunner`, so `dig` itself
+    stops. Each lookup is audited under `com.dframework.dig`, with
+    `"via": "DFramework Web"`. Refusals aren't recorded.
+  - **The page** finds it with a relative address
+    (`./dframework-api/status`), so it works in a folder. A 404, a page that
+    isn't JSON or no network means it isn't there.
+- **Online dig** asks Cloudflare (`Accept: application/dns-json`, which it
+  needs) or Google, which both allow any site to read the answer. Reverse
+  lookups ask for the `in-addr.arpa` or `ip6.arpa` name. An IPv6 address
+  must expand to its 32 hex digits first, which the desktop's rule doesn't
+  check, so the web checks it too. Trace, TCP and No recursion are off,
+  because DNS-over-HTTPS can't do them (`rd=0` is ignored).
 - **The colours** are FlatLaf Light's and Dark's, as CSS variables in
   `src/styles.css`, and the font size and bar width match the demos.
-- **Not there yet:** Classic icons, live data, and editing applets. The
+- **Not there yet:** Classic icons, other Cartridges with live data, and editing App Decks. The
   plugins' names and OS Commander's setting labels are a short copy in
   `src/core/plugins.ts` until the Java side can send them.
 
@@ -2470,8 +2507,8 @@ doesn't touch it. Its own `web/README.md` has the layout and the steps.
 
 ## 7. Testing strategy
 
-**862 tests**, all run by `./gradlew build`, at home and on GitHub.
-DFramework Web has 42 more of its own, run by `npm test` in `web/` with
+**871 tests**, all run by `./gradlew build`, at home and on GitHub.
+DFramework Web has 85 more of its own, run by `npm test` in `web/` with
 Vitest and jsdom.
 
 ### Checks on GitHub
@@ -2925,8 +2962,10 @@ The user's own audit log showed which steps they had taken.
   not running, or a helper may be counted as its app.
 - **Validator and input-filter messages** are English only. The bundle
   is ready for translations.
-- **DFramework Web doesn't look at the computer yet.** Disk Doctor shows
-  sample data, read-only. There are no Classic icons, and the plugins'
+- **DFramework Web looks at the computer only through Local dig.** Disk
+  Doctor shows sample data, read-only. Online dig isn't dig: it can't choose
+  a server, trace, use TCP or turn off recursion, and its time is the
+  browser's. There are no Classic icons, and the plugins'
   names are a copy kept in `web/src/core/plugins.ts`. The demos serve it on
   port 8100, or any free port if that's taken, when the browser's saved
   choices start afresh.
@@ -3056,8 +3095,9 @@ from the module path, JavaFX's supported setup. Run it with
 - more plugins, written the same way as DNS Dig (ping, traceroute)
 
 **DFramework Web:**
-- a small JSON service on the Java side, so the browser can show live data
-  and run applets
+- ~~a small JSON service on the Java side~~ Begun, December 2026: Local dig.
+  More Cartridges can join it beside `dig`, so the browser can show live data
+  and run App Decks
 - the plugins' names and settings sent by that service, in place of the copy
   in `src/core/plugins.ts`
 - Classic icons, and editing applets as the Meta Creator does
