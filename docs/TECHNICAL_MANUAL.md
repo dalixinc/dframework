@@ -369,7 +369,9 @@ third-party dependencies, so the Kunststoff problem doesn't arise there.
   that adds something (a plugin, a component) raises the minor number, so
   4.1.0 brought the Certificate Inspector. A fix alone raises the patch,
   as 4.1.1 did. 4.1.2, with Erin's v2 icons, is an exception: it left
-  4.2.0 for OS Commander.
+  4.2.0 for OS Commander. 4.3.0 brought DNS Dig to DFramework Web, with
+  Online and Local dig. DFramework Web's status bar shows the same version,
+  read from `gradle.properties` when it's built.
   `-SNAPSHOT` isn't used while the library is only built from source.
 
 ---
@@ -2508,7 +2510,7 @@ doesn't touch it. Its own `web/README.md` has the layout and the steps.
 ## 7. Testing strategy
 
 **871 tests**, all run by `./gradlew build`, at home and on GitHub.
-DFramework Web has 85 more of its own, run by `npm test` in `web/` with
+DFramework Web has 86 more of its own, run by `npm test` in `web/` with
 Vitest and jsdom.
 
 ### Checks on GitHub

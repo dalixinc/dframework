@@ -4,7 +4,7 @@
 |---|---|
 | **Date** | 20 December 2026 |
 | **`main`** | [`7b770f9`](https://github.com/dalixinc/dframework/commit/7b770f9), "Merge pull request #42 from dalixinc/web-launcher" (20 Dec) |
-| **Version** | 4.2.0 (4.1.2, 4.1.1 and 4.1.0 before that, 4.0.0 at the revival), shown at the right of both demos' status bars and in *Help › About DFramework* |
+| **Version** | 4.3.0 (4.2.0, 4.1.2, 4.1.1 and 4.1.0 before that, 4.0.0 at the revival), shown at the right of both demos' status bars, in *Help › About DFramework*, and in DFramework Web's status bar |
 | **Open work** | A check on GitHub for DFramework Web (#43, on `web-ci`), and the docs for DFramework Web, on `web-docs`, which includes #43. Dale's tests of OS Commander on Windows and Arch are still to come. |
 | **Repository** | https://github.com/dalixinc/dframework (public) |
 

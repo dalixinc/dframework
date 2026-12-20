@@ -195,7 +195,8 @@ export function App({ fetchText = fetchFromServer }: AppProps) {
 
       <footer className="status-bar">
         <span>{item?.title ?? 'Ready'}</span>
-        <span>DFramework Web V1</span>
+        {/* The same version as the desktop demos' status bars, from gradle.properties. */}
+        <span>DFramework Web {__DFRAMEWORK_VERSION__}</span>
       </footer>
 
       {paletteOpen && <CommandPalette commands={commands} search={search} onClose={() => setPaletteOpen(false)} />}
