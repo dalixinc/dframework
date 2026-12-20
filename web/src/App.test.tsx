@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { App, screenFromHash } from './App';
@@ -53,6 +55,14 @@ describe('App', () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+
+  it("shows DFramework's version in the status bar, the one gradle.properties gives the desktop", async () => {
+    await renderApp();
+    // npm runs the tests in web/, so gradle.properties is one folder up.
+    const properties = readFileSync(join(process.cwd(), '..', 'gradle.properties'), 'utf8');
+    const version = /^version=(.+)$/m.exec(properties)![1].trim();
+    expect(screen.getByText(`DFramework Web ${version}`)).toBeTruthy();
   });
 
   it('opens the screen in the address', async () => {

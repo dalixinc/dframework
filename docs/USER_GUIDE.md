@@ -102,7 +102,7 @@ repositories {
     mavenCentral()
 }
 dependencies {
-    implementation("com.dframework:dframework-swing:4.2.0")
+    implementation("com.dframework:dframework-swing:4.3.0")
 }
 ```
 
@@ -111,7 +111,7 @@ dependencies {
 <dependency>
     <groupId>com.dframework</groupId>
     <artifactId>dframework-swing</artifactId>
-    <version>4.2.0</version>
+    <version>4.3.0</version>
 </dependency>
 ```
 
@@ -2707,8 +2707,8 @@ DFramework's own text, such as dialog titles and validation messages, is in
 ### The version: `DFramework.version()`
 
 ```java
-String v = DFramework.version();               // "4.2.0"
-JLabel about = new JLabel(DFramework.nameAndVersion());   // "DFramework 4.2.0"
+String v = DFramework.version();               // "4.3.0"
+JLabel about = new JLabel(DFramework.nameAndVersion());   // "DFramework 4.3.0"
 ```
 
 The build stamps the version from `gradle.properties` into the jar, so it
@@ -2857,7 +2857,7 @@ the reason. More is in `web/README.md`.
 
 ### Tests
 
-`npm test` in `web/` runs its 85 tests. GitHub runs `npm ci`, `npm test` and
+`npm test` in `web/` runs its 86 tests. GitHub runs `npm ci`, `npm test` and
 `npm run build` too, as the **web** check, when a pull request changes `web/`,
 Erin's icons or `applets/`.
 
