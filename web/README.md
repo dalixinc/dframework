@@ -57,7 +57,9 @@ During `npm run dev` there's no local service, so Local dig is off there.
 
 ## You'll need
 
-[Node.js](https://nodejs.org/) 24 or later, which comes with npm. Node 22.22 works too.
+[Node.js](https://nodejs.org/) 24 or 26, the long-term-support versions, which come with npm. Node 22.22 works too.
+Not 25 or another odd-numbered version: those are short-lived, and the test libraries don't support them, so
+`npm ci` warns (`EBADENGINE`). On Windows, `winget install OpenJS.NodeJS.LTS` installs the current one.
 
 ## Steps
 

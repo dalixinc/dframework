@@ -12,6 +12,8 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.FileTime;
+import java.time.Instant;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -42,6 +44,34 @@ class WebLauncherTest {
     void findsTheBuildAboveWhereItStarts() throws IOException {
         Path start = demoFolder(true);
         assertThat(WebLauncher.find(List.of(start))).isEqualTo(new WebLauncher.Built(repo.resolve("web/dist")));
+    }
+
+    @Test
+    void saysWhenTheBuildIsOlderThanWhatItIsMadeFrom() throws IOException {
+        Path start = demoFolder(true);
+        Path built = repo.resolve("web/dist/index.html");
+        Files.setLastModifiedTime(repo.resolve("web/package.json"), FileTime.from(Instant.now().minusSeconds(60)));
+        Files.setLastModifiedTime(built, FileTime.from(Instant.now().minusSeconds(30)));
+        assertThat(WebLauncher.find(List.of(start))).isEqualTo(new WebLauncher.Built(repo.resolve("web/dist")));
+
+        // A git pull brings new web code after the build.
+        Files.createDirectories(repo.resolve("web/src"));
+        Files.writeString(repo.resolve("web/src/App.tsx"), "export {};");
+        WebLauncher.Found found = WebLauncher.find(List.of(start));
+        assertThat(found).isInstanceOfSatisfying(WebLauncher.Built.class, b -> {
+            assertThat(b.changed()).contains(repo.resolve("web/src/App.tsx"));
+            assertThat(b.status()).contains("built before the latest changes (App.tsx is newer)", "run npm run build in");
+        });
+
+        // Built again: up to date.
+        Files.setLastModifiedTime(built, FileTime.from(Instant.now().plusSeconds(5)));
+        assertThat(WebLauncher.find(List.of(start))).isEqualTo(new WebLauncher.Built(repo.resolve("web/dist")));
+
+        // A new version, which the status bar shows, needs a build too.
+        Files.writeString(repo.resolve("gradle.properties"), "version=9.9.9");
+        Files.setLastModifiedTime(repo.resolve("gradle.properties"), FileTime.from(Instant.now().plusSeconds(10)));
+        assertThat(((WebLauncher.Built) WebLauncher.find(List.of(start))).changed())
+                .contains(repo.resolve("gradle.properties"));
     }
 
     @Test
