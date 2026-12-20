@@ -4,9 +4,11 @@ import java.io.IOException;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -32,7 +34,9 @@ import com.dframework.dig.DigReport;
  * <p>Everything the browser sends is checked here again, whatever the page checked first, by the desktop's
  * rules: {@link DigInput} for the name and server, {@link DigOptions#TYPES} for the type, and the fixed list of
  * {@link DigOptions.Flag}s. Anything else is refused, never passed on, so there are no free flags. The
- * argument list comes from {@link DigCommand} and runs through {@link CommandRunner}, with no shell.
+ * argument list comes from {@link DigCommand} and runs through {@link CommandRunner}, with no shell. The
+ * answer carries {@link DigOutput}'s records and {@link DigReport}'s status line, so the page needs no parser
+ * of its own for dig's text.
  *
  * <p>Each lookup is written to the audit log as the desktop DNS Dig writes it, with {@code "via": "DFramework
  * Web"} added. Refused requests aren't recorded.
@@ -89,7 +93,7 @@ public final class DigEndpoint {
 
     /** The word the browser uses for a flag: {@code answer-only} for {@link DigOptions.Flag#ANSWER_ONLY}. */
     public static String key(DigOptions.Flag flag) {
-        return flag.name().toLowerCase(java.util.Locale.ROOT).replace('_', '-');
+        return flag.name().toLowerCase(Locale.ROOT).replace('_', '-');
     }
 
     /** Whether dig is installed, and if not, what to do about it. Part of {@code /dframework-api/status}. */
@@ -237,6 +241,24 @@ public final class DigEndpoint {
             body.put("truncated", outcome.truncated());
             body.put("durationMs", outcome.durationMs());
             body.put("lines", outcome.lines());
+            // DNS Dig's own reading of the output, so the page shows what the desktop shows, in its words.
+            DigReport.Status line = tooLong.get()
+                    ? new DigReport.Status(DigReport.Tone.WARNING, "Stopped after " + limit + " s: dig took too long.")
+                    : DigReport.finished(outcome, result.summary());
+            body.put("statusTone", line.tone().name().toLowerCase(Locale.ROOT));
+            body.put("statusText", line.text());
+            List<Map<String, Object>> records = new ArrayList<>();
+            for (DigOutput.DnsRecord record : result.records()) {
+                Map<String, Object> row = new LinkedHashMap<>();
+                row.put("section", record.section());
+                row.put("name", record.name());
+                row.put("ttl", record.ttl());
+                row.put("dnsClass", record.dnsClass());
+                row.put("type", record.type());
+                row.put("data", record.data());
+                records.add(row);
+            }
+            body.put("records", records);
             return new Answer(200, body);
         } catch (IOException e) {
             finished.set(true);

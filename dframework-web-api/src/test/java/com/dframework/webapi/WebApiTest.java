@@ -176,7 +176,8 @@ class WebApiTest {
         Map<String, Object> json = reply.json();
         // The network may or may not be there, so the exit code can be anything: dig ran, and said so.
         assertThat(json).containsEntry("ok", true).containsEntry("command", "dig example.com A +time=2")
-                .containsKeys("exitCode", "lines", "durationMs").containsEntry("cancelled", false);
+                .containsKeys("exitCode", "lines", "durationMs", "records", "statusTone", "statusText")
+                .containsEntry("cancelled", false);
         assertThat(audit.recent()).singleElement().satisfies(entry -> {
             assertThat(entry.source()).isEqualTo("com.dframework.dig");
             assertThat(entry.details()).containsEntry("via", "DFramework Web")
@@ -207,7 +208,9 @@ class WebApiTest {
         }
         assertThat(stopped.json()).containsEntry("stopped", true);
         Map<String, Object> json = lookup.get(10, TimeUnit.SECONDS).json();
-        assertThat(json).containsEntry("ok", true).containsEntry("cancelled", true);
+        assertThat(json).containsEntry("ok", true).containsEntry("cancelled", true)
+                .containsEntry("statusTone", "warning");
+        assertThat((String) json.get("statusText")).startsWith("Cancelled after");
         assertThat(((Number) json.get("durationMs")).longValue()).isLessThan(10_000);
     }
 }
