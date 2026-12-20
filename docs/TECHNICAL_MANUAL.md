@@ -2527,9 +2527,9 @@ shows how `main` is doing.
 |---|---|
 | `.github/workflows/build.yml` | Runs `./gradlew build` on all three systems, with Temurin Java 21. The checks are called `build (ubuntu)`, `build (windows)` and `build (macos)`. A failure on one doesn't stop the others |
 | `.github/scripts/TestSummary.java` | Counts the tests, and lists any that failed or were skipped, on the run's summary page |
-| `.github/workflows/web.yml` | Tests and builds DFramework Web (`npm ci`, `npm test`, `npm run build` in `web/`) on Linux with Node 24. It runs only when `web/`, Erin's Spectrum icons, `applets/` or the workflow itself change, so most pull requests don't show it. The check is called `web` |
+| `.github/workflows/web.yml` | Tests and builds DFramework Web (`npm ci`, `npm test`, `npm run build` in `web/`) on Linux, with each Node line `web/package.json` accepts: 22, 24 and 26. It runs only when `web/`, Erin's Spectrum icons, `applets/` or the workflow itself change, so most pull requests don't show it. The checks are called `web (node 22)`, `web (node 24)` and `web (node 26)` |
 | `.github/workflows/release.yml` | Puts the jars and the demos in a draft release when a version tag is pushed. See [Releases](#releases) below |
-| `.github/dependabot.yml` | Each week, looks for newer libraries and actions, and opens a pull request for each. It waits until a release is two weeks old, except for security fixes, and stays on JavaFX 21 and AtlantaFX 2 |
+| `.github/dependabot.yml` | Each week, looks for newer libraries, actions and DFramework Web's npm packages, and opens a pull request for each. The web's small updates come together in one. It waits until a release is two weeks old, except for security fixes, and stays on JavaFX 21 and AtlantaFX 2 |
 
 **A green tick isn't the whole story.** A test that can't run on a system
 skips itself, so look at the counts too. About a dozen are skipped on
