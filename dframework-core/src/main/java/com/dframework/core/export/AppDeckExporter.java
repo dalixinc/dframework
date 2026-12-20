@@ -144,6 +144,20 @@ public final class AppDeckExporter {
         }
     }
 
+    /**
+     * Why this program can't export for {@code toolkit}, if it can't: it needs that toolkit's library and runner.
+     * The Swing demo hasn't got JavaFX's jars, which are made for one system each.
+     */
+    public static Optional<String> cannotExport(Toolkit toolkit) {
+        try {
+            Class.forName(toolkit.runner(), false, AppDeckExporter.class.getClassLoader());
+            return Optional.empty();
+        } catch (ClassNotFoundException | LinkageError missing) {
+            return Optional.of("This program hasn't got DFramework for " + toolkit.label() + ", so it can't export for "
+                    + toolkit.label() + "." + (toolkit == Toolkit.JAVAFX ? " Export it from the JavaFX demo." : ""));
+        }
+    }
+
     // ---- What the desktop kinds share
 
     /** The jars for {@code toolkit}: the base, the runner, and the Cartridges on the bar, with all they need. */

@@ -26,6 +26,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 import javax.swing.BorderFactory;
 import javax.swing.Box;
@@ -64,6 +65,9 @@ import com.dframework.core.applet.AppletReader;
 import com.dframework.core.applet.AppletWriter;
 import com.dframework.core.applet.MetaCreatorText;
 import com.dframework.core.applet.TestRun;
+import com.dframework.core.export.AppDeckExporter;
+import com.dframework.core.export.ExportText;
+import com.dframework.core.export.WebBuild;
 import com.dframework.core.icon.IconColour;
 import com.dframework.core.icon.IconSet;
 import com.dframework.core.json.Json;
@@ -91,6 +95,7 @@ import com.dframework.swing.util.WrappedText;
  * host.addInstalled(bar, this::show);
  * DMetaCreator creator = new DMetaCreator(host);
  * creator.allowTestRun(MyApp.class);   // optional: a Test run button that starts MyApp --applet file
+ * creator.allowExport(() -> web);       // optional: Export App Deck…, with where DFramework Web's build is
  * }</pre>
  */
 public final class DMetaCreator extends JPanel {
@@ -112,6 +117,8 @@ public final class DMetaCreator extends JPanel {
     private transient List<AppletCheck.Problem> problems = List.of();
     /** The demo to start for a test run, or {@code null} for no Test run button. */
     private transient Class<?> testRunMain;
+    /** Where DFramework Web's build is, for a web export; {@code null} until {@link #allowExport} is called. */
+    private transient Supplier<WebBuild> exportWeb;
     /** True while the screen is being filled in, so its fields don't count as changes. */
     private boolean filling;
 
@@ -130,6 +137,7 @@ public final class DMetaCreator extends JPanel {
     private final JButton save = new JButton("Save");
     private final JButton saveAs = new JButton("Save as…");
     private final JButton check = new JButton("Check");
+    private final JButton export = new JButton(ExportText.BUTTON);
     private final JTabbedPane tabs = new JTabbedPane();
     private final JPanel details = new Details();
     private final JScrollPane detailsScroller = new JScrollPane(details, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
@@ -153,9 +161,12 @@ public final class DMetaCreator extends JPanel {
         setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
 
         JPanel toolbar = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
-        for (JButton button : List.of(newApplet, open, save, saveAs, check)) {
+        for (JButton button : List.of(newApplet, open, save, saveAs, check, export)) {
             toolbar.add(button);
         }
+        export.setVisible(false);
+        export.setToolTipText(ExportText.BUTTON_TIP);
+        export.addActionListener(e -> startExport());
         newApplet.addActionListener(e -> startNew());
         open.addActionListener(e -> chooseAndOpen());
         save.addActionListener(e -> save());
@@ -187,6 +198,35 @@ public final class DMetaCreator extends JPanel {
         this.testRunMain = main;
         testRun.setVisible(true);
         showCommands();
+    }
+
+    /**
+     * Adds an <em>Export App Deck…</em> button, which makes the App Deck into a zip that runs on its own: see
+     * {@link AppDeckExporter}. The desktop kinds use this program's own jars, so it suits a demo, which has every
+     * Cartridge.
+     *
+     * @param web where DFramework Web's build is, asked each time a web export is chosen
+     */
+    public void allowExport(Supplier<WebBuild> web) {
+        this.exportWeb = web;
+        export.setVisible(true);
+    }
+
+    private void startExport() {
+        if (exportWeb == null) {
+            return;
+        }
+        if (AppletCheck.hasErrors(check())) {
+            tabs.setSelectedIndex(PROBLEMS);
+            DToast.warning(this, ExportText.NOT_EXPORTED);
+            return;
+        }
+        Path folder = file == null ? MetaCreatorText.startingFolder() : file.toAbsolutePath().getParent();
+        new DExportDialog(this, draft, changed, plugins.plugins(), exportWeb, folder, problem -> {
+            check();
+            tabs.setSelectedIndex(PROBLEMS);
+            DToast.warning(this, problem.getMessage());
+        }).setVisible(true);
     }
 
     // ---- The bar, on the left
