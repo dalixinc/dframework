@@ -156,6 +156,62 @@ class AppDeckExportTest {
         assertThat(temp.resolve("web.zip")).doesNotExist();
     }
 
+    /**
+     * A real app image, where this Java has jlink and jpackage (a full JDK, as Gradle's toolchain is), so CI makes one
+     * on Linux, Windows and macOS. Its own Java checks the App Deck; on Linux and macOS its launcher does too.
+     */
+    @Test
+    void makesASelfContainedAppImageThatStartsWithItsOwnJava() throws Exception {
+        org.junit.jupiter.api.Assumptions.assumeTrue(com.dframework.core.export.NativeTools.missing().isEmpty(), "needs jlink and jpackage");
+        Path zip = temp.resolve("native.zip");
+        List<String> said = new ArrayList<>();
+        ExportRequest request = new ExportRequest(diskDoctor(), DPluginHost.discover(), ExportKind.NATIVE, Toolkit.SWING, false,
+                Set.of(), Optional.empty(), zip, false);
+
+        AppDeckExporter.Result result = AppDeckExporter.export(request, said::add);
+
+        assertThat(said).anyMatch(line -> line.startsWith("$ ") && line.contains("jlink"))
+                .anyMatch(line -> line.startsWith("$ ") && line.contains("jpackage"));
+        assertThat(result.warnings()).anyMatch(w -> w.contains("isn't signed"));
+        Path top = unzip(zip, temp.resolve("native"));
+        Path folder;
+        try (Stream<Path> tops = Files.list(top)) {
+            folder = tops.findFirst().orElseThrow();
+        }
+        assertThat(folder.getFileName().toString()).startsWith("disk-doctor-swing-");
+        assertThat(folder.resolve("README.txt")).content().contains("its own Java", "isn't signed");
+        assertThat(folder.resolve("CONTENTS.txt")).content().contains("java.desktop", "jdk.crypto.ec");
+
+        String os = System.getProperty("os.name").toLowerCase(java.util.Locale.ROOT);
+        Path java;
+        Path app;
+        Path launcher;
+        if (os.contains("win")) {
+            java = folder.resolve("Disk Doctor/runtime/bin/java.exe");
+            app = folder.resolve("Disk Doctor/app");
+            launcher = null;   // a Windows launcher has no console to print to
+        } else if (os.contains("mac")) {
+            java = folder.resolve("Disk Doctor.app/Contents/runtime/Contents/Home/bin/java");
+            app = folder.resolve("Disk Doctor.app/Contents/app");
+            launcher = folder.resolve("Disk Doctor.app/Contents/MacOS/Disk Doctor");
+        } else {
+            java = folder.resolve("Disk Doctor/lib/runtime/bin/java");
+            app = folder.resolve("Disk Doctor/lib/app");
+            launcher = folder.resolve("Disk Doctor/bin/Disk Doctor");
+        }
+        assertThat(app.resolve("disk-doctor.json")).isRegularFile();
+        Run own = runWith(java, folder, Map.of(), "-Djava.awt.headless=true", "-cp", app + File.separator + "*",
+                Toolkit.SWING.runner(), "--check", app.resolve("disk-doctor.json").toString());
+        assertThat(own.output()).contains("Every Cartridge it uses is here.");
+        if (launcher != null) {
+            // No file given: the launcher tells the runner where it is, with -Ddframework.appdeck=$APPDIR/...
+            Process process = new ProcessBuilder(launcher.toString(), "--check").redirectErrorStream(true).start();
+            assertThat(process.waitFor(60, TimeUnit.SECONDS)).isTrue();
+            assertThat(new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8))
+                    .contains("App Deck: Disk Doctor", "Every Cartridge it uses is here.");
+        }
+    }
+
     @Test
     void refusesAnAppDeckWithErrors() throws Exception {
         AppletDraft broken = diskDoctor();
@@ -214,7 +270,11 @@ class AppDeckExportTest {
                 if (Files.isDirectory(entry)) {
                     Files.createDirectories(out);
                 } else {
+                    Files.createDirectories(out.getParent());
                     Files.copy(entry, out);
+                    if (out.getFileSystem().supportedFileAttributeViews().contains("posix")) {
+                        Files.setPosixFilePermissions(out, Files.getPosixFilePermissions(entry));
+                    }
                 }
             }
         }
@@ -226,8 +286,13 @@ class AppDeckExportTest {
 
     /** Starts this Java with {@code args}, in {@code folder}, with a throwaway home, and waits for it. */
     static Run run(Path folder, Map<String, String> environment, String... args) throws Exception {
+        return runWith(Path.of(System.getProperty("java.home"), "bin", "java"), folder, environment, args);
+    }
+
+    /** The same, with another Java: an app image's own. */
+    static Run runWith(Path java, Path folder, Map<String, String> environment, String... args) throws Exception {
         List<String> command = new ArrayList<>();
-        command.add(Path.of(System.getProperty("java.home"), "bin", "java").toString());
+        command.add(java.toString());
         command.add("-Djava.awt.headless=true");
         command.add("-Duser.home=" + folder.resolve("home"));
         command.add("-Djava.util.prefs.userRoot=" + folder.resolve("prefs"));

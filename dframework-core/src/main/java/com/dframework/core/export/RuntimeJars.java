@@ -14,6 +14,7 @@ import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -101,7 +102,7 @@ public final class RuntimeJars {
 
         public Needs {
             units = List.copyOf(units);
-            jdkModules = Set.copyOf(new TreeSet<>(jdkModules));
+            jdkModules = Collections.unmodifiableSortedSet(new TreeSet<>(jdkModules));
         }
     }
 
@@ -157,7 +158,18 @@ public final class RuntimeJars {
             if (!seen.add(entry) || !Files.exists(entry)) {
                 continue;
             }
-            if (Files.isDirectory(entry)) {
+            if (Files.isDirectory(entry) && isFolderOfJars(entry)) {
+                // A module path can name a folder of jars, such as lib: each jar in it is on the path.
+                List<Path> jars;
+                try (Stream<Path> files = Files.list(entry)) {
+                    jars = files.filter(file -> file.getFileName().toString().endsWith(".jar")).sorted().toList();
+                }
+                for (Path jar : jars) {
+                    if (seen.add(jar)) {
+                        units.add(jarUnit(jar));
+                    }
+                }
+            } else if (Files.isDirectory(entry)) {
                 folders.computeIfAbsent(projectOf(entry).orElse(entry), p -> new ArrayList<>()).add(entry);
             } else if (entry.getFileName().toString().endsWith(".jar")) {
                 units.add(jarUnit(entry));
@@ -176,6 +188,16 @@ public final class RuntimeJars {
             units.add(folderUnit(name, paths));
         }
         return new RuntimeJars(units);
+    }
+
+    /** A folder that holds jars rather than classes: not a Gradle build folder, and no module-info.class in it. */
+    private static boolean isFolderOfJars(Path folder) throws IOException {
+        if (projectOf(folder).isPresent() || Files.exists(folder.resolve("module-info.class"))) {
+            return false;
+        }
+        try (Stream<Path> files = Files.list(folder)) {
+            return files.anyMatch(file -> file.getFileName().toString().endsWith(".jar"));
+        }
     }
 
     /** The Gradle project a build folder belongs to: P for P/build/classes/java/main or P/build/resources/main. */

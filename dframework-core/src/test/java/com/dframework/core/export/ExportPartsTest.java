@@ -64,6 +64,19 @@ class ExportPartsTest {
     }
 
     @Test
+    void takesAFolderOfJarsOnThePathAsItsJars() throws Exception {
+        Path lib = Files.createDirectories(temp.resolve("lib"));
+        Path core = RuntimeJars.writeJar(RuntimeJars.ofThisProgram("1.0").unitAt(
+                Path.of("build", "classes", "java", "main").toAbsolutePath()).orElseThrow(), lib);
+
+        RuntimeJars jars = RuntimeJars.of(List.of(lib), "1.0");
+
+        assertThat(jars.units()).extracting(RuntimeJars.Unit::name).containsExactly(core.getFileName().toString());
+        assertThat(jars.units().get(0).isFolder()).isFalse();
+        assertThat(jars.units().get(0).module()).contains("com.dframework.core");
+    }
+
+    @Test
     void knowsWhichGradleProjectAFolderIsFrom() {
         Path project = Path.of("/work", "dframework-os");
         assertThat(RuntimeJars.projectOf(project.resolve("build/classes/java/main"))).contains(project);
@@ -98,6 +111,17 @@ class ExportPartsTest {
                     .allMatch(name -> !name.startsWith("/") && !name.contains("\\") && !name.contains(".."));
         }
         assertThatThrownBy(() -> ExportZip.zip(temp.resolve("in"), zip, path -> false)).hasMessageContaining("already there");
+    }
+
+    @Test
+    void saysPlainlyWhenThisJavaCantMakeASelfContainedExport() throws Exception {
+        Path bare = Files.createDirectories(temp.resolve("jre/bin"));
+        assertThat(NativeTools.missing(bare.getParent())).hasValueSatisfying(why -> assertThat(why)
+                .contains("needs a full JDK 21, with jlink and jpackage", "hasn't got jlink or jpackage"));
+        Files.writeString(NativeTools.tool(bare.getParent(), "jlink"), "");
+        assertThat(NativeTools.missing(bare.getParent())).hasValueSatisfying(why -> assertThat(why).endsWith("hasn't got jpackage."));
+        Files.writeString(NativeTools.tool(bare.getParent(), "jpackage"), "");
+        assertThat(NativeTools.missing(bare.getParent())).isEmpty();
     }
 
     @Test

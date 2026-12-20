@@ -81,7 +81,7 @@ public final class AppDeckExporter {
             Path zip = work.resolve("export.zip");
             List<String> contents = switch (request.kind()) {
                 case DESKTOP -> Desktop.make(request, deck, work, zip, progress, warnings);
-                case NATIVE -> throw new ExportException("Self-contained exports come in a later step.");
+                case NATIVE -> Native.make(request, deck, work, zip, progress, warnings);
                 case WEB -> Web.make(request, deck, work, zip, progress);
             };
             progress.accept("Moving it to " + request.zip());
@@ -250,7 +250,8 @@ public final class AppDeckExporter {
         lines.add("Jars in lib/:");
         List<Path> jars;
         try (Stream<Path> files = Files.list(lib)) {
-            jars = files.sorted(Comparator.comparing(Path::toString)).toList();
+            jars = files.filter(file -> file.getFileName().toString().endsWith(".jar"))
+                    .sorted(Comparator.comparing(Path::toString)).toList();
         }
         for (Path jar : jars) {
             lines.add(String.format(Locale.ROOT, "  %-48s %,10d bytes", jar.getFileName(), Files.size(jar)));

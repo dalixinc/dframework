@@ -13,20 +13,29 @@ public final class NativeTools {
 
     /** A tool in the running Java's bin folder: jlink or jpackage, with .exe on Windows. */
     static Path tool(String name) {
+        return tool(Path.of(System.getProperty("java.home")), name);
+    }
+
+    static Path tool(Path javaHome, String name) {
         boolean windows = System.getProperty("os.name").toLowerCase(Locale.ROOT).contains("win");
-        return Path.of(System.getProperty("java.home"), "bin", windows ? name + ".exe" : name);
+        return javaHome.resolve("bin").resolve(windows ? name + ".exe" : name);
     }
 
     /** Why a self-contained export can't be made with this Java, if it can't: it needs jlink and jpackage. */
     public static Optional<String> missing() {
-        boolean jlink = Files.isRegularFile(tool("jlink"));
-        boolean jpackage = Files.isRegularFile(tool("jpackage"));
+        return missing(Path.of(System.getProperty("java.home")));
+    }
+
+    /** Why a self-contained export can't be made with the Java in {@code javaHome}, if it can't. */
+    static Optional<String> missing(Path javaHome) {
+        boolean jlink = Files.isRegularFile(tool(javaHome, "jlink"));
+        boolean jpackage = Files.isRegularFile(tool(javaHome, "jpackage"));
         if (jlink && jpackage) {
             return Optional.empty();
         }
         String lacks = !jlink && !jpackage ? "jlink or jpackage" : jlink ? "jpackage" : "jlink";
         return Optional.of("Self-contained export needs a full JDK 21, with jlink and jpackage. This Java, in "
-                + System.getProperty("java.home") + ", hasn't got " + lacks + ".");
+                + javaHome + ", hasn't got " + lacks + ".");
     }
 
     /** This system, as an export's name has it: linux-x64, windows-x64, macos-aarch64. */

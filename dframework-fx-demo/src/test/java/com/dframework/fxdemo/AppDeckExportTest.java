@@ -83,6 +83,32 @@ class AppDeckExportTest {
         assertThat(output).contains("Every Cartridge it uses is here.");
     }
 
+    /** A JavaFX app image, where this Java has jlink and jpackage: modular, with JavaFX's jars on its module path. */
+    @Test
+    void makesASelfContainedJavaFxAppImage() throws Exception {
+        org.junit.jupiter.api.Assumptions.assumeTrue(com.dframework.core.export.NativeTools.missing().isEmpty(), "needs jlink and jpackage");
+        Path zip = temp.resolve("fx-native.zip");
+        ExportRequest request = new ExportRequest(AppletDraft.of(AppletReader.read(Path.of("..", "applets", "disk-doctor.json"))),
+                FxPluginHost.discover(), ExportKind.NATIVE, Toolkit.JAVAFX, false, AdminItem.usual(), Optional.empty(), zip, false);
+        AppDeckExporter.export(request, line -> { });
+
+        Path folder;
+        try (Stream<Path> tops = Files.list(unzip(zip, temp.resolve("fx-native")))) {
+            folder = tops.findFirst().orElseThrow();
+        }
+        String os = System.getProperty("os.name").toLowerCase(java.util.Locale.ROOT);
+        Path launcher = os.contains("mac") ? folder.resolve("Disk Doctor.app/Contents/MacOS/Disk Doctor")
+                : folder.resolve("Disk Doctor/bin/Disk Doctor");
+        if (os.contains("win")) {
+            assertThat(folder.resolve("Disk Doctor/Disk Doctor.exe")).isRegularFile();
+            return;   // a Windows launcher has no console to print to
+        }
+        Process process = new ProcessBuilder(launcher.toString(), "--check").redirectErrorStream(true).start();
+        assertThat(process.waitFor(60, TimeUnit.SECONDS)).isTrue();
+        String output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+        assertThat(output).contains("App Deck: Disk Doctor", "Every Cartridge it uses is here.");
+    }
+
     private static List<String> names(Path folder) throws Exception {
         try (Stream<Path> files = Files.list(folder)) {
             return files.map(file -> file.getFileName().toString()).toList();
@@ -90,14 +116,18 @@ class AppDeckExportTest {
     }
 
     private static Path unzip(Path zip, Path to) throws Exception {
-        try (FileSystem files = FileSystems.newFileSystem(URI.create("jar:" + zip.toUri()), Map.of());
+        try (FileSystem files = FileSystems.newFileSystem(URI.create("jar:" + zip.toUri()), Map.of("enablePosixFileAttributes", "true"));
                 Stream<Path> walk = Files.walk(files.getPath("/"))) {
             for (Path entry : walk.toList()) {
                 Path out = to.resolve(files.getPath("/").relativize(entry).toString());
                 if (Files.isDirectory(entry)) {
                     Files.createDirectories(out);
                 } else {
+                    Files.createDirectories(out.getParent());
                     Files.copy(entry, out);
+                    if (out.getFileSystem().supportedFileAttributeViews().contains("posix")) {
+                        Files.setPosixFilePermissions(out, Files.getPosixFilePermissions(entry));
+                    }
                 }
             }
         }
