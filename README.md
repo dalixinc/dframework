@@ -30,7 +30,7 @@ build (`UserGuideExamplesTest`), so they can't drift from the API.
 
 | Module | Contents |
 |---|---|
-| `dframework-core` | The toolkit-neutral logic both libraries share (`com.dframework.core`): validators, input filters, the audit log, command running, the AI assistant API, and Erin's icon packs |
+| `dframework-core` | The toolkit-neutral logic both libraries share (`com.dframework.core`): validators, input filters, the audit log, command running, the AI assistant API, Export App Deck, and Erin's icon packs |
 | `dframework-swing` | The Swing library (`com.dframework.swing`), built on core |
 | `dframework-demo` | Showcase app: Outlook-bar navigation, live theme switcher, validated fields |
 | `dframework-dig-core` | DNS Dig's engine, with no user interface: the command line, input rules, the output parser and what it reports |
@@ -259,7 +259,11 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   same file runs in Swing (`DApplet`) and JavaFX (`FxApplet`).
   [Disk Doctor](applets/disk-doctor.json) is one. **The Meta Creator**
   (`DMetaCreator`, `FxMetaCreator`) builds them on screen, checks them with the
-  same rules, and saves the file.
+  same rules, and saves the file. Its **Export App Deck…** hands one to
+  someone else as a zip that runs without the demos or Gradle: a Condensed
+  Desktop Zip (only the jars it uses, for Java 21), a Self-Contained Native
+  Zip (its own trimmed Java, by jlink and jpackage), or a Condensed Web Zip
+  (DFramework Web opening straight into it).
   Plugins can also use an AI assistant (`AiAssistant`): with `dframework-ai`
   and an `ANTHROPIC_API_KEY`, Claude explains a result in plain English.
   The plugin API is shared by both toolkits: identity, lifecycle, settings,
@@ -315,7 +319,7 @@ It needs [Node.js](https://nodejs.org/) 24 or 26 (long-term support; not 25). Fr
 ```sh
 cd web
 npm ci            # installs what package-lock.json lists
-npm test          # 86 tests
+npm test          # 100 tests
 npm run build     # makes web/dist, plain files any web server can serve
 ```
 

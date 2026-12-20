@@ -3,12 +3,12 @@
 | | |
 |---|---|
 | **Date** | 20 December 2026 |
-| **`main`** | [`ef92f29`](https://github.com/dalixinc/dframework/commit/ef92f29), "Merge pull request #46 from dalixinc/version-4.3.0" (20 Dec) |
+| **`main`** | [`9b09278`](https://github.com/dalixinc/dframework/commit/9b09278), "Merge pull request #47 from dalixinc/web-freshness" (20 Dec) |
 | **Version** | 4.3.0 (4.2.0, 4.1.2, 4.1.1 and 4.1.0 before that, 4.0.0 at the revival), shown at the right of both demos' status bars, in *Help › About DFramework*, and in DFramework Web's status bar |
-| **Open work** | A warning on the demos' Web screen when DFramework Web's build is older than its sources, and the Node versions it supports, on the branch `web-freshness`. Dale's tests of OS Commander on Windows and Arch are still to come. |
+| **Open work** | Export App Deck, in both Meta Creators: a Condensed Desktop Zip, a Self-Contained Native Zip and a Condensed Web Zip, on the branch `export-app-deck`. Dale's tests of OS Commander on Windows and Arch are still to come. |
 | **Repository** | https://github.com/dalixinc/dframework (public) |
 
-*A living document. It will be edited as the work moves on. It describes the branch `web-freshness`, which is `main` plus a warning for an out-of-date DFramework Web build.*
+*A living document. It will be edited as the work moves on. It describes the branch `export-app-deck`, which is `main` plus Export App Deck.*
 
 *First written by Quartus for Dale on 9 December, from a read-only look at the repository. Brought up to date by Claudelet on 12 December, after PRs #6 to #18 landed, again after #19 (the D Server) and #20, on 13 December with Port Watch and then the Certificate Inspector, on 14 December with OS Commander, and on 19 December with the Plugin Manager and releases. The work described here is by Dale, Claudelet and the Image 7 team, with icons by Erin.*
 
@@ -423,14 +423,14 @@ As each JavaFX component was written, Claudelet moved the part that doesn't draw
 - **Headless first:** most component tests need no display.
 - **Seams instead of robots:** tests inject stand-ins (a `ConfirmCloser.Prompt` instead of a real dialog, `echo` and `sleep` instead of dig, a local fake server instead of Claude, a temporary git repository built by the test).
 
-### Results (20 Dec, on `web-freshness`)
+### Results (20 Dec, on `export-app-deck`)
 
-**872 tests, no failures, two skipped** (Quartus counted 387 on 9 Dec; 598 on 13 Dec, before the icon gallery and OS Commander). A third is skipped when port 8100 is busy, as it is while a demo serves DFramework Web. DFramework Web has 86 more, run by `npm test` in `web/`.
+**893 tests, no failures, two skipped** (Quartus counted 387 on 9 Dec; 598 on 13 Dec, before the icon gallery and OS Commander). A third is skipped when port 8100 is busy, as it is while a demo serves DFramework Web. DFramework Web has 100 more, run by `npm test` in `web/`.
 
 | Module | Tests |
 |---|---|
 | `dframework-swing` | 176 |
-| `dframework-core` | 160 |
+| `dframework-core` | 169 |
 | `dframework-os-core` | 114 |
 | `dframework-fx` | 103 |
 | `dframework-time-core` | 50 |
@@ -438,16 +438,17 @@ As each JavaFX component was written, Claudelet moved the part that doesn't draw
 | `dframework-git-core` | 33 |
 | `dframework-dig-core` | 27 |
 | `dframework-serve-core` | 22 |
+| `dframework-demo` | 20 |
 | `dframework-certs-core`, `dframework-os-fx`, `dframework-os` | 16 each |
 | `dframework-ports-core` | 14 |
-| `dframework-demo` | 11 |
-| `dframework-ai`, `dframework-fx-demo`, `dframework-ports-fx`, `dframework-ports`, `dframework-web-api` | 8 each |
+| `dframework-fx-demo` | 11 |
+| `dframework-ai`, `dframework-ports-fx`, `dframework-ports`, `dframework-web-api` | 8 each |
 | `dframework-git-fx`, `dframework-time-fx` | 6 each |
 | `dframework-certs`, `dframework-serve` | 5 each |
 | `dframework-certs-fx`, `dframework-dig-fx`, `dframework-serve-fx` | 4 each |
 | `dframework-apps-fx`, `dframework-apps`, `dframework-dig` | 2 each |
 
-`dframework-demo`'s include compiling every Java example in the User Guide and loading its sample operation file.
+`dframework-demo`'s include compiling every Java example in the User Guide and loading its sample operation file. Its and `dframework-fx-demo`'s `AppDeckExportTest`s make real exports of every kind and start them.
 
 The plugins' tests now live mostly with their engines, in the `*-core` modules. The Swing views of the Git Browser and Time in Java have none of their own.
 
@@ -465,7 +466,7 @@ Results are written as XML under each module's `build/test-results/test/`. For t
 
 ## 9. Branches and pull requests
 
-**The work up to #46 is merged:** OS Commander (#27), the checks on GitHub (#28), OS Commander's safety levels (#33), applets (#35), the Plugin Manager (#36), icon colours for applets (#37), the release workflow (#38), demo downloads for releases (#39), the Meta Creator (#40) DFramework Web, the React starter in `web/` (#41), the demos' Web group to open it (#42), its check on GitHub (#43), its docs (#44) and DNS Dig in DFramework Web, with Online and Local dig (#45), and version 4.3.0 (#46), came after the table below. Dependabot also opens pull requests of its own, to update libraries. The merged feature branches `fx-busy-overlay`, `fx-collapsible-pane`, `fx-icon-theme`, `d-server`, `state-of-play-dec12`, `port-watch` and `cert-inspector` can be deleted if they're still on GitHub.
+**The work up to #46 is merged:** OS Commander (#27), the checks on GitHub (#28), OS Commander's safety levels (#33), applets (#35), the Plugin Manager (#36), icon colours for applets (#37), the release workflow (#38), demo downloads for releases (#39), the Meta Creator (#40) DFramework Web, the React starter in `web/` (#41), the demos' Web group to open it (#42), its check on GitHub (#43), its docs (#44) and DNS Dig in DFramework Web, with Online and Local dig (#45), version 4.3.0 (#46), and the stale-build warning and Node versions (#47), came after the table below. Dependabot also opens pull requests of its own, to update libraries. The merged feature branches `fx-busy-overlay`, `fx-collapsible-pane`, `fx-icon-theme`, `d-server`, `state-of-play-dec12`, `port-watch` and `cert-inspector` can be deleted if they're still on GitHub.
 
 | Pull requests | What | How they reached `main` |
 |---|---|---|

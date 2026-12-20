@@ -2509,12 +2509,136 @@ doesn't touch it. Its own `web/README.md` has the layout and the steps.
   plugins' names and OS Commander's setting labels are a short copy in
   `src/core/plugins.ts` until the Java side can send them.
 
+### 6.32 Export App Deck (`dframework-core`, `com.dframework.core.export`)
+
+Export App Deck makes an App Deck into a zip that runs without the demos and
+without Gradle. The work is all in `dframework-core`, with no toolkit, so
+both Meta Creators (`DExportDialog` in Swing, `FxExportDialog` in JavaFX)
+and the tests call the same `AppDeckExporter.export(request, progress)`.
+
+| Class | What it does |
+|---|---|
+| `AppDeckExporter` | Checks the App Deck, works in a temporary folder, moves only a finished zip into place, and deletes the folder whatever happened. `suggestedName`, `idOf` and `cannotExport(toolkit)` are for the dialogs |
+| `ExportRequest`, `ExportKind`, `Toolkit`, `AdminItem` | What to export: the draft, the kind, Swing or JavaFX, the assistant, and the web Admin screens |
+| `RuntimeJars` | What's on this program's class path and module path, jar by jar, and which of them a Cartridge needs |
+| `ClassReferences` | The packages a class file uses, read from its constant pool |
+| `Cartridges` | Which jar each Cartridge's screens are in, for one toolkit |
+| `Desktop`, `Native`, `Web` | The three kinds |
+| `ExportZip` | Writes the zip: safe entry names, and the executable flag kept |
+| `AppDeckFile` | Where a runner finds its App Deck, and its `--check` |
+| `NativeTools` | jlink and jpackage in the running Java, and this system's name |
+| `WebBuild` | Where DFramework Web's build is. The demos pass it in from `WebLauncher.forExport`, so the Meta Creator needs nothing of the D Server |
+| `ExportText`, `OpenFolder` | The dialogs' shared words, and opening a folder without AWT (JavaFX has no way of its own) |
+
+**Checking first.** `AppletCheck.check` as Save does, refusing errors. A
+Cartridge that isn't installed here is refused too, though Save only warns
+of it, because the export couldn't include it. Then the file is written with
+`AppletWriter` and read back with `AppletReader`, so the export holds the
+file exactly as the runner will read it.
+
+**How the jars are chosen**
+1. **What's on the path.** `RuntimeJars.ofThisProgram` reads
+   `java.class.path` and `jdk.module.path`. Each entry is a jar (a release
+   download's `lib/`), a folder of jars (a module path can name one), or a
+   folder of classes (a Gradle build). A Gradle project's
+   `build/classes/java/main` and `build/resources/main` are one unit, which
+   the export turns into a jar named as the project's own would be, such as
+   `dframework-os-4.3.0.jar`, so the services file comes along.
+2. **The Cartridges.** For each Cartridge on the bar, the plugin's class
+   says which jar it came from, from its `CodeSource`. Cartridges of the
+   other toolkit (Swing ones in the JavaFX demo) aren't running: their jars'
+   service files (`META-INF/services`, or `provides` in a module-info) name
+   their classes. Each is made in a throwaway `URLClassLoader` only to ask
+   its `id()`.
+3. **What they need, until there's nothing more.** From the runner's jar
+   (`dframework-swing` or `dframework-fx`), the Cartridges' jars, and
+   `dframework-ai` if the assistant was asked for, `RuntimeJars.needs`
+   follows two things. One is every package their classes name: each
+   `Class` constant, and each type in a descriptor or generic signature,
+   read by `ClassReferences` as jdeps does, but without running anything.
+   The other is every module their module-info `requires`. A package in a
+   jar here brings that jar. A package in the JDK is noted for jlink. A
+   missing `com.dframework` package, or a missing required module, stops the
+   export with its name. A library's other missing packages are left alone,
+   because libraries often mention optional ones.
+4. **Never included:** the demos' own jars, and anything nothing uses, such
+   as Kunststoff (named only as text), the other Cartridges, and the D Server
+   and the local web API unless the D Server is on the bar. The assistant and
+   the Anthropic SDK are found only through `ServiceLoader`, so they're left
+   out unless asked for.
+
+So Disk Doctor's Swing zip has `dframework-core`, `dframework-swing`,
+FlatLaf, `dframework-os` with `dframework-os-core`, and `dframework-apps` with
+`dframework-apps-core`. Its JavaFX zip has `dframework-fx`, AtlantaFX,
+JavaFX's three jars for this system, and the `-fx` Cartridges with the
+same two engines.
+
+**The runners.** `DAppletRunner` (Swing, beside `DApplet`) and
+`FxAppletRunner` (JavaFX, beside `FxApplet`) read one App Deck file and open
+it, with no showcase. The file is the one given on the command line, or the
+`dframework.appdeck` property, or the one `.json` in an `applets` folder
+beside the runner's jar. `--check` reads it and says whether each Cartridge
+is found, without opening a window. The tests use it to start real
+exports. Swing starts on the class path (`-cp "lib/*"`). JavaFX starts on
+the module path with `--add-modules=ALL-MODULE-PATH`, because no module
+requires the Cartridges.
+
+**The zip.** `ExportZip` uses Java's zip file system with
+`enablePosixFileAttributes`, which stores Unix permissions, so `run.sh` and
+the native launchers stay executable after unzipping, even when the zip was
+made on Windows. `ZipOutputStream` can't store them. Entry names are
+relative, with forward slashes, and never have `..`, a drive letter or a
+backslash. `run.bat` is written with CRLF line endings.
+
+**How the native image is made**
+1. **jlink** makes a runtime of the JDK modules the jars use, plus three
+   that no class names: `jdk.crypto.ec`, the elliptic-curve ciphers TLS
+   needs; `jdk.zipfs`; and `jdk.compiler` wherever `javax.tools` is used.
+   It's run with `--strip-debug --no-header-files --no-man-pages`. Disk
+   Doctor in Swing needs `java.base`, `java.datatransfer`, `java.desktop`,
+   `java.logging` and `java.prefs`.
+2. **jpackage** `--type app-image` with `--runtime-image`. Swing uses
+   `--input lib --main-jar dframework-swing-….jar --main-class DAppletRunner`.
+   JavaFX uses `--module-path lib --module com.dframework.fx/…FxAppletRunner`
+   with `--java-options --add-modules=ALL-MODULE-PATH`. JavaFX's own jars,
+   and AtlantaFX, an automatic module, go on the module path as jars: jlink
+   can't take automatic modules.
+3. **The App Deck's file** goes in through `--input`, into the app's own
+   folder. The launcher passes `-Ddframework.appdeck=$APPDIR/<id>.json`.
+4. Both tools come from `java.home`, `jpackage.exe` on Windows. They're
+   started with an argument list, never a shell, and every line they print
+   goes to the dialog. If either is missing, the native kind is turned off,
+   with the reason. jpackage only makes images for the system it runs on,
+   so the zip is named for it, such as `disk-doctor-swing-linux-x64.zip`.
+   It isn't signed or notarised.
+
+**The web zip.** A copy of `web/dist` as built (no Node runs) with
+`app-deck.json` beside `index.html`, and `export.json` with the Admin
+screens chosen, the version and the date. On the page, `src/core/deck.ts`
+asks for `./app-deck.json` before anything is drawn. A 404, an HTML page
+(from a server that answers everything with `index.html`) or no answer
+means the usual app. Anything else opens `DeckApp`. `export.json` can't
+remove Settings, About or the Plugin Manager. The App Deck's settings, its
+switched-off Cartridges, and Backups' files use its own keys,
+`dframework-web.deck.<id>.…`.
+
+**Tests.** The demos' `AppDeckExportTest`s make real zips of every kind
+from the test class path, open them, and start the desktop and native ones
+with only their own jars, using `--check`. Where the running Java has jlink
+and jpackage, as Gradle's toolchain JDK does on GitHub, they make real app
+images on Linux, Windows and macOS. With the assistant, `AssistantProbe`
+finds it and asks it something, with `ANTHROPIC_BASE_URL` pointed at a
+closed port on this computer. The question only fails to connect, which
+shows the SDK is all there: a missing class would fail differently.
+`ExportPartsTest` covers class reading, folders made into jars, entry
+names, permissions, and a Java without jlink or jpackage.
+
 ---
 
 ## 7. Testing strategy
 
-**872 tests**, all run by `./gradlew build`, at home and on GitHub.
-DFramework Web has 86 more of its own, run by `npm test` in `web/` with
+**893 tests**, all run by `./gradlew build`, at home and on GitHub.
+DFramework Web has 100 more of its own, run by `npm test` in `web/` with
 Vitest and jsdom.
 
 ### Checks on GitHub
@@ -2764,6 +2888,9 @@ they do.
 - <kbd>Esc</kbd> not cancelling busy work while focus was outside the
   overlay, on the button that started it (`DBusyPanelTest`, which fails
   without the fix, and `DBusyPaneTest`)
+- a module path naming a folder of jars, which the export's jar finder took
+  for a folder of classes, so a JavaFX export found no DFramework for JavaFX
+  (`ExportPartsTest.takesAFolderOfJarsOnThePathAsItsJars`)
 
 ### Visual verification
 
@@ -2825,6 +2952,13 @@ The same harness also reproduced a user report. Launched the way
 `gradlew run` does (from `dframework-demo/`) and at the user's 1000×640
 window, it showed the Git Browser not opening the repository by default.
 The user's own audit log showed which steps they had taken.
+
+Export App Deck was checked the same way. Both dialogs, Swing's and
+JavaFX's, were drawn on a hidden screen. A Condensed Web Zip was opened in a
+headless browser, at a server's top and in a folder, and plain `web/dist`
+was still the usual page. A Swing desktop zip's `run.sh`, started from a
+folder with a space in its name, and Swing and JavaFX app images, each
+started from its own files, all showed Disk Doctor's real window.
 
 ---
 
@@ -2975,6 +3109,14 @@ The user's own audit log showed which steps they had taken.
   names are a copy kept in `web/src/core/plugins.ts`. The demos serve it on
   port 8100, or any free port if that's taken, when the browser's saved
   choices start afresh.
+- **Export App Deck makes a native image for this system only**, as
+  jpackage does, and doesn't sign it, notarise it or make an installer. A
+  JavaFX export of either kind runs only on the system it was made on,
+  because JavaFX's jars are made for one system. The Swing demo can't make
+  JavaFX exports, as it hasn't got JavaFX's jars. The jar finder can't see a
+  class a library loads only by its name as text: Cartridges and the
+  assistant are found from their service files for that reason, and any
+  other library that does it would need the same.
 
 ---
 
