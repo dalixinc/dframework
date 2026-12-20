@@ -1,14 +1,17 @@
 package com.dframework.serve;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.net.BindException;
 import java.net.URISyntaxException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.FileTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 import com.sun.net.httpserver.HttpHandler;
 
@@ -47,11 +50,29 @@ public final class WebLauncher implements AutoCloseable {
         String status();
     }
 
-    /** The app is built, in {@code dist}. */
-    public record Built(Path dist) implements Found {
+    /**
+     * The app is built, in {@code dist}.
+     *
+     * @param changed a file that changed after the build, such as {@code web/src/App.tsx} after a {@code git pull},
+     *                or empty if the build is up to date. It can still be opened, but it's the old version.
+     */
+    public record Built(Path dist, Optional<Path> changed) implements Found {
+
+        /** A build that's up to date. */
+        public Built(Path dist) {
+            this(dist, Optional.empty());
+        }
+
         @Override
         public String status() {
-            return "Ready to open, from " + dist + ".";
+            return "Ready to open, from " + dist + "." + outOfDate().map(note -> " " + note).orElse("");
+        }
+
+        /** What to say when the build is older than its sources, or empty when it's up to date. */
+        public Optional<String> outOfDate() {
+            return changed.map(file -> "But it was built before the latest changes (" + file.getFileName()
+                    + " is newer), so it's the old version. To update it, run npm run build in "
+                    + dist.getParent() + ", then press Look again.");
         }
     }
 
@@ -132,13 +153,54 @@ public final class WebLauncher implements AutoCloseable {
                 Path web = folder.resolve("web");
                 if (Files.isRegularFile(web.resolve("package.json"))) {
                     if (Files.isRegularFile(web.resolve("dist").resolve("index.html"))) {
-                        return new Built(web.resolve("dist"));
+                        return new Built(web.resolve("dist"), changedSinceBuilt(web));
                     }
                     notBuilt = notBuilt == null ? web : notBuilt;
                 }
             }
         }
         return notBuilt != null ? new NotBuilt(notBuilt) : new Missing(List.copyOf(starts));
+    }
+
+    /** What the build is made from, in {@code web}: the app's own files, and the version beside it. */
+    private static final List<String> SOURCES = List.of(
+            "src", "scripts", "index.html", "package.json", "package-lock.json", "vite.config.ts", "tsconfig.json",
+            "../gradle.properties");
+
+    /**
+     * A source of the build in {@code web} that changed after {@code web/dist/index.html} was written, or empty.
+     * A {@code git pull} that brings new web code gives the files it changes the time of the pull, so they're
+     * newer than an earlier build. Unreadable files are passed over: this is a hint, not a check.
+     */
+    static Optional<Path> changedSinceBuilt(Path web) {
+        try {
+            FileTime built = Files.getLastModifiedTime(web.resolve("dist").resolve("index.html"));
+            for (String name : SOURCES) {
+                Path source = web.resolve(name).normalize();
+                if (!Files.exists(source)) {
+                    continue;
+                }
+                try (Stream<Path> files = Files.walk(source)) {
+                    Optional<Path> newer = files.filter(Files::isRegularFile)
+                            .filter(file -> modified(file).compareTo(built) > 0)
+                            .findFirst();
+                    if (newer.isPresent()) {
+                        return newer;
+                    }
+                }
+            }
+        } catch (IOException | UncheckedIOException unreadable) {
+            // Then say nothing about it.
+        }
+        return Optional.empty();
+    }
+
+    private static FileTime modified(Path file) {
+        try {
+            return Files.getLastModifiedTime(file);
+        } catch (IOException e) {
+            return FileTime.fromMillis(0);
+        }
     }
 
     /**

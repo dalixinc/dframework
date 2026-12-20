@@ -85,10 +85,11 @@ final class WebScreen extends JPanel {
         }));
         look.addActionListener(e -> lookAgain());
         lookAgain();
-        // Look again each time the screen is shown, so a build made while the demo runs is found.
+        // Look again each time the screen is shown, unless it's being served, so a build made or a change pulled
+        // while the demo runs is noticed.
         addHierarchyListener(e -> {
             if ((e.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0 && isShowing()
-                    && !(found instanceof WebLauncher.Built)) {
+                    && launcher.url().isEmpty()) {
                 lookAgain();
             }
         });
@@ -121,8 +122,10 @@ final class WebScreen extends JPanel {
 
     private void refresh() {
         boolean built = found instanceof WebLauncher.Built;
+        // While it's served, an old build still says so: the served page is the old version.
+        String outOfDate = found instanceof WebLauncher.Built b ? b.outOfDate().map(note -> " " + note).orElse("") : "";
         status.setText(launcher.url().map(url -> "Serving it at " + url + " (this computer only). Closing the demo "
-                + "stops it.").orElse(found.status()));
+                + "stops it." + outOfDate).orElse(found.status()));
         open.setEnabled(built);
         stop.setEnabled(launcher.url().isPresent());
         copy.setEnabled(launcher.url().isPresent());

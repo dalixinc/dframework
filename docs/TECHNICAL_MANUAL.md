@@ -2465,7 +2465,11 @@ doesn't touch it. Its own `web/README.md` has the layout and the steps.
   the browser ([§6.27](#627-the-d-server-dframework-serve-core-dframework-serve-dframework-serve-fx)).
   A fixed port matters because the browser keeps the saved theme and icon
   set separately for each address. The screens look again each time
-  they're shown, so a build made while a demo runs is found.
+  they're shown, so a build made while a demo runs is found. `Built` also
+  notes a source newer than `dist/index.html` (`web/src`, `package.json`,
+  the lock file, `gradle.properties` and so on): a `git pull` gives the
+  files it changes the time of the pull, so an old build says so. Dale's
+  Windows copy once served a build from before #46 without a word.
 - **Local dig, through a local API.** The demos give `WebLauncher` a
   `WebApi` (module `dframework-web-api`), which it answers at
   `/dframework-api/` beside the files. `DServer` takes it through a
@@ -2509,7 +2513,7 @@ doesn't touch it. Its own `web/README.md` has the layout and the steps.
 
 ## 7. Testing strategy
 
-**871 tests**, all run by `./gradlew build`, at home and on GitHub.
+**872 tests**, all run by `./gradlew build`, at home and on GitHub.
 DFramework Web has 86 more of its own, run by `npm test` in `web/` with
 Vitest and jsdom.
 

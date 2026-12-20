@@ -2807,8 +2807,9 @@ entirely in the browser.
 
 ### Build it
 
-You'll need [Node.js](https://nodejs.org/) 24 or later, which comes with npm.
-Node 22.22 works too. Then, from the top folder of the repository:
+You'll need [Node.js](https://nodejs.org/) 24 or 26, the long-term-support
+versions, which come with npm. Node 22.22 works too, but not 25: the test
+libraries don't support odd-numbered versions, and `npm ci` warns. Then, from the top folder of the repository:
 
 ```sh
 cd web
@@ -2826,6 +2827,10 @@ else, it says it can't find a lock file.
   computer only, and opens your browser. **Copy address** and **Stop** work
   while it's served, and closing the demo stops it. If the screen says the
   app isn't built yet, run the two commands above and press **Look again**.
+  If it was built before the latest changes, after a `git pull` say, the
+  screen says so: the page would be the old version. Run `npm run build`
+  again. The version on the page's status bar, such as **DFramework Web
+  4.3.0**, shows which build you have.
 - **While changing it:** `npm run dev` in `web/`, then open the address Vite
   prints, usually `http://localhost:5173/`. Changes show at once.
 - **Anywhere else:** `web/dist` is plain files, so any static web server

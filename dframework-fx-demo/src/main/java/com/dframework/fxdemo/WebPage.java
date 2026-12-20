@@ -65,9 +65,10 @@ final class WebPage extends VBox {
         }));
         look.setOnAction(e -> lookAgain());
         lookAgain();
-        // Look again each time the page is shown, so a build made while the demo runs is found.
+        // Look again each time the page is shown, unless it's being served, so a build made or a change pulled
+        // while the demo runs is noticed.
         visibleProperty().addListener((o, was, now) -> {
-            if (now && !(found instanceof WebLauncher.Built)) {
+            if (now && launcher.url().isEmpty()) {
                 lookAgain();
             }
         });
@@ -100,8 +101,10 @@ final class WebPage extends VBox {
 
     private void refresh() {
         boolean built = found instanceof WebLauncher.Built;
+        // While it's served, an old build still says so: the served page is the old version.
+        String outOfDate = found instanceof WebLauncher.Built b ? b.outOfDate().map(note -> " " + note).orElse("") : "";
         status.setText(launcher.url().map(url -> "Serving it at " + url + " (this computer only). Closing the demo "
-                + "stops it.").orElse(found.status()));
+                + "stops it." + outOfDate).orElse(found.status()));
         open.setDisable(!built);
         stop.setDisable(launcher.url().isEmpty());
         copy.setDisable(launcher.url().isEmpty());

@@ -310,7 +310,7 @@ themes, toasts and Erin's Spectrum icons, with Disk Doctor read from the same
 applet file the demos use. It's a starter: it runs entirely in the browser,
 and a later version will talk to the Java side.
 
-It needs [Node.js](https://nodejs.org/) 24 or later. From the top folder:
+It needs [Node.js](https://nodejs.org/) 24 or 26 (long-term support; not 25). From the top folder:
 
 ```sh
 cd web
