@@ -2447,6 +2447,7 @@ shows how `main` is doing.
 |---|---|
 | `.github/workflows/build.yml` | Runs `./gradlew build` on all three systems, with Temurin Java 21. The checks are called `build (ubuntu)`, `build (windows)` and `build (macos)`. A failure on one doesn't stop the others |
 | `.github/scripts/TestSummary.java` | Counts the tests, and lists any that failed or were skipped, on the run's summary page |
+| `.github/workflows/web.yml` | Tests and builds DFramework Web (`npm ci`, `npm test`, `npm run build` in `web/`) on Linux with Node 24. It runs only when `web/`, Erin's Spectrum icons, `applets/` or the workflow itself change, so most pull requests don't show it. The check is called `web` |
 | `.github/workflows/release.yml` | Puts the jars and the demos in a draft release when a version tag is pushed. See [Releases](#releases) below |
 | `.github/dependabot.yml` | Each week, looks for newer libraries and actions, and opens a pull request for each. It waits until a release is two weeks old, except for security fixes, and stays on JavaFX 21 and AtlantaFX 2 |
 
@@ -2490,6 +2491,8 @@ CI=true ./gradlew build --continue           # with the real operations, as GitH
 java .github/scripts/TestSummary.java        # the same summary
 xvfb-run -a ./gradlew build                  # on a Linux computer with no screen
 ```
+
+For DFramework Web: `cd web`, then `npm ci`, `npm test` and `npm run build`.
 
 In Windows PowerShell, the first is `$env:CI='true'; .\gradlew.bat build --continue`.
 Without `CI`, that one test is skipped and the rest run as usual.

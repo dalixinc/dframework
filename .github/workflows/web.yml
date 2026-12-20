@@ -1,0 +1,66 @@
+# Tests and builds DFramework Web, the browser version in web/.
+# See "Checks on GitHub" in docs/TECHNICAL_MANUAL.md, section 7.
+name: web
+
+# Only when something the web app uses changes: its own folder, Erin's icons
+# and the applet file it copies in (see web/scripts/sync-assets.mjs), or this file.
+on:
+  pull_request:
+    paths:
+      - web/**
+      - artwork/spectrum-v2/**
+      - applets/**
+      - .github/workflows/web.yml
+  push:
+    branches: [main]
+    paths:
+      - web/**
+      - artwork/spectrum-v2/**
+      - applets/**
+      - .github/workflows/web.yml
+
+# The check only needs to read the code.
+permissions:
+  contents: read
+
+jobs:
+  web:
+    # The browser app is the same on every system, so Linux alone is enough.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    # Every npm command below runs inside web/.
+    defaults:
+      run:
+        working-directory: web
+
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v7
+
+      # Node 24, the version web/README.md asks for. The cache keeps npm's
+      # downloads between runs, keyed on the lock file.
+      - name: Set up Node 24
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      # Installs exactly what package-lock.json lists. It fails if the lock
+      # file and package.json disagree, so a forgotten lock file is caught here.
+      - name: Install
+        run: npm ci
+
+      # Copies the icons and Disk Doctor in first, then runs every test once.
+      - name: Test
+        run: npm test
+
+      # Checks the types, then builds the site into web/dist.
+      - name: Build
+        run: npm run build
+
+      # The build mustn't change anything that's committed: everything it
+      # makes belongs in a folder that .gitignore lists.
+      - name: Check nothing committed changed
+        run: git status --porcelain && test -z "$(git status --porcelain)"
