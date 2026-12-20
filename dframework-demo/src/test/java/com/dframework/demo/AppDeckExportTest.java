@@ -57,13 +57,14 @@ class AppDeckExportTest {
     void makesASwingZipWithOnlyTheJarsDiskDoctorUses() throws Exception {
         Path zip = temp.resolve("disk-doctor-swing.zip");
         List<String> said = new ArrayList<>();
-        int before = leftovers();
 
         AppDeckExporter.Result result = AppDeckExporter.export(desktop(diskDoctor(), zip, false), said::add);
 
         assertThat(result.zip()).isEqualTo(zip).isRegularFile();
         assertThat(said).last().isEqualTo("Done.");
-        assertThat(leftovers()).as("the temporary folder is gone").isEqualTo(before);
+        // Its own temporary folder is gone. (Others' may be there: the JavaFX demo's tests can be exporting too.)
+        assertThat(said.get(0)).startsWith(AppDeckExporter.WORKING_IN);
+        assertThat(Path.of(said.get(0).substring(AppDeckExporter.WORKING_IN.length()))).as("the temporary folder is gone").doesNotExist();
         try (FileSystem files = FileSystems.newFileSystem(URI.create("jar:" + zip.toUri()), Map.of("enablePosixFileAttributes", "true"))) {
             Path top = files.getPath("/disk-doctor-swing");
             assertThat(top.resolve("applets/disk-doctor.json")).isRegularFile();
@@ -253,13 +254,6 @@ class AppDeckExportTest {
 
         assertThatThrownBy(() -> AppDeckExporter.export(request, line -> { }))
                 .isInstanceOf(ExportException.class).hasMessageContaining("hasn't got a JavaFX version");
-    }
-
-    /** The export folders left in the temporary folder. */
-    private static int leftovers() throws IOException {
-        try (Stream<Path> files = Files.list(Path.of(System.getProperty("java.io.tmpdir")))) {
-            return (int) files.filter(file -> file.getFileName().toString().startsWith("dframework-export-")).count();
-        }
     }
 
     static Path unzip(Path zip, Path to) throws IOException {

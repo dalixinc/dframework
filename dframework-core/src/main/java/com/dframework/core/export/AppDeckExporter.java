@@ -50,6 +50,9 @@ public final class AppDeckExporter {
         }
     }
 
+    /** The first line of every export's progress, followed by its temporary folder, which is deleted at the end. */
+    public static final String WORKING_IN = "Putting it together in ";
+
     /** Leaves the demos out of every export: the runner never opens them. */
     private static final List<String> DEMO_PACKAGES = List.of("com.dframework.demo", "com.dframework.fxdemo");
 
@@ -77,6 +80,7 @@ public final class AppDeckExporter {
             throw new ExportException("There's nowhere to put the export together: " + e.getMessage(), e);
         }
         try {
+            progress.accept(WORKING_IN + work);
             List<String> warnings = new ArrayList<>();
             Path zip = work.resolve("export.zip");
             List<String> contents = switch (request.kind()) {
