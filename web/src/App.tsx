@@ -30,7 +30,8 @@ export const BAR: BarGroup[] = [
     ],
   },
   {
-    title: 'Applets',
+    // App Decks: applications made of Cartridges, saved as one file. The files keep their old folder name, applets/.
+    title: 'App Decks',
     items: [{ id: 'disk-doctor', title: 'Disk Doctor', iconId: 'os-commander', colour: 'amber' }],
   },
 ];

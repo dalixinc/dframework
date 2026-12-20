@@ -20,12 +20,12 @@ export function Welcome({ icons }: ScreenProps) {
 
       <h2>Things to try</h2>
       <ul className="tries">
-        <li>Choose a group on the bar, such as <b>Applets</b>, then an item in it.</li>
+        <li>Choose a group on the bar, such as <b>App Decks</b>, then an item in it.</li>
         <li>Press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>, <kbd>F1</kbd> or <kbd>Ctrl</kbd>+<kbd>K</kbd> and type <code>dark</code>,
           or <code>go icons</code>.</li>
         <li>Switch the theme and the icon set at the top right. The page remembers them.</li>
         <li><b>Toasts</b> shows the four kinds of notification. <b>Icons</b> shows all of Erin's icons.</li>
-        <li><b>Disk Doctor</b> builds an application from the same file the desktop demos run.</li>
+        <li><b>Disk Doctor</b> is an App Deck: an application made of Cartridges, built from the same file the desktop demos run.</li>
       </ul>
 
       <p className="muted">

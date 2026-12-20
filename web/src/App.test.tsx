@@ -31,9 +31,9 @@ describe('App', () => {
     expect(window.location.hash).toBe('#/icons');
     expect(screen.getByText(/of \d+/).textContent).toBe('4 of 4');   // the gallery's count
 
-    fireEvent.click(bar().getByRole('button', { name: 'Applets' }));
+    fireEvent.click(bar().getByRole('button', { name: 'App Decks' }));
     fireEvent.click(bar().getByRole('button', { name: 'Disk Doctor' }));
-    expect(crumbs()).toBe('DFramework›Applets›Disk Doctor');
+    expect(crumbs()).toBe('DFramework›App Decks›Disk Doctor');
 
     // Every crumb but the last is a link.
     fireEvent.click(within(screen.getByRole('navigation', { name: 'Breadcrumbs' })).getByRole('button', { name: 'DFramework' }));
@@ -69,7 +69,7 @@ describe('App', () => {
     await renderApp();
     fireEvent.keyDown(window, { key: 'F1' });
     const input = screen.getByRole('combobox', { name: 'Command' });
-    expect(within(screen.getByRole('listbox')).getAllByRole('option').map((o) => o.textContent)).toContain('Go to › Applets › Disk Doctor');
+    expect(within(screen.getByRole('listbox')).getAllByRole('option').map((o) => o.textContent)).toContain('Go to › App Decks › Disk Doctor');
     fireEvent.change(input, { target: { value: 'go icons' } });
     fireEvent.keyDown(input, { key: 'Enter' });
     expect(crumbs()).toBe('DFramework›Showcase›Icons');
