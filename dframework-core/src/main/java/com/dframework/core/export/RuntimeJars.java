@@ -1,0 +1,409 @@
+package com.dframework.core.export;
+
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.io.UncheckedIOException;
+import java.lang.module.ModuleDescriptor;
+import java.lang.module.ModuleFinder;
+import java.lang.module.ModuleReference;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Deque;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.jar.Attributes;
+import java.util.jar.JarEntry;
+import java.util.jar.JarFile;
+import java.util.jar.JarOutputStream;
+import java.util.jar.Manifest;
+import java.util.stream.Stream;
+
+/**
+ * What's on this program's runtime path, jar by jar, and which of them a Cartridge needs.
+ *
+ * <p>Each entry on the class path or module path is a jar (from a release download, in {@code lib/}) or a folder of
+ * classes (from a Gradle build: {@code build/classes/java/main}, with its {@code build/resources/main} beside it).
+ * A {@link Unit} is one of each: a jar, or a module's two folders, which an export turns into a jar of the same name
+ * the module's own jar would have.
+ *
+ * <p>{@link #needs} follows what a unit uses until there's nothing more: every package its classes name (read from
+ * the class files, see {@link ClassReferences}), and every module its module-info requires. The JDK's own modules
+ * are noted rather than included, for jlink to use.
+ */
+public final class RuntimeJars {
+
+    /** One jar, or one module's folders, on the runtime path. */
+    public static final class Unit {
+
+        private final String name;
+        private final List<Path> paths;
+        private final Set<String> packages;
+        private final Optional<ModuleDescriptor> descriptor;
+        private Set<String> used;
+
+        private Unit(String name, List<Path> paths, Set<String> packages, Optional<ModuleDescriptor> descriptor) {
+            this.name = name;
+            this.paths = List.copyOf(paths);
+            this.packages = Set.copyOf(packages);
+            this.descriptor = descriptor;
+        }
+
+        /** Its jar's name in an export, such as dframework-os-4.3.0.jar. */
+        public String name() {
+            return name;
+        }
+
+        /** Where it is: one jar, or a classes folder and perhaps a resources folder. */
+        public List<Path> paths() {
+            return paths;
+        }
+
+        /** Whether it's folders, which an export turns into a jar. */
+        public boolean isFolder() {
+            return Files.isDirectory(paths.get(0));
+        }
+
+        /** The packages its classes are in. */
+        public Set<String> packages() {
+            return packages;
+        }
+
+        /** Its module's name, if it has a module-info. */
+        public Optional<String> module() {
+            return descriptor.map(ModuleDescriptor::name);
+        }
+
+        Optional<ModuleDescriptor> descriptor() {
+            return descriptor;
+        }
+
+        @Override
+        public String toString() {
+            return name;
+        }
+    }
+
+    /** What a set of units needs: the units, in the order they were found, and the JDK's modules they use. */
+    public record Needs(List<Unit> units, Set<String> jdkModules) {
+
+        public Needs {
+            units = List.copyOf(units);
+            jdkModules = Set.copyOf(new TreeSet<>(jdkModules));
+        }
+    }
+
+    private final List<Unit> units;
+    private final Map<String, List<Unit>> byPackage = new HashMap<>();
+    private final Map<String, Unit> byModule = new HashMap<>();
+    /** Every package in the JDK this is running on, and the module it's in. */
+    private final Map<String, String> jdkPackages = new HashMap<>();
+
+    private RuntimeJars(List<Unit> units) {
+        this.units = List.copyOf(units);
+        for (Unit unit : units) {
+            for (String pkg : unit.packages) {
+                byPackage.computeIfAbsent(pkg, p -> new ArrayList<>()).add(unit);
+            }
+            unit.module().ifPresent(module -> byModule.putIfAbsent(module, unit));
+        }
+        for (ModuleReference module : ModuleFinder.ofSystem().findAll()) {
+            for (String pkg : module.descriptor().packages()) {
+                jdkPackages.put(pkg, module.descriptor().name());
+            }
+        }
+    }
+
+    /** What this program was started with: its class path and module path. */
+    public static RuntimeJars ofThisProgram(String version) throws IOException {
+        List<Path> entries = new ArrayList<>();
+        for (String property : List.of("jdk.module.path", "java.class.path")) {
+            String value = System.getProperty(property);
+            if (value == null || value.isEmpty()) {
+                continue;
+            }
+            for (String entry : value.split(File.pathSeparator)) {
+                if (!entry.isEmpty()) {
+                    entries.add(Path.of(entry).toAbsolutePath().normalize());
+                }
+            }
+        }
+        return of(entries, version);
+    }
+
+    /**
+     * The units these entries make. A Gradle resources folder goes with its classes folder; entries that are
+     * missing, or are neither jar nor folder, are left out.
+     *
+     * @param version for naming a jar made from folders
+     */
+    public static RuntimeJars of(List<Path> entries, String version) throws IOException {
+        Map<Path, List<Path>> folders = new LinkedHashMap<>();
+        List<Unit> units = new ArrayList<>();
+        Set<Path> seen = new HashSet<>();
+        for (Path entry : entries) {
+            if (!seen.add(entry) || !Files.exists(entry)) {
+                continue;
+            }
+            if (Files.isDirectory(entry)) {
+                folders.computeIfAbsent(projectOf(entry).orElse(entry), p -> new ArrayList<>()).add(entry);
+            } else if (entry.getFileName().toString().endsWith(".jar")) {
+                units.add(jarUnit(entry));
+            }
+        }
+        for (Map.Entry<Path, List<Path>> project : folders.entrySet()) {
+            List<Path> paths = new ArrayList<>(project.getValue());
+            // The classes first, and the resources folder too even if it wasn't on the path itself.
+            paths.sort((a, b) -> Boolean.compare(!a.toString().contains("classes"), !b.toString().contains("classes")));
+            Path resources = project.getKey().resolve("build").resolve("resources").resolve("main");
+            if (projectOf(paths.get(0)).isPresent() && Files.isDirectory(resources) && !paths.contains(resources)) {
+                paths.add(resources);
+            }
+            String name = projectOf(paths.get(0)).map(p -> p.getFileName() + "-" + version + ".jar")
+                    .orElse(paths.get(0).getFileName() + ".jar");
+            units.add(folderUnit(name, paths));
+        }
+        return new RuntimeJars(units);
+    }
+
+    /** The Gradle project a build folder belongs to: P for P/build/classes/java/main or P/build/resources/main. */
+    static Optional<Path> projectOf(Path folder) {
+        Path build = null;
+        if (folder.getNameCount() >= 4 && folder.endsWith(Path.of("build", "classes", "java", "main"))) {
+            build = folder.getParent().getParent().getParent();
+        } else if (folder.getNameCount() >= 3 && folder.endsWith(Path.of("build", "resources", "main"))) {
+            build = folder.getParent().getParent();
+        }
+        return build == null || build.getParent() == null ? Optional.empty() : Optional.of(build.getParent());
+    }
+
+    public List<Unit> units() {
+        return units;
+    }
+
+    /** The unit a path is part of, such as the jar a plugin's class came from. */
+    public Optional<Unit> unitAt(Path path) {
+        Path normal = path.toAbsolutePath().normalize();
+        return units.stream().filter(unit -> unit.paths.contains(normal)).findFirst();
+    }
+
+    /** The unit with a class in {@code pkg}. */
+    public Optional<Unit> holding(String pkg) {
+        return byPackage.getOrDefault(pkg, List.of()).stream().findFirst();
+    }
+
+    /**
+     * {@code start}, and everything it needs, until there's nothing more.
+     *
+     * @param leaveOut units never to include, even if something uses them
+     * @throws ExportException if a module something requires isn't here, or a DFramework package something uses
+     */
+    public Needs needs(Collection<Unit> start, Collection<Unit> leaveOut) throws ExportException {
+        Set<Unit> found = new LinkedHashSet<>();
+        Set<String> jdk = new TreeSet<>();
+        Deque<Unit> toDo = new ArrayDeque<>(start);
+        while (!toDo.isEmpty()) {
+            Unit unit = toDo.removeFirst();
+            if (leaveOut.contains(unit) || !found.add(unit)) {
+                continue;
+            }
+            for (String pkg : used(unit)) {
+                List<Unit> holders = byPackage.get(pkg);
+                if (holders != null) {
+                    holders.forEach(toDo::addLast);
+                } else if (jdkPackages.containsKey(pkg)) {
+                    jdk.add(jdkPackages.get(pkg));
+                } else if (pkg.startsWith("com.dframework.")) {
+                    // A library can mention a package it only uses if it's there; DFramework's own code can't.
+                    throw new ExportException(unit.name + " uses " + pkg + ", which isn't in any jar here.");
+                }
+            }
+            for (ModuleDescriptor.Requires requires : unit.descriptor.map(ModuleDescriptor::requires).orElse(Set.of())) {
+                Unit module = byModule.get(requires.name());
+                boolean optional = requires.modifiers().contains(ModuleDescriptor.Requires.Modifier.STATIC);
+                if (module != null) {
+                    toDo.addLast(module);
+                } else if (ModuleFinder.ofSystem().find(requires.name()).isPresent()) {
+                    jdk.add(requires.name());
+                } else if (!optional) {
+                    throw new ExportException(unit.name + " needs the module " + requires.name() + ", which isn't here.");
+                }
+            }
+        }
+        return new Needs(new ArrayList<>(found), jdk);
+    }
+
+    /**
+     * Puts {@code unit} in {@code folder} as a jar: copied if it is one, made from its folders if not.
+     *
+     * @return the jar
+     */
+    public static Path writeJar(Unit unit, Path folder) throws IOException {
+        Path jar = folder.resolve(unit.name);
+        if (!unit.isFolder()) {
+            Files.copy(unit.paths.get(0), jar);
+            return jar;
+        }
+        Manifest manifest = new Manifest();
+        manifest.getMainAttributes().put(Attributes.Name.MANIFEST_VERSION, "1.0");
+        Set<String> written = new HashSet<>();
+        try (OutputStream out = Files.newOutputStream(jar); JarOutputStream zip = new JarOutputStream(out, manifest)) {
+            written.add(JarFile.MANIFEST_NAME);
+            for (Path root : unit.paths) {
+                List<Path> files;
+                try (Stream<Path> walk = Files.walk(root)) {
+                    files = walk.filter(Files::isRegularFile).sorted().toList();
+                }
+                for (Path file : files) {
+                    String name = ExportZip.entryName(root.relativize(file));
+                    if (!written.add(name)) {
+                        continue;   // the same file in both folders: the classes folder's wins
+                    }
+                    zip.putNextEntry(new JarEntry(name));
+                    Files.copy(file, zip);
+                    zip.closeEntry();
+                }
+            }
+        }
+        return jar;
+    }
+
+    /** The packages {@code unit}'s classes use, read once. */
+    private static Set<String> used(Unit unit) throws ExportException {
+        if (unit.used == null) {
+            Set<String> used = new HashSet<>();
+            try {
+                forEachClass(unit.paths, (name, bytes) -> used.addAll(ClassReferences.packagesUsed(bytes)));
+            } catch (IOException e) {
+                throw new ExportException(unit.name + " couldn't be read: " + e.getMessage(), e);
+            }
+            unit.used = used;
+        }
+        return unit.used;
+    }
+
+    private static Unit jarUnit(Path jar) throws IOException {
+        Set<String> packages = new HashSet<>();
+        forEachClass(List.of(jar), (name, bytes) -> addPackage(packages, name));
+        Optional<ModuleDescriptor> descriptor = Optional.empty();
+        try (JarFile file = new JarFile(jar.toFile())) {
+            JarEntry info = file.getJarEntry("module-info.class");
+            if (info != null) {
+                try (InputStream in = file.getInputStream(info)) {
+                    descriptor = Optional.of(ModuleDescriptor.read(in));
+                }
+            }
+        }
+        return new Unit(jar.getFileName().toString(), List.of(jar), packages, descriptor);
+    }
+
+    private static Unit folderUnit(String name, List<Path> folders) throws IOException {
+        Set<String> packages = new HashSet<>();
+        forEachClass(folders, (file, bytes) -> addPackage(packages, file));
+        Optional<ModuleDescriptor> descriptor = Optional.empty();
+        Path info = folders.get(0).resolve("module-info.class");
+        if (Files.isRegularFile(info)) {
+            try (InputStream in = Files.newInputStream(info)) {
+                descriptor = Optional.of(ModuleDescriptor.read(in));
+            }
+        }
+        return new Unit(name, folders, packages, descriptor);
+    }
+
+    private interface ClassVisitor {
+        void visit(String name, byte[] bytes) throws IOException;
+    }
+
+    /**
+     * Calls {@code visitor} with each class file's name (with slashes, from the top of the jar or folder) and its
+     * bytes. A multi-release jar's versioned classes count as the same names. module-info is left out.
+     */
+    private static void forEachClass(List<Path> paths, ClassVisitor visitor) throws IOException {
+        for (Path path : paths) {
+            if (Files.isDirectory(path)) {
+                List<Path> files;
+                try (Stream<Path> walk = Files.walk(path)) {
+                    files = walk.filter(file -> file.toString().endsWith(".class")).toList();
+                }
+                for (Path file : files) {
+                    String name = ExportZip.entryName(path.relativize(file));
+                    if (!name.endsWith("module-info.class")) {
+                        visitor.visit(name, Files.readAllBytes(file));
+                    }
+                }
+            } else {
+                try (JarFile jar = new JarFile(path.toFile())) {
+                    for (JarEntry entry : jar.stream().toList()) {
+                        String name = withoutVersion(entry.getName());
+                        if (name.endsWith(".class") && !name.endsWith("module-info.class")) {
+                            try (InputStream in = jar.getInputStream(entry)) {
+                                visitor.visit(name, in.readAllBytes());
+                            }
+                        }
+                    }
+                } catch (UncheckedIOException e) {
+                    throw e.getCause();
+                }
+            }
+        }
+    }
+
+    /** META-INF/versions/17/a/B.class is a/B.class. */
+    private static String withoutVersion(String name) {
+        if (name.startsWith("META-INF/versions/")) {
+            int slash = name.indexOf('/', "META-INF/versions/".length());
+            return slash < 0 ? name : name.substring(slash + 1);
+        }
+        return name;
+    }
+
+    private static void addPackage(Set<String> packages, String classFile) {
+        int slash = classFile.lastIndexOf('/');
+        if (slash > 0 && !classFile.startsWith("META-INF/")) {
+            packages.add(classFile.substring(0, slash).replace('/', '.'));
+        }
+    }
+
+    /** The provider classes {@code unit} names for {@code service}, from its service file and its module-info. */
+    static List<String> providers(Unit unit, String service) throws IOException {
+        Set<String> providers = new LinkedHashSet<>();
+        unit.descriptor.ifPresent(d -> d.provides().stream().filter(p -> p.service().equals(service))
+                .forEach(p -> providers.addAll(p.providers())));
+        String file = "META-INF/services/" + service;
+        for (Path path : unit.paths) {
+            String text = null;
+            if (Files.isDirectory(path)) {
+                Path services = path.resolve(file);
+                if (Files.isRegularFile(services)) {
+                    text = Files.readString(services, StandardCharsets.UTF_8);
+                }
+            } else {
+                try (JarFile jar = new JarFile(path.toFile())) {
+                    JarEntry entry = jar.getJarEntry(file);
+                    if (entry != null) {
+                        try (InputStream in = jar.getInputStream(entry)) {
+                            text = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+                        }
+                    }
+                }
+            }
+            if (text != null) {
+                text.lines().map(line -> line.replaceAll("#.*", "").strip()).filter(line -> !line.isEmpty())
+                        .forEach(providers::add);
+            }
+        }
+        return new ArrayList<>(providers);
+    }
+}
