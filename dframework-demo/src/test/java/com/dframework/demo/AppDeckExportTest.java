@@ -120,6 +120,43 @@ class AppDeckExportTest {
     }
 
     @Test
+    void makesAWebZipFromTheBuildWithTheAppDeckBesideIndexHtml() throws Exception {
+        Path web = temp.resolve("web");
+        Files.createDirectories(web.resolve("dist/assets"));
+        Files.writeString(web.resolve("dist/index.html"), "<!doctype html><title>DFramework Web</title>");
+        Files.writeString(web.resolve("dist/assets/app.js"), "console.log('hello')");
+        Path zip = temp.resolve("disk-doctor-web.zip");
+        ExportRequest request = new ExportRequest(diskDoctor(), DPluginHost.discover(), ExportKind.WEB, Toolkit.SWING, false,
+                Set.of(AdminItem.SETTINGS), Optional.of(web), zip, false);
+
+        AppDeckExporter.Result result = AppDeckExporter.export(request, line -> { });
+
+        try (FileSystem files = FileSystems.newFileSystem(URI.create("jar:" + zip.toUri()), Map.of())) {
+            Path top = files.getPath("/disk-doctor-web");
+            assertThat(top.resolve("index.html")).content().contains("DFramework Web");
+            assertThat(top.resolve("assets/app.js")).exists();
+            assertThat(AppletReader.read("app-deck.json", Files.readString(top.resolve("app-deck.json"))).name())
+                    .isEqualTo("Disk Doctor");
+            // Backups was left out; the other three are always there.
+            assertThat(Files.readString(top.resolve("export.json"))).contains("\"settings\"", "\"about\"", "\"plugins\"")
+                    .doesNotContain("backups");
+            assertThat(top.resolve("README.txt")).content().contains("python3 -m http.server");
+        }
+        assertThat(result.contents()).anyMatch(line -> line.startsWith("Admin group: Settings, About DFramework, Plugin Manager"));
+    }
+
+    @Test
+    void refusesAWebZipWithoutABuild() throws Exception {
+        Path web = Files.createDirectories(temp.resolve("unbuilt"));
+        ExportRequest request = new ExportRequest(diskDoctor(), DPluginHost.discover(), ExportKind.WEB, Toolkit.SWING, false,
+                AdminItem.usual(), Optional.of(web), temp.resolve("web.zip"), false);
+
+        assertThatThrownBy(() -> AppDeckExporter.export(request, line -> { }))
+                .isInstanceOf(ExportException.class).hasMessageContaining("npm run build");
+        assertThat(temp.resolve("web.zip")).doesNotExist();
+    }
+
+    @Test
     void refusesAnAppDeckWithErrors() throws Exception {
         AppletDraft broken = diskDoctor();
         broken.setName("");

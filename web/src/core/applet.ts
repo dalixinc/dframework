@@ -24,6 +24,8 @@ export interface AppletGroup {
 }
 
 export interface Applet {
+  /** Its id, which its settings are kept under: the file's, or one made from its name, as the desktop makes it. */
+  id: string;
   name: string;
   breadcrumbs: boolean;
   iconSet: IconSet | null;
@@ -154,5 +156,11 @@ export function readApplet(text: string): Applet {
   });
 
   const iconSet = global.iconSet === 'jewels' || global.iconSet === 'spectrum' ? global.iconSet : null;
-  return { name: root.name, breadcrumbs: global.breadcrumbs !== false, iconSet, bar };
+  const id = typeof root.id === 'string' && root.id !== '' ? root.id : idFrom(root.name);
+  return { id, name: root.name, breadcrumbs: global.breadcrumbs !== false, iconSet, bar };
+}
+
+/** The id an applet gets when its file gives none, as AppletReader.idFrom makes it: "Disk Doctor" is disk-doctor. */
+export function idFrom(name: string): string {
+  return name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 }

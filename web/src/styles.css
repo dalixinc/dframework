@@ -526,3 +526,14 @@ table.dig-answers td:last-child { word-break: break-all; }
 .dig-hood summary { cursor: pointer; font-weight: 600; }
 .dig-command { display: flex; align-items: center; gap: 8px; }
 .dig-command code { flex: 1; padding: 5px 8px; border: 1px solid var(--border); border-radius: 4px; background: var(--field); word-break: break-all; }
+
+/* ---- An exported App Deck (a Condensed Web Zip): its Admin screens */
+.preview-badge { font-size: 0.75em; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;
+  color: #b07d00; border: 1px solid currentColor; border-radius: 4px; padding: 1px 6px; }
+.admin-screen { max-width: 760px; }
+.admin-screen h2 { margin-top: 1.2em; }
+.admin-choices { display: grid; grid-template-columns: max-content 1fr; gap: 10px 16px; align-items: center; }
+.cartridge-list { list-style: none; padding: 0; margin: 0; }
+.cartridge-list li { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--border, #8884); }
+.cartridge-list .cartridge-name { flex: 1; }
+.deck-problem { max-width: 680px; margin: 60px auto; padding: 0 20px; }

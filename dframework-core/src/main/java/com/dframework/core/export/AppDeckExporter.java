@@ -82,7 +82,7 @@ public final class AppDeckExporter {
             List<String> contents = switch (request.kind()) {
                 case DESKTOP -> Desktop.make(request, deck, work, zip, progress, warnings);
                 case NATIVE -> throw new ExportException("Self-contained exports come in a later step.");
-                case WEB -> throw new ExportException("Web exports come in a later step.");
+                case WEB -> Web.make(request, deck, work, zip, progress);
             };
             progress.accept("Moving it to " + request.zip());
             Files.createDirectories(request.zip().toAbsolutePath().getParent());
