@@ -56,8 +56,9 @@ containing a sortable, searchable table with a live row count.
 26. [The OS Commander plugin](#26-the-os-commander-plugin)
 27. [Building tool plugins: `CommandRunner`, `DCommandPane`, `DExplainPane`](#27-building-tool-plugins-commandrunner-dcommandpane-dexplainpane)
 28. [Resources: `DResources`](#28-resources-dresources)
-29. [Putting it together](#29-putting-it-together)
-30. [Tips, rules and FAQ](#30-tips-rules-and-faq)
+29. [DFramework Web: the dframework look in a browser](#29-dframework-web-the-dframework-look-in-a-browser)
+30. [Putting it together](#30-putting-it-together)
+31. [Tips, rules and FAQ](#31-tips-rules-and-faq)
 
 ---
 
@@ -232,7 +233,8 @@ Things to try:
   same with `:dframework-fx-demo:run` for JavaFX.
 - **Web › DFramework Web** (both demos): once it's built (`cd web`, `npm ci`,
   `npm run build`), **Open DFramework Web** serves it on this computer and
-  opens it in your browser. Closing the demo stops it.
+  opens it in your browser. Closing the demo stops it. See
+  [chapter 29](#29-dframework-web-the-dframework-look-in-a-browser).
 - **Help › About DFramework**: the library's version, also at the right of
   the status bar.
 
@@ -2785,7 +2787,70 @@ what each icon is for.
 
 ---
 
-## 29. Putting it together
+## 29. DFramework Web: the dframework look in a browser
+
+DFramework Web is a sibling of the two demos that runs in a web browser. It's
+in the repository's `web/` folder, built with React and TypeScript, using
+Vite. It has the same Outlook bar, breadcrumbs, command palette, light and
+dark themes and toasts, with Erin's Spectrum icons.
+
+This is the first version, a starter. It runs entirely in the browser and
+doesn't look at the computer. A later version will talk to the Java side
+through a small JSON service.
+
+| On the bar | Screen | What it shows |
+|---|---|---|
+| Showcase | Welcome | What DFramework Web is, and things to try |
+| | Toasts | The four kinds of toast, where they appear, and the theme and breadcrumbs switches |
+| | Icons | Every icon in Erin's two packs, in any colour and size, on a light or dark backdrop, with a search |
+| Applets | Disk Doctor | `applets/disk-doctor.json`, the same file the demos run, read-only, with sample data |
+
+### Build it
+
+You'll need [Node.js](https://nodejs.org/) 24 or later, which comes with npm.
+Node 22.22 works too. Then, from the top folder of the repository:
+
+```sh
+cd web
+npm ci            # once, and again when package-lock.json changes
+npm run build     # makes web/dist
+```
+
+`npm ci` must run inside `web/`, where `package-lock.json` is. Run anywhere
+else, it says it can't find a lock file.
+
+### Open it
+
+- **From a demo:** choose **Web › DFramework Web**, then **Open DFramework
+  Web**. The demo serves `web/dist` at `http://127.0.0.1:8100/`, for this
+  computer only, and opens your browser. **Copy address** and **Stop** work
+  while it's served, and closing the demo stops it. If the screen says the
+  app isn't built yet, run the two commands above and press **Look again**.
+- **While changing it:** `npm run dev` in `web/`, then open the address Vite
+  prints, usually `http://localhost:5173/`. Changes show at once.
+- **Anywhere else:** `web/dist` is plain files, so any static web server
+  can serve it, at the top of a site or in a folder under it.
+
+### Using it
+
+- **The command palette** opens with <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>
+  or <kbd>F1</kbd>, as in the demos, or <kbd>Ctrl</kbd>+<kbd>K</kbd>
+  (<kbd>Cmd</kbd>+<kbd>K</kbd> on a Mac). It ranks commands the same way.
+- **The theme** starts as your browser's light or dark setting. The theme,
+  the icon set and the breadcrumbs switch are remembered by the browser,
+  separately for each address, which is why the demos always use port 8100.
+- **Each screen has an address** after the `#`, such as `#/icons`, so a
+  reload or a bookmark comes back to it.
+
+### Tests
+
+`npm test` in `web/` runs its 42 tests. GitHub runs `npm ci`, `npm test` and
+`npm run build` too, as the **web** check, when a pull request changes `web/`,
+Erin's icons or `applets/`.
+
+More, including how it's put together, is in `web/README.md`.
+
+## 30. Putting it together
 
 A small but complete application using most of the framework:
 
@@ -2845,7 +2910,7 @@ public final class Tracker {
 
 ---
 
-## 30. Tips, rules and FAQ
+## 31. Tips, rules and FAQ
 
 **Do I have to use the Swing event thread?**
 Yes, as with all Swing: create and change components on the event dispatch

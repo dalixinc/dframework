@@ -59,6 +59,7 @@ build (`UserGuideExamplesTest`), so they can't drift from the API.
 | `dframework-time-core` | Time in Java's engine, with no user interface: the lessons, the snippet runner (`javax.tools`, in memory), Java syntax colouring and what it reports |
 | `dframework-time` | **Time in Java**, a plugin for talks: Java's date and time APIs from 1996 to today, then GPS and Einstein, every example compiled and run live |
 | `dframework-time-fx` | **Time in Java** for JavaFX: the same lessons, settings and audit history as the Swing plugin |
+| `web/` | **DFramework Web**, not a Gradle module: the dframework look in a browser, with React and TypeScript. The Outlook bar, palette, themes, toasts, Erin's icons and Disk Doctor, built with npm. See [below](#dframework-web) |
 | `dframework-ai` | Claude-backed `AiAssistant` (Anthropic Java SDK), found at runtime in Swing and JavaFX apps alike; powers **Explain with AI** in the plugins |
 
 JavaFX has begun: a spike (`dframework-fx`) proved the build, themes, shared
@@ -300,6 +301,28 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   from `gradle.properties` (now 4.2.0). Both demos show it at the right of
   the status bar and in *Help › About DFramework*.
 
+## DFramework Web
+
+`web/` holds **DFramework Web**, a sibling of the demos that runs in a
+browser. It has the Outlook bar, breadcrumbs, command palette, light and dark
+themes, toasts and Erin's Spectrum icons, with Disk Doctor read from the same
+applet file the demos use. It's a starter: it runs entirely in the browser,
+and a later version will talk to the Java side.
+
+It needs [Node.js](https://nodejs.org/) 24 or later. From the top folder:
+
+```sh
+cd web
+npm ci            # installs what package-lock.json lists
+npm test          # 42 tests
+npm run build     # makes web/dist, plain files any web server can serve
+```
+
+Then, in either demo, **Web › DFramework Web › Open DFramework Web** serves
+`web/dist` on this computer and opens your browser. `npm run dev` is the
+quick way while changing it. See [`web/README.md`](web/README.md) and the
+User Guide's [chapter 29](docs/USER_GUIDE.md#29-dframework-web-the-dframework-look-in-a-browser).
+
 ## Building
 
 Requires JDK 21 (`JAVA_HOME` must point at it).
@@ -314,7 +337,7 @@ Requires JDK 21 (`JAVA_HOME` must point at it).
 `DFrameTest` needs a display and skips itself when headless.
 
 GitHub runs the same build on Linux, Windows and macOS for every pull
-request. The Technical Manual's
+request, and checks DFramework Web when `web/` changes. The Technical Manual's
 [Checks on GitHub](docs/TECHNICAL_MANUAL.md#checks-on-github) says how to
 read it. Pushing a version tag, such as `v4.3.0`, puts the jars and demos you can
 run in a draft release: see [Releases](docs/TECHNICAL_MANUAL.md#releases).

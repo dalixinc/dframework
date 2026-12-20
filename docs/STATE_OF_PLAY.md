@@ -2,13 +2,13 @@
 
 | | |
 |---|---|
-| **Date** | 19 December 2026 |
-| **`main`** | [`9cc8c91`](https://github.com/dalixinc/dframework/commit/9cc8c91), "Merge pull request #40 from dalixinc/meta-creator" (19 Dec) |
+| **Date** | 20 December 2026 |
+| **`main`** | [`7b770f9`](https://github.com/dalixinc/dframework/commit/7b770f9), "Merge pull request #42 from dalixinc/web-launcher" (20 Dec) |
 | **Version** | 4.2.0 (4.1.2, 4.1.1 and 4.1.0 before that, 4.0.0 at the revival), shown at the right of both demos' status bars and in *Help › About DFramework* |
-| **Open work** | A Web group in both demos, to open DFramework Web, on the branch `web-launcher`. Dale's tests of OS Commander on Windows and Arch are still to come. |
+| **Open work** | A check on GitHub for DFramework Web (#43, on `web-ci`), and the docs for DFramework Web, on `web-docs`, which includes #43. Dale's tests of OS Commander on Windows and Arch are still to come. |
 | **Repository** | https://github.com/dalixinc/dframework (public) |
 
-*A living document. It will be edited as the work moves on. It describes the branch `web-launcher`, which is `main` plus the demos' Web group.*
+*A living document. It will be edited as the work moves on. It describes the branch `web-docs`, which is `main` plus the check for DFramework Web and its docs.*
 
 *First written by Quartus for Dale on 9 December, from a read-only look at the repository. Brought up to date by Claudelet on 12 December, after PRs #6 to #18 landed, again after #19 (the D Server) and #20, on 13 December with Port Watch and then the Certificate Inspector, on 14 December with OS Commander, and on 19 December with the Plugin Manager and releases. The work described here is by Dale, Claudelet and the Image 7 team, with icons by Erin.*
 
@@ -423,7 +423,7 @@ As each JavaFX component was written, Claudelet moved the part that doesn't draw
 - **Headless first:** most component tests need no display.
 - **Seams instead of robots:** tests inject stand-ins (a `ConfirmCloser.Prompt` instead of a real dialog, `echo` and `sleep` instead of dig, a local fake server instead of Claude, a temporary git repository built by the test).
 
-### Results (19 Dec, on `web-launcher`)
+### Results (20 Dec, on `web-docs`)
 
 **862 tests, no failures, two skipped** (Quartus counted 387 on 9 Dec; 598 on 13 Dec, before the icon gallery and OS Commander).
 
@@ -465,7 +465,7 @@ Results are written as XML under each module's `build/test-results/test/`. For t
 
 ## 9. Branches and pull requests
 
-**The work up to #41 is merged:** OS Commander (#27), the checks on GitHub (#28), OS Commander's safety levels (#33), applets (#35), the Plugin Manager (#36), icon colours for applets (#37), the release workflow (#38), demo downloads for releases (#39), the Meta Creator (#40) and DFramework Web, the React starter in `web/` (#41), came after the table below. Dependabot also opens pull requests of its own, to update libraries. The merged feature branches `fx-busy-overlay`, `fx-collapsible-pane`, `fx-icon-theme`, `d-server`, `state-of-play-dec12`, `port-watch` and `cert-inspector` can be deleted if they're still on GitHub.
+**The work up to #42 is merged:** OS Commander (#27), the checks on GitHub (#28), OS Commander's safety levels (#33), applets (#35), the Plugin Manager (#36), icon colours for applets (#37), the release workflow (#38), demo downloads for releases (#39), the Meta Creator (#40) DFramework Web, the React starter in `web/` (#41), and the demos' Web group to open it (#42), came after the table below. Dependabot also opens pull requests of its own, to update libraries. The merged feature branches `fx-busy-overlay`, `fx-collapsible-pane`, `fx-icon-theme`, `d-server`, `state-of-play-dec12`, `port-watch` and `cert-inspector` can be deleted if they're still on GitHub.
 
 | Pull requests | What | How they reached `main` |
 |---|---|---|

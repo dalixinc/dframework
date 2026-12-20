@@ -236,6 +236,7 @@ graph LR
 | `dframework-dig` | DNS Dig for Swing (`com.dframework.dig.swing`). It depends on the library and the engine; the demo has it only on its *runtime* classpath and finds it through `ServiceLoader`, which proves the plugin mechanism end to end |
 | `dframework-dig-fx` | DNS Dig for JavaFX (`com.dframework.dig.fx`), a JPMS module that `provides` an `FxPlugin`. Same engine, same plugin id |
 | `buildSrc` | One convention plugin shared by every module |
+| `web/` | DFramework Web, the browser version: React and TypeScript, built with npm and Vite, outside the Gradle build. See [§6.31](#631-dframework-web-web) |
 
 ### Packages (`com.dframework.core`)
 
@@ -2431,11 +2432,47 @@ files and applets are in the [design note](design/os-commander-and-configuration
   selection is changing, so the view asks the selection model.
 - **Its icon** is Erin's `os-commander`, a jewel and a flat icon.
 
+### 6.31 DFramework Web (`web/`)
+
+The dframework look in a browser, from Quartus's brief: React 19 and
+TypeScript, built with Vite. It isn't a Gradle module, and the Java build
+doesn't touch it. Its own `web/README.md` has the layout and the steps.
+
+- **The palette's ranking is the desktop's.** `src/core/commandSearch.ts` is
+  a port of `FuzzyMatcher` and `CommandSearch`, so a query ranks commands the
+  same way in all three. Its tests are the Java tests' cases.
+- **Erin's icons aren't committed twice.** `scripts/sync-assets.mjs` runs
+  before `dev`, `build` and `test`, and copies the Spectrum SVGs, their two
+  manifests and `applets/disk-doctor.json` into `public/`, byte for byte.
+  `public/icons/` and `public/applets/` are in `.gitignore`. So a fresh copy
+  must have the rest of the repository, and the web check runs when
+  `artwork/spectrum-v2/` or `applets/` change.
+- **Any static server will do.** Every address is relative (Vite's
+  `base: './'`), screens are chosen after the `#`, which never reaches the
+  server, and nothing in `dist/` starts with a dot, which the JDK's file
+  server refuses.
+- **Applet files are read as they are.** They allow `//` comments and a
+  trailing comma. `src/core/applet.ts` removes both, leaving quoted text
+  alone, before `JSON.parse`.
+- **Opened from the demos.** `WebLauncher` in `dframework-serve-core` finds
+  `web/dist`, serves it on `127.0.0.1:8100` and the demos' Web screens open
+  the browser ([§6.27](#627-the-d-server-dframework-serve-core-dframework-serve-dframework-serve-fx)).
+  A fixed port matters because the browser keeps the saved theme and icon
+  set separately for each address. The screens look again each time
+  they're shown, so a build made while a demo runs is found.
+- **The colours** are FlatLaf Light's and Dark's, as CSS variables in
+  `src/styles.css`, and the font size and bar width match the demos.
+- **Not there yet:** Classic icons, live data, and editing applets. The
+  plugins' names and OS Commander's setting labels are a short copy in
+  `src/core/plugins.ts` until the Java side can send them.
+
 ---
 
 ## 7. Testing strategy
 
 **862 tests**, all run by `./gradlew build`, at home and on GitHub.
+DFramework Web has 42 more of its own, run by `npm test` in `web/` with
+Vitest and jsdom.
 
 ### Checks on GitHub
 
@@ -2447,6 +2484,7 @@ shows how `main` is doing.
 |---|---|
 | `.github/workflows/build.yml` | Runs `./gradlew build` on all three systems, with Temurin Java 21. The checks are called `build (ubuntu)`, `build (windows)` and `build (macos)`. A failure on one doesn't stop the others |
 | `.github/scripts/TestSummary.java` | Counts the tests, and lists any that failed or were skipped, on the run's summary page |
+| `.github/workflows/web.yml` | Tests and builds DFramework Web (`npm ci`, `npm test`, `npm run build` in `web/`) on Linux with Node 24. It runs only when `web/`, Erin's Spectrum icons, `applets/` or the workflow itself change, so most pull requests don't show it. The check is called `web` |
 | `.github/workflows/release.yml` | Puts the jars and the demos in a draft release when a version tag is pushed. See [Releases](#releases) below |
 | `.github/dependabot.yml` | Each week, looks for newer libraries and actions, and opens a pull request for each. It waits until a release is two weeks old, except for security fixes, and stays on JavaFX 21 and AtlantaFX 2 |
 
@@ -2490,6 +2528,8 @@ CI=true ./gradlew build --continue           # with the real operations, as GitH
 java .github/scripts/TestSummary.java        # the same summary
 xvfb-run -a ./gradlew build                  # on a Linux computer with no screen
 ```
+
+For DFramework Web: `cd web`, then `npm ci`, `npm test` and `npm run build`.
 
 In Windows PowerShell, the first is `$env:CI='true'; .\gradlew.bat build --continue`.
 Without `CI`, that one test is skipped and the rest run as usual.
@@ -2885,6 +2925,11 @@ The user's own audit log showed which steps they had taken.
   not running, or a helper may be counted as its app.
 - **Validator and input-filter messages** are English only. The bundle
   is ready for translations.
+- **DFramework Web doesn't look at the computer yet.** Disk Doctor shows
+  sample data, read-only. There are no Classic icons, and the plugins'
+  names are a copy kept in `web/src/core/plugins.ts`. The demos serve it on
+  port 8100, or any free port if that's taken, when the browser's saved
+  choices start afresh.
 
 ---
 
@@ -3009,6 +3054,13 @@ from the module path, JavaFX's supported setup. Run it with
 - an optional separate class loader per plugin directory, so plugins can be
   unloaded and their dependencies isolated
 - more plugins, written the same way as DNS Dig (ping, traceroute)
+
+**DFramework Web:**
+- a small JSON service on the Java side, so the browser can show live data
+  and run applets
+- the plugins' names and settings sent by that service, in place of the copy
+  in `src/core/plugins.ts`
+- Classic icons, and editing applets as the Meta Creator does
 
 **Other possible additions:**
 - a `DToast` history panel
