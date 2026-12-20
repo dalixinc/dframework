@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { App, screenFromHash } from './App';
 import { ToastProvider } from './shell/Toasts';
 
@@ -38,6 +38,21 @@ describe('App', () => {
     // Every crumb but the last is a link.
     fireEvent.click(within(screen.getByRole('navigation', { name: 'Breadcrumbs' })).getByRole('button', { name: 'DFramework' }));
     expect(crumbs()).toBe('DFramework›Showcase›Welcome');
+  });
+
+  it('has DNS Dig in a Cartridges group, at #/dig', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('Not found', { status: 404 })));   // no Local dig here
+    try {
+      await renderApp();
+      fireEvent.click(bar().getByRole('button', { name: 'Cartridges' }));
+      fireEvent.click(bar().getByRole('button', { name: 'DNS Dig' }));
+      await act(async () => {});
+      expect(crumbs()).toBe('DFramework›Cartridges›DNS Dig');
+      expect(window.location.hash).toBe('#/dig');
+      expect(screen.getByRole('heading', { name: 'DNS Dig' })).toBeTruthy();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('opens the screen in the address', async () => {

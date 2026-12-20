@@ -471,3 +471,57 @@ table.sample { font-style: italic; }
   .switch-track,
   .switch-knob { transition: none; }
 }
+
+/* DNS Dig, the first Cartridge: laid out as the desktop's DigView. */
+.switch:disabled { opacity: 0.45; cursor: default; }
+
+.dig-heading { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
+.dig-heading h2 { margin: 0; }
+.dig-heading p { margin: 2px 0 0; }
+
+.dig-source {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 6px 12px 8px;
+  margin: 8px 0 4px;
+}
+.dig-source label { display: inline-flex; align-items: center; gap: 5px; }
+.dig-source label:has(input:disabled) { opacity: 0.55; }
+.dig-source-note { flex-basis: 100%; }
+.dig-local-reason { margin: 2px 0 8px; }
+
+.dig-label { width: 60px; flex-shrink: 0; }
+.dig-name { flex: 1; min-width: 160px; }
+.dig-server { flex: 1; min-width: 160px; max-width: 320px; }
+.dig-timeout { width: 56px; }
+.dig-field-problem { margin: -4px 0 6px 72px; }
+
+.dig-flags { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 6px 0 2px; }
+.dig-flags-note { margin: 2px 0 6px; }
+
+.dig-status { min-height: 1.4em; margin: 8px 0; }
+.tone-good { color: #2e9e44; }
+.tone-warning { color: #c88a00; }
+.tone-bad { color: #e0443e; }
+
+.dig-tabs { display: flex; gap: 2px; }
+.dig-tabs button { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.dig-tabs button[aria-selected='true'] { background: var(--item-selected); font-weight: 600; }
+.dig-results { margin-top: 0; max-height: 46vh; overflow: auto; padding: 0; }
+
+table.dig-answers { width: 100%; border-collapse: collapse; }
+table.dig-answers th,
+table.dig-answers td { border-bottom: 1px solid var(--border); padding: 3px 8px; text-align: left; vertical-align: top; }
+table.dig-answers th { background: var(--bar); font-weight: 600; position: sticky; top: 0; }
+table.dig-answers td:last-child { word-break: break-all; }
+
+.dig-raw { margin: 0; padding: 8px; white-space: pre-wrap; word-break: break-all; font-size: 12.5px; }
+
+.dig-hood { margin-top: 10px; }
+.dig-hood summary { cursor: pointer; font-weight: 600; }
+.dig-command { display: flex; align-items: center; gap: 8px; }
+.dig-command code { flex: 1; padding: 5px 8px; border: 1px solid var(--border); border-radius: 4px; background: var(--field); word-break: break-all; }
