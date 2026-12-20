@@ -1,0 +1,120 @@
+package com.dframework.fxdemo;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.FileSystem;
+import java.nio.file.FileSystems;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.concurrent.TimeUnit;
+import java.util.stream.Stream;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import com.dframework.core.applet.AppletDraft;
+import com.dframework.core.applet.AppletReader;
+import com.dframework.core.export.AdminItem;
+import com.dframework.core.export.AppDeckExporter;
+import com.dframework.core.export.ExportKind;
+import com.dframework.core.export.ExportRequest;
+import com.dframework.core.export.Toolkit;
+import com.dframework.fx.plugin.FxPluginHost;
+
+/**
+ * Export App Deck from the JavaFX demo's jars: a JavaFX zip, started on the module path with only its own jars, and
+ * a Swing zip (the usual choice), whose Cartridges this demo isn't running.
+ */
+class AppDeckExportTest {
+
+    @TempDir
+    Path temp;
+
+    private ExportRequest request(Toolkit toolkit, Path zip) throws Exception {
+        AppletDraft draft = AppletDraft.of(AppletReader.read(Path.of("..", "applets", "disk-doctor.json")));
+        return new ExportRequest(draft, FxPluginHost.discover(), ExportKind.DESKTOP, toolkit, false, AdminItem.usual(),
+                Optional.empty(), zip, false);
+    }
+
+    @Test
+    void makesAJavaFxZipThatStartsOnTheModulePath() throws Exception {
+        Path zip = temp.resolve("fx.zip");
+        AppDeckExporter.export(request(Toolkit.JAVAFX, zip), line -> { });
+
+        Path unpacked = unzip(zip, temp.resolve("fx"));
+        Path folder;
+        try (Stream<Path> tops = Files.list(unpacked)) {
+            folder = tops.findFirst().orElseThrow();
+        }
+        assertThat(folder.getFileName().toString()).startsWith("disk-doctor-javafx-");
+        List<String> jars = names(folder.resolve("lib"));
+        assertThat(jars).anyMatch(jar -> jar.startsWith("dframework-fx-")).anyMatch(jar -> jar.startsWith("atlantafx-base-"))
+                .anyMatch(jar -> jar.startsWith("javafx-graphics-")).anyMatch(jar -> jar.startsWith("dframework-os-fx-"))
+                .anyMatch(jar -> jar.startsWith("dframework-apps-fx-")).anyMatch(jar -> jar.startsWith("dframework-os-core-"));
+        assertThat(jars).noneMatch(jar -> jar.startsWith("dframework-swing") || jar.startsWith("flatlaf")
+                || jar.startsWith("dframework-dig") || jar.startsWith("dframework-fx-demo") || jar.startsWith("dframework-serve"));
+        assertThat(Files.readString(folder.resolve("README.txt"))).contains("Java 21");
+        assertThat(Files.readString(folder.resolve("run.sh"))).contains("--module-path", "ALL-MODULE-PATH");
+
+        String output = run(folder, "--module-path", folder.resolve("lib").toString(), "--add-modules=ALL-MODULE-PATH",
+                "--module", Toolkit.JAVAFX.runnerModule() + "/" + Toolkit.JAVAFX.runner(), "--check",
+                folder.resolve("applets/disk-doctor.json").toString());
+        assertThat(output).contains("Every Cartridge it uses is here.");
+    }
+
+    @Test
+    void makesASwingZipHereToo() throws Exception {
+        Path zip = temp.resolve("swing.zip");
+        AppDeckExporter.export(request(Toolkit.SWING, zip), line -> { });
+
+        Path folder = unzip(zip, temp.resolve("swing")).resolve("disk-doctor-swing");
+        List<String> jars = names(folder.resolve("lib"));
+        assertThat(jars).anyMatch(jar -> jar.startsWith("dframework-swing-")).anyMatch(jar -> jar.startsWith("dframework-os-"))
+                .noneMatch(jar -> jar.startsWith("javafx") || jar.startsWith("dframework-fx") || jar.startsWith("atlantafx"));
+
+        String output = run(folder, "-cp", folder.resolve("lib") + "/*", Toolkit.SWING.runner(), "--check",
+                folder.resolve("applets/disk-doctor.json").toString());
+        assertThat(output).contains("Every Cartridge it uses is here.");
+    }
+
+    private static List<String> names(Path folder) throws Exception {
+        try (Stream<Path> files = Files.list(folder)) {
+            return files.map(file -> file.getFileName().toString()).toList();
+        }
+    }
+
+    private static Path unzip(Path zip, Path to) throws Exception {
+        try (FileSystem files = FileSystems.newFileSystem(URI.create("jar:" + zip.toUri()), Map.of());
+                Stream<Path> walk = Files.walk(files.getPath("/"))) {
+            for (Path entry : walk.toList()) {
+                Path out = to.resolve(files.getPath("/").relativize(entry).toString());
+                if (Files.isDirectory(entry)) {
+                    Files.createDirectories(out);
+                } else {
+                    Files.copy(entry, out);
+                }
+            }
+        }
+        return to;
+    }
+
+    /** Starts this Java with {@code args} and a throwaway home, and returns what it printed. */
+    private static String run(Path folder, String... args) throws Exception {
+        List<String> command = new ArrayList<>();
+        command.add(Path.of(System.getProperty("java.home"), "bin", "java").toString());
+        command.add("-Duser.home=" + folder.resolve("home"));
+        command.add("-Djava.util.prefs.userRoot=" + folder.resolve("prefs"));
+        command.addAll(List.of(args));
+        Process process = new ProcessBuilder(command).directory(folder.toFile()).redirectErrorStream(true).start();
+        assertThat(process.waitFor(60, TimeUnit.SECONDS)).as("it finished").isTrue();
+        String output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+        assertThat(process.exitValue()).as(output).isZero();
+        return output;
+    }
+}
