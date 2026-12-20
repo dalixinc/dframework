@@ -6,7 +6,8 @@
  */
 module com.dframework.serve {
     requires transitive com.dframework.core;
-    requires jdk.httpserver;
+    // transitive: WebLauncher takes an HttpHandler for DFramework Web's local API.
+    requires transitive jdk.httpserver;
 
     exports com.dframework.serve;
 }

@@ -9,6 +9,8 @@ dependencies {
     implementation(project(":dframework-swing"))
     // The D Server's engine, which serves DFramework Web for the Web group.
     implementation(project(":dframework-serve-core"))
+    // DFramework Web's local API, so its DNS Dig can use this computer's dig (Local dig).
+    implementation(project(":dframework-web-api"))
     // Kunststoff (2004) is not published to Maven Central, so it is vendored in libs/.
     runtimeOnly(files("$rootDir/libs/kunststoff.jar"))
     // Plugins are found at runtime through ServiceLoader; the demo's code never refers to them.

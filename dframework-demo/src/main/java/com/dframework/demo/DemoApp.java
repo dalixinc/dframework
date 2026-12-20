@@ -40,6 +40,7 @@ import com.dframework.core.applet.AppletReader;
 import com.dframework.core.icon.DIcons;
 import com.dframework.core.icon.IconSet;
 import com.dframework.serve.WebLauncher;
+import com.dframework.webapi.WebApi;
 import com.dframework.swing.WindowMemory;
 import com.dframework.swing.applet.DApplet;
 import com.dframework.swing.command.Command;
@@ -212,7 +213,7 @@ public final class DemoApp {
 
         // DFramework Web, the browser version in web/: served on this computer and opened in the browser.
         addScreen(bar.addGroup(WebLauncher.GROUP), screens, cards, "DFramework\nWeb", "apiIcon.gif", "dframework",
-                new WebScreen(new WebLauncher()));
+                new WebScreen(new WebLauncher(WebApi.forDemos())));
 
         bar.setSelectedItem(showcase.getItems().get(0));
         return bar;

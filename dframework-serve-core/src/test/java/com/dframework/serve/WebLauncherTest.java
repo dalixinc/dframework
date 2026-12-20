@@ -17,6 +17,8 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import com.sun.net.httpserver.HttpHandler;
+
 /** Finding DFramework Web's build and serving it, in a made-up repository in a temporary folder. */
 class WebLauncherTest {
 
@@ -84,6 +86,33 @@ class WebLauncherTest {
             launcher.stop();
             assertThat(launcher.url()).isEmpty();
         }
+    }
+
+    @Test
+    void answersItsApiBesideTheFilesOnlyWhenGivenOne() throws Exception {
+        demoFolder(true);
+        HttpHandler api = exchange -> {
+            byte[] body = "{\"localDig\": true}".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            exchange.sendResponseHeaders(200, body.length);
+            try (exchange) {
+                exchange.getResponseBody().write(body);
+            }
+        };
+        try (WebLauncher launcher = new WebLauncher(api)) {
+            String url = launcher.start(repo.resolve("web/dist"));
+            assertThat(launcher.hasApi()).isTrue();
+            assertThat(fetch(url + "dframework-api/status").body()).isEqualTo("{\"localDig\": true}");
+            assertThat(fetch(url).body()).as("the files are still served").contains("DFramework Web");
+        }
+        // Without one, as on any other server, the address is just a file that isn't there.
+        try (WebLauncher plain = new WebLauncher()) {
+            String url = plain.start(repo.resolve("web/dist"));
+            assertThat(fetch(url + "dframework-api/status").statusCode()).isEqualTo(404);
+        }
+    }
+
+    private HttpResponse<String> fetch(String url) throws Exception {
+        return client.send(HttpRequest.newBuilder(URI.create(url)).build(), HttpResponse.BodyHandlers.ofString());
     }
 
     @Test
