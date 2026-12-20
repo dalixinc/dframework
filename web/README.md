@@ -4,8 +4,12 @@ The dframework look in a browser: a web sibling of the Swing and JavaFX demos. I
 breadcrumbs, command palette, light and dark themes, toasts, and Erin's Spectrum icons. It's built with React and
 TypeScript, using Vite.
 
-This is the first version, a starter. It runs entirely in the browser and doesn't look at the computer. A later
-version will talk to the Java side through a small JSON service.
+It has its first working Cartridge, **DNS Dig**, which looks up DNS records from the browser (Online dig) or with
+this computer's `dig` (Local dig). Everything else runs entirely in the browser.
+
+Two words used here: a **Cartridge** is one of the capabilities apps are made of (DNS Dig, OS Commander and the
+rest, called plugins in the code), and an **App Deck** is an application made of Cartridges and saved as one file,
+such as Disk Doctor (`applets/disk-doctor.json`).
 
 ## What's in it
 
@@ -14,7 +18,8 @@ version will talk to the Java side through a small JSON service.
 | Showcase | Welcome | What DFramework Web is, and things to try |
 | | Toasts | The four kinds of toast (success, info, warning and error), where they appear, and the theme and breadcrumbs switches |
 | | Icons | Every icon in Erin's two packs, in any colour and size, on a light or dark backdrop, with a search and a count |
-| Applets | Disk Doctor | `applets/disk-doctor.json`, the file the desktop demos run, built into its own Outlook bar, read-only, with sample data |
+| Cartridges | DNS Dig | DNS lookups, live: the desktop's form, results and command, with Online dig or Local dig (below) |
+| App Decks | Disk Doctor | `applets/disk-doctor.json`, the file the desktop demos run, built into its own Outlook bar, read-only, with sample data |
 
 - **The command palette** opens with <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> or <kbd>F1</kbd>, as on the
   desktop, or <kbd>Ctrl</kbd>+<kbd>K</kbd> (<kbd>Cmd</kbd>+<kbd>K</kbd> on a Mac). It goes to any screen, switches
@@ -23,6 +28,32 @@ version will talk to the Java side through a small JSON service.
 - **The theme** starts as the browser's light or dark setting. The theme, the icon set and the breadcrumbs are
   remembered in the browser's local storage.
 - **Each screen has an address** after the `#`, such as `#/icons`, so a reload or a bookmark comes back to it.
+
+## DNS Dig
+
+The screen is the desktop DNS Dig's: Name, Type, **Dig** and **Stop**, then the server, the timeout and the
+switches, the **Answers** and **Raw output** tabs, the status line, and **Under the hood**, with what ran and
+**Copy**. Enter in Name or Server runs it. The last options are remembered. The desktop's *Explain* isn't here.
+
+**Source** chooses where the lookup happens:
+
+- **Online dig** asks a public DNS-over-HTTPS service, Cloudflare or Google, straight from the browser. It needs no
+  server of ours, so it works wherever `web/dist` is served. The name you look up goes to that service over HTTPS,
+  and the screen says so. It isn't dig, and it says that too:
+  - the service asks its own resolvers, so you choose the service, not a server;
+  - Trace, TCP and No recursion are off: DNS-over-HTTPS can't do them;
+  - the time is measured in the browser, as the answer has none;
+  - Under the hood shows the exact HTTPS address asked, and Raw output the JSON answer.
+- **Local dig** runs this computer's `dig`, with every switch and any server, and shows what the desktop shows. It's
+  there when a desktop demo serves the page (**Web › DFramework Web**) and `dig` is installed, and is then the
+  starting choice. Anywhere else it's off, with the reason: there's no local service, or `dig` isn't installed,
+  with how to install it (including `winget install ISC.Bind` on Windows).
+
+**To try Local dig:** build the app (below), start a desktop demo, choose **Web › DFramework Web**, then **Open
+DFramework Web**, and in the browser **Cartridges › DNS Dig**. Each lookup is recorded in the demo's audit log, as
+the desktop DNS Dig records it.
+
+During `npm run dev` there's no local service, so Local dig is off there.
 
 ## You'll need
 
@@ -85,8 +116,10 @@ web/
     App.tsx             the shell: header, Outlook bar, breadcrumbs, screen, status bar, palette
     styles.css          FlatLaf Light's and Dark's colours, and the shell's look
     core/               no React: the palette's ranking, icon addresses, the applet reader, saved choices
+    cartridges/dig/     no React: DNS Dig's options and input rules (the desktop's), Online and Local dig,
+                        reading DNS JSON, and saved answers (samples/) that the tests read
     shell/              the Outlook bar, breadcrumbs, command palette, toasts and switch
-    screens/            Welcome, Toasts, Icons and Disk Doctor
+    screens/            Welcome, Toasts, Icons, DNS Dig and Disk Doctor
 ```
 
 **Erin's icons aren't copied into the repository twice.** Before `dev`, `build` and `test`, npm runs
@@ -105,7 +138,14 @@ list each icon's id, label and group, and `applets/disk-doctor.json`. Vite then 
 **Disk Doctor is read as it is.** Applet files allow `//` comments and a comma after the last item, which plain
 `JSON.parse` doesn't. `src/core/applet.ts` removes both first, leaving quoted text alone.
 
-**What's not here yet:** Classic icons, live data from the computer, and editing applets. The plugins' names and
+**Local dig is the desktop's DNS Dig, run for the page.** The demos serve a small API beside the files, at
+`./dframework-api/` (module `dframework-web-api`). It answers only this computer, only GET, only its own address
+and port, and never other websites. It checks every request again with DNS Dig's own Java rules, runs `dig`
+without a shell, at most two at once, and sends back DNS Dig's own reading of the output. The page finds it with a
+relative address, so a 404 or anything that isn't its JSON simply means it isn't there. See the Technical
+Manual, §6.31.
+
+**What's not here yet:** Classic icons, other Cartridges with live data, and editing App Decks. The plugins' names and
 OS Commander's setting labels are a short copy in `src/core/plugins.ts`, until the Java service can send them.
 
 ## Credits

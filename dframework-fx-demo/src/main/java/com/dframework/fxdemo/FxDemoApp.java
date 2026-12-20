@@ -61,6 +61,7 @@ import com.dframework.core.icon.IconSet;
 import com.dframework.fx.FxIcons;
 import com.dframework.fx.applet.FxApplet;
 import com.dframework.serve.WebLauncher;
+import com.dframework.webapi.WebApi;
 
 /** The JavaFX showcase: a stage, live themes, validated fields, and every plugin on the module path. */
 public final class FxDemoApp extends Application {
@@ -71,7 +72,7 @@ public final class FxDemoApp extends Application {
     private final ToggleGroup themes = new ToggleGroup();
     private final FxPluginHost host = new FxPluginHost();
     /** Serves DFramework Web for the Web group, once someone opens it. */
-    private final WebLauncher web = new WebLauncher();
+    private final WebLauncher web = new WebLauncher(WebApi.forDemos());   // with Local dig for DNS Dig
     /** What's running instead of the demo, if anything is. */
     private FxApplet applet;
 

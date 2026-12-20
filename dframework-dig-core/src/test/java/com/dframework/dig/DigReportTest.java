@@ -82,7 +82,8 @@ class DigReportTest {
                 .contains("sudo apt install bind9-dnsutils (Debian, Ubuntu)").doesNotContain("<");
         assertThat(DigReport.missingDig(s -> "<b>" + s + "</b>", s -> "<code>" + s + "</code>"))
                 .startsWith("<b>dig was not found on this computer's PATH.</b> Install it")
-                .contains("<code>sudo dnf install bind-utils</code> (Fedora)", "<code>brew install bind</code> (macOS)");
+                .contains("<code>sudo dnf install bind-utils</code> (Fedora)", "<code>brew install bind</code> (macOS)",
+                        "<code>winget install ISC.Bind</code> (Windows)");
     }
 
     @Test

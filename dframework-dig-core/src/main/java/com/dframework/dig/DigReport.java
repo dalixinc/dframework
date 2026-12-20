@@ -53,8 +53,10 @@ public final class DigReport {
     public static String missingDig(UnaryOperator<String> strong, UnaryOperator<String> code) {
         return strong.apply("dig was not found on this computer's PATH.") + " Install it, then reopen this tool: "
                 + code.apply("sudo apt install bind9-dnsutils") + " (Debian, Ubuntu), "
-                + code.apply("sudo dnf install bind-utils") + " (Fedora), or "
-                + code.apply("brew install bind") + " (macOS). You can still build commands below.";
+                + code.apply("sudo dnf install bind-utils") + " (Fedora), "
+                + code.apply("brew install bind") + " (macOS), or "
+                // ISC's BIND 9 for Windows: puts dig.exe on the PATH, without installing a DNS server service.
+                + code.apply("winget install ISC.Bind") + " (Windows). You can still build commands below.";
     }
 
     private DigReport() {

@@ -39,7 +39,7 @@ export function DiskDoctor(props: ScreenProps) {
   return (
     <section className="screen applet-screen">
       <p className="muted">
-        A preview of <code>applets/disk-doctor.json</code>, the file the desktop demos run with
+        A preview of the Disk Doctor App Deck, <code>applets/disk-doctor.json</code>, the file the desktop demos run with
         {' '}<code>--applet disk-doctor</code>. It's read here as it is, comments and all. It can't be changed here.
       </p>
       {loaded === null && <p>Loading…</p>}
@@ -87,7 +87,7 @@ export function AppletPreview({ applet, prefs, catalogue, icons }: ScreenProps &
             ]} />
           )}
           {item && barItem ? <PluginPreview item={item} title={barItem.title} dark={icons.dark} />
-            : <p className="muted">Choose a plugin on the bar.</p>}
+            : <p className="muted">Choose a Cartridge on the bar.</p>}
         </div>
       </div>
     </div>
@@ -101,7 +101,7 @@ function PluginPreview({ item, title, dark }: { item: AppletItem; title: string;
     return (
       <div className="plugin-preview">
         <h2>{title}</h2>
-        <p className="problem">{item.plugin} isn't a plugin this page knows. On the desktop, its place on the bar
+        <p className="problem">{item.plugin} isn't a Cartridge this page knows. On the desktop, its place on the bar
           says it's missing.</p>
       </div>
     );

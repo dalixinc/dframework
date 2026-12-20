@@ -14,6 +14,7 @@ import { Switch } from './shell/Switch';
 import { useToast } from './shell/Toasts';
 import { findItem, groupOf, type BarGroup } from './shell/bar';
 import { DiskDoctor } from './screens/DiskDoctor';
+import { DigScreen } from './screens/DigScreen';
 import { IconsScreen } from './screens/IconsScreen';
 import { ToastsScreen } from './screens/ToastsScreen';
 import { Welcome } from './screens/Welcome';
@@ -30,7 +31,13 @@ export const BAR: BarGroup[] = [
     ],
   },
   {
-    title: 'Applets',
+    // Cartridges: the capabilities apps are made of, here working in the browser.
+    title: 'Cartridges',
+    items: [{ id: 'dig', title: 'DNS Dig', iconId: 'dns-dig' }],
+  },
+  {
+    // App Decks: applications made of Cartridges, saved as one file. The files keep their old folder name, applets/.
+    title: 'App Decks',
     items: [{ id: 'disk-doctor', title: 'Disk Doctor', iconId: 'os-commander', colour: 'amber' }],
   },
 ];
@@ -39,6 +46,7 @@ const SCREENS: Record<string, ComponentType<ScreenProps>> = {
   welcome: Welcome,
   toasts: ToastsScreen,
   icons: IconsScreen,
+  dig: DigScreen,
   'disk-doctor': DiskDoctor,
 };
 

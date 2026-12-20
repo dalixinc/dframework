@@ -9,6 +9,8 @@ dependencies {
     implementation(project(":dframework-fx"))
     // The D Server's engine, which serves DFramework Web for the Web group.
     implementation(project(":dframework-serve-core"))
+    // DFramework Web's local API, so its DNS Dig can use this computer's dig (Local dig).
+    implementation(project(":dframework-web-api"))
     // Found at run time through ServiceLoader, like the Swing demo's plugins.
     runtimeOnly(project(":dframework-dig-fx"))
     runtimeOnly(project(":dframework-git-fx"))

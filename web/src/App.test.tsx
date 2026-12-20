@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { App, screenFromHash } from './App';
 import { ToastProvider } from './shell/Toasts';
 
@@ -31,13 +31,28 @@ describe('App', () => {
     expect(window.location.hash).toBe('#/icons');
     expect(screen.getByText(/of \d+/).textContent).toBe('4 of 4');   // the gallery's count
 
-    fireEvent.click(bar().getByRole('button', { name: 'Applets' }));
+    fireEvent.click(bar().getByRole('button', { name: 'App Decks' }));
     fireEvent.click(bar().getByRole('button', { name: 'Disk Doctor' }));
-    expect(crumbs()).toBe('DFramework›Applets›Disk Doctor');
+    expect(crumbs()).toBe('DFramework›App Decks›Disk Doctor');
 
     // Every crumb but the last is a link.
     fireEvent.click(within(screen.getByRole('navigation', { name: 'Breadcrumbs' })).getByRole('button', { name: 'DFramework' }));
     expect(crumbs()).toBe('DFramework›Showcase›Welcome');
+  });
+
+  it('has DNS Dig in a Cartridges group, at #/dig', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('Not found', { status: 404 })));   // no Local dig here
+    try {
+      await renderApp();
+      fireEvent.click(bar().getByRole('button', { name: 'Cartridges' }));
+      fireEvent.click(bar().getByRole('button', { name: 'DNS Dig' }));
+      await act(async () => {});
+      expect(crumbs()).toBe('DFramework›Cartridges›DNS Dig');
+      expect(window.location.hash).toBe('#/dig');
+      expect(screen.getByRole('heading', { name: 'DNS Dig' })).toBeTruthy();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('opens the screen in the address', async () => {
@@ -69,7 +84,7 @@ describe('App', () => {
     await renderApp();
     fireEvent.keyDown(window, { key: 'F1' });
     const input = screen.getByRole('combobox', { name: 'Command' });
-    expect(within(screen.getByRole('listbox')).getAllByRole('option').map((o) => o.textContent)).toContain('Go to › Applets › Disk Doctor');
+    expect(within(screen.getByRole('listbox')).getAllByRole('option').map((o) => o.textContent)).toContain('Go to › App Decks › Disk Doctor');
     fireEvent.change(input, { target: { value: 'go icons' } });
     fireEvent.keyDown(input, { key: 'Enter' });
     expect(crumbs()).toBe('DFramework›Showcase›Icons');

@@ -8,6 +8,7 @@ import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -16,6 +17,7 @@ import java.util.function.Consumer;
 
 import com.sun.net.httpserver.Filter;
 import com.sun.net.httpserver.HttpExchange;
+import com.sun.net.httpserver.HttpHandler;
 import com.sun.net.httpserver.HttpServer;
 import com.sun.net.httpserver.SimpleFileServer;
 
@@ -64,6 +66,18 @@ public final class DServer implements AutoCloseable {
      *                     ({@link java.net.BindException}); see {@link ServeReport#couldNotStart}
      */
     public static DServer start(ServeOptions options, Consumer<ServeRequest> onRequest) throws IOException {
+        return start(options, onRequest, Map.of());
+    }
+
+    /**
+     * Starts serving {@code options.folder()}, with each of {@code extra} answering the addresses under its path
+     * in place of the files. Only {@link WebLauncher} uses this, for DFramework Web's local API, so it isn't
+     * public: the D Server plugin stays a plain file server.
+     *
+     * @param extra handlers by path, such as {@code /dframework-api/}; each path must start and end with /
+     */
+    static DServer start(ServeOptions options, Consumer<ServeRequest> onRequest, Map<String, HttpHandler> extra)
+            throws IOException {
         Objects.requireNonNull(onRequest, "onRequest");
         Path folder = ServeInput.resolve(options.folder()).toAbsolutePath();
         InetAddress address = options.network() ? null : InetAddress.getLoopbackAddress();
@@ -84,6 +98,14 @@ public final class DServer implements AutoCloseable {
             }
         }));
         context.getFilters().add(new KeepPrivate(folder.toRealPath()));
+        // The JDK's server sends each request to the context with the longest matching path, so these take
+        // their own addresses and the files keep everything else.
+        extra.forEach((path, handler) -> {
+            if (!path.startsWith("/") || !path.endsWith("/") || path.equals("/")) {
+                throw new IllegalArgumentException("An extra path must start and end with /, like /api/: " + path);
+            }
+            server.createContext(path, handler);
+        });
         server.setExecutor(threads);
         server.start();
         return d;

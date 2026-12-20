@@ -7,7 +7,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+
+import com.sun.net.httpserver.HttpHandler;
 
 /**
  * Opens DFramework Web, the browser version in the repository's {@code web/} folder, from the desktop demos'
@@ -70,10 +73,33 @@ public final class WebLauncher implements AutoCloseable {
         }
     }
 
+    /**
+     * Where DFramework Web's local API lives, beside the app's files. The web app asks for it with a relative
+     * address ({@code ./dframework-api/status}), and on any other server finds nothing there.
+     */
+    public static final String API_PATH = "/dframework-api/";
+
+    private final HttpHandler api;
     private DServer server;
 
-    /** A launcher serving nothing yet: {@link #start} serves the app. */
+    /** A launcher serving the app's files only: {@link #start} serves them. */
     public WebLauncher() {
+        this(null);
+    }
+
+    /**
+     * A launcher that also answers {@link #API_PATH} with {@code api}, such as the demos' DNS Dig endpoint
+     * ({@code com.dframework.webapi.WebApi}). That handler checks its own requests.
+     *
+     * @param api the handler for {@link #API_PATH}, or {@code null} for none
+     */
+    public WebLauncher(HttpHandler api) {
+        this.api = api;
+    }
+
+    /** Whether this launcher serves a local API as well as the files. */
+    public boolean hasApi() {
+        return api != null;
     }
 
     /**
@@ -126,10 +152,11 @@ public final class WebLauncher implements AutoCloseable {
             return server.url();
         }
         stop();
+        Map<String, HttpHandler> extra = api == null ? Map.of() : Map.of(API_PATH, api);
         try {
-            server = DServer.start(new ServeOptions(dist.toString(), PORT, false), request -> { });
+            server = DServer.start(new ServeOptions(dist.toString(), PORT, false), request -> { }, extra);
         } catch (BindException taken) {
-            server = DServer.start(new ServeOptions(dist.toString(), 0, false), request -> { });   // any free port
+            server = DServer.start(new ServeOptions(dist.toString(), 0, false), request -> { }, extra);   // any free port
         }
         return server.url();
     }
