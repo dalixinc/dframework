@@ -39,7 +39,12 @@ class WebApiTest {
     /** Serves the API on 127.0.0.1, with dig where {@code findDig} says. */
     private int serve(Optional<Path> dig) throws IOException {
         server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
-        server.createContext(WebApi.PATH, new WebApi(new DigEndpoint(audit, () -> dig)));
+        // Certificate Inspector as the demos have it; Signature Manager with a keyring folder that doesn't exist.
+        com.dframework.sig.SigSetup noKeyring = new com.dframework.sig.SigSetup(Map.of("GNUPGHOME",
+                Path.of(System.getProperty("java.io.tmpdir"), "no-such-keyring-" + System.nanoTime()).toString(),
+                "PATH", System.getenv().getOrDefault("PATH", "")), com.dframework.sig.HostSystem.current());
+        server.createContext(WebApi.PATH, new WebApi(new DigEndpoint(audit, () -> dig), new CertsEndpoint(audit),
+                new SigEndpoint(audit, noKeyring)));
         server.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
         server.start();
         return server.getAddress().getPort();
@@ -97,7 +102,8 @@ class WebApiTest {
         assertThat(reply.headers()).containsIgnoringCase("Content-Type: application/json")
                 .doesNotContainIgnoringCase("Access-Control-Allow-Origin");
         assertThat(reply.json()).containsEntry("localDig", true).containsEntry("digFound", false)
-                .containsEntry("missingDig", DigReport.MISSING_DIG);
+                .containsEntry("missingDig", DigReport.MISSING_DIG).containsEntry("certs", true)
+                .containsEntry("sigKeys", true).containsKey("gpgFound");
     }
 
     @Test
