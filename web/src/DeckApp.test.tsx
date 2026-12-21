@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DeckApp } from './DeckApp';
 import { readApplet } from './core/applet';
+import { forgetBridge } from './core/localApi';
 import type { ExportSettings } from './core/deck';
 import { readBackup } from './screens/AdminScreens';
 import { ToastProvider } from './shell/Toasts';
@@ -14,9 +15,9 @@ const MANIFESTS: Record<string, string> = {
 
 const ALL: ExportSettings = { admin: ['settings', 'backups', 'about', 'plugins'], madeWith: '4.3.0', exported: '2026-12-20' };
 
-/** Disk Doctor with DNS Dig added, to have a Cartridge that works live. */
+/** Disk Doctor with DNS Dig and Signature Manager added, to have Cartridges that work live. */
 const withDig = readApplet(diskDoctorText.replace('{"plugin": "com.dframework.apps"}',
-  '{"plugin": "com.dframework.apps"}, {"plugin": "com.dframework.dig"}'));
+  '{"plugin": "com.dframework.apps"}, {"plugin": "com.dframework.dig"}, {"plugin": "com.dframework.sig"}'));
 
 async function open(applet = readApplet(diskDoctorText), settings = ALL) {
   render(<ToastProvider><DeckApp applet={applet} settings={settings} fetchText={async (path) => MANIFESTS[path]} /></ToastProvider>);
@@ -33,6 +34,7 @@ function groups(): string[] {
 
 describe('DeckApp', () => {
   beforeEach(() => {
+    forgetBridge();
     vi.stubGlobal('fetch', vi.fn(async () => new Response('Not found', { status: 404 })));   // a static server
   });
 
@@ -72,6 +74,18 @@ describe('DeckApp', () => {
     await act(async () => {});
     expect(window.location.hash).toBe('#/com.dframework.dig');
     expect(screen.getByRole('heading', { name: 'DNS Dig' })).toBeTruthy();
+    expect(screen.queryByText('Preview')).toBeNull();
+  });
+
+  it('shows Signature Manager live, In-browser on a static server', async () => {
+    await open(withDig);
+    fireEvent.click(bar().getByRole('button', { name: 'Tools' }));
+    fireEvent.click(bar().getByRole('button', { name: 'Signature Manager' }));
+    await act(async () => {});
+    expect(window.location.hash).toBe('#/com.dframework.sig');
+    expect(screen.getByRole('heading', { name: 'Signature Manager' })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'GPG signature' })).toBeTruthy();
+    expect((screen.getByRole('radio', { name: 'In-browser' }) as HTMLInputElement).checked).toBe(true);
     expect(screen.queryByText('Preview')).toBeNull();
   });
 

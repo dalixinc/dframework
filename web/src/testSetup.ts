@@ -4,6 +4,9 @@ import { cleanup } from '@testing-library/react';
 import { afterEach } from 'vitest';
 
 afterEach(() => {
+  if (typeof window === 'undefined') {
+    return;   // a test file that runs in plain Node, such as the GPG check's
+  }
   cleanup();
   window.localStorage.clear();
   window.location.hash = '';

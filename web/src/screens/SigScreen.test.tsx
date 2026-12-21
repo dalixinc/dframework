@@ -1,9 +1,11 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MD5_WARNING } from '../cartridges/sig/hashAlgorithms';
-import { GPG_ON_DESKTOP } from '../cartridges/sig/hashReport';
+import { KEYS_IN_BROWSER } from '../cartridges/sig/gpgVerify';
+import { NO_LOCAL, forgetBridge } from '../core/localApi';
 import { ToastProvider } from '../shell/Toasts';
 import { SigScreen } from './SigScreen';
+import { PRIVATE_NOT_SHOWN } from './SigTabs';
 import type { ScreenProps } from './screen';
 
 const props: ScreenProps = {
@@ -35,8 +37,35 @@ async function check() {
   await waitFor(() => expect((screen.getByRole('button', { name: 'Check' }) as HTMLButtonElement).disabled).toBe(false));
 }
 
+const json = (body: unknown) => new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json' } });
+
+/** A desktop demo's bridge, with one key pair on the keyring. */
+function desktopBridge() {
+  const row = (kind: 'public' | 'private') => ({
+    kind, label: kind === 'public' ? 'Public key' : 'Private key', owner: 'Web Tester <web@example.test>',
+    fingerprint: '7B9323437CA23E6E8CA36224FEF4962B2335FFC3', keyId: 'FEF4962B2335FFC3', algorithm: 'ed25519',
+    state: 'Valid, no expiry', uses: 'Sign', details: [['Fingerprint', '7B93 2343 …']],
+  });
+  const fetcher = vi.fn(async (url: string) => {
+    if (url.endsWith('status')) {
+      return json({ localDig: true, digFound: true, certs: true, sigKeys: true, gpgFound: true });
+    }
+    if (url.endsWith('sig/keys')) {
+      return json({ ok: true, statusText: '1 public key and 1 private key on your keyring.', keys: [row('public'), row('private')],
+        commands: ['gpg --batch --no-tty --list-keys --with-colons'] });
+    }
+    return json({ ok: true, armour: '-----BEGIN PGP PUBLIC KEY BLOCK-----\nabc\n-----END PGP PUBLIC KEY BLOCK-----' });
+  });
+  vi.stubGlobal('fetch', fetcher);
+  return fetcher;
+}
+
 describe('SigScreen', () => {
-  afterEach(() => localStorage.clear());
+  beforeEach(() => forgetBridge());
+  afterEach(() => {
+    localStorage.clear();
+    vi.unstubAllGlobals();
+  });
 
   it('checks a chosen file in the browser: Pass, then Mismatch', async () => {
     open();
@@ -90,11 +119,48 @@ describe('SigScreen', () => {
     expect(screen.getByRole('heading', { name: 'Pass' })).toBeTruthy();
   });
 
-  it('says GPG and the keyring need the desktop', () => {
+  it('checks a GPG signature in the browser, and asks for the key file first', async () => {
     open();
     fireEvent.click(screen.getByRole('tab', { name: 'GPG signature' }));
-    expect(screen.getByText(GPG_ON_DESKTOP)).toBeTruthy();
+    await choose('Choose the file to check', new File(['abc'], 'abc.iso'));
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Verify' }));
+    });
+    expect(screen.getByRole('status').textContent).toBe('Choose its signature file (.asc, .sig or .gpg).');
+    expect(screen.getByLabelText('Command').textContent).toContain('--verify FILE.asc abc.iso');
+  });
+
+  it("says In-browser that a browser can't read the keyring, and why Local is off", async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('Not found', { status: 404 })));
+    open();
     fireEvent.click(screen.getByRole('tab', { name: 'Keys' }));
-    expect(screen.getByText(GPG_ON_DESKTOP)).toBeTruthy();
+    expect(screen.getByText(KEYS_IN_BROWSER)).toBeTruthy();
+    await waitFor(() => expect(screen.getByText(NO_LOCAL)).toBeTruthy());
+    expect((screen.getByRole('radio', { name: 'Local' }) as HTMLInputElement).disabled).toBe(true);
+  });
+
+  it('lists the keyring in Local mode, with a key or a padlock, and shows only public keys', async () => {
+    const fetcher = desktopBridge();
+    open();
+    fireEvent.click(screen.getByRole('tab', { name: 'Keys' }));
+    const table = await screen.findByRole('table', { name: 'Keys on your GPG keyring' });
+    expect((screen.getByRole('radio', { name: 'Local' }) as HTMLInputElement).checked).toBe(true);
+    const icons = [...table.querySelectorAll('tbody img')].map((i) => i.getAttribute('src'));
+    expect(icons).toEqual(['key', 'lock']);
+    expect(screen.getByLabelText('Command').textContent).toBe('gpg --batch --no-tty --list-keys --with-colons');
+
+    const [publicRow, privateRow] = table.querySelectorAll('tbody tr');
+    await act(async () => {
+      fireEvent.doubleClick(publicRow);
+    });
+    expect((await screen.findByText(/BEGIN PGP PUBLIC KEY BLOCK/)).tagName).toBe('PRE');
+    expect(fetcher).toHaveBeenCalledWith('./dframework-api/sig/key?fingerprint=7B9323437CA23E6E8CA36224FEF4962B2335FFC3', expect.anything());
+
+    const asked = fetcher.mock.calls.length;
+    await act(async () => {
+      fireEvent.doubleClick(privateRow);
+    });
+    expect(screen.getByText(PRIVATE_NOT_SHOWN)).toBeTruthy();
+    expect(fetcher.mock.calls.length).toBe(asked);   // a private key isn't even asked for
   });
 });

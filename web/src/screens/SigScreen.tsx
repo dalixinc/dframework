@@ -2,8 +2,9 @@
 // the Hash check, GPG signature and Keys tabs, and "Under the hood" with the command that does the same.
 //
 // The hash check is live: the browser reads the chosen file in 1 MB pieces and works the hash out itself, so nothing
-// is uploaded and any static server can serve the page. GPG needs gpg on the computer, which a browser can't run, so
-// those two tabs say to use the desktop demos.
+// is uploaded and any static server can serve the page. The GPG signature tab checks in the browser too, with
+// OpenPGP.js, against a public key file the person chooses. The Keys tab needs gpg, so it lists the keyring only in
+// Local mode, when a desktop demo opened the page (SigTabs.tsx).
 
 import type { DragEvent } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -15,8 +16,12 @@ import {
 } from '../cartridges/sig/checksums';
 import { Stopped, hashBlob } from '../cartridges/sig/hashFile';
 import type { Status } from '../cartridges/sig/hashReport';
-import { CAPTION, GPG_ON_DESKTOP, IDLE, command, display, hostSystem, progress, size, status } from '../cartridges/sig/hashReport';
+import { CAPTION, IDLE, command, display, hostSystem, progress, size, status } from '../cartridges/sig/hashReport';
+import { GPG_CAPTION } from '../cartridges/sig/gpgVerify';
+import { GpgKeyring } from '../cartridges/sig/keysCaption';
+import { ModeSwitch, useMode } from '../shell/ModeSwitch';
 import { useToast } from '../shell/Toasts';
+import { GpgTab, KeysTab } from './SigTabs';
 import type { ScreenProps } from './screen';
 
 const ALGORITHM_KEY = 'dframework.sig.algorithm';
@@ -47,6 +52,9 @@ export function SigScreen({ icons }: ScreenProps) {
   const fileInput = useRef<HTMLInputElement>(null);
   const sumsInput = useRef<HTMLInputElement>(null);
   const system = useMemo(() => hostSystem(), []);
+  const { bridge, mode, setMode, localReason } = useMode('com.dframework.sig', (b) => b.sigKeys);
+  const [gpgShown, setGpgShown] = useState('');
+  const [keysShown, setKeysShown] = useState('');
 
   useEffect(() => () => stopper.current?.abort(), []);
 
@@ -194,6 +202,12 @@ export function SigScreen({ icons }: ScreenProps) {
         </div>
       </div>
 
+      <ModeSwitch cartridge="com.dframework.sig" mode={mode} onChange={setMode} localReason={localReason}
+        notes={{
+          online: 'Everything is checked in this browser. Nothing is uploaded.',
+          local: 'Hashes and signatures are checked in this browser; the Keys tab lists this computer\'s GPG keyring.',
+        }} />
+
       <div className="form-row">
         <span className="sig-label">File to check</span>
         <span className={file ? 'sig-file' : 'sig-file muted'} aria-label="File to check">
@@ -274,18 +288,22 @@ export function SigScreen({ icons }: ScreenProps) {
               <button type="button" disabled={computed === ''} onClick={() => copy(computed, `Copied the ${algorithm} hash.`)}>Copy</button>
             </div>
           </>
+        ) : tab === 'gpg' ? (
+          <GpgTab file={file} mode={mode} copy={copy} icons={icons} onCommand={setGpgShown} />
         ) : (
-          <p className="sig-desktop">{GPG_ON_DESKTOP}</p>
+          <KeysTab mode={mode} gpgFound={bridge.gpgFound} missingGpg={bridge.missingGpg} copy={copy} icons={icons}
+            onCommand={setKeysShown} />
         )}
       </div>
 
       <details className="dig-hood" open>
         <summary>Under the hood</summary>
-        <p className="muted">{tab === 'hash' ? CAPTION : 'gpg runs on the desktop only.'}</p>
-        {tab === 'hash' && (
+        <p className="muted">{tab === 'hash' ? CAPTION : tab === 'gpg' ? GPG_CAPTION : GpgKeyring(mode)}</p>
+        {(tab !== 'keys' || (mode === 'local' && keysShown !== '')) && (
           <div className="dig-command">
-            <code aria-label="Command">{shown}</code>
-            <button type="button" onClick={() => copy(shown, 'Copied the command.')}>Copy</button>
+            <code aria-label="Command">{tab === 'hash' ? shown : tab === 'gpg' ? gpgShown : keysShown}</code>
+            <button type="button" onClick={() => copy(tab === 'hash' ? shown : tab === 'gpg' ? gpgShown : keysShown,
+              'Copied the command.')}>Copy</button>
           </div>
         )}
       </details>
