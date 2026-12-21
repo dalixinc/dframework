@@ -1,5 +1,6 @@
 package com.dframework.swing.util;
 
+import java.io.IOException;
 import java.net.MalformedURLException;
 import java.net.URL;
 import java.nio.file.Files;
@@ -70,13 +71,29 @@ public final class DResources {
             url = DResources.class.getClassLoader().getResource(resource);
         }
         if (url == null) {
-            url = fileUrl(location);
-        }
-        if (url == null) {
-            return Optional.empty();
+            return fromFile(location);
         }
         URL found = url;
         return Optional.of(CACHE.computeIfAbsent(found.toExternalForm(), k -> new ImageIcon(found)));
+    }
+
+    /**
+     * An icon from a file, read into memory first. Given the file itself,
+     * Java's image loader reads it on a thread of its own and lets go of it a
+     * little later, and on Windows a file that's open can't be deleted or
+     * replaced.
+     */
+    private static Optional<ImageIcon> fromFile(String location) {
+        URL url = fileUrl(location);
+        if (url == null) {
+            return Optional.empty();
+        }
+        try {
+            byte[] bytes = Files.readAllBytes(Path.of(location));
+            return Optional.of(CACHE.computeIfAbsent(url.toExternalForm(), k -> new ImageIcon(bytes)));
+        } catch (IOException | InvalidPathException e) {
+            return Optional.empty();
+        }
     }
 
     private static URL fileUrl(String location) {
