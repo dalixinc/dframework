@@ -12,7 +12,11 @@ import java.nio.file.Path;
 import java.nio.file.attribute.PosixFilePermission;
 import java.util.List;
 import java.util.Map;
+import java.util.jar.Attributes;
+import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
+import java.util.jar.JarOutputStream;
+import java.util.jar.Manifest;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -74,6 +78,35 @@ class ExportPartsTest {
         assertThat(jars.units()).extracting(RuntimeJars.Unit::name).containsExactly(core.getFileName().toString());
         assertThat(jars.units().get(0).isFolder()).isFalse();
         assertThat(jars.units().get(0).module()).contains("com.dframework.core");
+    }
+
+    @Test
+    void namesAJarWithoutAModuleInfoAsJavaWouldOnTheModulePath() throws Exception {
+        // From its manifest, as Joda-Time's says org.joda.time.
+        Manifest named = new Manifest();
+        named.getMainAttributes().put(Attributes.Name.MANIFEST_VERSION, "1.0");
+        named.getMainAttributes().putValue("Automatic-Module-Name", "org.example.named");
+        Path lib = Files.createDirectories(temp.resolve("lib"));
+        try (JarOutputStream jar = new JarOutputStream(Files.newOutputStream(lib.resolve("named-lib-2.15.1.jar")), named)) {
+            jar.putNextEntry(new JarEntry("org/example/named/A.class"));
+            jar.write(new byte[0]);
+            jar.closeEntry();
+        }
+        // From its file name, as Kunststoff's has to be.
+        try (JarOutputStream jar = new JarOutputStream(Files.newOutputStream(lib.resolve("plain_old-lib-1.4.jar")))) {
+            jar.putNextEntry(new JarEntry("plain/B.class"));
+            jar.write(new byte[0]);
+            jar.closeEntry();
+        }
+
+        RuntimeJars jars = RuntimeJars.of(List.of(lib), "1.0");
+
+        assertThat(jars.units()).extracting(u -> u.name() + " " + u.module().orElse("-"))
+                .containsExactlyInAnyOrder("named-lib-2.15.1.jar org.example.named", "plain_old-lib-1.4.jar plain.old.lib");
+        assertThat(RuntimeJars.automaticModuleName("joda-time-2.15.1.jar", null)).contains("joda.time");
+        assertThat(RuntimeJars.automaticModuleName("kunststoff.jar", null)).contains("kunststoff");
+        assertThat(RuntimeJars.automaticModuleName("anthropic-java-core-3.15.0.jar", null)).contains("anthropic.java.core");
+        assertThat(RuntimeJars.automaticModuleName("-.jar", null)).isEmpty();
     }
 
     @Test

@@ -83,6 +83,75 @@ class AppDeckExportTest {
         assertThat(output).contains("Every Cartridge it uses is here.");
     }
 
+    /** An App Deck file holding {@code plugins}, one group of them. */
+    private AppletDraft deck(String id, String name, List<String> plugins) throws Exception {
+        StringBuilder items = new StringBuilder();
+        for (String plugin : plugins) {
+            items.append(items.isEmpty() ? "" : ", ").append("{\"plugin\": \"").append(plugin).append("\"}");
+        }
+        Path file = Files.writeString(Files.createDirectories(temp.resolve("decks")).resolve(id + ".json"),
+                "{\"format\": 1, \"name\": \"" + name + "\", \"bar\": [{\"group\": \"Cartridges\", \"items\": [" + items + "]}]}");
+        return AppletDraft.of(AppletReader.read(file));
+    }
+
+    private static Path only(Path folder) throws Exception {
+        try (Stream<Path> tops = Files.list(folder)) {
+            return tops.findFirst().orElseThrow();
+        }
+    }
+
+    /** Time in Java needs Joda-Time, an automatic module: in a JavaFX zip, started on the module path. */
+    @Test
+    void exportsTimeInJavaAsAJavaFxZip() throws Exception {
+        Path zip = temp.resolve("time-fx.zip");
+        AppDeckExporter.export(new ExportRequest(deck("time-in-java", "Time in Java", List.of("com.dframework.time")),
+                FxPluginHost.discover(), ExportKind.DESKTOP, Toolkit.JAVAFX, false, AdminItem.usual(), Optional.empty(), zip,
+                false), line -> { });
+
+        Path folder = only(unzip(zip, temp.resolve("time-fx")));
+        assertThat(names(folder.resolve("lib"))).anyMatch(jar -> jar.startsWith("dframework-time-fx-"))
+                .anyMatch(jar -> jar.startsWith("dframework-time-core-")).anyMatch(jar -> jar.startsWith("joda-time-"));
+        String output = run(folder, "--module-path", folder.resolve("lib").toString(), "--add-modules=ALL-MODULE-PATH",
+                "--module", Toolkit.JAVAFX.runnerModule() + "/" + Toolkit.JAVAFX.runner(), "--check",
+                folder.resolve("applets/time-in-java.json").toString());
+        assertThat(output).contains("Every Cartridge it uses is here.");
+    }
+
+    /** And as a Swing zip, made here from the Swing Cartridges this demo carries but isn't running. */
+    @Test
+    void exportsTimeInJavaAsASwingZipHere() throws Exception {
+        Path zip = temp.resolve("time-swing.zip");
+        AppDeckExporter.export(new ExportRequest(deck("time-in-java", "Time in Java", List.of("com.dframework.time")),
+                FxPluginHost.discover(), ExportKind.DESKTOP, Toolkit.SWING, false, AdminItem.usual(), Optional.empty(), zip,
+                false), line -> { });
+
+        Path folder = unzip(zip, temp.resolve("time-swing")).resolve("time-in-java-swing");
+        assertThat(names(folder.resolve("lib"))).anyMatch(jar -> jar.startsWith("joda-time-"))
+                .anyMatch(jar -> jar.startsWith("dframework-time-core-"))
+                .noneMatch(jar -> jar.startsWith("javafx") || jar.startsWith("dframework-fx"));
+        String output = run(folder, "-cp", folder.resolve("lib") + "/*", Toolkit.SWING.runner(), "--check",
+                folder.resolve("applets/time-in-java.json").toString());
+        assertThat(output).contains("Every Cartridge it uses is here.");
+    }
+
+    /** Every JavaFX Cartridge in one App Deck, so one whose libraries the export can't follow is caught here. */
+    @Test
+    void exportsAnAppDeckHoldingEveryCartridge() throws Exception {
+        List<String> all = FxPluginHost.discover().stream().map(p -> p.id()).distinct().sorted().toList();
+        assertThat(all).contains("com.dframework.time", "com.dframework.sig", "com.dframework.certs");
+        Path zip = temp.resolve("everything-fx.zip");
+        AppDeckExporter.export(new ExportRequest(deck("everything", "Everything", all), FxPluginHost.discover(),
+                ExportKind.DESKTOP, Toolkit.JAVAFX, false, AdminItem.usual(), Optional.empty(), zip, false), line -> { });
+
+        Path folder = only(unzip(zip, temp.resolve("everything-fx")));
+        List<String> jars = names(folder.resolve("lib"));
+        assertThat(jars).anyMatch(jar -> jar.startsWith("joda-time-")).doesNotHaveDuplicates();
+        String output = run(folder, "--module-path", folder.resolve("lib").toString(), "--add-modules=ALL-MODULE-PATH",
+                "--module", Toolkit.JAVAFX.runnerModule() + "/" + Toolkit.JAVAFX.runner(), "--check",
+                folder.resolve("applets/everything.json").toString());
+        assertThat(output).contains("Every Cartridge it uses is here.");
+    }
+
     /** A JavaFX app image, where this Java has jlink and jpackage: modular, with JavaFX's jars on its module path. */
     @Test
     void makesASelfContainedJavaFxAppImage() throws Exception {
