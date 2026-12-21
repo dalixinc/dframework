@@ -4,8 +4,9 @@ The dframework look in a browser: a web sibling of the Swing and JavaFX demos. I
 breadcrumbs, command palette, light and dark themes, toasts, and Erin's Spectrum icons. It's built with React and
 TypeScript, using Vite.
 
-It has its first working Cartridge, **DNS Dig**, which looks up DNS records from the browser (Online dig) or with
-this computer's `dig` (Local dig). Everything else runs entirely in the browser.
+It has two working Cartridges. **DNS Dig** looks up DNS records from the browser (Online dig) or with this
+computer's `dig` (Local dig). **Signature Manager** checks a file's hash, reading and hashing it in the browser, so
+nothing is uploaded. Everything else runs entirely in the browser.
 
 Two words used here: a **Cartridge** is one of the capabilities apps are made of (DNS Dig, OS Commander and the
 rest, called plugins in the code), and an **App Deck** is an application made of Cartridges and saved as one file,
@@ -19,6 +20,7 @@ such as Disk Doctor (`applets/disk-doctor.json`).
 | | Toasts | The four kinds of toast (success, info, warning and error), where they appear, and the theme and breadcrumbs switches |
 | | Icons | Every icon in Erin's two packs, in any colour and size, on a light or dark backdrop, with a search and a count |
 | Cartridges | DNS Dig | DNS lookups, live: the desktop's form, results and command, with Online dig or Local dig (below) |
+| | Signature Manager | A file's hash, worked out in the browser and compared with a pasted hash or a checksum file (below) |
 | App Decks | Disk Doctor | `applets/disk-doctor.json`, the file the desktop demos run, built into its own Outlook bar, read-only, with sample data |
 
 - **The command palette** opens with <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> or <kbd>F1</kbd>, as on the
@@ -106,6 +108,19 @@ Not 25 or another odd-numbered version: those are short-lived, and the test libr
    npm test
    ```
 
+## Signature Manager
+
+The desktop Signature Manager's Hash check: choose or drop a file, pick the algorithm (SHA-256 by default; MD5
+gets its warning), paste the publisher's hash or load their checksum file, and press **Check**. The browser reads
+the file with `Blob.slice`, a megabyte at a time, and hashes it with
+[`@noble/hashes`](https://github.com/paulmillr/noble-hashes), because the browser's own `crypto.subtle` can't hash a
+file in pieces and has no MD5 or SHA-3. Nothing is uploaded, so it works on any static server. *Under the hood*
+shows the terminal command that does the same on this computer.
+
+Reading pasted hashes and checksum files is a port of the Java engine (`dframework-sig-core`), with the same
+sentences. Checking GPG signatures and listing the keyring need gpg on the computer, so those tabs point to the
+desktop demos.
+
 ## How it's put together
 
 ```
@@ -120,8 +135,10 @@ web/
     core/               no React: the palette's ranking, icon addresses, the applet reader, saved choices
     cartridges/dig/     no React: DNS Dig's options and input rules (the desktop's), Online and Local dig,
                         reading DNS JSON, and saved answers (samples/) that the tests read
+    cartridges/sig/     no React: Signature Manager's algorithms, pasted hashes and checksum files (the
+                        desktop's), hashing a file in pieces, and its words
     shell/              the Outlook bar, breadcrumbs, command palette, toasts and switch
-    screens/            Welcome, Toasts, Icons, DNS Dig and Disk Doctor
+    screens/            Welcome, Toasts, Icons, DNS Dig, Signature Manager and Disk Doctor
 ```
 
 **Erin's icons aren't copied into the repository twice.** Before `dev`, `build` and `test`, npm runs

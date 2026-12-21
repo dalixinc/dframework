@@ -44,6 +44,7 @@ class UserGuideExamplesTest {
             import com.dframework.ports.*;
             import com.dframework.certs.*;
             import com.dframework.os.*;
+            import com.dframework.sig.*;
             import com.dframework.core.applet.*;
             import com.dframework.core.plugin.*;
             import com.dframework.swing.*;

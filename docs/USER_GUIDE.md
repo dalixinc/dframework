@@ -54,11 +54,12 @@ containing a sortable, searchable table with a live row count.
 24. [The Port Watch plugin](#24-the-port-watch-plugin)
 25. [The Certificate Inspector plugin](#25-the-certificate-inspector-plugin)
 26. [The OS Commander plugin](#26-the-os-commander-plugin)
-27. [Building tool plugins: `CommandRunner`, `DCommandPane`, `DExplainPane`](#27-building-tool-plugins-commandrunner-dcommandpane-dexplainpane)
-28. [Resources: `DResources`](#28-resources-dresources)
-29. [DFramework Web: the dframework look in a browser](#29-dframework-web-the-dframework-look-in-a-browser)
-30. [Putting it together](#30-putting-it-together)
-31. [Tips, rules and FAQ](#31-tips-rules-and-faq)
+27. [The Signature Manager plugin](#27-the-signature-manager-plugin)
+28. [Building tool plugins: `CommandRunner`, `DCommandPane`, `DExplainPane`](#28-building-tool-plugins-commandrunner-dcommandpane-dexplainpane)
+29. [Resources: `DResources`](#29-resources-dresources)
+30. [DFramework Web: the dframework look in a browser](#30-dframework-web-the-dframework-look-in-a-browser)
+31. [Putting it together](#31-putting-it-together)
+32. [Tips, rules and FAQ](#32-tips-rules-and-faq)
 
 ---
 
@@ -150,7 +151,7 @@ Run it and try closing the window. You'll be asked first.
 
 `./gradlew :dframework-demo:run` opens a tour of the whole framework. The
 **Outlook bar** on the left switches between screens, each with one of Erin's
-Spectrum Jewels ([§28](#icons-dicons-swingicons-fxicons)):
+Spectrum Jewels ([§29](#icons-dicons-swingicons-fxicons)):
 
 | Group | Screen | Shows |
 |---|---|---|
@@ -173,6 +174,7 @@ Spectrum Jewels ([§28](#icons-dicons-swingicons-fxicons)):
 | | Port Watch | Which programs are listening on which ports and who they're talking to, with one click to the owning app in App Manager |
 | | Certificate Inspector | A server's whole TLS certificate chain: who each certificate is for, who signed it, and when it expires, with any problem in words |
 | | OS Commander | What's in this computer, what it's doing and what's gone wrong: 89 read-only operations in plain words, with the command behind each |
+| | Signature Manager | Check a download's hash, or its GPG signature with the gpg on this computer, and see the keys on your GPG keyring |
 | **Web** | DFramework Web | The browser version, in the repository's `web/` folder: served on this computer and opened in your browser (both demos) |
 
 Things to try:
@@ -221,6 +223,10 @@ Things to try:
 - **Plugins › OS Commander**: on **Operations**, run *Logs › Errors since the
   computer started* (Linux) or *Logs › Recent errors* (Windows), flip a
   switch and watch *Under the hood* change. Then repeat it from **History**.
+- **Plugins › Signature Manager**: choose a download that has a
+  `SHA256SUMS` beside it, press **Load it**, then **Check**. Choose MD5 to see
+  its warning. On **Keys**, double-click a key: a public key opens as text, a
+  private key (with the padlock) only shows its details.
 - **Admin › Plugin Manager** (both demos): turn **D Server** off and watch it
   leave the bar, then turn it on again. Choose **OS Commander** to change its
   settings from there.
@@ -234,7 +240,7 @@ Things to try:
 - **Web › DFramework Web** (both demos): once it's built (`cd web`, `npm ci`,
   `npm run build`), **Open DFramework Web** serves it on this computer and
   opens it in your browser. Closing the demo stops it. See
-  [chapter 29](#29-dframework-web-the-dframework-look-in-a-browser).
+  [chapter 30](#30-dframework-web-the-dframework-look-in-a-browser).
 - **Help › About DFramework**: the library's version, also at the right of
   the status bar.
 
@@ -246,7 +252,7 @@ side, laid out like the Swing demo with an **Outlook bar** on the left.
 breadcrumb trail above follows; **Refresh** shows the busy overlay with a
 progress ring, and Esc cancels it). *Plugins* holds every JavaFX plugin it finds:
 DNS Dig, the Git Browser, Time in Java, App Manager, the D Server, Port Watch,
-the Certificate Inspector and OS Commander. *Admin* has the **Plugin Manager**
+the Certificate Inspector, OS Commander and Signature Manager. *Admin* has the **Plugin Manager**
 and the **Meta Creator**.
 *Help › About DFramework* shows the version.
 <kbd>Ctrl+Shift+P</kbd> or <kbd>F1</kbd> opens the command palette: try
@@ -1316,7 +1322,7 @@ META-INF/services/com.dframework.swing.plugin.DPlugin
 containing the class name, `com.example.hello.HelloPlugin`.
 
 Optional extras: `iconId()`, the id of one of DFramework's own icons
-([§28](#icons-dicons-swingicons-fxicons)), such as `"dns-dig"`, so the
+([§29](#icons-dicons-swingicons-fxicons)), such as `"dns-dig"`, so the
 plugin shows that jewel or flat icon to suit the application's icon set;
 `iconUrl()`, an image ideally 32×32, such as
 `getClass().getResource("hello.png")` (or override `icon()` to draw one in
@@ -2627,7 +2633,169 @@ team, with Dale's Q: drive to thank for the disk ones. Icons by Erin.
 
 ---
 
-## 27. Building tool plugins: `CommandRunner`, `DCommandPane`, `DExplainPane`
+## 27. The Signature Manager plugin
+
+**Signature Manager** answers "is this download the file the publisher
+made?". When a publisher gives a hash (a checksum) or a GPG signature beside
+a download, it checks the download against it, without a terminal. It also
+lists the keys on this computer's GPG keyring.
+
+It comes for Swing (`dframework-sig`) and JavaFX (`dframework-sig-fx`). Both
+share one engine (`dframework-sig-core`) and one plugin id, so they share
+settings and audit history. In either demo, it's under
+**Plugins › Signature Manager**. Its icon, for now, is Erin's `shield`.
+
+It only checks. It never changes the files it reads, and it never changes
+your GPG keyring: it doesn't import, export, sign or trust keys there.
+
+### The file to check
+
+Type the download's path into **File to check**, press **Browse…**, or drag
+the file onto Signature Manager. It remembers the last folder. When you
+choose a file, it looks beside it for a signature (`.asc`, `.sig` or
+`.gpg`) and a checksum file (`file.iso.sha256`, `SHA256SUMS`,
+`SHASUMS256.txt`, Fedora's `-CHECKSUM` and the like), and offers them.
+
+### Hash check
+
+1. Choose the **Algorithm**: SHA-256 (the usual one, and the default),
+   SHA-512, SHA-384, SHA-224, SHA-1, SHA-512/256, SHA3-256, SHA3-512,
+   SHA3-384, SHA3-224 or MD5. It remembers your choice.
+2. Paste the publisher's hash into **Expected hash**, or press **Load
+   checksum file…** (or **Load it**, for the one found beside the file).
+   Leave it empty to just work the hash out.
+3. Press **Check**. A progress bar shows how much has been read; **Stop**
+   gives up.
+
+The expected hash can be pasted as it comes: the hash alone, in upper or
+lower case; split into groups by spaces or colons; a line from a checksum
+file (`<hash>  file.iso` or `<hash> *file.iso`); or the BSD style,
+`SHA256 (file.iso) = <hash>`. A BSD line chooses its algorithm for you.
+While you type, it says what's wrong, plainly: *That hash has 32 hex digits,
+but a SHA-256 hash has 64. It looks like MD5.*
+
+A checksum file can be in either style, and may be clearsigned with GPG.
+Signature Manager lists its lines, picks the one for your file by name,
+and chooses the algorithm its name suggests (`SHA512SUMS`, `.sha256`). If
+none is for your file, it says which files it does cover.
+
+The result is one of:
+
+| Result | Means |
+|---|---|
+| **Pass** (green) | The hash matches: the download is the file the publisher hashed |
+| **Mismatch** (red) | It doesn't. The download may be damaged or changed, or the hash is for another file. Don't use it until you know why |
+| **Computed** | There was nothing to compare with, so here's the hash |
+| **Cancelled** | Stopped. A part of a file has a different hash, so there's none |
+| **Couldn't read** | The file isn't there, is a folder, or can't be read, and why |
+
+**Copy** copies the computed hash.
+
+**MD5 and SHA-1.** Choosing or running MD5 shows a warning, in red and as a
+toast: *MD5 is a weak, deprecated hash. Use it only for an older download
+that publishes nothing stronger, and never to prove who made a file.*
+SHA-1 gets a quieter note: it shows a download wasn't damaged, not who made
+it. Both can be fooled on purpose; the SHA-2 and SHA-3 hashes can't.
+
+### GPG signature
+
+This needs **gpg**, from GnuPG. Signature Manager looks for it on the
+`PATH`, and on Windows also where Gpg4win and GnuPG install it. *Under the
+hood* says which it found and its version. If there's none, the tab shows
+how to install it (`sudo apt install gnupg`, `sudo dnf install gnupg2`,
+`brew install gnupg`, or Gpg4win from gnupg.org); hash checks still work.
+
+1. Choose the file, then the **Signature file**. One found beside the file
+   is filled in for you.
+2. Optionally, choose the publisher's **Public key file** (`.asc` or `.gpg`).
+3. Press **Verify**.
+
+**With no key file**, gpg checks the signature against the keys already on
+your keyring. If you've never used gpg and have no keyring, Signature
+Manager says so instead of letting gpg make one.
+
+**With a key file**, Signature Manager makes a temporary keyring in a new
+folder, imports the key there, checks the signature against it, and deletes
+the folder afterwards, even if the check fails, takes too long or is
+stopped. Your own keyring isn't touched. The screen says so while a key
+file is chosen.
+
+The result is one of:
+
+| Result | Means |
+|---|---|
+| **Good signature, trusted key** | The signature matches, from a key your keyring trusts |
+| **Good signature from the chosen key** | It matches the key file, checked in a temporary keyring. Check the key's fingerprint with the publisher, by another route such as their website |
+| **Good signature, key not trusted** | It matches a key on your keyring that isn't marked as trusted. Check the fingerprint with the publisher. If you do trust the key, gpg may only need `gpg --check-trustdb` in a terminal, which Signature Manager leaves to you |
+| **Bad signature** | The signature doesn't match this file: it may be damaged or changed |
+| **Signing key not found** | Your keyring hasn't the key that made it. Choose the publisher's key file here, or check its fingerprint by another route and import it yourself with `gpg --import` |
+| **Expired or revoked** | The signature matches, but the key or the signature has expired or been revoked |
+| **Couldn't check** | gpg couldn't check it, such as when the file isn't a signature. gpg's own words are shown |
+| **Stopped**, **Took too long** | **Stop** was pressed, or a minute went by |
+
+Under the result, **What gpg found** gives the signer, the key's
+fingerprint (with **Copy fingerprint**), the date it was signed, the trust
+and the keyring used. **gpg's own output** beside it shows exactly what gpg
+said. A signature inside the file itself (a clearsigned file) needs no
+separate signature file, and Signature Manager says so.
+
+### Keys
+
+The **Keys** tab lists every key on your GPG keyring, from `gpg
+--list-keys` and `gpg --list-secret-keys`. A **key** icon marks a public key,
+which anyone may have, and a **padlock** marks a private key, which never
+leaves your keyring. Each row gives the owner, the key id, the algorithm
+and whether it's valid, expired or revoked. **Refresh** lists them again.
+
+Double-click a key (or press Enter, or **Open key**) to see its details:
+fingerprint, what it can do, and when it was made and expires. A public
+key's window also shows the key itself as text, ready to give to someone
+with **Copy key**. A private key's window shows its details only: a private
+key is never shown or written out.
+
+### Under the hood
+
+*Under the hood* follows the tab you're on. For a hash check it shows the
+terminal command that works out the same hash on this computer:
+
+```
+sha256sum '/home/dale/Downloads/my disk.iso'       # Linux
+shasum -a 256 '/Users/dale/Downloads/my disk.iso'  # macOS
+certutil -hashfile 'C:\Users\dale\Downloads\my disk.iso' SHA256   # Windows, in PowerShell
+```
+
+(and `openssl dgst` for the hashes those don't have). Signature Manager
+works the hash out itself, in Java, reading the file a megabyte at a time.
+
+For GPG it shows the exact gpg command, which runs without a shell:
+
+```
+gpg --batch --no-tty --no-auto-check-trustdb --no-auto-key-retrieve --status-fd 1 --verify file.iso.asc file.iso
+```
+
+Below, **Run this session** lists every command run, including each gpg
+command of a temporary-keyring check and the tidying up after it. Every
+check is in the audit log too, with the file's name, the algorithm or
+result, and whether a temporary keyring was used, never what's in a file.
+
+### In DFramework Web
+
+DFramework Web has Signature Manager's hash check too, under
+**Cartridges › Signature Manager**. The browser reads the chosen or dropped
+file itself, a megabyte at a time, so nothing is uploaded. GPG and the
+keyring need gpg on the computer, which a browser can't run, so those tabs
+point you to the demos.
+
+```java
+// The engine, without a user interface:
+HashCheck.Result r = HashCheck.run(new FileHasher(), Path.of("my disk.iso"), HashAlgorithm.SHA_256,
+        Optional.of("e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"), (read, size) -> { });
+System.out.println(HashReport.status(r).headline());   // Pass or Mismatch
+```
+
+---
+
+## 28. Building tool plugins: `CommandRunner`, `DCommandPane`, `DExplainPane`
 
 DNS Dig and the Git Browser are built from three library components, ready
 for your own command-line tools.
@@ -2689,7 +2857,7 @@ report failures with `DToast.error(body, ...)`.
 
 ---
 
-## 28. Resources: `DResources`
+## 29. Resources: `DResources`
 
 Icons and text load from the **classpath**, so they work the same from an
 IDE, a jar or an installer:
@@ -2787,15 +2955,15 @@ what each icon is for.
 
 ---
 
-## 29. DFramework Web: the dframework look in a browser
+## 30. DFramework Web: the dframework look in a browser
 
 DFramework Web is a sibling of the two demos that runs in a web browser. It's
 in the repository's `web/` folder, built with React and TypeScript, using
 Vite. It has the same Outlook bar, breadcrumbs, command palette, light and
 dark themes and toasts, with Erin's Spectrum icons.
 
-Its first working Cartridge (plugin) is DNS Dig. Everything else runs
-entirely in the browser.
+Its working Cartridges (plugins) are DNS Dig and Signature Manager's hash
+check. Everything else runs entirely in the browser.
 
 | On the bar | Screen | What it shows |
 |---|---|---|
@@ -2803,6 +2971,7 @@ entirely in the browser.
 | | Toasts | The four kinds of toast, where they appear, and the theme and breadcrumbs switches |
 | | Icons | Every icon in Erin's two packs, in any colour and size, on a light or dark backdrop, with a search |
 | Cartridges | DNS Dig | Live DNS lookups, with the desktop's form and results: Online dig or Local dig |
+| | Signature Manager | A live hash check of a file you choose or drop: it's read and hashed in the browser, never uploaded. GPG needs a demo |
 | App Decks | Disk Doctor | `applets/disk-doctor.json`, the same file the demos run, read-only, with sample data |
 
 ### Build it
@@ -2862,13 +3031,13 @@ the reason. More is in `web/README.md`.
 
 ### Tests
 
-`npm test` in `web/` runs its 86 tests. GitHub runs `npm ci`, `npm test` and
+`npm test` in `web/` runs its 105 tests. GitHub runs `npm ci`, `npm test` and
 `npm run build` too, as the **web** check, when a pull request changes `web/`,
 Erin's icons or `applets/`.
 
 More, including how it's put together, is in `web/README.md`.
 
-## 30. Putting it together
+## 31. Putting it together
 
 A small but complete application using most of the framework:
 
@@ -2928,7 +3097,7 @@ public final class Tracker {
 
 ---
 
-## 31. Tips, rules and FAQ
+## 32. Tips, rules and FAQ
 
 **Do I have to use the Swing event thread?**
 Yes, as with all Swing: create and change components on the event dispatch

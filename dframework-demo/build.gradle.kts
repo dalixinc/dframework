@@ -32,6 +32,7 @@ dependencies {
     testImplementation(project(":dframework-ports-core"))
     testImplementation(project(":dframework-certs-core"))
     testImplementation(project(":dframework-os-core"))
+    testImplementation(project(":dframework-sig-core"))
 }
 
 // The User Guide's examples are compiled by a test, so it must re-run when the guide changes.
