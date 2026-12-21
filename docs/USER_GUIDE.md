@@ -164,7 +164,7 @@ Spectrum Jewels ([§28](#icons-dicons-swingicons-fxicons)):
 | | Log Call, Open Call, Time Sheet | Placeholders honouring the 2005 VB6 original |
 | **Admin** | Users, Settings, Backup, About | Placeholders, and an About box with the DFramework version, the Java version and the theme (also under *Help › About DFramework*) |
 | | Plugin Manager | Every installed plugin: turn one off or on while the demo runs, see its version and where it came from, and change its settings |
-| | Meta Creator | Build an applet like Disk Doctor without writing its file by hand: choose the plugins, set them up, check, save and run it |
+| | Meta Creator | Build an applet like Disk Doctor without writing its file by hand: choose the plugins, set them up, check, save and run it. **Export App Deck…** makes it into a zip that runs on its own |
 | **Plugins** | DNS Dig | A plugin found at runtime: run `dig` lookups, see the parsed answers, and see exactly which command runs |
 | | Git Browser | Explore a git repository read-only: common commands from a dropdown, a drawn commit graph, and git's raw objects (commits, trees, blobs) |
 | | Time in Java | A talk in a plugin: Java's date and time APIs from 1996 to today, then GPS and Einstein, every example compiled and run live |
@@ -191,6 +191,9 @@ Things to try:
   theme's own, on real `JOptionPane`s. Choosing *Classic* as the icon set
   brings back the road signs.
 - **Window Icon menu**: aliens, skulls, a burger, a flying saucer…
+- **Admin › Meta Creator**: open `applets/disk-doctor.json`, press
+  **Export App Deck…**, and make a Condensed Desktop Zip. Unzip it anywhere
+  and start `run.sh` or `run.bat`: Disk Doctor, with no demo and no Gradle.
 - **Ctrl+Shift+P** or **F1**: the command palette. Type `fdark`,
   `go toast` or `forget`.
 - **The breadcrumb** above the screens: drill into a call, then click your
@@ -1673,6 +1676,66 @@ here)*: an applet starts its own copies, whatever the demo has turned off.
 > that has some, it says so. Saving over it offers to save a copy beside it
 > instead, such as `disk-doctor-copy.json`.
 
+### Export App Deck: handing an App Deck to someone else
+
+An App Deck (an applet file, such as `applets/disk-doctor.json`) normally
+needs a whole demo and Gradle to run. **Export App Deck…**, beside **Check**
+in both demos' Meta Creators, makes it into a zip that runs on its own.
+There are three kinds:
+
+| Kind | What's in it | The other computer needs |
+|---|---|---|
+| **Condensed Desktop Zip** | The App Deck, a small runner, and only the jars its Cartridges use, with `run.sh` and `run.bat` | Java 21 or newer |
+| **Self-Contained Native Zip** | The same, made into an app with its own trimmed Java, by jlink and jpackage | Nothing. It's for the system it was made on only |
+| **Condensed Web Zip** | DFramework Web as built, opening straight into the App Deck | A web server, any kind |
+
+1. **Choose the kind.** The native kind needs a full JDK 21, with jlink and
+   jpackage. Running on anything less, it's turned off and says why.
+2. **Choose the toolkit**, for the desktop kinds: **Swing**, the usual
+   choice, or **JavaFX**. A JavaFX export only runs on the kind of computer
+   it was made on (Windows, Linux or macOS), because JavaFX's own jars are
+   made for one system. The Swing demo hasn't got JavaFX's jars, so make
+   JavaFX exports from the JavaFX demo. Both demos can make Swing ones.
+3. **Include the assistant behind Explain** is off. Turned on, it adds
+   `dframework-ai` and the Anthropic SDK, so Explain works on the other
+   computer when `ANTHROPIC_API_KEY` is set there. It makes the export about
+   38 MB bigger: Disk Doctor's Swing zip is about 15 MB without it.
+4. **The web Admin group**, for the web kind: Settings, About DFramework and
+   the Plugin Manager are always there. Untick **Backups** to leave it out.
+5. **Export…** checks the App Deck, as Save does. Errors stop it and show the
+   Problems tab. So does a Cartridge that isn't installed here, which Save
+   only warns of, because the export couldn't include it. Changes that
+   aren't saved are exported as they are on screen, and the dialog says so.
+6. **Choose where to save it.** The name it suggests comes from the App
+   Deck's id, such as `disk-doctor-swing.zip`, `disk-doctor-swing-linux-x64.zip`
+   or `disk-doctor-web.zip`. It asks before replacing a file.
+7. **The output** shows each step as it happens, including everything jlink
+   and jpackage print. Then it shows what went in, and **Open folder**
+   shows the zip.
+
+The work is done in a temporary folder, deleted afterwards. Only a finished
+zip is put where you chose.
+
+**Running an export**
+- **Condensed Desktop Zip:** unzip it, then double-click `run.bat` on
+  Windows, or run `./run.sh` on Linux and macOS (`sh run.sh` if it won't
+  start). Either one checks there's a Java 21 or newer, from `JAVA_HOME`
+  or the `PATH`, and says plainly if there isn't. `run.sh --check` says
+  whether every Cartridge it needs is there, without opening a window.
+- **Self-Contained Native Zip:** unzip it, then start `Disk Doctor.exe`
+  (Windows), `Disk Doctor.app` (macOS) or `Disk Doctor/bin/Disk Doctor`
+  (Linux). It isn't signed, so Windows SmartScreen and macOS Gatekeeper may
+  warn the first time. Its `README.txt` says how to get past them.
+- **Condensed Web Zip:** copy what's in it onto any web server, at the top
+  or in a folder: Nginx, Apache, GitHub Pages, the D Server, or
+  `python3 -m http.server` to try it. It opens straight into the App Deck.
+  Its bar has the App Deck's own groups, then Admin, and none of DFramework
+  Web's own screens. DNS Dig works live there, with Online dig. The other
+  Cartridges show their settings and sample data, labelled as a preview.
+
+Each zip has a `README.txt` saying how to start it and a `CONTENTS.txt`
+listing its Cartridges and every jar.
+
 ### AI assistance: `AiAssistant`
 
 A host can offer plugins an AI model through `PluginContext.ai()`. The
@@ -2862,7 +2925,28 @@ the reason. More is in `web/README.md`.
 
 ### Tests
 
-`npm test` in `web/` runs its 86 tests. GitHub runs `npm ci`, `npm test` and
+### An exported App Deck
+
+A **Condensed Web Zip**, made by the Meta Creator's **Export App Deck…**, is
+a copy of `web/dist` with the App Deck beside `index.html`, as
+`app-deck.json`. When the page finds that file, it opens straight into the
+App Deck instead: its name on the tab and at the top, its own Outlook bar,
+then an **Admin** group:
+- **Settings:** the theme, the icons and the breadcrumbs, which the usual
+  page has at the top;
+- **Backups:** saves this browser's settings for the App Deck to a file, and
+  puts them back from one;
+- **About DFramework:** the App Deck, and the DFramework it was exported from;
+- **Plugin Manager:** turns the App Deck's Cartridges off and on, in this
+  browser. One always stays on.
+
+Its settings are kept apart from the usual page's, under the App Deck's id.
+If `app-deck.json` is there but can't be read, the page says what's wrong
+with it. Without it, the page is the usual DFramework Web.
+
+### Tests
+
+`npm test` in `web/` runs its 100 tests. GitHub runs `npm ci`, `npm test` and
 `npm run build` too, as the **web** check, when a pull request changes `web/`,
 Erin's icons or `applets/`.
 
