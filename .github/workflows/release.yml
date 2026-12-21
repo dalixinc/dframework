@@ -21,6 +21,9 @@ on:
       - dframework-fx/build.gradle.kts
       - dframework-fx-demo/build.gradle.kts
 
+  # A rehearsal by hand, from the Actions tab (Run workflow): the only kind that keeps the downloads to look at.
+  workflow_dispatch:
+
 # The same tag pushed twice quickly mustn't make two releases at once.
 concurrency:
   group: release-${{ github.ref }}
@@ -127,14 +130,17 @@ jobs:
           sed "s/VERSION/$VERSION/g" .github/release-notes.md > build/release-notes.md
           cat build/release-notes.md >> "$GITHUB_STEP_SUMMARY"
 
-      # A rehearsal keeps the downloads on the run's page for a week, to look at.
+      # A rehearsal run by hand keeps the downloads on the run's page for a day, to look at. A pull request's
+      # rehearsal still makes and checks them all, but doesn't keep them: at about 340 MB each time, they used up
+      # the account's Actions storage. If storage is full anyway, that mustn't turn a good run red.
       - name: Keep the downloads (rehearsal)
-        if: env.IS_TAG != 'true'
+        if: github.event_name == 'workflow_dispatch'
+        continue-on-error: true
         uses: actions/upload-artifact@v7
         with:
           name: release-rehearsal
           path: release/
-          retention-days: 7
+          retention-days: 1
 
       # A draft, seen only by people who can change the repository, until Dale
       # publishes it. --notes puts the notes above first, and --generate-notes

@@ -2903,8 +2903,13 @@ when the run ends, so there's no secret to set up or keep.
 
 **A rehearsal.** A pull request that changes `release.yml`, the release notes,
 or the two JavaFX build files runs it too, as a check called `release`. It
-does everything except make the release. The downloads are kept on the run's
-page for a week as `release-rehearsal`, and the notes are on its summary.
+does everything except make the release, and the notes are on its summary.
+It doesn't keep the downloads: at about 340 MB a run, a week's worth used up
+the account's Actions storage (GitHub Free has 0.5 GB). To look at them, run
+the workflow by hand (*Actions › release › Run workflow*): that rehearsal
+keeps them on the run's page for a day, as `release-rehearsal`. Uploads, here
+and of the build's test reports, never fail a run: with storage full, the run
+still shows the real result.
 
 ### Headless first
 
