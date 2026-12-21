@@ -313,7 +313,7 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   and plugins name theirs with `iconId()`. Both demos have it under
   *Theme › Icon Set*.
 - **`DFramework.version()`**: the library's version, stamped by the build
-  from `gradle.properties` (now 4.3.0). Both demos show it at the right of
+  from `gradle.properties` (now 4.4.0). Both demos show it at the right of
   the status bar, and so does DFramework Web's and in *Help › About DFramework*.
 
 ## DFramework Web
@@ -355,7 +355,7 @@ Requires JDK 21 (`JAVA_HOME` must point at it).
 GitHub runs the same build on Linux, Windows and macOS for every pull
 request, and checks DFramework Web when `web/` changes. The Technical Manual's
 [Checks on GitHub](docs/TECHNICAL_MANUAL.md#checks-on-github) says how to
-read it. Pushing a version tag, such as `v4.3.0`, puts the jars and demos you can
+read it. Pushing a version tag, such as `v4.4.0`, puts the jars and demos you can
 run in a draft release: see [Releases](docs/TECHNICAL_MANUAL.md#releases).
 
 ## Third-party look and feels

@@ -381,7 +381,11 @@ third-party dependencies, so the Kunststoff problem doesn't arise there.
   as 4.1.1 did. 4.1.2, with Erin's v2 icons, is an exception: it left
   4.2.0 for OS Commander. 4.3.0 brought DNS Dig to DFramework Web, with
   Online and Local dig. DFramework Web's status bar shows the same version,
-  read from `gradle.properties` when it's built.
+  read from `gradle.properties` when it's built. 4.4.0 brought Export App
+  Deck, Signature Manager, and live Signature Manager and Certificate
+  Inspector in DFramework Web and its exported App Decks. From 4.4.0 on,
+  each pull request raises the third number (4.4.1, 4.4.2, …) until Dale
+  calls for 4.5.0, so a build that's behind is easy to spot.
   `-SNAPSHOT` isn't used while the library is only built from source.
 
 ---

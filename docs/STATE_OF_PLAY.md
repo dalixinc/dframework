@@ -4,7 +4,7 @@
 |---|---|
 | **Date** | 21 December 2026 |
 | **`main`** | [`9668476`](https://github.com/dalixinc/dframework/commit/9668476), "Merge pull request #50 from dalixinc/web-dependabot-node22" (21 Dec) |
-| **Version** | 4.3.0 (4.2.0, 4.1.2, 4.1.1 and 4.1.0 before that, 4.0.0 at the revival), shown at the right of both demos' status bars, in *Help › About DFramework*, and in DFramework Web's status bar |
+| **Version** | 4.4.0 (4.3.0, 4.2.0, 4.1.2, 4.1.1 and 4.1.0 before that, 4.0.0 at the revival), shown at the right of both demos' status bars, in *Help › About DFramework*, and in DFramework Web's status bar |
 | **Open work** | Signature Manager, the ninth Cartridge, on the branch `signature-manager`, and two flaky tests fixed (#52). Dale's tests of OS Commander on Windows and Arch, and of Export App Deck on Windows, are still to come. |
 | **Repository** | https://github.com/dalixinc/dframework (public) |
 
