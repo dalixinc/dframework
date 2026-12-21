@@ -26,6 +26,9 @@ class DResourcesTest {
 
         assertThat(DResources.load(file.toString())).hasValueSatisfying(icon ->
                 assertThat(icon.getIconWidth()).isEqualTo(32));
+        // The file isn't held open: on Windows an open file can't be deleted or replaced.
+        Files.delete(file);
+        assertThat(file).doesNotExist();
     }
 
     @Test

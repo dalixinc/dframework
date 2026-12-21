@@ -111,6 +111,10 @@ class WebLauncherTest {
             // Opening it again uses the same server.
             assertThat(launcher.start(repo.resolve("web/dist"))).isEqualTo(url);
             assertThat(launcher.url()).contains(url);
+            // A request is counted just after its answer goes out, so the count can be a moment behind the page.
+            for (int i = 0; i < 200 && launcher.requests() == 0; i++) {
+                Thread.sleep(10);
+            }
             assertThat(launcher.requests()).isEqualTo(1);
 
             launcher.stop();
