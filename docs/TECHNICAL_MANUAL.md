@@ -2572,8 +2572,7 @@ never imports, exports, signs or trusts anything on the person's keyring.
   `gpg --version`, which never creates a keyring. On Windows it passes over
   the gpg that comes with Git for Windows (or MSYS2), found in a `usr\bin`
   folder: that one reads `C:\...` paths as relative ones, so it can't check
-  a file. GitHub's Windows runner installs GnuPG for the tests for the same
-  reason. `Gpg.keyringHome` is
+  a file. `Gpg.keyringHome` is
   `GNUPGHOME`, else `%APPDATA%\gnupg` or `~/.gnupg`.
 - `GpgCommands` builds argument lists only, never a shell line, with full
   paths. Every command has `--batch --no-tty`, so gpg never asks anything.
@@ -2839,7 +2838,7 @@ static void requireDisplay() {
 | the Certificate Inspector's views | `CertsPluginTest` (Swing and JavaFX) hands the view canned inspections through `show` and checks the chain rows, details, status line and audit record, then inspects a closed local port in the background and checks the failure and the remembered address |
 | checking downloads | `FileHasherTest` checks the published "abc" and empty-file vectors for all eleven algorithms, a file bigger than one chunk, and cancelling. `ExpectedHashTest` and `ChecksumFileTest` cover every pasted shape and both file styles |
 | reading gpg | `GpgVerdictTest` and `GpgKeyTest` read status and colon lines saved from real gpg 2.4 runs (good and trusted, not trusted, bad, no key, expired, revoked, not a signature, clearsigned, key listings), so they run with or without gpg |
-| running gpg for real | `RealGpgTest` skips itself without gpg. Every keyring is a throwaway folder: a publisher key made and used to sign, a "person" keyring, a stranger's key and an empty one. It checks each verdict, both modes, that the temporary keyring is gone, the time limit and Stop (with a stand-in gpg), and that the person's keyring is byte-for-byte unchanged (SHA-256 of every file, before and after). It stops every agent it started |
+| running gpg for real | `RealGpgTest` skips itself without gpg, as on GitHub's Windows runner, which has only Git's gpg (GnuPG's and Gpg4win's installers both hung there). Every keyring is a throwaway folder: a publisher key made and used to sign, a "person" keyring, a stranger's key and an empty one. It checks each verdict, both modes, that the temporary keyring is gone, the time limit and Stop (with a stand-in gpg), and that the person's keyring is byte-for-byte unchanged (SHA-256 of every file, before and after). It stops every agent it started |
 | Signature Manager's views | `SigPluginTest` (Swing and JavaFX) points `GNUPGHOME` at a throwaway folder, checks hashes (Pass, Mismatch, a loaded checksum file), the MD5 and SHA-1 notes, the audit records, that no keyring gets made, and lists a key pair made for the test, with a key icon for the public key and a padlock for the private one |
 | Port Watch's views | `PortsPluginTest` (Swing and JavaFX) puts Port Watch on an Outlook bar beside a stand-in App Manager with the same id, which records the requests it hears, and hands the view canned scans through `show` |
 | looking at computers we don't have | `TestSystems` describes Zorin, Arch and Windows 11 machines for `FakeComputer`, a `Probe`. `CommanderTest` gives operations sample output and checks the tables; `OperationLibraryTest` checks every bundled file, including that no read-only command contains a word that changes a system |
