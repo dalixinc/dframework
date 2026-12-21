@@ -2569,7 +2569,11 @@ never imports, exports, signs or trusts anything on the person's keyring.
 
 - `Gpg.find` looks on the `PATH`, then where GnuPG installs on Windows
   (`GnuPG\bin`, `Gpg4win\bin`) and macOS (Homebrew, MacGPG2), and runs
-  `gpg --version`, which never creates a keyring. `Gpg.keyringHome` is
+  `gpg --version`, which never creates a keyring. On Windows it passes over
+  the gpg that comes with Git for Windows (or MSYS2), found in a `usr\bin`
+  folder: that one reads `C:\...` paths as relative ones, so it can't check
+  a file. GitHub's Windows runner installs GnuPG for the tests for the same
+  reason. `Gpg.keyringHome` is
   `GNUPGHOME`, else `%APPDATA%\gnupg` or `~/.gnupg`.
 - `GpgCommands` builds argument lists only, never a shell line, with full
   paths. Every command has `--batch --no-tty`, so gpg never asks anything.
@@ -2588,7 +2592,9 @@ never imports, exports, signs or trusts anything on the person's keyring.
   `pubring.kbx`, `pubring.gpg` or `public-keys.d`; otherwise it says there's
   no keyring, which reads as "Signing key not found".
 - **Mode B, a key file.** `SignatureCheck` makes a temporary folder
-  (`rwx------` where POSIX allows), runs `gpg --homedir T --import key`
+  (`rwx------` where POSIX allows; in `/tmp` on macOS, where gpg-agent's
+  sockets live in the keyring folder and a socket's path may be at most 104
+  characters), runs `gpg --homedir T --import key`
   (it must report `IMPORT_OK`, or the file isn't a key), then verifies with
   `--homedir T`. In `finally`, whatever happened, it stops the gpg-agent
   that import started (`gpgconf --homedir T --kill all`), removes the agent's
