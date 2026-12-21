@@ -197,6 +197,13 @@ graph LR
     osfx["dframework-os-fx<br/><i>OS Commander for JavaFX</i>"] --> fx
     osfx --> oscore
     fxdemo -. "runtime (ServiceLoader)" .-> osfx
+    sigcore["dframework-sig-core<br/><i>Signature Manager's engine</i>"] --> core
+    sig["dframework-sig<br/><i>Signature Manager for Swing</i>"] --> swing
+    sig --> sigcore
+    demo -. "runtime (ServiceLoader)" .-> sig
+    sigfx["dframework-sig-fx<br/><i>Signature Manager for JavaFX</i>"] --> fx
+    sigfx --> sigcore
+    fxdemo -. "runtime (ServiceLoader)" .-> sigfx
     ai["dframework-ai<br/><i>Claude assistant</i>"] --> core
     ai --> sdk["Anthropic Java SDK 2.65.0"]
     demo -. "runtime (ServiceLoader)" .-> ai
@@ -233,6 +240,9 @@ graph LR
 | `dframework-os-core` | OS Commander's engine, a JPMS module (`com.dframework.os`) with no user interface: what's in the computer, the read-only operations in JSON files, the checks before each runs, reading results into tables, the run history and settings |
 | `dframework-os` | OS Commander for Swing (`com.dframework.os.swing`) |
 | `dframework-os-fx` | OS Commander for JavaFX (`com.dframework.os.fx`), a JPMS module that `provides` an `FxPlugin`. Same engine, same plugin id |
+| `dframework-sig-core` | Signature Manager's engine, a JPMS module (`com.dframework.sig`) with no user interface: hashes a file a megabyte at a time, reads pasted hashes and checksum files, finds gpg, runs `gpg --verify` against the keyring or a temporary one, reads gpg's status lines into a verdict, and lists the keyring's keys |
+| `dframework-sig` | Signature Manager for Swing (`com.dframework.sig.swing`) |
+| `dframework-sig-fx` | Signature Manager for JavaFX (`com.dframework.sig.fx`), a JPMS module that `provides` an `FxPlugin`. Same engine, same plugin id |
 | `dframework-time-core` | Time in Java's engine, a JPMS module (`com.dframework.time`) with no user interface: the lessons, `SnippetRunner`, `JavaSyntax` (the colouring both views use), the AI prompt, and `TimeReport` (titles, timings, the `javac` command, audit details). It brings Joda-Time with it, for the Joda-Time lessons |
 | `dframework-time` | Time in Java for Swing (`com.dframework.time.swing`), a talk about date and time APIs whose examples are compiled and run live |
 | `dframework-time-fx` | Time in Java for JavaFX (`com.dframework.time.fx`), a JPMS module that `provides` an `FxPlugin`. Same engine, same plugin id |
@@ -2503,9 +2513,17 @@ doesn't touch it. Its own `web/README.md` has the layout and the steps.
   must expand to its 32 hex digits first, which the desktop's rule doesn't
   check, so the web checks it too. Trace, TCP and No recursion are off,
   because DNS-over-HTTPS can't do them (`rd=0` is ignored).
+- **Signature Manager's hash check** (`src/screens/SigScreen.tsx`,
+  `src/cartridges/sig/`) reads the chosen or dropped file with
+  `Blob.slice` a megabyte at a time, so nothing is uploaded. The browser's
+  `crypto.subtle` can only hash a whole buffer and has no MD5 or SHA-3, so
+  the hashing is `@noble/hashes` (audited, no dependencies of its own).
+  Reading pasted hashes and checksum files is a port of the Java engine
+  with the same sentences, and its tests reuse the Java tests' "abc"
+  vectors. GPG and the keyring need gpg, which a page can't run.
 - **The colours** are FlatLaf Light's and Dark's, as CSS variables in
   `src/styles.css`, and the font size and bar width match the demos.
-- **Not there yet:** Classic icons, other Cartridges with live data, and editing App Decks. The
+- **Not there yet:** Classic icons, other Cartridges with live data, Signature Manager's GPG, and editing App Decks. The
   plugins' names and OS Commander's setting labels are a short copy in
   `src/core/plugins.ts` until the Java side can send them.
 
@@ -2633,12 +2651,133 @@ shows the SDK is all there: a missing class would fail differently.
 `ExportPartsTest` covers class reading, folders made into jars, entry
 names, permissions, and a Java without jlink or jpackage.
 
+### 6.33 Signature Manager (`dframework-sig-core`, `dframework-sig`, `dframework-sig-fx`)
+
+The ninth plugin, from Quartus's brief and Dale's idea: check a download
+against the hash or GPG signature its publisher gives, and list the keys on
+the GPG keyring. V1 only checks. It never writes to the files it reads, and
+never imports, exports, signs or trusts anything on the person's keyring.
+
+**Hashes.**
+
+- **Java does the hashing.** `FileHasher` reads the file through a
+  read-only channel, 1 MiB at a time, into `MessageDigest`, so a file of any
+  size fits in memory. It reports bytes read against the size, and checks a
+  cancel flag between chunks; a cancelled check throws, so there's never a
+  partial hash. All eleven algorithms are in every JDK 21: SHA-256, -512,
+  -384, -224, -1, -512/256, SHA3-256, -512, -384, -224 and MD5.
+  `HashCheck.run` wraps it with the file checks (exists, a file, readable)
+  and gives Pass, Mismatch, Computed, Cancelled or Couldn't read.
+- **Reading names.** `HashAlgorithm.fromName` takes what tools write:
+  `sha256sum`, `SHA256SUMS`, `SHA2-256`, `SHA3_384`, `SHA512/256`. It once
+  read every `SHA384` as SHA-3, because both start "SHA3"; SHA-3 is now
+  `SHA-?3[-_]` only.
+- **Reading what's pasted.** `ExpectedHash.read` accepts the hash alone,
+  groups split by spaces, colons or dashes, a `sha256sum` line, a BSD line
+  (`SHA256 (name) = hash`), or several lines, from which the chosen file's
+  is taken. `ChecksumLine` undoes GNU's backslash escaping of odd names.
+  `problemWith` and `nameWarning` give the sentences the screens show as
+  you type.
+- **Checksum files.** `ChecksumFile` reads at most 1 MiB, skips comments,
+  blank lines and a clearsigned file's PGP wrapping, matches by the last
+  part of the name (exactly, then ignoring case), and suggests the
+  algorithm from the file's name, its BSD lines, or its hashes' length.
+  `Beside` offers the signature and checksum files next to a download,
+  including folder-wide ones such as `SHA256SUMS`, `SHASUMS256.txt` and
+  Fedora's `*-CHECKSUM`. Offering never loads.
+- **Under the hood** shows `HashReport.command`: `sha256sum` and friends on
+  Linux, `shasum -a` on macOS, `certutil -hashfile` on Windows, and
+  `openssl dgst` for what those lack.
+
+**How gpg is found and run.**
+
+- `Gpg.find` looks on the `PATH`, then where GnuPG installs on Windows
+  (`GnuPG\bin`, `Gpg4win\bin`) and macOS (Homebrew, MacGPG2), and runs
+  `gpg --version`, which never creates a keyring. On Windows it passes over
+  the gpg that comes with Git for Windows (or MSYS2), found in a `usr\bin`
+  folder: that one reads `C:\...` paths as relative ones, so it can't check
+  a file. `Gpg.keyringHome` is
+  `GNUPGHOME`, else `%APPDATA%\gnupg` or `~/.gnupg`.
+- `GpgCommands` builds argument lists only, never a shell line, with full
+  paths. Every command has `--batch --no-tty`, so gpg never asks anything.
+  Verifying adds:
+  - `--no-auto-check-trustdb`. Without it a verify rewrites
+    `trustdb.gpg`, which would change the person's keyring folder. With it
+    the files stay byte-for-byte the same (only lock files come and go).
+    The price is that a stale trust database can report a trusted key as
+    `TRUST_UNDEFINED`, or give no trust line at all; the wording then
+    suggests `gpg --check-trustdb`, and Signature Manager doesn't run it.
+  - `--no-auto-key-retrieve`, so gpg never fetches a key from the internet.
+  - `--status-fd 1`, so the verdict comes from gpg's machine-readable
+    status lines rather than its English.
+- **No keyring, no run.** `gpg --verify` against an empty folder creates
+  `pubring.kbx`. So Mode A runs only when `Gpg.hasKeyring` finds
+  `pubring.kbx`, `pubring.gpg` or `public-keys.d`; otherwise it says there's
+  no keyring, which reads as "Signing key not found".
+- **Mode B, a key file.** `SignatureCheck` makes a temporary folder
+  (`rwx------` where POSIX allows; in `/tmp` on macOS, where gpg-agent's
+  sockets live in the keyring folder and a socket's path may be at most 104
+  characters), runs `gpg --homedir T --import key`
+  (it must report `IMPORT_OK`, or the file isn't a key), then verifies with
+  `--homedir T`. In `finally`, whatever happened, it stops the gpg-agent
+  that import started (`gpgconf --homedir T --kill all`), removes the agent's
+  socket folder under `/run/user/…/gnupg` (`gpgconf --remove-socketdir`),
+  and deletes the folder, retrying briefly for Windows. Without the first
+  two, each check left an agent running and a socket folder behind. If the
+  folder still can't be deleted, the result says where it is.
+- `GpgRunner` runs each command with a fresh `CommandRunner`, at most 5,000
+  lines, and a 60-second limit from a scheduled task that cancels it; Stop
+  cancels the same way. The tidy-up runs with its own 10-second runner, so
+  it still happens after Stop.
+
+**Reading the status lines.** `GpgVerdict.read` looks at the
+`[GNUPG:]` lines alone:
+
+| Lines | Verdict |
+|---|---|
+| `BADSIG` | Bad signature (checked first: it wins over everything else) |
+| `EXPKEYSIG`, `REVKEYSIG`, `EXPSIG`, `KEYREVOKED` | Expired or revoked |
+| `GOODSIG` and `VALIDSIG`, with `TRUST_ULTIMATE` or `TRUST_FULLY` | Good, trusted |
+| `GOODSIG` and `VALIDSIG`, with `TRUST_UNDEFINED`, `TRUST_MARGINAL`, `TRUST_NEVER` or none | Good, not trusted (or "from the chosen key", in a temporary keyring) |
+| `ERRSIG` with code 9, or `NO_PUBKEY` | Signing key not found |
+| anything else, such as `NODATA` | Couldn't check, with gpg's output |
+
+The signer comes from `GOODSIG`, the fingerprint from `VALIDSIG` (field 1,
+or the primary key's in field 10), and the date from `VALIDSIG`'s
+timestamp, in seconds or ISO form. A clearsigned or inline-signed file is
+spotted before gpg runs.
+
+**The Keys tab.** `GpgKeyring.list` runs `gpg --list-keys` and
+`--list-secret-keys` with `--with-colons --fixed-list-mode --with-fingerprint`,
+and `GpgKey.read` reads the colon records: `pub`/`sec` start a key, `fpr`
+and `uid` follow (with `\x3a` and the like unescaped), field 2 gives
+expired or revoked, and field 15 says whether a secret key is really here,
+a stub (`#`) or on a smartcard. Opening a public key runs `gpg --armor
+--export <fingerprint>` (a hex fingerprint only, so nothing else can be
+passed) and shows the text; it reads the keyring but doesn't change it.
+This one `--export` is a decision outside the brief's "never export", taken
+because Dale asked to see a key: the text goes to the screen only, never a
+file. Private keys are never exported: `--export-secret-keys` appears
+nowhere, and their window shows details only. Icons are Erin's `key` and
+`lock`.
+
+**Audit.** Each hash check (`hash`), each signature check (`verify`: the
+file, signature, key file, temporary keyring yes or no, outcome) and each
+gpg command (`gpg`: the command, exit code, time) is recorded, cancelled and
+failed ones included. Never a file's contents.
+
+**Screens.** The same in both toolkits: *File to check* (which takes a
+dropped file), the Hash check, GPG signature and Keys tabs, and *Under the
+hood*, whose caption and command follow the tab. Wrapped sentences are
+`JTextArea`s rather than HTML labels in Swing, so they fit the window's
+width. Its icon for now is Erin's `shield`.
+
 ---
 
 ## 7. Testing strategy
 
-**893 tests**, all run by `./gradlew build`, at home and on GitHub.
-DFramework Web has 100 more of its own, run by `npm test` in `web/` with
+**956 tests**, all run by `./gradlew build`, at home and on GitHub.
+DFramework Web has 119 more of its own, run by `npm test` in `web/` with
 Vitest and jsdom.
 
 ### Checks on GitHub
@@ -2821,6 +2960,10 @@ static void requireDisplay() {
 | listing ports | `PortWatchTest` parses real `ss` lines saved from this machine (scoped and IPv6 addresses, a program name with spaces, two owners) and a sample of the Windows script's output, through a `Runner` seam that records the command and environment; one test runs the real `ss` where it's installed |
 | inspecting certificates | `TestPki` makes a root, an intermediate and server certificates (good, expired, wrong-name, self-signed) with the JDK's `keytool` in a temporary folder, and serves each over TLS on a local port. `CertInspectorTest` checks every verdict against them, with a trust store holding only the test root, plus a refused port, a server that isn't TLS and an unknown host |
 | the Certificate Inspector's views | `CertsPluginTest` (Swing and JavaFX) hands the view canned inspections through `show` and checks the chain rows, details, status line and audit record, then inspects a closed local port in the background and checks the failure and the remembered address |
+| checking downloads | `FileHasherTest` checks the published "abc" and empty-file vectors for all eleven algorithms, a file bigger than one chunk, and cancelling. `ExpectedHashTest` and `ChecksumFileTest` cover every pasted shape and both file styles |
+| reading gpg | `GpgVerdictTest` and `GpgKeyTest` read status and colon lines saved from real gpg 2.4 runs (good and trusted, not trusted, bad, no key, expired, revoked, not a signature, clearsigned, key listings), so they run with or without gpg |
+| running gpg for real | `RealGpgTest` skips itself without gpg, as on GitHub's Windows runner, which has only Git's gpg (GnuPG's and Gpg4win's installers both hung there). Every keyring is a throwaway folder: a publisher key made and used to sign, a "person" keyring, a stranger's key and an empty one. It checks each verdict, both modes, that the temporary keyring is gone, the time limit and Stop (with a stand-in gpg), and that the person's keyring is byte-for-byte unchanged (SHA-256 of every file, before and after). It stops every agent it started |
+| Signature Manager's views | `SigPluginTest` (Swing and JavaFX) points `GNUPGHOME` at a throwaway folder, checks hashes (Pass, Mismatch, a loaded checksum file), the MD5 and SHA-1 notes, the audit records, that no keyring gets made, and lists a key pair made for the test, with a key icon for the public key and a padlock for the private one |
 | Port Watch's views | `PortsPluginTest` (Swing and JavaFX) puts Port Watch on an Outlook bar beside a stand-in App Manager with the same id, which records the requests it hears, and hands the view canned scans through `show` |
 | looking at computers we don't have | `TestSystems` describes Zorin, Arch and Windows 11 machines for `FakeComputer`, a `Probe`. `CommanderTest` gives operations sample output and checks the tables; `OperationLibraryTest` checks every bundled file, including that no read-only command contains a word that changes a system |
 | OS Commander's views | `OsPluginTest` (Swing and JavaFX) mounts the plugin on a tiny made-up computer and a throwaway folder: runs, greyed operations, typed values, replaying from history, clearing it (the question answered through a hook) and settings |
@@ -3034,6 +3177,13 @@ started from its own files, all showed Disk Doctor's real window.
   other way round. It doesn't check revocation (OCSP or CRLs), and it
   can't inspect services that start TLS part-way through (`STARTTLS` on
   mail ports 25 and 587).
+- **Signature Manager only checks.** It can't make checksum files, sign,
+  or import, export or trust keys; those are for a later version. It
+  doesn't update gpg's trust database, so a trusted key can show as not
+  trusted until `gpg --check-trustdb` is run. It checks one file at a time.
+  The web version checks hashes only. Its GPG checks have run for real on
+  Linux (gpg 2.4.4) so far, not yet on a Windows or Mac desktop with
+  Gpg4win or GPG Suite.
 - **The D Server is plain HTTP.** No TLS, no passwords and no upload. It's
   for this computer and trusted networks, which is why sharing on the
   network is off by default and asked about each time.

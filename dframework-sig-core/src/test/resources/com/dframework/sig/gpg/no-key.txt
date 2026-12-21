@@ -1,0 +1,8 @@
+gpg: keybox '/tmp/sample/empty/pubring.kbx' created
+[GNUPG:] NEWSIG
+gpg: Signature made Mon 21 Dec 2026 16:03:57 GMT
+gpg:                using EDDSA key 1F0F52EF1B1C9C0101619C86B657AB921BB7E91C
+[GNUPG:] ERRSIG B657AB921BB7E91C 22 10 00 1797869037 9 1F0F52EF1B1C9C0101619C86B657AB921BB7E91C
+[GNUPG:] NO_PUBKEY B657AB921BB7E91C
+gpg: Can't check signature: No public key
+[GNUPG:] FAILURE gpg-exit 33554433

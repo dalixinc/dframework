@@ -1,0 +1,7 @@
+[GNUPG:] NEWSIG
+gpg: Signature made Mon 21 Dec 2026 16:03:57 GMT
+gpg:                using EDDSA key 1F0F52EF1B1C9C0101619C86B657AB921BB7E91C
+[GNUPG:] KEY_CONSIDERED 1F0F52EF1B1C9C0101619C86B657AB921BB7E91C 0
+[GNUPG:] BADSIG B657AB921BB7E91C Test Publisher <publisher@example.test>
+gpg: BAD signature from "Test Publisher <publisher@example.test>" [ultimate]
+[GNUPG:] FAILURE gpg-exit 33554433

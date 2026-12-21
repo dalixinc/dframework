@@ -57,10 +57,13 @@ build (`UserGuideExamplesTest`), so they can't drift from the API.
 | `dframework-os-core` | OS Commander's engine (Linux, Windows and, less tested, macOS), with no user interface: what's in the computer, and 89 read-only operations kept in data files |
 | `dframework-os` | **OS Commander**, a plugin for Swing: what's in this computer, what it's doing and what's gone wrong, in plain words, with the command behind every answer |
 | `dframework-os-fx` | **OS Commander** for JavaFX: the same tool, settings, run history and audit history as the Swing plugin |
+| `dframework-sig-core` | Signature Manager's engine, with no user interface: a download's hash worked out in pieces and compared, checksum files read, and its GPG signature checked with the gpg on this computer, without changing the keyring |
+| `dframework-sig` | **Signature Manager**, a plugin for Swing: check a download's hash or GPG signature, and see the keys on your GPG keyring |
+| `dframework-sig-fx` | **Signature Manager** for JavaFX: the same tool, settings and audit history as the Swing plugin |
 | `dframework-time-core` | Time in Java's engine, with no user interface: the lessons, the snippet runner (`javax.tools`, in memory), Java syntax colouring and what it reports |
 | `dframework-time` | **Time in Java**, a plugin for talks: Java's date and time APIs from 1996 to today, then GPS and Einstein, every example compiled and run live |
 | `dframework-time-fx` | **Time in Java** for JavaFX: the same lessons, settings and audit history as the Swing plugin |
-| `web/` | **DFramework Web**, not a Gradle module: the dframework look in a browser, with React and TypeScript. The Outlook bar, palette, themes, toasts, Erin's icons, DNS Dig (live) and Disk Doctor, built with npm. See [below](#dframework-web) |
+| `web/` | **DFramework Web**, not a Gradle module: the dframework look in a browser, with React and TypeScript. The Outlook bar, palette, themes, toasts, Erin's icons, DNS Dig (live), Signature Manager's hash check (live) and Disk Doctor, built with npm. See [below](#dframework-web) |
 | `dframework-ai` | Claude-backed `AiAssistant` (Anthropic Java SDK), found at runtime in Swing and JavaFX apps alike; powers **Explain with AI** in the plugins |
 
 JavaFX has begun: a spike (`dframework-fx`) proved the build, themes, shared
@@ -68,7 +71,7 @@ validation and packaging on JavaFX 21 LTS, and the shared logic now lives in
 `dframework-core`, which uses neither toolkit. All three plugins have been
 ported: DNS Dig, the Git Browser and Time in Java run in the JavaFX showcase,
 each sharing its engine, settings and audit history with its Swing version.
-App Manager, the D Server, Port Watch, the Certificate Inspector and OS Commander, the fourth to eighth, were built for both toolkits from the start. JavaFX also has its own searchable
+App Manager, the D Server, Port Watch, the Certificate Inspector, OS Commander and Signature Manager, the fourth to ninth, were built for both toolkits from the start. JavaFX also has its own searchable
 table, `DTableView`, filtering with the same syntax as `DTable`. The plan and
 findings are in the Technical Manual's roadmap.
 
@@ -251,6 +254,13 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   unless you allow more, asks before every change, and never asks for
   administrator rights. The operations are data files, and you can add your
   own, which are checked and confirmed before they first run.
+  **Signature Manager** checks a download against what its publisher gives:
+  a hash (SHA-256 and ten others, with MD5 marked weak and deprecated),
+  pasted or from a checksum file such as `SHA256SUMS`, or a GPG signature,
+  checked with the gpg on the computer against your keyring or against the
+  publisher's key file in a temporary keyring that's deleted afterwards. It
+  never changes your keyring. Its *Keys* tab lists the keyring's keys, a key
+  for a public key and a padlock for a private one.
   **The Plugin Manager** (`DPluginManager`, `FxPluginManager`) lists what's
   installed, with versions, turns plugins on and off while the application
   runs, and changes the settings of those that describe them.
@@ -311,7 +321,8 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
 `web/` holds **DFramework Web**, a sibling of the demos that runs in a
 browser. It has the Outlook bar, breadcrumbs, command palette, light and dark
 themes, toasts and Erin's Spectrum icons, with Disk Doctor read from the same
-applet file the demos use. It's a starter: it runs entirely in the browser,
+applet file the demos use, live DNS lookups, and Signature Manager's hash
+check, which reads the file in the browser and uploads nothing. It's a starter: it runs entirely in the browser,
 and a later version will talk to the Java side.
 
 It needs [Node.js](https://nodejs.org/) 24 or 26 (long-term support; not 25). From the top folder:
@@ -319,14 +330,14 @@ It needs [Node.js](https://nodejs.org/) 24 or 26 (long-term support; not 25). Fr
 ```sh
 cd web
 npm ci            # installs what package-lock.json lists
-npm test          # 100 tests
+npm test          # 119 tests
 npm run build     # makes web/dist, plain files any web server can serve
 ```
 
 Then, in either demo, **Web › DFramework Web › Open DFramework Web** serves
 `web/dist` on this computer and opens your browser. `npm run dev` is the
 quick way while changing it. See [`web/README.md`](web/README.md) and the
-User Guide's [chapter 29](docs/USER_GUIDE.md#29-dframework-web-the-dframework-look-in-a-browser).
+User Guide's [chapter 30](docs/USER_GUIDE.md#30-dframework-web-the-dframework-look-in-a-browser).
 
 ## Building
 

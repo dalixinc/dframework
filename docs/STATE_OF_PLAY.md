@@ -2,15 +2,15 @@
 
 | | |
 |---|---|
-| **Date** | 20 December 2026 |
-| **`main`** | [`9b09278`](https://github.com/dalixinc/dframework/commit/9b09278), "Merge pull request #47 from dalixinc/web-freshness" (20 Dec) |
+| **Date** | 21 December 2026 |
+| **`main`** | [`9668476`](https://github.com/dalixinc/dframework/commit/9668476), "Merge pull request #50 from dalixinc/web-dependabot-node22" (21 Dec) |
 | **Version** | 4.3.0 (4.2.0, 4.1.2, 4.1.1 and 4.1.0 before that, 4.0.0 at the revival), shown at the right of both demos' status bars, in *Help › About DFramework*, and in DFramework Web's status bar |
-| **Open work** | Export App Deck, in both Meta Creators: a Condensed Desktop Zip, a Self-Contained Native Zip and a Condensed Web Zip, on the branch `export-app-deck`. Dale's tests of OS Commander on Windows and Arch are still to come. |
+| **Open work** | Signature Manager, the ninth Cartridge, on the branch `signature-manager`, and two flaky tests fixed (#52). Dale's tests of OS Commander on Windows and Arch, and of Export App Deck on Windows, are still to come. |
 | **Repository** | https://github.com/dalixinc/dframework (public) |
 
-*A living document. It will be edited as the work moves on. It describes the branch `export-app-deck`, which is `main` plus Export App Deck.*
+*A living document. It will be edited as the work moves on. It describes the branch `signature-manager`, which is `main` plus Signature Manager.*
 
-*First written by Quartus for Dale on 9 December, from a read-only look at the repository. Brought up to date by Claudelet on 12 December, after PRs #6 to #18 landed, again after #19 (the D Server) and #20, on 13 December with Port Watch and then the Certificate Inspector, on 14 December with OS Commander, and on 19 December with the Plugin Manager and releases. The work described here is by Dale, Claudelet and the Image 7 team, with icons by Erin.*
+*First written by Quartus for Dale on 9 December, from a read-only look at the repository. Brought up to date by Claudelet on 12 December, after PRs #6 to #18 landed, again after #19 (the D Server) and #20, on 13 December with Port Watch and then the Certificate Inspector, on 14 December with OS Commander, on 19 December with the Plugin Manager and releases, and on 21 December with Signature Manager. The work described here is by Dale, Claudelet and the Image 7 team, with icons by Erin.*
 
 ---
 
@@ -137,9 +137,9 @@ graph TD
     demo["dframework-demo<br/>Swing showcase"]
     fxdemo["dframework-fx-demo<br/>JavaFX showcase"]
     ai["dframework-ai<br/>Claude helper"]
-    pcore["eight plugin engines<br/>dig-core, git-core, time-core,<br/>apps-core, serve-core, ports-core, certs-core, os-core"]
-    pswing["eight Swing plugins<br/>dig, git, time, apps, serve, ports, certs, os"]
-    pfx["eight JavaFX plugins<br/>dig-fx, git-fx, time-fx,<br/>apps-fx, serve-fx, ports-fx, certs-fx, os-fx"]
+    pcore["nine plugin engines<br/>dig-core, git-core, time-core,<br/>apps-core, serve-core, ports-core, certs-core, os-core, sig-core"]
+    pswing["nine Swing plugins<br/>dig, git, time, apps, serve, ports, certs, os, sig"]
+    pfx["nine JavaFX plugins<br/>dig-fx, git-fx, time-fx,<br/>apps-fx, serve-fx, ports-fx, certs-fx, os-fx, sig-fx"]
 
     swing --> core
     fx --> core
@@ -188,6 +188,8 @@ The key design idea: **neither `dframework-core` nor `dframework-fx` depends on 
 | `dframework-certs`, `dframework-certs-fx` | The Certificate Inspector for Swing and for JavaFX: who each certificate is for, who signed it and when it expires, with any problem in words. | `CertsPlugin`, `CertsView` |
 | `dframework-os-core` | OS Commander's engine: what's in the computer, 89 read-only operations in JSON files, the checks before each runs, safety levels, the run history and settings. | `SystemInfo`, `Operation`, `OperationLibrary`, `Commander`, `Safety`, `InputRule`, `ResultTable`, `RunHistory`, `OsSettings`, `Probe`, `OsExplainPrompt` |
 | `dframework-os`, `dframework-os-fx` | OS Commander for Swing and for JavaFX: what's in this computer, what it's doing and what's gone wrong. | `OsPlugin`, `OsView`, `OperationsPane`, `HistoryPane`, `SettingsPane` |
+| `dframework-sig-core` | Signature Manager's engine: a download's hash worked out a megabyte at a time and compared, pasted hashes and checksum files read, and its GPG signature checked with the gpg on the computer, against the keyring or a temporary one. | `FileHasher`, `HashAlgorithm`, `HashCheck`, `ExpectedHash`, `ChecksumFile`, `Gpg`, `GpgCommands`, `GpgRunner`, `SignatureCheck`, `GpgVerdict`, `GpgKeyring`, `GpgKey`, `HashReport`, `GpgReport`, `SigInfo` |
+| `dframework-sig`, `dframework-sig-fx` | Signature Manager for Swing and for JavaFX: check a download's hash or GPG signature, and see the keyring's keys. | `SigPlugin`, `SigView`, `HashTab`, `GpgTab`, `KeysTab`, `KeyWindow` |
 | `dframework-ai` | A Claude-backed `AiAssistant`, optional, found at run time by Swing and JavaFX apps alike. Needs `ANTHROPIC_API_KEY`. | `ClaudeAssistant` |
 | `buildSrc` | The shared build logic (the convention plugin). | `dframework.java-conventions.gradle.kts` |
 
@@ -275,7 +277,7 @@ A plugin is a self-contained mini-application that a host finds and displays, "i
 **How plugins are found: `ServiceLoader`.** This is the JDK's standard plugin mechanism.
 - On the **classpath** (Swing), a plugin jar lists its class in a file under `META-INF/services/`. In this repository:
   - `dframework-dig/src/main/resources/META-INF/services/com.dframework.swing.plugin.DPlugin`
-  - and the same file in `dframework-git`, `dframework-time`, `dframework-apps`, `dframework-serve`, `dframework-ports` and `dframework-certs`
+  - and the same file in `dframework-git`, `dframework-time`, `dframework-apps`, `dframework-serve`, `dframework-ports`, `dframework-certs`, `dframework-os` and `dframework-sig`
 - On the **module path** (JavaFX), the plugin's `module-info.java` declares it with `provides`. For example, [dframework-dig-fx/src/main/java/module-info.java](https://github.com/dalixinc/dframework/blob/main/dframework-dig-fx/src/main/java/module-info.java):
 
 ```java
@@ -326,7 +328,9 @@ public final class HelloFxPlugin implements FxPlugin {
 | **Certificate Inspector** | `dframework-certs` | `dframework-certs-fx` | A server's whole TLS chain: who each certificate is for, who signed it, when it expires, and the trusted root it leads to. Checks it as an HTTPS client would, says what's wrong in words, and shows the `openssl s_client` command for the same chain. |
 | **OS Commander** | `dframework-os` | `dframework-os-fx` | What's in this computer, and 89 read-only operations (48 Linux, 31 Windows, 10 macOS) in plain words, with the command behind each. History with replay, settings, safety levels, and operations of your own, confirmed before their first run. All but the Arch and winget ones have run for real on GitHub's computers; still to be tried on a real Windows desktop and on Arch. |
 
-All eight share their engine (a `*-core` module), settings and audit history between the two toolkits, and all eight have "Under the hood" and "Explain with AI".
+| **Signature Manager** | `dframework-sig` | `dframework-sig-fx` | Checks a download's hash (SHA-256 and ten others, MD5 marked weak and deprecated), pasted or from a checksum file, or its GPG signature with the gpg on the computer: against the keyring, or the publisher's key file in a temporary keyring that's deleted afterwards. Lists the keyring's keys, a key for public and a padlock for private. Never changes the keyring. DFramework Web has its hash check too. |
+
+All nine share their engine (a `*-core` module), settings and audit history between the two toolkits, and all nine have "Under the hood". All but Signature Manager have "Explain with AI", which its brief left out of V1.
 
 The Claude helper (`dframework-ai`) is also found through `ServiceLoader`, using `META-INF/services/com.dframework.core.ai.AiAssistant`.
 
@@ -423,9 +427,9 @@ As each JavaFX component was written, Claudelet moved the part that doesn't draw
 - **Headless first:** most component tests need no display.
 - **Seams instead of robots:** tests inject stand-ins (a `ConfirmCloser.Prompt` instead of a real dialog, `echo` and `sleep` instead of dig, a local fake server instead of Claude, a temporary git repository built by the test).
 
-### Results (20 Dec, on `export-app-deck`)
+### Results (21 Dec, on `signature-manager`)
 
-**893 tests, no failures, two skipped** (Quartus counted 387 on 9 Dec; 598 on 13 Dec, before the icon gallery and OS Commander). A third is skipped when port 8100 is busy, as it is while a demo serves DFramework Web. DFramework Web has 100 more, run by `npm test` in `web/`.
+**956 tests, no failures, two skipped** (Quartus counted 387 on 9 Dec; 598 on 13 Dec, before the icon gallery and OS Commander; 872 on 20 Dec, then 893 with Export App Deck, before Signature Manager). A third is skipped when port 8100 is busy, as it is while a demo serves DFramework Web. Signature Manager's real-gpg tests skip themselves where gpg isn't installed; here none did. DFramework Web has 119 more, run by `npm test` in `web/`.
 
 | Module | Tests |
 |---|---|
@@ -434,6 +438,7 @@ As each JavaFX component was written, Claudelet moved the part that doesn't draw
 | `dframework-os-core` | 114 |
 | `dframework-fx` | 103 |
 | `dframework-time-core` | 50 |
+| `dframework-sig-core` | 48 |
 | `dframework-apps-core` | 34 |
 | `dframework-git-core` | 33 |
 | `dframework-dig-core` | 27 |
@@ -442,7 +447,8 @@ As each JavaFX component was written, Claudelet moved the part that doesn't draw
 | `dframework-certs-core`, `dframework-os-fx`, `dframework-os` | 16 each |
 | `dframework-ports-core` | 14 |
 | `dframework-fx-demo` | 11 |
-| `dframework-ai`, `dframework-ports-fx`, `dframework-ports`, `dframework-web-api` | 8 each |
+| `dframework-ai`, `dframework-ports-fx`, `dframework-ports`, `dframework-sig`, `dframework-web-api` | 8 each |
+| `dframework-sig-fx` | 7 |
 | `dframework-git-fx`, `dframework-time-fx` | 6 each |
 | `dframework-certs`, `dframework-serve` | 5 each |
 | `dframework-certs-fx`, `dframework-dig-fx`, `dframework-serve-fx` | 4 each |
@@ -466,7 +472,7 @@ Results are written as XML under each module's `build/test-results/test/`. For t
 
 ## 9. Branches and pull requests
 
-**The work up to #46 is merged:** OS Commander (#27), the checks on GitHub (#28), OS Commander's safety levels (#33), applets (#35), the Plugin Manager (#36), icon colours for applets (#37), the release workflow (#38), demo downloads for releases (#39), the Meta Creator (#40) DFramework Web, the React starter in `web/` (#41), the demos' Web group to open it (#42), its check on GitHub (#43), its docs (#44) and DNS Dig in DFramework Web, with Online and Local dig (#45), version 4.3.0 (#46), and the stale-build warning and Node versions (#47), came after the table below. Dependabot also opens pull requests of its own, to update libraries. The merged feature branches `fx-busy-overlay`, `fx-collapsible-pane`, `fx-icon-theme`, `d-server`, `state-of-play-dec12`, `port-watch` and `cert-inspector` can be deleted if they're still on GitHub.
+**The work up to #46 is merged:** OS Commander (#27), the checks on GitHub (#28), OS Commander's safety levels (#33), applets (#35), the Plugin Manager (#36), icon colours for applets (#37), the release workflow (#38), demo downloads for releases (#39), the Meta Creator (#40) DFramework Web, the React starter in `web/` (#41), the demos' Web group to open it (#42), its check on GitHub (#43), its docs (#44) and DNS Dig in DFramework Web, with Online and Local dig (#45), version 4.3.0 (#46), the stale-build warning and Node versions (#47), Export App Deck (#48), the flaky App Manager test (#49), and DFramework Web on Node 22, 24 and 26 with Dependabot watching `web/` (#50), came after the table below. Signature Manager is on `signature-manager`, and #52 fixes two more flaky tests. Dependabot also opens pull requests of its own, to update libraries. The merged feature branches `fx-busy-overlay`, `fx-collapsible-pane`, `fx-icon-theme`, `d-server`, `state-of-play-dec12`, `port-watch` and `cert-inspector` can be deleted if they're still on GitHub.
 
 | Pull requests | What | How they reached `main` |
 |---|---|---|
@@ -524,6 +530,7 @@ Dale's order, agreed on 12 December: one at a time, each on its own branch and p
    - **Port Watch**: who is listening on which port and who they're talking to, one click from the owning app in App Manager. **Done** (#22), with `open`/`onRequest` for one plugin to open another. It now has its own jewel.
    - **Certificate Inspector**: a host's whole TLS chain as `openssl s_client` shows it, who signed what, and when each expires. **Done** (#23), with the version raised to 4.1.0. It uses Java's own TLS rather than running `openssl`. It now has its own jewel.
    - The brochure's other ideas, for later: Log Lens, Startup Manager, Disk Map, Package Desk, JVM Inspector.
+   - **Signature Manager**, Dale's own idea: check a download's hash or GPG signature, and see the keyring's keys. **Built**, on `signature-manager`. Making checksum files and managing keys are for a later version.
 3. **OS Commander**: **built**, as 4.2.0, and waiting for Dale's tests. Several 4.2.x releases are expected. The [design note](design/os-commander-and-configuration.md) proposes what comes after: configuration files, applets and a Hacking tab. Its safety levels are **built**, with a check on home-made operations, and so is the configuration file: an application described by one file, with Disk Doctor (`applets/disk-doctor.json`) as the example.
 4. **Plugin infrastructure**: a Plugin Manager (turn plugins on and off, see versions and where each came from, change settings) is **built**, and so is the first part of the **Meta Creator**: building, checking and saving applet files on screen, in both demos. Still to come: a starter template for new plugins, and tidy-ups (icon listeners that can't be removed, plugins that can't be unloaded).
 5. **Finish roadmap step 5:** bring the JavaFX showcase's own screens up to the Swing one's.
