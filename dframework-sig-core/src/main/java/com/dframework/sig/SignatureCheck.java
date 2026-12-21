@@ -200,17 +200,33 @@ public final class SignatureCheck {
         return run;
     }
 
-    /** A fresh folder for a temporary keyring, which only this user can open where the system allows it. */
-    static Path temporaryHome() throws IOException {
+    /**
+     * A fresh folder for a temporary keyring, which only this user can open
+     * where the system allows it. On macOS it's made in {@code /tmp}: gpg-agent
+     * keeps its sockets in the keyring folder there, and a socket's path may be
+     * at most 104 characters, which Java's usual temporary folder
+     * ({@code /var/folders/...}) leaves too little room for.
+     *
+     * @throws IOException if the folder can't be made
+     */
+    public static Path temporaryHome() throws IOException {
+        Path parent = HostSystem.current() == HostSystem.MACOS && Files.isDirectory(Path.of("/tmp"))
+                && Files.isWritable(Path.of("/tmp")) ? Path.of("/tmp") : null;
         if (FileSystems.getDefault().supportedFileAttributeViews().contains("posix")) {
-            return Files.createTempDirectory("dframework-sig-",
-                    PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rwx------")));
+            var owner = PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rwx------"));
+            return parent == null ? Files.createTempDirectory("dframework-sig-", owner)
+                    : Files.createTempDirectory(parent, "dframework-sig-", owner);
         }
         return Files.createTempDirectory("dframework-sig-");
     }
 
-    /** Deletes a folder and everything in it; gives back the folder if anything is left. */
-    static Optional<Path> deleteAll(Path folder) {
+    /**
+     * Deletes a folder and everything in it, trying again briefly while
+     * Windows still holds a file open.
+     *
+     * @return the folder, if anything is left
+     */
+    public static Optional<Path> deleteAll(Path folder) {
         for (int attempt = 0; attempt < 3; attempt++) {
             try (Stream<Path> all = Files.walk(folder)) {
                 for (Path p : all.sorted(Comparator.reverseOrder()).toList()) {

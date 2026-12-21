@@ -80,7 +80,7 @@ class GpgKeyTest {
         Path sig = Path.of("-rf.asc").toAbsolutePath();
 
         List<String> mine = GpgCommands.verify(gpg, Path.of("-rf.asc"), Path.of("-rf"), Optional.empty());
-        assertThat(mine).containsSubsequence("/usr/bin/gpg", "--batch", "--no-tty", "--no-auto-check-trustdb",
+        assertThat(mine).containsSubsequence(gpg.program().toString(), "--batch", "--no-tty", "--no-auto-check-trustdb",
                 "--no-auto-key-retrieve", "--status-fd", "1", "--verify", sig.toString());
         assertThat(mine).noneMatch(a -> a.startsWith("-r") && !a.startsWith("--"));
         assertThat(GpgCommands.verify(gpg, sig, sig, Optional.of(Path.of("/tmp/k")))).containsSubsequence("--homedir",
@@ -100,6 +100,11 @@ class GpgKeyTest {
         assertThat(Gpg.usualPlaces(Map.of("ProgramFiles", "C:\\Program Files"), HostSystem.WINDOWS))
                 .contains(Path.of("C:\\Program Files", "GnuPG", "bin", "gpg.exe"));
         assertThat(Gpg.usualPlaces(Map.of(), HostSystem.MACOS)).contains(Path.of("/opt/homebrew/bin/gpg"));
+        // Git for Windows' gpg reads C:\ paths as relative ones, so Signature Manager looks past it.
+        assertThat(Gpg.isMsys(Path.of("C:\\Program Files\\Git\\usr\\bin\\gpg.exe"), HostSystem.WINDOWS)).isTrue();
+        assertThat(Gpg.isMsys(Path.of("C:/msys64/usr/bin/gpg.exe"), HostSystem.WINDOWS)).isTrue();
+        assertThat(Gpg.isMsys(Path.of("C:\\Program Files (x86)\\GnuPG\\bin\\gpg.exe"), HostSystem.WINDOWS)).isFalse();
+        assertThat(Gpg.isMsys(Path.of("/usr/bin/gpg"), HostSystem.LINUX)).isFalse();
         assertThat(Gpg.keyringHome(Map.of("GNUPGHOME", "/k"), HostSystem.LINUX)).isEqualTo(Path.of("/k"));
         assertThat(Gpg.keyringHome(Map.of("APPDATA", "C:\\Users\\a\\AppData\\Roaming"), HostSystem.WINDOWS))
                 .isEqualTo(Path.of("C:\\Users\\a\\AppData\\Roaming", "gnupg"));

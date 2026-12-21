@@ -107,9 +107,9 @@ class ChecksumFileTest {
     @Test
     void showsTheCommandThatDoesTheSameOnEachSystem() {
         Path f = Path.of("/tmp/my file.iso");
-        assertThat(HashReport.display(HashAlgorithm.SHA_256, f, HostSystem.LINUX)).isEqualTo("sha256sum '/tmp/my file.iso'");
+        assertThat(HashReport.display(HashAlgorithm.SHA_256, f, HostSystem.LINUX)).isEqualTo("sha256sum '" + f + "'");
         assertThat(HashReport.display(HashAlgorithm.SHA_512_256, f, HostSystem.MACOS))
-                .isEqualTo("shasum -a 512256 '/tmp/my file.iso'");
+                .isEqualTo("shasum -a 512256 '" + f + "'");
         assertThat(HashReport.command(HashAlgorithm.MD5, f, HostSystem.WINDOWS))
                 .containsExactly("certutil", "-hashfile", f.toString(), "MD5");
         assertThat(HashReport.command(HashAlgorithm.SHA3_384, f, HostSystem.LINUX))

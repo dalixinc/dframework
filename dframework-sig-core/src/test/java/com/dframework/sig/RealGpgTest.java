@@ -73,11 +73,22 @@ class RealGpgTest {
             stop(publisher);
             stop(person);
         }
+        for (Path home : made) {
+            SignatureCheck.deleteAll(home);
+        }
     }
 
+    /** Keyrings made for the tests, deleted afterwards. */
+    private static final List<Path> made = new ArrayList<>();
+
+    /**
+     * A throwaway keyring, made as Signature Manager makes its temporary ones:
+     * on macOS that's in /tmp, as gpg-agent's sockets need a short path.
+     */
     private static Path keyring(String name) throws IOException {
         Path home = SignatureCheck.temporaryHome();
-        return Files.move(home, root.resolve(name));
+        made.add(home);
+        return home;
     }
 
     private static void gpg(Path home, String... args) throws Exception {

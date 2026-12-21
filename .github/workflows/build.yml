@@ -41,6 +41,14 @@ jobs:
         with:
           cache-provider: basic   # the open-source one; the default is proprietary
 
+      # Signature Manager's gpg tests need a real GnuPG. Linux and macOS runners have one. The gpg that comes with
+      # Git for Windows can't take Windows paths, so Windows gets GnuPG itself. If it can't be installed, those
+      # tests skip themselves, and the test count shows it.
+      - name: Install GnuPG (Windows)
+        if: matrix.system == 'windows'
+        continue-on-error: true
+        run: choco install gnupg --no-progress -y
+
       # --continue           carries on after a failure, so one run shows everything that's wrong.
       # --no-build-cache     runs every test each time, rather than reusing an earlier run's result.
       #

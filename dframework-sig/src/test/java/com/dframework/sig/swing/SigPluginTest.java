@@ -33,6 +33,7 @@ import com.dframework.sig.HashAlgorithm;
 import com.dframework.sig.HostSystem;
 import com.dframework.sig.SigInfo;
 import com.dframework.sig.SigSetup;
+import com.dframework.sig.SignatureCheck;
 import com.dframework.swing.plugin.DPluginHost;
 import com.dframework.swing.plugin.DPluginPane;
 
@@ -60,6 +61,7 @@ class SigPluginTest {
                 new CommandRunner().run(GpgCommands.stopAgents(gpgconf.get(), home), l -> { });
                 new CommandRunner().run(GpgCommands.removeSocketFolder(gpgconf.get(), home), l -> { });
             }
+            SignatureCheck.deleteAll(home);
         }
     }
 
@@ -225,9 +227,10 @@ class SigPluginTest {
     void listsTheKeyringsKeysWithAKeyForPublicAndAPadlockForPrivate() throws Exception {
         Optional<Gpg> gpg = Gpg.find(System.getenv(), HostSystem.current());
         assumeTrue(gpg.isPresent(), "gpg isn't installed here");
-        Path keyring = Files.createDirectories(dir.resolve("keyring"));
+        // Made as Signature Manager makes a temporary keyring: only this user can open it, and on macOS in /tmp,
+        // as gpg-agent's sockets need a short path. Deleted after the test.
+        Path keyring = SignatureCheck.temporaryHome();
         keyrings.add(keyring);
-        Files.setPosixFilePermissions(keyring, java.nio.file.attribute.PosixFilePermissions.fromString("rwx------"));
         CommandRunner.Outcome made = new CommandRunner().run(List.of(gpg.get().program().toString(), "--batch",
                 "--no-tty", "--homedir", keyring.toString(), "--pinentry-mode", "loopback", "--passphrase", "",
                 "--quick-gen-key", "Key Owner <owner@example.test>", "ed25519", "sign", "0"), l -> { });

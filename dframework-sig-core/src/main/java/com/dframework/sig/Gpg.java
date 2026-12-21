@@ -25,14 +25,29 @@ public record Gpg(Path program, String version) {
      * Finds gpg: on the PATH, then where installers put it when they don't
      * add it to the PATH: Gpg4win's folders on Windows; Homebrew's and
      * MacGPG's on macOS, whose apps started from the Finder get a short PATH.
+     * On Windows, the gpg that comes with Git for Windows (or MSYS2) is passed
+     * over: it reads {@code C:\...} paths as relative ones, so it can't check
+     * a file.
      */
     public static Optional<Gpg> find(Map<String, String> environment, HostSystem system) {
         Optional<Path> onPath = CommandRunner.locate("gpg");
-        if (onPath.isPresent()) {
+        if (onPath.isPresent() && !isMsys(onPath.get(), system)) {
             return Optional.of(new Gpg(onPath.get(), ""));
         }
         return usualPlaces(environment, system).stream().filter(p -> Files.isRegularFile(p) && Files.isExecutable(p))
                 .findFirst().map(p -> new Gpg(p, ""));
+    }
+
+    /**
+     * Whether this is a Windows gpg built for MSYS, such as the one in Git for
+     * Windows' {@code Git/usr/bin} folder: one in a {@code usr/bin} folder.
+     */
+    static boolean isMsys(Path program, HostSystem system) {
+        if (system != HostSystem.WINDOWS) {
+            return false;
+        }
+        String p = program.toString().replace('/', '\\').toLowerCase(java.util.Locale.ROOT);
+        return p.contains("\\usr\\bin\\");
     }
 
     /** Where gpg is often installed off the PATH. */
