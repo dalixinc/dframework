@@ -27,11 +27,11 @@ public final class SigInfo {
     /** The audit action recorded for each hash check. */
     public static final String HASH_ACTION = "hash";
 
-    /** The audit action recorded for each signature check, and for each gpg run behind the Keys tab. */
+    /** The audit action recorded for each signature check: its files and outcome. */
     public static final String VERIFY_ACTION = "verify";
 
-    /** The audit action recorded when the keyring is listed, or a key shown. */
-    public static final String KEYS_ACTION = "keys";
+    /** The audit action recorded for each gpg or gpgconf command run, for checks and for the Keys tab. */
+    public static final String GPG_ACTION = "gpg";
 
     private SigInfo() {
     }

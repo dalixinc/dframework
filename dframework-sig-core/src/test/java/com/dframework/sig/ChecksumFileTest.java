@@ -97,10 +97,11 @@ class ChecksumFileTest {
         Files.writeString(dir.resolve("SHA256SUMS"), A + "  my disk.iso");
         Files.writeString(dir.resolve("Fedora-41-x86_64-CHECKSUM"), A + "  my disk.iso");
         Files.writeString(dir.resolve("unrelated.txt"), "x");
+        Files.writeString(dir.resolve("SHASUMS256.txt"), A + "  my disk.iso");
 
         assertThat(Beside.signatures(iso)).extracting(p -> p.getFileName().toString()).containsExactly("my disk.iso.asc");
         assertThat(Beside.checksums(iso)).extracting(p -> p.getFileName().toString())
-                .containsExactly("my disk.iso.sha256", "Fedora-41-x86_64-CHECKSUM", "SHA256SUMS");
+                .containsExactly("my disk.iso.sha256", "Fedora-41-x86_64-CHECKSUM", "SHA256SUMS", "SHASUMS256.txt");
     }
 
     @Test

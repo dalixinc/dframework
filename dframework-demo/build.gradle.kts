@@ -22,6 +22,7 @@ dependencies {
     runtimeOnly(project(":dframework-ports"))
     runtimeOnly(project(":dframework-certs"))
     runtimeOnly(project(":dframework-os"))
+    runtimeOnly(project(":dframework-sig"))
     // The Claude-backed AI assistant, also found at runtime (needs ANTHROPIC_API_KEY to answer).
     runtimeOnly(project(":dframework-ai"))
     // Only so the User Guide's JavaFX examples can be compiled by the test.

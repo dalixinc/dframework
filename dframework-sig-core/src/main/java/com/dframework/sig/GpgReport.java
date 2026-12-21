@@ -70,8 +70,8 @@ public final class GpgReport {
     }
 
     /** Shown under the key file box while it's filled in. */
-    public static final String KEY_FILE_NOTE = "Signature Manager will check against this key file in a temporary "
-            + "keyring, deleted afterwards. Your own GPG keyring is not touched.";
+    public static final String KEY_FILE_NOTE = "Checked against this key file in a temporary keyring, deleted "
+            + "afterwards. Your own GPG keyring is not touched.";
 
     /** When there's no keyring yet. */
     public static String noKeyring(Path home) {

@@ -22,7 +22,9 @@ public final class Beside {
             ".md5", ".sha256sum", ".sha512sum", ".md5sum", ".sha256.txt", ".sha512.txt", ".md5.txt");
     private static final Set<String> FOLDER_CHECKSUMS = Set.of("sha256sums", "sha512sums", "sha384sums",
             "sha224sums", "sha1sums", "md5sums", "sha256sums.txt", "sha512sums.txt", "md5sums.txt", "checksum",
-            "checksums", "checksums.txt", "sha256sum.txt", "sha512sum.txt", "md5sum.txt");
+            "checksums", "checksums.txt", "sha256sum.txt", "sha512sum.txt", "md5sum.txt",
+            // Node.js's names.
+            "shasums256.txt", "shasums.txt");
     /** A folder with more than this many files isn't looked through. */
     private static final int MAX_LOOKED_AT = 5_000;
 
