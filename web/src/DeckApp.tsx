@@ -18,6 +18,7 @@ import { useToast } from './shell/Toasts';
 import { findItem, groupOf, type BarGroup } from './shell/bar';
 import { AboutScreen, BackupsScreen, PluginManagerScreen, SettingsScreen } from './screens/AdminScreens';
 import { DigScreen } from './screens/DigScreen';
+import { CertsScreen } from './screens/CertsScreen';
 import { SigScreen } from './screens/SigScreen';
 import { PluginPreview } from './screens/DiskDoctor';
 import type { ScreenProps } from './screens/screen';
@@ -26,6 +27,7 @@ import type { ScreenProps } from './screens/screen';
 const LIVE: Record<string, (props: ScreenProps) => ReactNode> = {
   'com.dframework.dig': (props) => <DigScreen {...props} />,
   'com.dframework.sig': (props) => <SigScreen {...props} />,
+  'com.dframework.certs': (props) => <CertsScreen {...props} />,
 };
 
 const ADMIN_ITEMS: Record<AdminId, { title: string; iconId: string }> = {

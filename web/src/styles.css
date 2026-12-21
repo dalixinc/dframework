@@ -569,3 +569,9 @@ table.dig-answers td:last-child { word-break: break-all; }
 .sig-armour { max-height: 16em; overflow: auto; padding: 6px 8px; background: var(--field); border: 1px solid var(--border); border-radius: 4px; white-space: pre-wrap; word-break: break-all; }
 .sig-screen button img { vertical-align: -3px; }
 .sig-screen .form-row > button { flex-shrink: 0; white-space: nowrap; }
+.certs-screen .form-row > button { flex-shrink: 0; white-space: nowrap; }
+.certs-pasted { font-size: 0.9em; }
+.certs-address { flex: 1; min-width: 160px; }
+.certs-status { margin: 8px 0 4px; font-weight: 600; }
+.certs-chain tbody tr { cursor: default; }
+.certs-chain th:first-child, .certs-chain td:first-child { width: auto; padding-right: 8px; white-space: nowrap; }
