@@ -28,11 +28,14 @@ const cells = () => [...screen.getByRole('table', { name: 'Certificate chain' })
 describe('CertsScreen', () => {
   beforeEach(() => forgetBridge());
   afterEach(() => {
+    vi.useRealTimers();
     localStorage.clear();
     vi.unstubAllGlobals();
   });
 
   it('reads a pasted chain in the browser, with each certificate\'s details', async () => {
+    // The sample server certificate lasts 90 days from 21 Dec 2026; the test reads it as on 1 Jan 2027.
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2027-01-01T12:00:00Z') });
     vi.stubGlobal('fetch', vi.fn(async () => new Response('Not found', { status: 404 })));
     open();
     await waitFor(() => expect(screen.getByText(NO_LOCAL)).toBeTruthy());
@@ -43,7 +46,7 @@ describe('CertsScreen', () => {
       ['Intermediate', 'DFramework Test Intermediate', 'DFramework Test Root', 'EC 384'],
       ['Root', 'DFramework Test Root', 'DFramework Test Root', 'RSA 2048'],
     ]);
-    expect(screen.getByRole('status').textContent).toMatch(/^Read 3 certificates\. The first to expire is shop\.example\.test/);
+    expect(screen.getByRole('status').textContent).toMatch(/^Read 3 certificates\. The first to expire is shop\.example\.test, which expires in 79 days\./);
     const details = within(screen.getByRole('region', { name: 'Certificate details' }));
     expect(details.getByText('shop.example.test, *.shop.example.test, 127.0.0.1, 0:0:0:0:0:0:0:1')).toBeTruthy();
     fireEvent.click(screen.getAllByRole('row')[3]);
