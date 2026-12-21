@@ -75,8 +75,24 @@ class AppsPluginTest {
         return task.get(60, TimeUnit.SECONDS);   // generous: a busy parallel build can hold up the JavaFX thread
     }
 
-    /** Waits until {@code wanted} holds once the view is idle, listing again between looks; up to a minute. */
+    /**
+     * Waits up to a minute until {@code wanted} holds once the view is idle,
+     * pressing Refresh between looks.
+     */
     private static void await(AppsView view, Predicate<AppsView> wanted) throws Exception {
+        await(view, true, wanted);
+    }
+
+    /**
+     * Waits until what an action shows by itself, its result or the app that
+     * owns a process, is there once the view is idle, without pressing
+     * Refresh: a Refresh finishing after it would clear the status line.
+     */
+    private static void awaitStatus(AppsView view, Predicate<AppsView> wanted) throws Exception {
+        await(view, false, wanted);
+    }
+
+    private static void await(AppsView view, boolean relist, Predicate<AppsView> wanted) throws Exception {
         long deadline = System.currentTimeMillis() + 60_000;   // generous: listing apps is slow under a busy parallel build
         while (true) {
             while (onFx(view::isBusy)) {
@@ -89,10 +105,12 @@ class AppsPluginTest {
             assertThat(System.currentTimeMillis()).as("waited too long; status: " + onFx(view::statusText))
                     .isLessThan(deadline);
             Thread.sleep(100);
-            onFx(() -> {
-                view.refresh();
-                return null;
-            });
+            if (relist) {
+                onFx(() -> {
+                    view.refresh();
+                    return null;
+                });
+            }
         }
     }
 
@@ -171,11 +189,11 @@ class AppsPluginTest {
                     AppsInfo.PROGRAM_REQUEST, "sh"))).isTrue();
             return null;
         });
-        await(view, v -> v.statusText().startsWith("Process " + pid));
+        awaitStatus(view, v -> v.statusText().startsWith("Process " + pid));
         assertThat(onFx(view::statusText)).isEqualTo("Process " + pid + " (sh) belongs to Test App.");
         assertThat(onFx(view::selectedApp)).get().extracting(a -> a.entry().id()).isEqualTo(id);
         onFx(() -> plugin.onRequest(Map.of(AppsInfo.PID_REQUEST, "999999999")));
-        await(view, v -> v.statusText().startsWith("Process 999999999"));
+        awaitStatus(view, v -> v.statusText().startsWith("Process 999999999"));
         assertThat(onFx(view::statusText)).contains("isn't part of an app");
         onFx(() -> {
             view.select(id);
@@ -198,7 +216,7 @@ class AppsPluginTest {
             view.resetSelected();
             return null;
         });
-        await(view, v -> v.lastResult().map(r -> r.action().equals(AppsInfo.RESET_ACTION)).orElse(false));
+        awaitStatus(view, v -> v.lastResult().map(r -> r.action().equals(AppsInfo.RESET_ACTION)).orElse(false));
         assertThat(onFx(view::statusText)).startsWith("Test App was reset.");
         assertThat(settingsDir).doesNotExist();
         assertThat(engine.backups(running.entry())).hasSize(1);

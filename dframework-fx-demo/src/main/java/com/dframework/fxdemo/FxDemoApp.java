@@ -182,6 +182,8 @@ public final class FxDemoApp extends Application {
         // Builds applet files like Disk Doctor. Its Test run starts this demo again, with --applet and the file.
         FxMetaCreator creator = new FxMetaCreator(host);
         creator.allowTestRun(FxDemoApp.class);
+        // Export App Deck…: a zip of the App Deck, from this demo's own jars, or from DFramework Web's build.
+        creator.allowExport(() -> WebLauncher.forExport(FxDemoApp.class));
         addScreen(admin, screens, "Meta\nCreator", "BOOK02.GIF", "applet-builder", creator);
         // DFramework Web, the browser version in web/: served on this computer and opened in the browser.
         addScreen(bar.addGroup(WebLauncher.GROUP), screens, "DFramework\nWeb", "palette.GIF", "dframework",

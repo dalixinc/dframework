@@ -13,6 +13,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Stream;
 
+import com.dframework.core.export.WebBuild;
 import com.sun.net.httpserver.HttpHandler;
 
 /**
@@ -92,6 +93,23 @@ public final class WebLauncher implements AutoCloseable {
             return "DFramework Web isn't in this copy: there's no web folder with a package.json above "
                     + String.join(" or ", looked.stream().map(Path::toString).toList()) + ".";
         }
+    }
+
+    /**
+     * Where the build is, for the Meta Creator's Export App Deck (its Condensed Web Zip), found as the Web screen
+     * finds it, with the same check that it's up to date.
+     *
+     * @param main the demo's main class, to look above where it was started from
+     */
+    public static WebBuild forExport(Class<?> main) {
+        return switch (find(usualStarts(main))) {
+            case Built built -> WebBuild.built(built.dist().getParent(), built.changed().map(file ->
+                    "But it was built before the latest changes (" + file.getFileName() + " is newer), so it's the old "
+                            + "version. To update it, run npm run build in " + built.dist().getParent() + "."));
+            case NotBuilt notBuilt -> WebBuild.notThere("DFramework Web hasn't been built yet. In a terminal, in "
+                    + notBuilt.web() + ", run npm ci and then npm run build (see its README.md). Then choose it again.");
+            case Missing missing -> WebBuild.notThere(missing.status());
+        };
     }
 
     /**

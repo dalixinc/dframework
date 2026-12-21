@@ -129,8 +129,9 @@ web/
   scripts/
     sync-assets.mjs     copies Erin's icons and Disk Doctor in from the rest of the repository
   src/
-    main.tsx            where the page starts
+    main.tsx            where the page starts: it asks for app-deck.json first
     App.tsx             the shell: header, Outlook bar, breadcrumbs, screen, status bar, palette
+    DeckApp.tsx         the shell for an exported App Deck: its own bar, then Admin
     styles.css          FlatLaf Light's and Dark's colours, and the shell's look
     core/               no React: the palette's ranking, icon addresses, the applet reader, saved choices
     cartridges/dig/     no React: DNS Dig's options and input rules (the desktop's), Online and Local dig,
@@ -138,7 +139,8 @@ web/
     cartridges/sig/     no React: Signature Manager's algorithms, pasted hashes and checksum files (the
                         desktop's), hashing a file in pieces, and its words
     shell/              the Outlook bar, breadcrumbs, command palette, toasts and switch
-    screens/            Welcome, Toasts, Icons, DNS Dig, Signature Manager and Disk Doctor
+    screens/            Welcome, Toasts, Icons, DNS Dig, Signature Manager, Disk Doctor, and an App Deck's Admin
+                        screens
 ```
 
 **Erin's icons aren't copied into the repository twice.** Before `dev`, `build` and `test`, npm runs
@@ -163,6 +165,19 @@ and port, and never other websites. It checks every request again with DNS Dig's
 without a shell, at most two at once, and sends back DNS Dig's own reading of the output. The page finds it with a
 relative address, so a 404 or anything that isn't its JSON simply means it isn't there. See the Technical
 Manual, §6.31.
+
+**An exported App Deck opens straight into itself.** The Meta Creator's Export App Deck… makes a Condensed Web
+Zip: a copy of `dist/` with the App Deck beside `index.html` as `app-deck.json`, and `export.json` saying which
+Admin screens it has. Before drawing anything, `src/main.tsx` asks for `./app-deck.json` (`src/core/deck.ts`):
+
+- **404**, or an HTML page from a server that answers every address with `index.html`, or no answer: the usual
+  DFramework Web, unchanged;
+- **an App Deck:** `DeckApp`, with the App Deck's name on the tab and at the top, its own groups, then **Admin**:
+  Settings, Backups, About DFramework and the Plugin Manager. `export.json` can leave out Backups, never the other
+  three. DNS Dig works live; every other Cartridge shows the Disk Doctor screen's read-only preview, labelled
+  *Preview*. The Plugin Manager turns Cartridges off in this browser, keeping one on. Its settings are kept under
+  the App Deck's id (`dframework-web.deck.<id>.…`), and Backups saves and restores exactly those, and DNS Dig's;
+- **anything else**, such as a file `readApplet` can't read: a page saying what's wrong with it.
 
 **What's not here yet:** Classic icons, other Cartridges with live data, and editing App Decks. The plugins' names and
 OS Commander's setting labels are a short copy in `src/core/plugins.ts`, until the Java service can send them.

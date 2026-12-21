@@ -25,3 +25,16 @@ updates:
       interval: weekly
     cooldown:
       default-days: 14   # we avoid brand-new releases; security fixes don't wait
+
+  # DFramework Web's packages, in web/package.json and web/package-lock.json.
+  # Small updates come together in one pull request a week; a major version
+  # gets one of its own, as it may need changes. The web check runs on them.
+  - package-ecosystem: npm
+    directory: /web
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 14   # we avoid brand-new releases; security fixes don't wait
+    groups:
+      web:
+        update-types: [minor, patch]

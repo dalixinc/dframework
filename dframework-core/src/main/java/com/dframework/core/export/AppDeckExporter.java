@@ -1,0 +1,291 @@
+package com.dframework.core.export;
+
+import com.dframework.core.DFramework;
+import com.dframework.core.applet.AppletCheck;
+import com.dframework.core.applet.AppletConfig;
+import com.dframework.core.applet.AppletException;
+import com.dframework.core.applet.AppletReader;
+import com.dframework.core.applet.AppletWriter;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.function.Consumer;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
+
+/**
+ * Export App Deck: an App Deck made into a zip that runs without the demos and without Gradle. Both Meta Creators
+ * (Swing and JavaFX) call it, and so do the tests. It has no screen of its own: it says how it's getting on through
+ * a {@code Consumer<String>}, from the thread it runs on, which shouldn't be the screen's.
+ *
+ * <p>Every kind of export is made the same way. The App Deck is checked first, as Save checks it, and is refused if
+ * it has errors or uses a Cartridge that isn't installed here. The export is put together in a temporary folder and
+ * zipped there; only a finished zip is moved to the place chosen, and the temporary folder is deleted afterwards,
+ * whatever happened.
+ *
+ * <p>The three kinds are in {@link ExportKind}. How the jars are chosen is in {@link RuntimeJars}.
+ */
+public final class AppDeckExporter {
+
+    /** A finished export: the zip, what went in it (as in its CONTENTS.txt), and anything worth knowing. */
+    public record Result(Path zip, List<String> contents, List<String> warnings) {
+
+        public Result {
+            contents = List.copyOf(contents);
+            warnings = List.copyOf(warnings);
+        }
+    }
+
+    /** The first line of every export's progress, followed by its temporary folder, which is deleted at the end. */
+    public static final String WORKING_IN = "Putting it together in ";
+
+    /** Leaves the demos out of every export: the runner never opens them. */
+    private static final List<String> DEMO_PACKAGES = List.of("com.dframework.demo", "com.dframework.fxdemo");
+
+    /** The service the assistant behind Explain provides. */
+    private static final String ASSISTANT = "com.dframework.core.ai.AiAssistant";
+
+    private AppDeckExporter() {
+    }
+
+    /**
+     * Makes the export {@code request} asks for.
+     *
+     * @param progress told each step, and what jlink and jpackage print, as it happens
+     * @throws ExportException if it couldn't be made, saying why; nothing is left at the chosen place
+     */
+    public static Result export(ExportRequest request, Consumer<String> progress) throws ExportException {
+        Checked deck = check(request);
+        if (Files.exists(request.zip()) && !request.replace()) {
+            throw new ExportException("There's already a file called " + request.zip().getFileName() + ".");
+        }
+        Path work;
+        try {
+            work = Files.createTempDirectory("dframework-export-");
+        } catch (IOException e) {
+            throw new ExportException("There's nowhere to put the export together: " + e.getMessage(), e);
+        }
+        try {
+            progress.accept(WORKING_IN + work);
+            List<String> warnings = new ArrayList<>();
+            Path zip = work.resolve("export.zip");
+            List<String> contents = switch (request.kind()) {
+                case DESKTOP -> Desktop.make(request, deck, work, zip, progress, warnings);
+                case NATIVE -> Native.make(request, deck, work, zip, progress, warnings);
+                case WEB -> Web.make(request, deck, work, zip, progress);
+            };
+            progress.accept("Moving it to " + request.zip());
+            Files.createDirectories(request.zip().toAbsolutePath().getParent());
+            Files.move(zip, request.zip(), StandardCopyOption.REPLACE_EXISTING);
+            progress.accept("Done.");
+            return new Result(request.zip(), contents, warnings);
+        } catch (IOException | UncheckedIOException e) {
+            throw new ExportException("The export couldn't be made: " + e.getMessage(), e);
+        } finally {
+            deleteAll(work);
+        }
+    }
+
+    /** The App Deck, checked: its file's text and what that file says. */
+    record Checked(String json, AppletConfig config) {
+    }
+
+    /**
+     * Checks the App Deck as Save does, and refuses Cartridges that aren't installed here, which Save only warns of.
+     * Then reads the file it would write, so it's the file as the runner will read it.
+     */
+    static Checked check(ExportRequest request) throws ExportException {
+        List<AppletCheck.Problem> problems = AppletCheck.check(request.draft(), request.installed());
+        if (AppletCheck.hasErrors(problems)) {
+            throw new ExportException("It wasn't exported, because of the problems on the Problems tab.", problems);
+        }
+        Set<String> installed = new LinkedHashSet<>();
+        request.installed().forEach(plugin -> installed.add(plugin.id()));
+        for (var item : request.draft().items()) {
+            if (!installed.contains(item.plugin())) {
+                throw new ExportException("The Cartridge " + item.plugin() + " isn't installed here, so it can't go in "
+                        + "the export. Remove it from the bar, or install it, and try again.", problems);
+            }
+        }
+        String json = AppletWriter.write(request.draft());
+        try {
+            return new Checked(json, AppletReader.read("the App Deck", json));
+        } catch (AppletException e) {
+            throw new ExportException(e.getMessage(), e);
+        }
+    }
+
+    /** The name to suggest for the zip, from the App Deck's id: disk-doctor-swing.zip, disk-doctor-web.zip. */
+    public static String suggestedName(String id, ExportKind kind, Toolkit toolkit) {
+        return switch (kind) {
+            case DESKTOP -> id + "-" + toolkit.suffix() + (toolkit == Toolkit.JAVAFX ? "-" + javafxPlatform() : "") + ".zip";
+            case NATIVE -> id + "-" + toolkit.suffix() + "-" + NativeTools.systemName() + ".zip";
+            case WEB -> id + "-web.zip";
+        };
+    }
+
+    /** The id an App Deck's file will have: its own, or one made from its name, as the reader makes it. */
+    public static String idOf(com.dframework.core.applet.AppletDraft draft) {
+        try {
+            return AppletReader.read("the App Deck", AppletWriter.write(draft)).id();
+        } catch (AppletException notYet) {
+            String made = draft.name().toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-").replaceAll("^-|-$", "");
+            return made.isEmpty() ? "app-deck" : made;
+        }
+    }
+
+    /**
+     * Why this program can't export for {@code toolkit}, if it can't: it needs that toolkit's library and runner.
+     * The Swing demo hasn't got JavaFX's jars, which are made for one system each.
+     */
+    public static Optional<String> cannotExport(Toolkit toolkit) {
+        try {
+            Class.forName(toolkit.runner(), false, AppDeckExporter.class.getClassLoader());
+            return Optional.empty();
+        } catch (ClassNotFoundException | LinkageError missing) {
+            return Optional.of("This program hasn't got DFramework for " + toolkit.label() + ", so it can't export for "
+                    + toolkit.label() + "." + (toolkit == Toolkit.JAVAFX ? " Export it from the JavaFX demo." : ""));
+        }
+    }
+
+    // ---- What the desktop kinds share
+
+    /** The jars for {@code toolkit}: the base, the runner, and the Cartridges on the bar, with all they need. */
+    record Chosen(RuntimeJars.Needs needs, Map<String, Cartridges.Found> cartridges, Optional<RuntimeJars.Unit> assistant) {
+    }
+
+    static Chosen choose(ExportRequest request, Checked deck, Consumer<String> progress) throws ExportException {
+        RuntimeJars jars;
+        try {
+            progress.accept("Looking at the jars this program has…");
+            jars = RuntimeJars.ofThisProgram(DFramework.version());
+        } catch (IOException e) {
+            throw new ExportException("This program's jars couldn't be read: " + e.getMessage(), e);
+        }
+        return choose(jars, request, deck, progress);
+    }
+
+    static Chosen choose(RuntimeJars jars, ExportRequest request, Checked deck, Consumer<String> progress)
+            throws ExportException {
+        Toolkit toolkit = request.toolkit();
+        String runnerPackage = toolkit.runner().substring(0, toolkit.runner().lastIndexOf('.'));
+        RuntimeJars.Unit base = jars.holding(runnerPackage).orElseThrow(() -> new ExportException(
+                "This program hasn't got DFramework for " + toolkit.label() + ", so it can't export for "
+                        + toolkit.label() + "." + (toolkit == Toolkit.JAVAFX ? " Export it from the JavaFX demo." : "")));
+
+        Map<String, Cartridges.Found> all = Cartridges.find(jars, toolkit, request.installed());
+        Map<String, Cartridges.Found> used = new LinkedHashMap<>();
+        for (AppletConfig.Item item : deck.config().items()) {
+            Cartridges.Found found = all.get(item.plugin());
+            if (found == null) {
+                throw new ExportException("The Cartridge " + item.plugin() + " hasn't got a " + toolkit.label()
+                        + " version here, so it can't go in a " + toolkit.label() + " export.");
+            }
+            used.putIfAbsent(item.plugin(), found);
+        }
+
+        List<RuntimeJars.Unit> start = new ArrayList<>();
+        start.add(base);
+        used.values().forEach(found -> start.add(found.unit()));
+        Optional<RuntimeJars.Unit> assistant = Optional.empty();
+        if (request.assistant()) {
+            for (RuntimeJars.Unit unit : jars.units()) {
+                try {
+                    if (!RuntimeJars.providers(unit, ASSISTANT).isEmpty()) {
+                        assistant = Optional.of(unit);
+                        break;
+                    }
+                } catch (IOException e) {
+                    throw new ExportException(unit.name() + " couldn't be read: " + e.getMessage(), e);
+                }
+            }
+            start.add(assistant.orElseThrow(() -> new ExportException(
+                    "This program hasn't got the assistant behind Explain (dframework-ai), so it can't be included.")));
+        }
+        List<RuntimeJars.Unit> leaveOut = jars.units().stream()
+                .filter(unit -> unit.packages().stream().anyMatch(pkg -> DEMO_PACKAGES.stream().anyMatch(pkg::startsWith)))
+                .toList();
+        progress.accept("Following what " + toolkit.label() + " and " + used.size()
+                + (used.size() == 1 ? " Cartridge use…" : " Cartridges use…"));
+        return new Chosen(jars.needs(start, leaveOut), used, assistant);
+    }
+
+    /** JavaFX's jars are made for one system: linux, linux-aarch64, win, mac or mac-aarch64, from their names. */
+    static String javafxPlatform() {
+        String path = System.getProperty("jdk.module.path", "") + java.io.File.pathSeparator
+                + System.getProperty("java.class.path", "");
+        Matcher graphics = Pattern.compile("javafx-graphics-[0-9.]+-([a-z0-9-]+)\\.jar").matcher(path);
+        if (graphics.find()) {
+            return graphics.group(1);
+        }
+        String os = System.getProperty("os.name").toLowerCase(Locale.ROOT);
+        boolean arm = System.getProperty("os.arch").equals("aarch64");
+        return os.contains("win") ? "win" : os.contains("mac") ? (arm ? "mac-aarch64" : "mac") : (arm ? "linux-aarch64" : "linux");
+    }
+
+    /** Lines for CONTENTS.txt: the App Deck, its Cartridges, and every jar, with its size. */
+    static List<String> contents(Checked deck, Chosen chosen, Toolkit toolkit, Path lib, String madeFor) throws IOException {
+        List<String> lines = new ArrayList<>();
+        lines.add("App Deck: " + deck.config().name() + " (applets/" + deck.config().id() + ".json)");
+        lines.add("Toolkit: " + toolkit.label() + ", for " + madeFor);
+        lines.add("Made with DFramework " + DFramework.version() + " on " + LocalDate.now() + ".");
+        lines.add("");
+        lines.add("Cartridges:");
+        for (Cartridges.Found found : chosen.cartridges().values()) {
+            lines.add("  " + found.name() + " (" + found.id() + "), in " + found.unit().name());
+        }
+        lines.add("Assistant behind Explain: " + chosen.assistant().map(unit -> "included, in " + unit.name()
+                + " (it answers if ANTHROPIC_API_KEY is set)").orElse("not included"));
+        lines.add("");
+        lines.add("Jars in lib/:");
+        List<Path> jars;
+        try (Stream<Path> files = Files.list(lib)) {
+            jars = files.filter(file -> file.getFileName().toString().endsWith(".jar"))
+                    .sorted(Comparator.comparing(Path::toString)).toList();
+        }
+        for (Path jar : jars) {
+            lines.add(String.format(Locale.ROOT, "  %-48s %,10d bytes", jar.getFileName(), Files.size(jar)));
+        }
+        lines.add("");
+        lines.add("Java modules it uses: " + String.join(", ", chosen.needs().jdkModules()));
+        return lines;
+    }
+
+    static void write(Path file, String text) throws IOException {
+        Files.createDirectories(file.getParent());
+        Files.writeString(file, text, StandardCharsets.UTF_8);
+    }
+
+    /** Writes Windows text: each line ends with CR LF, as cmd.exe wants for a .bat file. */
+    static void writeWindows(Path file, String text) throws IOException {
+        write(file, text.replace("\r\n", "\n").replace("\n", "\r\n"));
+    }
+
+    static void deleteAll(Path folder) {
+        if (!Files.exists(folder)) {
+            return;
+        }
+        try (Stream<Path> walk = Files.walk(folder)) {
+            for (Path path : walk.sorted(Comparator.reverseOrder()).toList()) {
+                Files.deleteIfExists(path);
+            }
+        } catch (IOException e) {
+            System.getLogger(AppDeckExporter.class.getName())
+                    .log(System.Logger.Level.WARNING, "Couldn't delete all of " + folder, e);
+        }
+    }
+}

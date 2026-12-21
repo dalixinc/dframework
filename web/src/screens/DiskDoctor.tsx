@@ -94,8 +94,13 @@ export function AppletPreview({ applet, prefs, catalogue, icons }: ScreenProps &
   );
 }
 
-/** What a plugin on the bar would show: its name, its settings from the file, and sample data. */
-function PluginPreview({ item, title, dark }: { item: AppletItem; title: string; dark: boolean }) {
+/**
+ * What a plugin on the bar would show: its name, its settings from the file, and sample data. An exported App Deck
+ * shows it for each Cartridge that doesn't work live in a browser yet, labelled as a preview.
+ */
+export function PluginPreview({ item, title, dark, labelled = false }: {
+  item: AppletItem; title: string; dark: boolean; labelled?: boolean;
+}) {
   const plugin = knownPlugin(item.plugin);
   if (!plugin) {
     return (
@@ -112,8 +117,15 @@ function PluginPreview({ item, title, dark }: { item: AppletItem; title: string;
       <div className="plugin-heading">
         <img src={flatUrl(plugin.iconId, dark, item.colour)} width={24} height={24} alt="" />
         <h2>{title}</h2>
+        {labelled && <span className="preview-badge">Preview</span>}
         <span className="muted">{plugin.description}</span>
       </div>
+      {labelled && (
+        <p className="sample-note">
+          A preview: {plugin.name} works on the desktop, where it can look at the computer it runs on. A web page
+          can't, so this shows its settings and sample data.
+        </p>
+      )}
 
       <h3>Its settings in the file</h3>
       {settings.length === 0

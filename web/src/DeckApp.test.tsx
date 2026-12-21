@@ -1,0 +1,122 @@
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { DeckApp } from './DeckApp';
+import { readApplet } from './core/applet';
+import type { ExportSettings } from './core/deck';
+import { readBackup } from './screens/AdminScreens';
+import { ToastProvider } from './shell/Toasts';
+import { diskDoctorText } from './testFiles';
+
+const MANIFESTS: Record<string, string> = {
+  'icons/jewels.json': JSON.stringify({ icons: [] }),
+  'icons/flat.json': JSON.stringify({ icons: [] }),
+};
+
+const ALL: ExportSettings = { admin: ['settings', 'backups', 'about', 'plugins'], madeWith: '4.3.0', exported: '2026-12-20' };
+
+/** Disk Doctor with DNS Dig added, to have a Cartridge that works live. */
+const withDig = readApplet(diskDoctorText.replace('{"plugin": "com.dframework.apps"}',
+  '{"plugin": "com.dframework.apps"}, {"plugin": "com.dframework.dig"}'));
+
+async function open(applet = readApplet(diskDoctorText), settings = ALL) {
+  render(<ToastProvider><DeckApp applet={applet} settings={settings} fetchText={async (path) => MANIFESTS[path]} /></ToastProvider>);
+  await act(async () => {});
+}
+
+function bar() {
+  return within(screen.getByRole('navigation', { name: 'Outlook bar' }));
+}
+
+function groups(): string[] {
+  return bar().getAllByRole('button').filter((b) => b.getAttribute('aria-expanded') !== null).map((b) => b.textContent ?? '');
+}
+
+describe('DeckApp', () => {
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('Not found', { status: 404 })));   // a static server
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("opens straight into the App Deck: its name, its bar, and Admin, but none of DFramework Web's own screens", async () => {
+    await open();
+    expect(document.title).toBe('Disk Doctor');
+    expect(screen.getByRole('banner').textContent).toContain('Disk Doctor');
+    expect(groups()).toEqual(['Examine', 'Tools', 'Admin']);
+    expect(screen.queryByText('Showcase')).toBeNull();
+    expect(screen.getByRole('navigation', { name: 'Breadcrumbs' }).textContent).toBe('Disk Doctor›Examine›Disks');
+    // The first item is a preview, labelled as one, with its settings from the file.
+    expect(screen.getByText('Preview')).toBeTruthy();
+    expect(screen.getByText('Only look')).toBeTruthy();
+    expect(screen.getByRole('contentinfo').textContent).toContain('Made with DFramework Web');
+  });
+
+  it("has the Admin screens the export chose, and only those", async () => {
+    await open(readApplet(diskDoctorText), { ...ALL, admin: ['settings', 'about', 'plugins'] });
+    fireEvent.click(bar().getByRole('button', { name: 'Admin' }));
+    expect(bar().getByRole('button', { name: 'Settings' })).toBeTruthy();
+    expect(bar().getByRole('button', { name: 'About DFramework' })).toBeTruthy();
+    expect(bar().getByRole('button', { name: 'Plugin Manager' })).toBeTruthy();
+    expect(bar().queryByRole('button', { name: 'Backups' })).toBeNull();
+
+    fireEvent.click(bar().getByRole('button', { name: 'About DFramework' }));
+    expect(screen.getByText(/Exported from DFramework 4.3.0 on 2026-12-20/)).toBeTruthy();
+  });
+
+  it('shows DNS Dig live, with Local dig off on a static server', async () => {
+    await open(withDig);
+    fireEvent.click(bar().getByRole('button', { name: 'Tools' }));
+    fireEvent.click(bar().getByRole('button', { name: 'DNS Dig' }));
+    await act(async () => {});
+    expect(window.location.hash).toBe('#/com.dframework.dig');
+    expect(screen.getByRole('heading', { name: 'DNS Dig' })).toBeTruthy();
+    expect(screen.queryByText('Preview')).toBeNull();
+  });
+
+  it('turns a Cartridge off in the Plugin Manager, which takes it off the bar, and keeps one on', async () => {
+    await open();
+    fireEvent.click(bar().getByRole('button', { name: 'Admin' }));
+    fireEvent.click(bar().getByRole('button', { name: 'Plugin Manager' }));
+    const list = within(screen.getByRole('list', { name: 'Cartridges' }));
+    const switches = list.getAllByRole('switch');
+    expect(switches).toHaveLength(2);
+
+    fireEvent.click(switches[0]);   // OS Commander off: Disks and Logs go, and with them the Examine group
+    expect(groups()).toEqual(['Tools', 'Admin']);
+    expect(window.localStorage.getItem('dframework-web.deck.disk-doctor.off')).toBe('["com.dframework.os"]');
+    expect((list.getAllByRole('switch')[1] as HTMLButtonElement).disabled).toBe(true);   // the last one stays on
+
+    fireEvent.click(list.getAllByRole('switch')[0]);
+    expect(groups()).toEqual(['Examine', 'Tools', 'Admin']);
+  });
+
+  it("keeps its own settings, starting from the App Deck's", async () => {
+    await open();
+    fireEvent.click(bar().getByRole('button', { name: 'Admin' }));
+    fireEvent.click(bar().getByRole('button', { name: 'Settings' }));
+    expect((screen.getByLabelText('Icons') as HTMLSelectElement).value).toBe('jewels');
+    fireEvent.click(screen.getByRole('switch', { name: 'Dark' }));
+    expect(document.documentElement.dataset.theme).toBe('dark');
+    expect(window.localStorage.getItem('dframework-web.deck.disk-doctor.prefs')).toContain('"dark"');
+    expect(window.localStorage.getItem('dframework-web.prefs')).toBeNull();
+  });
+});
+
+describe('readBackup', () => {
+  const applet = readApplet(diskDoctorText);
+
+  it("takes only this App Deck's own settings", () => {
+    const text = JSON.stringify({ format: 1, kind: 'dframework-web-backup', appDeck: 'disk-doctor', saved: 'now',
+      values: { 'dframework-web.deck.disk-doctor.prefs': '{"theme":"dark"}', 'someone-else': 'x' } });
+    expect(readBackup(text, applet)).toEqual({ 'dframework-web.deck.disk-doctor.prefs': '{"theme":"dark"}' });
+  });
+
+  it("refuses what isn't a backup of this App Deck", () => {
+    expect(() => readBackup('nope', applet)).toThrow("isn't JSON");
+    expect(() => readBackup('{}', applet)).toThrow("isn't a DFramework Web backup");
+    expect(() => readBackup(JSON.stringify({ format: 1, kind: 'dframework-web-backup', appDeck: 'other', values: {} }), applet))
+      .toThrow('another App Deck');
+  });
+});

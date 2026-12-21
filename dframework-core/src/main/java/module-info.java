@@ -10,6 +10,7 @@ module com.dframework.core {
     exports com.dframework.core.applet;
     exports com.dframework.core.audit;
     exports com.dframework.core.command;
+    exports com.dframework.core.export;
     exports com.dframework.core.nav;
     exports com.dframework.core.exec;
     exports com.dframework.core.field;

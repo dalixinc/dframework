@@ -13,6 +13,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
@@ -57,6 +58,9 @@ import com.dframework.core.applet.AppletReader;
 import com.dframework.core.applet.AppletWriter;
 import com.dframework.core.applet.MetaCreatorText;
 import com.dframework.core.applet.TestRun;
+import com.dframework.core.export.AppDeckExporter;
+import com.dframework.core.export.ExportText;
+import com.dframework.core.export.WebBuild;
 import com.dframework.core.icon.IconColour;
 import com.dframework.core.icon.IconSet;
 import com.dframework.core.json.Json;
@@ -79,6 +83,7 @@ import com.dframework.fx.theme.FxTheme;
  * host.addInstalled(bar, this::show);
  * FxMetaCreator creator = new FxMetaCreator(host);
  * creator.allowTestRun(MyApp.class);   // optional: a Test run button that starts MyApp --applet file
+ * creator.allowExport(() -> web);       // optional: Export App Deck…, with where DFramework Web's build is
  * }</pre>
  */
 public final class FxMetaCreator extends BorderPane {
@@ -95,6 +100,8 @@ public final class FxMetaCreator extends BorderPane {
     private List<AppletCheck.Problem> problems = List.of();
     /** The demo to start for a test run, or {@code null} for no Test run button. */
     private Class<?> testRunMain;
+    /** Where DFramework Web's build is, for a web export; {@code null} until {@link #allowExport} is called. */
+    private Supplier<WebBuild> exportWeb;
     /** True while the screen is being filled in, so its fields don't count as changes. */
     private boolean filling;
 
@@ -112,6 +119,7 @@ public final class FxMetaCreator extends BorderPane {
     private final Button save = new Button("Save");
     private final Button saveAs = new Button("Save as…");
     private final Button check = new Button("Check");
+    private final Button export = new Button(ExportText.BUTTON);
     private final TabPane tabs = new TabPane();
     private final Tab detailsTab = new Tab("Details");
     private final Tab problemsTab = new Tab("Problems");
@@ -141,7 +149,11 @@ public final class FxMetaCreator extends BorderPane {
             check();
             tabs.getSelectionModel().select(problemsTab);
         });
-        HBox toolbar = new HBox(6, newApplet, open, save, saveAs, check);
+        export.setVisible(false);
+        export.setManaged(false);
+        export.setTooltip(new Tooltip(ExportText.BUTTON_TIP));
+        export.setOnAction(e -> startExport());
+        HBox toolbar = new HBox(6, newApplet, open, save, saveAs, check, export);
         VBox top = new VBox(6, wrapped(MetaCreatorText.INTRO), toolbar, status);
         top.setPadding(new Insets(0, 0, 8, 0));
         setTop(top);
@@ -163,6 +175,36 @@ public final class FxMetaCreator extends BorderPane {
         testRun.setVisible(true);
         testRun.setManaged(true);
         showCommands();
+    }
+
+    /**
+     * Adds an <em>Export App Deck…</em> button, which makes the App Deck into a zip that runs on its own: see
+     * {@link AppDeckExporter}. The desktop kinds use this program's own jars, so it suits a demo, which has every
+     * Cartridge.
+     *
+     * @param web where DFramework Web's build is, asked each time a web export is chosen
+     */
+    public void allowExport(Supplier<WebBuild> web) {
+        this.exportWeb = web;
+        export.setVisible(true);
+        export.setManaged(true);
+    }
+
+    private void startExport() {
+        if (exportWeb == null || getScene() == null) {
+            return;
+        }
+        if (AppletCheck.hasErrors(check())) {
+            tabs.getSelectionModel().select(problemsTab);
+            toast(DToast::warning, ExportText.NOT_EXPORTED);
+            return;
+        }
+        Path folder = file == null ? MetaCreatorText.startingFolder() : file.toAbsolutePath().getParent();
+        new FxExportDialog(getScene().getWindow(), draft, changed, plugins.plugins(), exportWeb, folder, problem -> {
+            check();
+            tabs.getSelectionModel().select(problemsTab);
+            toast(DToast::warning, problem.getMessage());
+        }).show();
     }
 
     // ---- The bar, on the left

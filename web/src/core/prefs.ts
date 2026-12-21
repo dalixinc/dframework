@@ -18,11 +18,16 @@ export function browserTheme(): Theme {
     ? 'dark' : 'light';
 }
 
-/** What was chosen last time, or the usual: the browser's theme, Spectrum Jewels, and breadcrumbs shown. */
-export function loadPrefs(storage: Storage | undefined = safeStorage()): Prefs {
-  const usual: Prefs = { theme: browserTheme(), iconSet: 'jewels', breadcrumbs: true };
+/**
+ * What was chosen last time, or the usual: the browser's theme, Spectrum Jewels, and breadcrumbs shown.
+ *
+ * @param key   where they're kept; an exported App Deck keeps its own, under its id
+ * @param start the usual, where it differs: an App Deck says whether it has breadcrumbs, and its icons
+ */
+export function loadPrefs(storage: Storage | undefined = safeStorage(), key = KEY, start: Partial<Prefs> = {}): Prefs {
+  const usual: Prefs = { theme: browserTheme(), iconSet: 'jewels', breadcrumbs: true, ...start };
   try {
-    const saved = JSON.parse(storage?.getItem(KEY) ?? '{}') as Partial<Prefs>;
+    const saved = JSON.parse(storage?.getItem(key) ?? '{}') as Partial<Prefs>;
     return {
       theme: saved.theme === 'light' || saved.theme === 'dark' ? saved.theme : usual.theme,
       iconSet: saved.iconSet === 'jewels' || saved.iconSet === 'spectrum' ? saved.iconSet : usual.iconSet,
@@ -33,9 +38,9 @@ export function loadPrefs(storage: Storage | undefined = safeStorage()): Prefs {
   }
 }
 
-export function savePrefs(prefs: Prefs, storage: Storage | undefined = safeStorage()): void {
+export function savePrefs(prefs: Prefs, storage: Storage | undefined = safeStorage(), key = KEY): void {
   try {
-    storage?.setItem(KEY, JSON.stringify(prefs));
+    storage?.setItem(key, JSON.stringify(prefs));
   } catch {
     // Storage can be full or turned off (some private windows). The choice then lasts until the page closes.
   }

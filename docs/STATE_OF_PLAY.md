@@ -3,9 +3,9 @@
 | | |
 |---|---|
 | **Date** | 21 December 2026 |
-| **`main`** | [`9b09278`](https://github.com/dalixinc/dframework/commit/9b09278), "Merge pull request #47 from dalixinc/web-freshness" (20 Dec) |
+| **`main`** | [`9668476`](https://github.com/dalixinc/dframework/commit/9668476), "Merge pull request #50 from dalixinc/web-dependabot-node22" (21 Dec) |
 | **Version** | 4.3.0 (4.2.0, 4.1.2, 4.1.1 and 4.1.0 before that, 4.0.0 at the revival), shown at the right of both demos' status bars, in *Help › About DFramework*, and in DFramework Web's status bar |
-| **Open work** | Signature Manager, the ninth Cartridge, on the branch `signature-manager`. Export App Deck (#48), the flaky App Manager test (#49) and DFramework Web on Node 22, 24 and 26 (#50) are open too. Dale's tests of OS Commander on Windows and Arch are still to come. |
+| **Open work** | Signature Manager, the ninth Cartridge, on the branch `signature-manager`, and two flaky tests fixed (#52). Dale's tests of OS Commander on Windows and Arch, and of Export App Deck on Windows, are still to come. |
 | **Repository** | https://github.com/dalixinc/dframework (public) |
 
 *A living document. It will be edited as the work moves on. It describes the branch `signature-manager`, which is `main` plus Signature Manager.*
@@ -429,12 +429,12 @@ As each JavaFX component was written, Claudelet moved the part that doesn't draw
 
 ### Results (21 Dec, on `signature-manager`)
 
-**935 tests, no failures, two skipped** (Quartus counted 387 on 9 Dec; 598 on 13 Dec, before the icon gallery and OS Commander; 872 on 20 Dec, before Signature Manager). A third is skipped when port 8100 is busy, as it is while a demo serves DFramework Web. Signature Manager's real-gpg tests skip themselves where gpg isn't installed; here none did. DFramework Web has 105 more, run by `npm test` in `web/`.
+**956 tests, no failures, two skipped** (Quartus counted 387 on 9 Dec; 598 on 13 Dec, before the icon gallery and OS Commander; 872 on 20 Dec, then 893 with Export App Deck, before Signature Manager). A third is skipped when port 8100 is busy, as it is while a demo serves DFramework Web. Signature Manager's real-gpg tests skip themselves where gpg isn't installed; here none did. DFramework Web has 119 more, run by `npm test` in `web/`.
 
 | Module | Tests |
 |---|---|
 | `dframework-swing` | 176 |
-| `dframework-core` | 160 |
+| `dframework-core` | 169 |
 | `dframework-os-core` | 114 |
 | `dframework-fx` | 103 |
 | `dframework-time-core` | 50 |
@@ -443,17 +443,18 @@ As each JavaFX component was written, Claudelet moved the part that doesn't draw
 | `dframework-git-core` | 33 |
 | `dframework-dig-core` | 27 |
 | `dframework-serve-core` | 22 |
+| `dframework-demo` | 20 |
 | `dframework-certs-core`, `dframework-os-fx`, `dframework-os` | 16 each |
 | `dframework-ports-core` | 14 |
-| `dframework-demo` | 11 |
-| `dframework-ai`, `dframework-fx-demo`, `dframework-ports-fx`, `dframework-ports`, `dframework-sig`, `dframework-web-api` | 8 each |
+| `dframework-fx-demo` | 11 |
+| `dframework-ai`, `dframework-ports-fx`, `dframework-ports`, `dframework-sig`, `dframework-web-api` | 8 each |
 | `dframework-sig-fx` | 7 |
 | `dframework-git-fx`, `dframework-time-fx` | 6 each |
 | `dframework-certs`, `dframework-serve` | 5 each |
 | `dframework-certs-fx`, `dframework-dig-fx`, `dframework-serve-fx` | 4 each |
 | `dframework-apps-fx`, `dframework-apps`, `dframework-dig` | 2 each |
 
-`dframework-demo`'s include compiling every Java example in the User Guide and loading its sample operation file.
+`dframework-demo`'s include compiling every Java example in the User Guide and loading its sample operation file. Its and `dframework-fx-demo`'s `AppDeckExportTest`s make real exports of every kind and start them.
 
 The plugins' tests now live mostly with their engines, in the `*-core` modules. The Swing views of the Git Browser and Time in Java have none of their own.
 
@@ -471,7 +472,7 @@ Results are written as XML under each module's `build/test-results/test/`. For t
 
 ## 9. Branches and pull requests
 
-**The work up to #46 is merged:** OS Commander (#27), the checks on GitHub (#28), OS Commander's safety levels (#33), applets (#35), the Plugin Manager (#36), icon colours for applets (#37), the release workflow (#38), demo downloads for releases (#39), the Meta Creator (#40) DFramework Web, the React starter in `web/` (#41), the demos' Web group to open it (#42), its check on GitHub (#43), its docs (#44) and DNS Dig in DFramework Web, with Online and Local dig (#45), version 4.3.0 (#46), and the warning for an out-of-date DFramework Web build (#47), came after the table below. Export App Deck (#48), the flaky test fix (#49) and Node 22 and 26 for the web (#50) are open, and Signature Manager is on `signature-manager`. Dependabot also opens pull requests of its own, to update libraries. The merged feature branches `fx-busy-overlay`, `fx-collapsible-pane`, `fx-icon-theme`, `d-server`, `state-of-play-dec12`, `port-watch` and `cert-inspector` can be deleted if they're still on GitHub.
+**The work up to #46 is merged:** OS Commander (#27), the checks on GitHub (#28), OS Commander's safety levels (#33), applets (#35), the Plugin Manager (#36), icon colours for applets (#37), the release workflow (#38), demo downloads for releases (#39), the Meta Creator (#40) DFramework Web, the React starter in `web/` (#41), the demos' Web group to open it (#42), its check on GitHub (#43), its docs (#44) and DNS Dig in DFramework Web, with Online and Local dig (#45), version 4.3.0 (#46), the stale-build warning and Node versions (#47), Export App Deck (#48), the flaky App Manager test (#49), and DFramework Web on Node 22, 24 and 26 with Dependabot watching `web/` (#50), came after the table below. Signature Manager is on `signature-manager`, and #52 fixes two more flaky tests. Dependabot also opens pull requests of its own, to update libraries. The merged feature branches `fx-busy-overlay`, `fx-collapsible-pane`, `fx-icon-theme`, `d-server`, `state-of-play-dec12`, `port-watch` and `cert-inspector` can be deleted if they're still on GitHub.
 
 | Pull requests | What | How they reached `main` |
 |---|---|---|

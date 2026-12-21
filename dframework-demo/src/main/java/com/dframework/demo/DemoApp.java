@@ -271,6 +271,8 @@ public final class DemoApp {
         // Builds applet files like Disk Doctor. Its Test run starts this demo again, with --applet and the file.
         DMetaCreator creator = new DMetaCreator(host);
         creator.allowTestRun(DemoApp.class);
+        // Export App Deck…: a zip of the App Deck, from this demo's own jars, or from DFramework Web's build.
+        creator.allowExport(() -> WebLauncher.forExport(DemoApp.class));
         addScreen(admin, screens, cards, "Meta\nCreator", "BOOK02.GIF", "applet-builder", creator);
         // Stop plugins' background work (such as a running dig) when the application exits.
         Runtime.getRuntime().addShutdownHook(new Thread(host::disposeAll, "dframework-plugin-shutdown"));
