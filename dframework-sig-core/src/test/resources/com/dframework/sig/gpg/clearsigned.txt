@@ -1,0 +1,2 @@
+gpg: not a detached signature
+[GNUPG:] FAILURE gpg-exit 33554433
