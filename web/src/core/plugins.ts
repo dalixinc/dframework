@@ -27,6 +27,8 @@ export const KNOWN_PLUGINS: KnownPlugin[] = [
     description: "See a server's whole TLS certificate chain: who it's for, who signed what, and when each certificate expires." },
   { id: 'com.dframework.os', name: 'OS Commander', iconId: 'os-commander',
     description: "See what's in this computer, what it's doing and what's gone wrong, with the command behind every answer." },
+  { id: 'com.dframework.sig', name: 'Signature Manager', iconId: 'shield',
+    description: "Check a download's hash or its GPG signature, and see the keys on this computer's GPG keyring." },
 ];
 
 export function knownPlugin(id: string): KnownPlugin | undefined {

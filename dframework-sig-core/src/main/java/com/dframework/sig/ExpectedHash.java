@@ -97,16 +97,21 @@ public record ExpectedHash(String hex, Optional<String> fileName, Optional<HashA
     /** What's wrong with checking this hash with {@code algorithm}, if anything: its length, or another named algorithm. */
     public Optional<String> problemWith(HashAlgorithm algorithm) {
         if (algorithm().isPresent() && algorithm().get() != algorithm) {
-            return Optional.of("The pasted line is a " + algorithm().get().label() + " hash, not " + algorithm.label()
+            return Optional.of("The pasted line is " + article(algorithm().get()) + " hash, not " + algorithm.label()
                     + ". Choose " + algorithm().get().label() + ".");
         }
         if (hex.length() != algorithm.hexLength()) {
             String could = HashAlgorithm.withHexLength(hex.length()).stream().map(HashAlgorithm::label)
                     .collect(Collectors.joining(" or "));
-            return Optional.of("That hash has " + hex.length() + " hex digits, but a " + algorithm.label() + " hash has "
+            return Optional.of("That hash has " + hex.length() + " hex digits, but " + article(algorithm) + " hash has "
                     + algorithm.hexLength() + ". It looks like " + could + ".");
         }
         return Optional.empty();
+    }
+
+    /** "a SHA-256" but "an MD5", as it's said aloud. */
+    private static String article(HashAlgorithm a) {
+        return (a == HashAlgorithm.MD5 ? "an " : "a ") + a.label();
     }
 
     /** A warning when the text named a file that isn't the one chosen. */

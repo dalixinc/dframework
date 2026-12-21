@@ -526,3 +526,20 @@ table.dig-answers td:last-child { word-break: break-all; }
 .dig-hood summary { cursor: pointer; font-weight: 600; }
 .dig-command { display: flex; align-items: center; gap: 8px; }
 .dig-command code { flex: 1; padding: 5px 8px; border: 1px solid var(--border); border-radius: 4px; background: var(--field); word-break: break-all; }
+
+/* Signature Manager */
+.sig-label { width: 110px; flex-shrink: 0; }
+.sig-indent { margin-left: 122px; }
+.sig-top { align-items: flex-start; }
+.sig-file { flex: 1; min-width: 160px; padding: 5px 8px; border: 1px dashed var(--border); border-radius: 4px; overflow-wrap: anywhere; }
+.sig-expected { flex: 1; font-family: ui-monospace, monospace; resize: vertical; }
+.sig-panel { margin-top: 0; padding: 10px 12px; }
+.sig-entries { list-style: none; padding: 0; margin: 4px 0 4px 122px; max-height: 9em; overflow: auto; border: 1px solid var(--border); border-radius: 4px; }
+.sig-entries button { display: grid; grid-template-columns: minmax(8em, 16em) 1fr; gap: 12px; width: 100%; border: 0; border-radius: 0; background: none; text-align: left; }
+.sig-entries span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sig-entries button[aria-pressed='true'] { background: var(--item-selected); }
+.sig-entries code { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sig-progress { flex: 1; min-width: 120px; }
+.sig-headline { margin: 8px 0 0; font-size: 1.4em; }
+.sig-computed { flex: 1; min-height: 1.4em; padding: 5px 8px; border: 1px solid var(--border); border-radius: 4px; background: var(--field); font-weight: 600; word-break: break-all; }
+.sig-desktop { margin: 6px 0; }

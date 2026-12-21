@@ -77,6 +77,10 @@ class ExpectedHashTest {
                 .endsWith("It looks like SHA-256 or SHA-512/256 or SHA3-256.");
         assertThat(found("SHA512 (x) = " + "a".repeat(128)).problemWith(HashAlgorithm.SHA_256))
                 .contains("The pasted line is a SHA-512 hash, not SHA-256. Choose SHA-512.");
+        assertThat(found(SHA).problemWith(HashAlgorithm.MD5)).get().asString()
+                .startsWith("That hash has 64 hex digits, but an MD5 hash has 32.");
+        assertThat(found("MD5 (x) = " + "a".repeat(32)).problemWith(HashAlgorithm.SHA_256))
+                .contains("The pasted line is an MD5 hash, not SHA-256. Choose MD5.");
     }
 
     @Test
