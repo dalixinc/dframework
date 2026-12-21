@@ -127,6 +127,13 @@ describe('readBackup', () => {
     expect(readBackup(text, applet)).toEqual({ 'dframework-web.deck.disk-doctor.prefs': '{"theme":"dark"}' });
   });
 
+  it("takes the live Cartridges' own choices too", () => {
+    const values = { 'dframework-web.mode.com.dframework.certs': 'online', 'dframework.sig.algorithm': 'SHA-512',
+      'dframework-web.certs.address': 'example.com:8443', 'dframework-web.mode.com.dframework.sig': 'local' };
+    const text = JSON.stringify({ format: 1, kind: 'dframework-web-backup', appDeck: 'disk-doctor', saved: 'now', values });
+    expect(readBackup(text, applet)).toEqual(values);
+  });
+
   it("refuses what isn't a backup of this App Deck", () => {
     expect(() => readBackup('nope', applet)).toThrow("isn't JSON");
     expect(() => readBackup('{}', applet)).toThrow("isn't a DFramework Web backup");

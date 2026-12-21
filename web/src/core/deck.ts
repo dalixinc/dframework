@@ -119,7 +119,11 @@ export function saveOff(applet: Applet, off: string[], storage: Storage | undefi
 
 /** Everything this page keeps in the browser for the App Deck, and DNS Dig's choices, which Backups saves. */
 export function backupKeys(applet: Applet): string[] {
-  return [prefsKey(applet), offKey(applet), 'dframework-web.dig'];
+  return [prefsKey(applet), offKey(applet),
+    // The live Cartridges' own choices: DNS Dig's, Signature Manager's algorithm, Certificate Inspector's
+    // address, and each Cartridge's Local or In-browser choice.
+    'dframework-web.dig', 'dframework.sig.algorithm', 'dframework-web.certs.address',
+    'dframework-web.mode.com.dframework.sig', 'dframework-web.mode.com.dframework.certs'];
 }
 
 export function safeStorage(): Storage | undefined {

@@ -4,9 +4,11 @@ The dframework look in a browser: a web sibling of the Swing and JavaFX demos. I
 breadcrumbs, command palette, light and dark themes, toasts, and Erin's Spectrum icons. It's built with React and
 TypeScript, using Vite.
 
-It has two working Cartridges. **DNS Dig** looks up DNS records from the browser (Online dig) or with this
-computer's `dig` (Local dig). **Signature Manager** checks a file's hash, reading and hashing it in the browser, so
-nothing is uploaded. Everything else runs entirely in the browser.
+It has three working Cartridges. **DNS Dig** looks up DNS records from the browser (Online dig) or with this
+computer's `dig` (Local dig). **Signature Manager** checks a file's hash and its GPG signature in the browser, so
+nothing is uploaded, and lists your GPG keyring in Local mode. **Certificate Inspector** reads certificates you paste
+or choose, in the browser, and inspects a server's chain in Local mode. Each works on any static server; **Local**
+is there when a desktop demo serves the page (below).
 
 Two words used here: a **Cartridge** is one of the capabilities apps are made of (DNS Dig, OS Commander and the
 rest, called plugins in the code), and an **App Deck** is an application made of Cartridges and saved as one file,
@@ -20,7 +22,8 @@ such as Disk Doctor (`applets/disk-doctor.json`).
 | | Toasts | The four kinds of toast (success, info, warning and error), where they appear, and the theme and breadcrumbs switches |
 | | Icons | Every icon in Erin's two packs, in any colour and size, on a light or dark backdrop, with a search and a count |
 | Cartridges | DNS Dig | DNS lookups, live: the desktop's form, results and command, with Online dig or Local dig (below) |
-| | Signature Manager | A file's hash, worked out in the browser and compared with a pasted hash or a checksum file (below) |
+| | Signature Manager | A file's hash and GPG signature, checked in the browser; with Local, your GPG keyring (below) |
+| | Certificate Inspector | Certificates pasted or chosen, read in the browser; with Local, a server's chain (below) |
 | App Decks | Disk Doctor | `applets/disk-doctor.json`, the file the desktop demos run, built into its own Outlook bar, read-only, with sample data |
 
 - **The command palette** opens with <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> or <kbd>F1</kbd>, as on the
@@ -118,8 +121,43 @@ file in pieces and has no MD5 or SHA-3. Nothing is uploaded, so it works on any 
 shows the terminal command that does the same on this computer.
 
 Reading pasted hashes and checksum files is a port of the Java engine (`dframework-sig-core`), with the same
-sentences. Checking GPG signatures and listing the keyring need gpg on the computer, so those tabs point to the
-desktop demos.
+sentences.
+
+**GPG signature:** choose the file, its signature (`.asc`, `.sig` or `.gpg`, armoured or binary) and the
+publisher's public key file, then **Verify**. [OpenPGP.js](https://openpgpjs.org/) checks it in the browser against
+that key file only, streaming the file through with progress and **Stop**, and the results use the desktop's words:
+a good signature (check the fingerprint with the publisher), a bad one, the wrong key, an expired or revoked key, or
+why it couldn't check. OpenPGP.js is loaded only when **Verify** is pressed. It needs the browser's WebCrypto, which
+browsers give only to secure pages (https, or `localhost` and `127.0.0.1`), so on plain http from another computer
+the tab says so; the hash check still works there.
+
+**Keys:** in **Local** mode, the desktop demo lists your keyring with the desktop's engine, read-only, with a key
+icon for public keys and a padlock for private ones. Double-click a public key to see it as text; private keys are
+never shown or sent. **In-browser**, the tab says plainly that a browser can't read your keyring.
+
+## Certificate Inspector
+
+The desktop Certificate Inspector's table (Role, Issued to, Issued by, Expires, Key) and each certificate's
+details, with **Copy PEM**, **Copy fingerprint** and **Under the hood**.
+
+- **In-browser:** paste PEM, or choose `.pem`, `.crt`, `.cer` or `.der` files (several, or a bundle).
+  `src/cartridges/certs/x509.ts`, a small reader of our own, reads them: a certificate is a fixed structure, so
+  no library is needed, and it works on any page. It reads them only; trust isn't checked, and the page says so.
+  Its tests check it against what the Java side says of the same sample certificates (`samples/expected.json`).
+- **Local:** type a server and press **Inspect**. The demo connects and checks the chain against Java's trusted
+  roots, as the desktop does, and records it in the audit log. A page can't open a connection to read a server's
+  certificates itself, so this needs Local.
+
+## Local and In-browser
+
+Each working Cartridge chooses where its work happens, above its form. **Local** is offered when a desktop demo
+serves the page (**Web › DFramework Web**), and is then the starting choice; each Cartridge remembers the choice you
+make. Anywhere else, Local is off with the reason beside it.
+
+**A web page can't look at your computer, and mustn't.** It can't run programs, read files or your keyring, or open
+its own connections to servers, or any website could. So the page never tries: it asks one fixed address on its own
+server, `./dframework-api/status`, once (`src/core/localApi.ts`), and that answer says what Local can do. On a
+plain static server nothing answers there, and that's all.
 
 ## How it's put together
 
@@ -133,14 +171,18 @@ web/
     App.tsx             the shell: header, Outlook bar, breadcrumbs, screen, status bar, palette
     DeckApp.tsx         the shell for an exported App Deck: its own bar, then Admin
     styles.css          FlatLaf Light's and Dark's colours, and the shell's look
-    core/               no React: the palette's ranking, icon addresses, the applet reader, saved choices
+    core/               no React: the palette's ranking, icon addresses, the applet reader, saved choices,
+                        and the local bridge (localApi.ts)
     cartridges/dig/     no React: DNS Dig's options and input rules (the desktop's), Online and Local dig,
                         reading DNS JSON, and saved answers (samples/) that the tests read
     cartridges/sig/     no React: Signature Manager's algorithms, pasted hashes and checksum files (the
-                        desktop's), hashing a file in pieces, and its words
-    shell/              the Outlook bar, breadcrumbs, command palette, toasts and switch
-    screens/            Welcome, Toasts, Icons, DNS Dig, Signature Manager, Disk Doctor, and an App Deck's Admin
-                        screens
+                        desktop's), hashing a file in pieces, GPG checks with OpenPGP.js, and its words;
+                        samples/gpg holds the signatures and public keys its tests check
+    cartridges/certs/   no React: the X.509 reader and Certificate Inspector's words; samples/ holds the
+                        certificates its tests read, and what Java says of them
+    shell/              the Outlook bar, breadcrumbs, command palette, toasts, switch, and Local / In-browser
+    screens/            Welcome, Toasts, Icons, DNS Dig, Signature Manager, Certificate Inspector, Disk Doctor,
+                        and an App Deck's Admin screens
 ```
 
 **Erin's icons aren't copied into the repository twice.** Before `dev`, `build` and `test`, npm runs
@@ -159,10 +201,11 @@ list each icon's id, label and group, and `applets/disk-doctor.json`. Vite then 
 **Disk Doctor is read as it is.** Applet files allow `//` comments and a comma after the last item, which plain
 `JSON.parse` doesn't. `src/core/applet.ts` removes both first, leaving quoted text alone.
 
-**Local dig is the desktop's DNS Dig, run for the page.** The demos serve a small API beside the files, at
-`./dframework-api/` (module `dframework-web-api`). It answers only this computer, only GET, only its own address
-and port, and never other websites. It checks every request again with DNS Dig's own Java rules, runs `dig`
-without a shell, at most two at once, and sends back DNS Dig's own reading of the output. The page finds it with a
+**Local mode is the desktop's own engines, run for the page.** The demos serve a small API beside the files, at
+`./dframework-api/` (module `dframework-web-api`): `dig`, `certs` and `sig/keys`. It answers only this computer,
+only GET, only its own address and port, and never other websites. Each address does one fixed job, checks what
+it's given again with that Cartridge's own Java rules, never runs a shell, runs at most two at once, only looks
+(nothing is changed), and is recorded in the audit log as the desktop records it, marked "via DFramework Web". The page finds it with a
 relative address, so a 404 or anything that isn't its JSON simply means it isn't there. See the Technical
 Manual, §6.31.
 
@@ -174,9 +217,10 @@ Admin screens it has. Before drawing anything, `src/main.tsx` asks for `./app-de
   DFramework Web, unchanged;
 - **an App Deck:** `DeckApp`, with the App Deck's name on the tab and at the top, its own groups, then **Admin**:
   Settings, Backups, About DFramework and the Plugin Manager. `export.json` can leave out Backups, never the other
-  three. DNS Dig works live; every other Cartridge shows the Disk Doctor screen's read-only preview, labelled
-  *Preview*. The Plugin Manager turns Cartridges off in this browser, keeping one on. Its settings are kept under
-  the App Deck's id (`dframework-web.deck.<id>.…`), and Backups saves and restores exactly those, and DNS Dig's;
+  three. DNS Dig, Signature Manager and Certificate Inspector work live (`LIVE` in `DeckApp.tsx`); every other
+  Cartridge shows the Disk Doctor screen's read-only preview, labelled *Preview*. The Plugin Manager turns Cartridges off in this browser, keeping one on. Its settings are kept under
+  the App Deck's id (`dframework-web.deck.<id>.…`), and Backups saves and restores exactly those, and the live
+  Cartridges' own choices (`backupKeys` in `src/core/deck.ts`);
 - **anything else**, such as a file `readApplet` can't read: a page saying what's wrong with it.
 
 **What's not here yet:** Classic icons, other Cartridges with live data, and editing App Decks. The plugins' names and

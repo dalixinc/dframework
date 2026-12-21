@@ -325,10 +325,10 @@ public final class HelloFxPlugin implements FxPlugin {
 | **App Manager** | `dframework-apps` | `dframework-apps-fx` | Quit, force quit, restart, reset or restore a misbehaving app, and restart the services behind sound and the clipboard. Linux and Windows. |
 | **D Server** | `dframework-serve` | `dframework-serve-fx` | Serves a folder over HTTP and lists each request live, with the equivalent `jwebserver` command. Local only unless shared on the network; hidden files stay private. |
 | **Port Watch** | `dframework-ports` | `dframework-ports-fx` | Every port a program is listening on, who can reach it, and the connections it has, from `ss` (Linux) or PowerShell (Windows). **Show in App Manager** selects the app that owns it. Read-only. |
-| **Certificate Inspector** | `dframework-certs` | `dframework-certs-fx` | A server's whole TLS chain: who each certificate is for, who signed it, when it expires, and the trusted root it leads to. Checks it as an HTTPS client would, says what's wrong in words, and shows the `openssl s_client` command for the same chain. |
+| **Certificate Inspector** | `dframework-certs` | `dframework-certs-fx` | A server's whole TLS chain: who each certificate is for, who signed it, when it expires, and the trusted root it leads to. Checks it as an HTTPS client would, says what's wrong in words, and shows the `openssl s_client` command for the same chain. DFramework Web has it too: certificates pasted or chosen, read in the browser, and a server's chain in Local mode. |
 | **OS Commander** | `dframework-os` | `dframework-os-fx` | What's in this computer, and 89 read-only operations (48 Linux, 31 Windows, 10 macOS) in plain words, with the command behind each. History with replay, settings, safety levels, and operations of your own, confirmed before their first run. All but the Arch and winget ones have run for real on GitHub's computers; still to be tried on a real Windows desktop and on Arch. |
 
-| **Signature Manager** | `dframework-sig` | `dframework-sig-fx` | Checks a download's hash (SHA-256 and ten others, MD5 marked weak and deprecated), pasted or from a checksum file, or its GPG signature with the gpg on the computer: against the keyring, or the publisher's key file in a temporary keyring that's deleted afterwards. Lists the keyring's keys, a key for public and a padlock for private. Never changes the keyring. DFramework Web has its hash check too. |
+| **Signature Manager** | `dframework-sig` | `dframework-sig-fx` | Checks a download's hash (SHA-256 and ten others, MD5 marked weak and deprecated), pasted or from a checksum file, or its GPG signature with the gpg on the computer: against the keyring, or the publisher's key file in a temporary keyring that's deleted afterwards. Lists the keyring's keys, a key for public and a padlock for private. Never changes the keyring. DFramework Web has it too: hash and GPG signature checks in the browser, and the keyring's list in Local mode. |
 
 All nine share their engine (a `*-core` module), settings and audit history between the two toolkits, and all nine have "Under the hood". All but Signature Manager have "Explain with AI", which its brief left out of V1.
 
@@ -427,14 +427,14 @@ As each JavaFX component was written, Claudelet moved the part that doesn't draw
 - **Headless first:** most component tests need no display.
 - **Seams instead of robots:** tests inject stand-ins (a `ConfirmCloser.Prompt` instead of a real dialog, `echo` and `sleep` instead of dig, a local fake server instead of Claude, a temporary git repository built by the test).
 
-### Results (21 Dec, on `signature-manager`)
+### Results (21 Dec, on `fixes-and-web-cartridges`)
 
-**956 tests, no failures, two skipped** (Quartus counted 387 on 9 Dec; 598 on 13 Dec, before the icon gallery and OS Commander; 872 on 20 Dec, then 893 with Export App Deck, before Signature Manager). A third is skipped when port 8100 is busy, as it is while a demo serves DFramework Web. Signature Manager's real-gpg tests skip themselves where gpg isn't installed; here none did. DFramework Web has 119 more, run by `npm test` in `web/`.
+**969 tests, no failures, two skipped** (Quartus counted 387 on 9 Dec; 598 on 13 Dec, before the icon gallery and OS Commander; 872 on 20 Dec, then 893 with Export App Deck, and 956 with Signature Manager). The disk was nearly full here, so the 18 export tests in `dframework-demo` and `dframework-fx-demo`, which make real jlink and jpackage images, last ran in the morning, all passing; GitHub runs everything. A third is skipped when port 8100 is busy, as it is while a demo serves DFramework Web. Signature Manager's real-gpg tests skip themselves where gpg isn't installed; here none did. DFramework Web has 153 more, run by `npm test` in `web/`.
 
 | Module | Tests |
 |---|---|
 | `dframework-swing` | 176 |
-| `dframework-core` | 169 |
+| `dframework-core` | 170 |
 | `dframework-os-core` | 114 |
 | `dframework-fx` | 103 |
 | `dframework-time-core` | 50 |
@@ -443,11 +443,13 @@ As each JavaFX component was written, Claudelet moved the part that doesn't draw
 | `dframework-git-core` | 33 |
 | `dframework-dig-core` | 27 |
 | `dframework-serve-core` | 22 |
-| `dframework-demo` | 20 |
-| `dframework-certs-core`, `dframework-os-fx`, `dframework-os` | 16 each |
+| `dframework-demo` | 23 |
+| `dframework-certs-core` | 17 |
+| `dframework-os-fx`, `dframework-os` | 16 each |
 | `dframework-ports-core` | 14 |
-| `dframework-fx-demo` | 11 |
-| `dframework-ai`, `dframework-ports-fx`, `dframework-ports`, `dframework-sig`, `dframework-web-api` | 8 each |
+| `dframework-fx-demo` | 14 |
+| `dframework-web-api` | 13 |
+| `dframework-ai`, `dframework-ports-fx`, `dframework-ports`, `dframework-sig` | 8 each |
 | `dframework-sig-fx` | 7 |
 | `dframework-git-fx`, `dframework-time-fx` | 6 each |
 | `dframework-certs`, `dframework-serve` | 5 each |
