@@ -6,7 +6,7 @@
 module com.dframework.connectors {
     requires transitive com.dframework.core;
     requires transitive java.sql;   // SampleDatabase throws SQLException
-    requires java.net.http;
+    requires transitive java.net.http;   // RestCall.send takes an HttpClient
     requires jdk.httpserver;
     // The drivers, found by DriverManager through their service files. SQLite's is a module and PostgreSQL's an
     // automatic module, so they're required, to be resolved on the module path. MySQL's has no module name, so it's
