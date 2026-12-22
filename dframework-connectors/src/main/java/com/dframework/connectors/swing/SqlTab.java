@@ -166,7 +166,9 @@ final class SqlTab extends JPanel {
         queryBox.add(under, BorderLayout.SOUTH);
 
         table.setEmptyText("Run a query to see its rows here.");
-        table.setAutoResizeMode(javax.swing.JTable.AUTO_RESIZE_OFF);
+        // Until there are columns the table fills its space, or it would be no width at all and its empty text
+        // wouldn't show; with a result, each column keeps its own width and the table scrolls sideways.
+        table.setAutoResizeMode(javax.swing.JTable.AUTO_RESIZE_SUBSEQUENT_COLUMNS);
         JPanel resultBox = new JPanel(new BorderLayout(0, 4));
         JPanel resultTop = new JPanel(new BorderLayout(8, 0));
         summary.setFont(summary.getFont().deriveFont(Font.BOLD));
@@ -372,6 +374,8 @@ final class SqlTab extends JPanel {
 
     private void show(QueryResult r) {
         last = r;
+        table.setAutoResizeMode(r.columns().isEmpty() ? javax.swing.JTable.AUTO_RESIZE_SUBSEQUENT_COLUMNS
+                : javax.swing.JTable.AUTO_RESIZE_OFF);
         results.setDataVector(r.rows().stream().map(row -> row.toArray()).toArray(Object[][]::new),
                 r.columns().toArray());
         summary.setText(r.summary());
@@ -491,6 +495,7 @@ final class SqlTab extends JPanel {
         }
         last = null;
         results.setDataVector(new Object[0][], new Object[0]);
+        table.setAutoResizeMode(javax.swing.JTable.AUTO_RESIZE_SUBSEQUENT_COLUMNS);
         summary.setText(" ");
         summary.setForeground(new JLabel().getForeground());
         ConnectorsDemoView.say(message, null, "");
@@ -592,6 +597,11 @@ final class SqlTab extends JPanel {
 
     boolean canClear() {
         return clear.isEnabled();
+    }
+
+    /** Whether the empty table fills its space, so its "Run a query…" text can show. */
+    boolean emptyTableFillsItsSpace() {
+        return results.getRowCount() == 0 && table.getScrollableTracksViewportWidth();
     }
 
     JButton clearButton() {

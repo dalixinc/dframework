@@ -234,6 +234,7 @@ class ConnectorsDemoPluginTest {
         assertThat(onEdt(() -> view.sql.clearButton().getAccessibleContext().getAccessibleName()))
                 .isEqualTo("Clear results");
         String sql = onEdt(view.sql::query);
+        assertThat(onEdt(view.sql::emptyTableFillsItsSpace)).isTrue();
         run(view.sql::run);
         idle(view);
         assertThat(onEdt(view.sql::rowCount)).isEqualTo(21);
@@ -243,6 +244,7 @@ class ConnectorsDemoPluginTest {
         run(() -> view.sql.clearButton().doClick());
         assertThat(onEdt(view.sql::rowCount)).isZero();
         assertThat(onEdt(view.sql::columnCount)).isZero();
+        assertThat(onEdt(view.sql::emptyTableFillsItsSpace)).isTrue();
         assertThat(onEdt(view.sql::summary)).isBlank();
         assertThat(onEdt(view.sql::message)).isEmpty();
         assertThat(onEdt(view.sql::canCopy)).isFalse();
