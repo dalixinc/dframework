@@ -29,6 +29,9 @@ export const KNOWN_PLUGINS: KnownPlugin[] = [
     description: "See what's in this computer, what it's doing and what's gone wrong, with the command behind every answer." },
   { id: 'com.dframework.sig', name: 'Signature Manager', iconId: 'shield',
     description: "Check a download's hash or its GPG signature, and see the keys on this computer's GPG keyring." },
+  { id: 'com.dframework.connectors', name: 'Connectors Demo', iconId: 'database',
+    description: 'Try a SQL connector and a REST API connector: query a sample SQLite database (or a MySQL or '
+      + 'PostgreSQL server), and call a sample API that runs on this computer.' },
 ];
 
 export function knownPlugin(id: string): KnownPlugin | undefined {
