@@ -132,7 +132,7 @@ graph LR
     dig["dframework-dig<br/><i>DNS Dig for Swing</i>"] --> swing
     dig --> digcore["dframework-dig-core<br/><i>DNS Dig's engine</i>"]
     digcore --> core
-    swing --> flatlaf["FlatLaf 3.7.2"]
+    swing --> flatlaf["FlatLaf 3.8"]
     swing --> core["dframework-core<br/><i>toolkit-neutral logic</i>"]
     demo -. runtime .-> kunst["libs/kunststoff.jar"]
     demo -. "runtime (ServiceLoader)" .-> dig
@@ -143,7 +143,7 @@ graph LR
     time["dframework-time<br/><i>Time in Java for Swing</i>"] --> swing
     time --> timecore["dframework-time-core<br/><i>Time in Java's engine</i>"]
     timecore --> core
-    timecore --> joda["Joda-Time 2.14.4"]
+    timecore --> joda["Joda-Time 2.15.1"]
     demo -. "runtime (ServiceLoader)" .-> time
     fx["dframework-fx<br/><i>JavaFX (early)</i>"] --> core
     fx --> openjfx["OpenJFX 21.0.12 + AtlantaFX 2.1.0"]
@@ -215,7 +215,7 @@ graph LR
     confx --> concore
     fxdemo -. "runtime (ServiceLoader)" .-> confx
     ai["dframework-ai<br/><i>Claude assistant</i>"] --> core
-    ai --> sdk["Anthropic Java SDK 2.65.0"]
+    ai --> sdk["Anthropic Java SDK 3.18.0"]
     demo -. "runtime (ServiceLoader)" .-> ai
     fxdemo -. "runtime (ServiceLoader)" .-> ai
     buildSrc["buildSrc<br/><i>dframework.java-conventions</i>"] -. configures .-> core
@@ -399,7 +399,8 @@ third-party dependencies, so the Kunststoff problem doesn't arise there.
   Inspector in DFramework Web and its exported App Decks. From 4.4.0 on,
   each pull request raises the third number (4.4.1, 4.4.2, …) until Dale
   calls for 4.5.0, so a build that's behind is easy to spot. 4.4.1
-  brought Connectors Demo, and 4.4.2 its Clear buttons.
+  brought Connectors Demo, 4.4.2 its Clear buttons, and 4.4.3 the
+  newer FlatLaf (3.8) and Anthropic Java SDK (3.18.0).
   `-SNAPSHOT` isn't used while the library is only built from source.
 
 ---
@@ -1974,7 +1975,7 @@ usual way the effect is quoted.
   point of a talk, and the remembered state keeps it open for anyone who
   opens it.
 
-**Joda-Time 2.14.4**, not 2.15.0: when this was written, 2.15.0 was nine
+**Joda-Time 2.15.1**, not 2.15.0: when this was written, 2.15.0 was nine
 days old, and the project uses versions that have had a few weeks in the
 wild.
 

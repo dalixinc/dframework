@@ -4,8 +4,8 @@
 |---|---|
 | **Date** | 22 December 2026 |
 | **`main`** | [`99b85ac`](https://github.com/dalixinc/dframework/commit/99b85ac), "Merge pull request #55 from dalixinc/connectors-demo" (22 Dec) |
-| **Version** | 4.4.2 on this branch, 4.4.1 on `main` (4.4.0, 4.3.0, 4.2.0, 4.1.2, 4.1.1 and 4.1.0 before that, 4.0.0 at the revival), shown at the right of both demos' status bars, in *Help › About DFramework*, and in DFramework Web's status bar |
-| **Open work** | Connectors Demo's Clear buttons, and Signature Manager in Swing exports made from the JavaFX demo, on the branch `connectors-demo-clear`, as 4.4.2. Dale's tests of OS Commander on Windows and Arch, of Export App Deck on Windows, and of Signature Manager with Gpg4win, are still to come. |
+| **Version** | 4.4.3 on this branch, 4.4.2 on `main` (4.4.1, 4.4.0, 4.3.0, 4.2.0, 4.1.2, 4.1.1 and 4.1.0 before that, 4.0.0 at the revival), shown at the right of both demos' status bars, in *Help › About DFramework*, and in DFramework Web's status bar |
+| **Open work** | The two Dependabot library updates, FlatLaf 3.8 (#32) and Anthropic Java SDK 3.18.0 (#53), together on the branch `library-updates-4.4.3`, as 4.4.3. Dale's tests of OS Commander on Windows and Arch, of Export App Deck on Windows, and of Signature Manager with Gpg4win, are still to come. |
 | **Repository** | https://github.com/dalixinc/dframework (public) |
 
 *A living document. It will be edited as the work moves on. It describes the branch `connectors-demo-clear`, which is `main` after #55 plus Connectors Demo's Clear buttons and the Signature Manager export fix.*
@@ -95,7 +95,7 @@ The commit messages on the JavaFX branches carry a "Co-Authored-By" line for Cla
 | Versions | A **version catalogue**, `gradle/libs.versions.toml` |
 | Compiler strictness | `-Xlint:all,-this-escape -Werror`: every warning fails the build, except the `this-escape` lint, which is noise in Swing constructors |
 | Tests | **JUnit 6.1.3** (Jupiter) and **AssertJ 3.27.7** |
-| Other libraries | FlatLaf 3.7.2 (Swing themes); OpenJFX (JavaFX) 21.0.12; AtlantaFX 2.1.0 (JavaFX themes); Anthropic Java software development kit (SDK) 2.65.0, for the Claude helper; Joda-Time 2.14.4 (the Time in Java plugin); Kunststoff (2004), vendored in `libs/kunststoff.jar` |
+| Other libraries | FlatLaf 3.8 (Swing themes); OpenJFX (JavaFX) 21.0.12; AtlantaFX 2.1.0 (JavaFX themes); Anthropic Java software development kit (SDK) 3.18.0, for the Claude helper; Joda-Time 2.15.1 (the Time in Java plugin); Kunststoff (2004), vendored in `libs/kunststoff.jar` |
 | Publishing | `maven-publish` to the local Maven repository (`publishToMavenLocal`) for `dframework-core` and `dframework-swing`. Not on Maven Central yet. |
 | Speed | Gradle configuration cache, build cache and parallel builds are switched on in `gradle.properties` |
 
@@ -479,7 +479,7 @@ Results are written as XML under each module's `build/test-results/test/`. For t
 
 ## 9. Branches and pull requests
 
-**The work up to #55 is merged:** OS Commander (#27), the checks on GitHub (#28), OS Commander's safety levels (#33), applets (#35), the Plugin Manager (#36), icon colours for applets (#37), the release workflow (#38), demo downloads for releases (#39), the Meta Creator (#40) DFramework Web, the React starter in `web/` (#41), the demos' Web group to open it (#42), its check on GitHub (#43), its docs (#44) and DNS Dig in DFramework Web, with Online and Local dig (#45), version 4.3.0 (#46), the stale-build warning and Node versions (#47), Export App Deck (#48), the flaky App Manager test (#49), DFramework Web on Node 22, 24 and 26 with Dependabot watching `web/` (#50), Signature Manager (#51), two more flaky tests (#52), and Signature Manager and Certificate Inspector live in DFramework Web, with Local and In-browser, as 4.4.0 (#54), and Connectors Demo as 4.4.1 (#55), came after the table below. Connectors Demo's Clear buttons and the Signature Manager export fix are on `connectors-demo-clear`. Dependabot also opens pull requests of its own, to update libraries. The merged feature branches `fx-busy-overlay`, `fx-collapsible-pane`, `fx-icon-theme`, `d-server`, `state-of-play-dec12`, `port-watch` and `cert-inspector` can be deleted if they're still on GitHub.
+**The work up to #56 is merged:** OS Commander (#27), the checks on GitHub (#28), OS Commander's safety levels (#33), applets (#35), the Plugin Manager (#36), icon colours for applets (#37), the release workflow (#38), demo downloads for releases (#39), the Meta Creator (#40) DFramework Web, the React starter in `web/` (#41), the demos' Web group to open it (#42), its check on GitHub (#43), its docs (#44) and DNS Dig in DFramework Web, with Online and Local dig (#45), version 4.3.0 (#46), the stale-build warning and Node versions (#47), Export App Deck (#48), the flaky App Manager test (#49), DFramework Web on Node 22, 24 and 26 with Dependabot watching `web/` (#50), Signature Manager (#51), two more flaky tests (#52), and Signature Manager and Certificate Inspector live in DFramework Web, with Local and In-browser, as 4.4.0 (#54), Connectors Demo as 4.4.1 (#55), and its Clear buttons with the Signature Manager export fix as 4.4.2 (#56), came after the table below. The library updates are on `library-updates-4.4.3`. Dependabot also opens pull requests of its own, to update libraries. The merged feature branches `fx-busy-overlay`, `fx-collapsible-pane`, `fx-icon-theme`, `d-server`, `state-of-play-dec12`, `port-watch` and `cert-inspector` can be deleted if they're still on GitHub.
 
 | Pull requests | What | How they reached `main` |
 |---|---|---|
