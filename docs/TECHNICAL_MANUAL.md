@@ -399,7 +399,7 @@ third-party dependencies, so the Kunststoff problem doesn't arise there.
   Inspector in DFramework Web and its exported App Decks. From 4.4.0 on,
   each pull request raises the third number (4.4.1, 4.4.2, …) until Dale
   calls for 4.5.0, so a build that's behind is easy to spot. 4.4.1
-  brought Connectors Demo.
+  brought Connectors Demo, and 4.4.2 its Clear buttons.
   `-SNAPSHOT` isn't used while the library is only built from source.
 
 ---
@@ -2981,7 +2981,12 @@ status, outcome, time), `sample-api-start`, `sample-api-stop` and
 driver, URL, every driver setting with the password as `••••••`, how it's
 read-only, the limits) or the request, then a `DCommandPane` or
 `FxCommandPane` with the statement or request line and the session's
-`connect`, `query` and `request` entries. In JavaFX, Under the hood's
+`connect`, `query` and `request` entries. Each tab's **Clear** (beside
+*Copy rows*, and beside the response's status) empties only what came back,
+and the message, and forgets the last result; it's off while a query or
+request runs, records nothing, closes no connection, and hands the focus to
+the SQL text or the address. Both are the screens' own: the engine is
+unchanged. In JavaFX, Under the hood's
 content scrolls, so in a 1000×640 window it takes only its share. The
 screens' tests use a temporary sample database
 (`ConnectorsDemoPlugin(Path)`, package-private), closed ports for the
@@ -2993,7 +2998,7 @@ for it yet.
 
 ## 7. Testing strategy
 
-**1009 tests**, all run by `./gradlew build`, at home and on GitHub.
+**1020 tests**, all run by `./gradlew build`, at home and on GitHub.
 DFramework Web has 154 more of its own, run by `npm test` in `web/` with
 Vitest and jsdom.
 
@@ -3188,7 +3193,7 @@ static void requireDisplay() {
 | Signature Manager's views | `SigPluginTest` (Swing and JavaFX) points `GNUPGHOME` at a throwaway folder, checks hashes (Pass, Mismatch, a loaded checksum file), the MD5 and SHA-1 notes, the audit records, that no keyring gets made, and lists a key pair made for the test, with a key icon for the public key and a padlock for the private one |
 | querying databases | `SampleDatabaseTest` makes the SQLite sample in a temporary folder and checks every example's answers, the 500-row limit, Reset, and that SQLite itself refuses a change on a read-only connection, guard or no guard. `StatementGuardTest` covers what reads, what's refused and why, one statement at a time, and words hidden in quotes and comments. `ServerConnectionTest` points PostgreSQL and MySQL at a closed local port: the plain message, in under 7 seconds, from the driver itself (never "No suitable driver"), and never the password; and finds all three drivers. No database server is needed |
 | the sample API and REST calls | `SampleApiTest` starts the sample API on a free port and calls every endpoint, a 404 and a 405, a taken port and a closed one, and checks that Under the hood and the audit details hide secret headers and passwords. `DeskAuditTest` searches every audit record for a typed password and a bearer token |
-| Connectors Demo's views | `ConnectorsDemoPluginTest` (Swing and JavaFX) mounts the plugin on a temporary sample database: a query and Under the hood, a refused `DELETE`, Allow changes and Reset (and Allow changes off again when it reopens), both servers on a closed port with the password searched for in the audit log and the settings, and the sample API started, called, stopped and stopped again by closing |
+| Connectors Demo's views | `ConnectorsDemoPluginTest` (Swing and JavaFX) mounts the plugin on a temporary sample database: a query and Under the hood, a refused `DELETE`, Allow changes and Reset (and Allow changes off again when it reopens), both servers on a closed port with the password searched for in the audit log and the settings, the sample API started, called, stopped and stopped again by closing, and Clear on both tabs: what it empties and keeps, before anything has run, off while busy, nothing recorded, and where the focus goes in a real window |
 | exporting Connectors Demo | `AppDeckExportTest` (both demos) makes Swing and JavaFX zips and native app images of it and runs `DriverCheck` with only the export's own jars, on the class path and on the module path; the app images' runtimes must hold `java.sql`, `java.net.http` and `jdk.httpserver` |
 | Port Watch's views | `PortsPluginTest` (Swing and JavaFX) puts Port Watch on an Outlook bar beside a stand-in App Manager with the same id, which records the requests it hears, and hands the view canned scans through `show` |
 | looking at computers we don't have | `TestSystems` describes Zorin, Arch and Windows 11 machines for `FakeComputer`, a `Probe`. `CommanderTest` gives operations sample output and checks the tables; `OperationLibraryTest` checks every bundled file, including that no read-only command contains a word that changes a system |
@@ -3269,6 +3274,11 @@ they do.
   `ConnectorsDemoPluginTest`)
 - an export with no way to find a driver only named in a service file
   (`ExportPartsTest.bindsTheJdksServicesAsJavaWouldButNotDFrameworksOwn`)
+- Signature Manager missing from the Swing Cartridges the JavaFX demo
+  carries for exports, so a Swing export of it made there was refused (the
+  JavaFX demo's `exportsAnAppDeckHoldingEveryCartridgeAsASwingZipHere`)
+- Connectors Demo's empty Swing results table, no width at all with no
+  columns, so its "Run a query…" text never showed
 
 ### Visual verification
 

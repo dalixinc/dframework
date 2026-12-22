@@ -2939,7 +2939,11 @@ rows appear below, with how many and how long it took, such as *21 rows, in 2
 ms.* At most 500 rows are shown; a query with more says so, and suggests a
 `WHERE` or a `LIMIT`. **Stop** asks the database to stop a long query.
 **Copy rows** copies what's shown, as tab-separated text, ready for a
-spreadsheet.
+spreadsheet. **Clear**, beside it, empties the rows, the line above them and
+the message under the query, a refusal or an error included, ready for the
+next try. It keeps what you typed: the SQL text, the database and its
+details, the connection and **Allow changes** stay as they are, and nothing
+is recorded.
 
 The first **Run** connects; later runs use the same connection while the
 details stay the same. The line beside **Example** says what it's connected
@@ -3015,7 +3019,10 @@ DELETE) and type an **address**. The **Headers** box takes one header a
 line, such as `Accept: application/json`; the **Body** box is sent with POST,
 PUT and DELETE, as JSON unless a `Content-Type` header says otherwise. Press
 **Send**. It shows the status and time, such as *200 OK, in 12 ms*, the
-body, and the headers. It waits 5 seconds at most; when nothing answers, it
+body, and the headers. **Clear**, beside the status, empties the status, the
+body, the headers and the message above the request, and keeps the request
+as you typed it (method, address, headers and body). A sample API that's
+running keeps running. It waits 5 seconds at most; when nothing answers, it
 says so:
 
 > Nothing answered at http://127.0.0.1:8765. Is the sample API running?
