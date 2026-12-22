@@ -76,6 +76,7 @@ final class SqlTab extends BorderPane {
     private final Button run = new Button("Run");
     private final Button stop = new Button("Stop");
     private final Button copy = new Button("Copy rows");
+    private final Button clear = new Button("Clear");
     private final Label message = ConnectorsDemoView.sentence();
     private final Label summary = new Label(" ");
     private final TableView<List<String>> table = new TableView<>();
@@ -109,6 +110,8 @@ final class SqlTab extends BorderPane {
         run.setTooltip(new Tooltip("Run the statement (Ctrl+Enter)"));
         stop.setTooltip(new Tooltip("Ask the database to stop the statement"));
         copy.setTooltip(new Tooltip("Copy the rows shown, as tab-separated text"));
+        clear.setTooltip(new Tooltip("Clear the results. The SQL text stays as it is."));
+        clear.setAccessibleText("Clear results");
         connection.setDisable(true);
 
         HBox first = row(new Label("Database"), kind, reset, gap(), allowChanges, disconnect);
@@ -119,7 +122,7 @@ final class SqlTab extends BorderPane {
         VBox top = new VBox(6, first, serverRow, third);
         setTop(top);
 
-        for (Button b : List.of(run, stop, copy, reset, disconnect)) {
+        for (Button b : List.of(run, stop, copy, clear, reset, disconnect)) {
             b.setMinWidth(Region.USE_PREF_SIZE);
         }
         query.setMinHeight(56);
@@ -137,7 +140,7 @@ final class SqlTab extends BorderPane {
         summary.setStyle("-fx-font-weight: bold;");
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
-        HBox resultTop = new HBox(8, summary, spacer, copy);
+        HBox resultTop = new HBox(8, summary, spacer, copy, clear);
         resultTop.setAlignment(Pos.CENTER_LEFT);
         VBox resultBox = new VBox(4, resultTop, table);
         resultBox.setMinHeight(140);
@@ -161,6 +164,7 @@ final class SqlTab extends BorderPane {
         run.setOnAction(e -> run());
         stop.setOnAction(e -> stop());
         copy.setOnAction(e -> copyRows());
+        clear.setOnAction(e -> clear());
         query.setOnKeyPressed(e -> {
             if (e.getCode() == KeyCode.ENTER && e.isShortcutDown()) {
                 e.consume();
@@ -190,6 +194,7 @@ final class SqlTab extends BorderPane {
         stop.setGraphic(ConnectorsDemoView.icon("stop"));
         reset.setGraphic(ConnectorsDemoView.icon("refresh"));
         copy.setGraphic(ConnectorsDemoView.icon("copy"));
+        clear.setGraphic(ConnectorsDemoView.icon("clear"));
         disconnect.setGraphic(ConnectorsDemoView.icon("close"));
     }
 
@@ -377,6 +382,7 @@ final class SqlTab extends BorderPane {
         reset.setDisable(on);
         allowChanges.setDisable(on);
         copy.setDisable(on || last == null || last.rows().isEmpty());
+        clear.setDisable(on);
         disconnect.setDisable(on || view.sqlDesk.connectedTo().isEmpty());
         connection.setText(view.sqlDesk.connectedTo().map(c -> "Connected to " + c
                 + (allowChanges.isSelected() ? ", changes allowed." : ", read-only.")).orElse("Not connected."));
@@ -429,6 +435,24 @@ final class SqlTab extends BorderPane {
             busy(false);
         });
         ConnectorsDemoView.background(task, "dframework-connectors-reset");
+    }
+
+    /**
+     * Empties the results: the table, the summary and the message, and forgets the last result. The SQL text, the
+     * database and its details, the connection and "Allow changes" stay as they are. Nothing is recorded.
+     */
+    void clear() {
+        if (isBusy()) {
+            return;
+        }
+        last = null;
+        table.getItems().clear();
+        table.getColumns().clear();
+        summary.setText(" ");
+        summary.setStyle("-fx-font-weight: bold;");
+        ConnectorsDemoView.say(message, null, "");
+        busy(false);
+        query.requestFocus();
     }
 
     private void copyRows() {
@@ -499,6 +523,30 @@ final class SqlTab extends BorderPane {
 
     int rowCount() {
         return table.getItems().size();
+    }
+
+    int columnCount() {
+        return table.getColumns().size();
+    }
+
+    String query() {
+        return query.getText();
+    }
+
+    boolean canCopy() {
+        return !copy.isDisabled();
+    }
+
+    boolean canClear() {
+        return !clear.isDisabled();
+    }
+
+    Button clearButton() {
+        return clear;
+    }
+
+    boolean queryHasFocus() {
+        return query.isFocused();
     }
 
     String cell(int row, int column) {
