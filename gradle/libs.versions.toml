@@ -6,6 +6,9 @@ anthropic = "2.65.0"
 joda-time = "2.15.1"
 javafx = "21.0.12"
 atlantafx = "2.1.0"
+sqlite-jdbc = "3.55.0.0"
+postgresql = "42.7.15"
+mysql-connector-j = "26.10.0"
 
 [libraries]
 flatlaf = { module = "com.formdev:flatlaf", version.ref = "flatlaf" }
@@ -16,3 +19,6 @@ assertj-core = { module = "org.assertj:assertj-core", version.ref = "assertj" }
 joda-time = { module = "joda-time:joda-time", version.ref = "joda-time" }
 atlantafx = { module = "io.github.mkpaz:atlantafx-base", version.ref = "atlantafx" }
 anthropic-java = { module = "com.anthropic:anthropic-java", version.ref = "anthropic" }
+sqlite-jdbc = { module = "org.xerial:sqlite-jdbc", version.ref = "sqlite-jdbc" }
+postgresql = { module = "org.postgresql:postgresql", version.ref = "postgresql" }
+mysql-connector-j = { module = "com.mysql:mysql-connector-j", version.ref = "mysql-connector-j" }
