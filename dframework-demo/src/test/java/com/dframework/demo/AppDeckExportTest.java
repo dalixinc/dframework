@@ -47,6 +47,28 @@ class AppDeckExportTest {
         return AppletDraft.of(AppletReader.read(Path.of("..", "applets", "disk-doctor.json")));
     }
 
+    /** An App Deck file holding {@code plugins}, one group of them, written where the test can read it. */
+    private AppletDraft deck(String id, String name, List<String> plugins) throws Exception {
+        StringBuilder items = new StringBuilder();
+        for (String plugin : plugins) {
+            items.append(items.isEmpty() ? "" : ", ").append("{\"plugin\": \"").append(plugin).append("\"}");
+        }
+        Path file = Files.writeString(Files.createDirectories(temp.resolve("decks")).resolve(id + ".json"),
+                "{\"format\": 1, \"name\": \"" + name + "\", \"bar\": [{\"group\": \"Cartridges\", \"items\": [" + items + "]}]}");
+        return AppletDraft.of(AppletReader.read(file));
+    }
+
+    /** Every Cartridge this demo has, by id. */
+    private static List<String> everyCartridge() {
+        return DPluginHost.discover().stream().map(DPlugin::id).distinct().sorted().toList();
+    }
+
+    private static List<String> jarsIn(Path lib) throws IOException {
+        try (Stream<Path> files = Files.list(lib)) {
+            return files.map(jar -> jar.getFileName().toString()).toList();
+        }
+    }
+
     private ExportRequest desktop(AppletDraft draft, Path zip, boolean assistant) {
         List<DPlugin> installed = DPluginHost.discover();
         return new ExportRequest(draft, installed, ExportKind.DESKTOP, Toolkit.SWING, assistant, AdminItem.usual(),
@@ -211,6 +233,79 @@ class AppDeckExportTest {
             assertThat(new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8))
                     .contains("App Deck: Disk Doctor", "Every Cartridge it uses is here.");
         }
+    }
+
+    /**
+     * Time in Java's engine requires org.joda.time, an automatic module: Joda-Time has no module-info, only a name in
+     * its manifest. The export once looked for module names in module-infos alone, and stopped, saying it wasn't here.
+     */
+    @Test
+    void exportsTimeInJavaWithJodaTime() throws Exception {
+        Path zip = temp.resolve("time-in-java-swing.zip");
+        AppDeckExporter.export(desktop(deck("time-in-java", "Time in Java", List.of("com.dframework.time")), zip, false),
+                line -> { });
+
+        Path folder = unzip(zip, temp.resolve("time")).resolve("time-in-java-swing");
+        assertThat(jarsIn(folder.resolve("lib"))).anyMatch(jar -> jar.startsWith("dframework-time-core-"))
+                .anyMatch(jar -> jar.startsWith("dframework-time-") && !jar.contains("core"))
+                .anyMatch(jar -> jar.startsWith("joda-time-"));
+        Run check = run(folder, Map.of(), "-cp", folder.resolve("lib") + "/*", Toolkit.SWING.runner(), "--check",
+                folder.resolve("applets/time-in-java.json").toString());
+        assertThat(check.output()).contains("Every Cartridge it uses is here.");
+        assertThat(check.exit()).isZero();
+    }
+
+    /** Every Cartridge in one App Deck, so a Cartridge whose libraries the export can't follow is caught here. */
+    @Test
+    void exportsAnAppDeckHoldingEveryCartridge() throws Exception {
+        List<String> all = everyCartridge();
+        assertThat(all).contains("com.dframework.time", "com.dframework.sig", "com.dframework.certs", "com.dframework.serve");
+        Path zip = temp.resolve("everything-swing.zip");
+        AppDeckExporter.export(desktop(deck("everything", "Everything", all), zip, false), line -> { });
+
+        Path folder = unzip(zip, temp.resolve("everything")).resolve("everything-swing");
+        List<String> jars = jarsIn(folder.resolve("lib"));
+        assertThat(jars).anyMatch(jar -> jar.startsWith("joda-time-"));
+        assertThat(jars).as("nothing twice").doesNotHaveDuplicates();
+        assertThat(jars.stream().map(jar -> jar.replaceAll("-[0-9][^-]*\\.jar$", ""))).as("no library in two versions")
+                .doesNotHaveDuplicates();
+        Run check = run(folder, Map.of(), "-cp", folder.resolve("lib") + "/*", Toolkit.SWING.runner(), "--check",
+                folder.resolve("applets/everything.json").toString());
+        assertThat(check.output()).contains("Every Cartridge it uses is here.");
+        assertThat(check.exit()).isZero();
+    }
+
+    /** Every Cartridge, Time in Java and its Joda-Time included, made into an app image with its own Java. */
+    @Test
+    void makesASelfContainedAppImageHoldingEveryCartridge() throws Exception {
+        org.junit.jupiter.api.Assumptions.assumeTrue(com.dframework.core.export.NativeTools.missing().isEmpty(), "needs jlink and jpackage");
+        Path zip = temp.resolve("everything-native.zip");
+        ExportRequest request = new ExportRequest(deck("everything", "Everything", everyCartridge()), DPluginHost.discover(),
+                ExportKind.NATIVE, Toolkit.SWING, false, Set.of(), Optional.empty(), zip, false);
+        AppDeckExporter.export(request, line -> { });
+
+        Path folder;
+        try (Stream<Path> tops = Files.list(unzip(zip, temp.resolve("everything-native")))) {
+            folder = tops.findFirst().orElseThrow();
+        }
+        Path[] image = nativeImage(folder, "Everything");
+        assertThat(jarsIn(image[1])).anyMatch(jar -> jar.startsWith("joda-time-"));
+        Run own = runWith(image[0], folder, Map.of(), "-Djava.awt.headless=true", "-cp", image[1] + File.separator + "*",
+                Toolkit.SWING.runner(), "--check", image[1].resolve("everything.json").toString());
+        assertThat(own.output()).contains("Every Cartridge it uses is here.");
+        assertThat(own.exit()).isZero();
+    }
+
+    /** An app image's own java, and its app folder, on this system. */
+    private static Path[] nativeImage(Path folder, String app) {
+        String os = System.getProperty("os.name").toLowerCase(java.util.Locale.ROOT);
+        if (os.contains("win")) {
+            return new Path[] {folder.resolve(app + "/runtime/bin/java.exe"), folder.resolve(app + "/app")};
+        } else if (os.contains("mac")) {
+            return new Path[] {folder.resolve(app + ".app/Contents/runtime/Contents/Home/bin/java"),
+                    folder.resolve(app + ".app/Contents/app")};
+        }
+        return new Path[] {folder.resolve(app + "/lib/runtime/bin/java"), folder.resolve(app + "/lib/app")};
     }
 
     @Test

@@ -174,6 +174,8 @@ graph LR
     fxdemo -. "runtime (ServiceLoader)" .-> servefx
     fxdemo --> servecore
     webapi["dframework-web-api<br/><i>DFramework Web's local API</i>"] --> digcore
+    webapi --> certscore
+    webapi --> sigcore
     demo --> webapi
     fxdemo --> webapi
     portscore["dframework-ports-core<br/><i>Port Watch's engine</i>"] --> core
@@ -227,7 +229,7 @@ graph LR
 | `dframework-apps-core` | App Manager's engine, a JPMS module (`com.dframework.apps`) with no user interface, for Linux and Windows. On Linux it reads the installed apps' desktop files, matches the user's processes (`ps`) to them and lists their systemd user services; on Windows one PowerShell listing gives the same (`WindowsApps`). It quits, restarts, resumes, launches, resets and restores, every command run without a shell and returned for showing and auditing. On Linux, Reset moves an app's data into a backup rather than deleting it |
 | `dframework-apps` | App Manager for Swing (`com.dframework.apps.swing`) |
 | `dframework-apps-fx` | App Manager for JavaFX (`com.dframework.apps.fx`), a JPMS module that `provides` an `FxPlugin`. Same engine, same plugin id |
-| `dframework-web-api` | DFramework Web's local API, a JPMS module (`com.dframework.webapi`) with no user interface: `WebApi` answers `/dframework-api/` for the demos' `WebLauncher`, and `DigEndpoint` runs Local dig with DNS Dig's own engine. See [§6.31](#631-dframework-web-web) |
+| `dframework-web-api` | DFramework Web's local API, a JPMS module (`com.dframework.webapi`) with no user interface: `WebApi` answers `/dframework-api/` for the demos' `WebLauncher`: `DigEndpoint` runs Local dig, `CertsEndpoint` inspects a server and `SigEndpoint` lists the GPG keyring, each with its Cartridge's own engine. See [§6.31](#631-dframework-web-web) |
 | `dframework-serve-core` | The D Server's engine, a JPMS module (`com.dframework.serve`) with no user interface: serves a folder with the JDK's own file server (`jdk.httpserver`'s `SimpleFileServer`, the one behind `jwebserver`), reports each request, and gives the equivalent `jwebserver` command |
 | `dframework-serve` | The D Server for Swing (`com.dframework.serve.swing`) |
 | `dframework-serve-fx` | The D Server for JavaFX (`com.dframework.serve.fx`), a JPMS module that `provides` an `FxPlugin`. Same engine, same plugin id |
@@ -381,7 +383,11 @@ third-party dependencies, so the Kunststoff problem doesn't arise there.
   as 4.1.1 did. 4.1.2, with Erin's v2 icons, is an exception: it left
   4.2.0 for OS Commander. 4.3.0 brought DNS Dig to DFramework Web, with
   Online and Local dig. DFramework Web's status bar shows the same version,
-  read from `gradle.properties` when it's built.
+  read from `gradle.properties` when it's built. 4.4.0 brought Export App
+  Deck, Signature Manager, and live Signature Manager and Certificate
+  Inspector in DFramework Web and its exported App Decks. From 4.4.0 on,
+  each pull request raises the third number (4.4.1, 4.4.2, …) until Dale
+  calls for 4.5.0, so a build that's behind is easy to spot.
   `-SNAPSHOT` isn't used while the library is only built from source.
 
 ---
@@ -2480,12 +2486,46 @@ doesn't touch it. Its own `web/README.md` has the layout and the steps.
   the lock file, `gradle.properties` and so on): a `git pull` gives the
   files it changes the time of the pull, so an old build says so. Dale's
   Windows copy once served a build from before #46 without a word.
-- **Local dig, through a local API.** The demos give `WebLauncher` a
+- **What a page can and can't do.** A web page can't run programs, read
+  files or the GPG keyring, or open a TLS or DNS connection of its own, and
+  mustn't be able to, or any website could. So DFramework Web never tries,
+  and never guesses: `src/core/localApi.ts` asks one fixed, relative
+  address, `./dframework-api/status`, once per page, and shares the answer.
+  A 404, an answer that isn't JSON, or no answer means there's no local
+  bridge. The answer says what's offered (`localDig`, `digFound`, `certs`,
+  `sigKeys`, `gpgFound`, `missingGpg`); a demo from before 4.4.0 sends only
+  the first two, and the page reads that as "Local dig only".
+- **Local and In-browser.** `src/shell/ModeSwitch.tsx` is the choice each
+  Cartridge shows, in DNS Dig's style (DNS Dig keeps its own, unchanged).
+  Local is off, with the reason, when the bridge isn't there. Each
+  Cartridge's choice is remembered under `dframework-web.mode.<id>`; with
+  none, Local is used when it's there.
+- **The local bridge.** The demos give `WebLauncher` a
   `WebApi` (module `dframework-web-api`), which it answers at
   `/dframework-api/` beside the files. `DServer` takes it through a
   package-private `start`, so the D Server plugin stays a plain file server.
   It's a module of its own so that the D Server's engine needn't depend on
-  DNS Dig's:
+  the Cartridges' engines. Every address is GET, does one fixed job with a
+  desktop engine, reads its query with `Query` (unknown or repeated
+  parameters refused), runs at most two at once (429 after that), and is
+  audited as the desktop audits it, with `"via": "DFramework Web"`:
+  - **`dig`, `dig/stop`:** Local dig, below.
+  - **`certs?address=…`:** `CertsEndpoint` reads the address by the
+    desktop field's own rule (`CertTarget.filter()`, then
+    `CertTarget.parse`), so it takes what the desktop's field takes, a URL
+    included, rather than a separate host and port. `CertInspector` does the
+    rest, with its own time limit, and the answer is `CertsReport`'s words:
+    the status line and tone, the connection, and for each certificate its
+    role, names, expiry and tone, key, SHA-256, PEM and detail rows.
+  - **`sig/keys`, `sig/key?fingerprint=…`:** `SigEndpoint` lists the keyring
+    with `GpgKeyring.list` and `SigSetup.current()`, as the Keys tab does
+    (with no keyring folder, nothing runs, so asking never makes one), and
+    shows a public key with `GpgKeyring.show` (`--armor --export`). The
+    fingerprint must be 40 or 64 hex digits and a public key on the
+    keyring. A private key is refused with `GpgReport.PRIVATE_NOT_SHOWN`,
+    and the page doesn't ask for one anyway.
+
+  How every address is guarded, and the rest of Local dig:
   - **Who may ask.** GET only, from 127.0.0.1, with a `Host` of `127.0.0.1`
     or `localhost` and this port, so a page on another name pointed at
     127.0.0.1 (DNS rebinding) is refused, and no `Origin` but its own. No
@@ -2520,10 +2560,47 @@ doesn't touch it. Its own `web/README.md` has the layout and the steps.
   the hashing is `@noble/hashes` (audited, no dependencies of its own).
   Reading pasted hashes and checksum files is a port of the Java engine
   with the same sentences, and its tests reuse the Java tests' "abc"
-  vectors. GPG and the keyring need gpg, which a page can't run.
+  vectors.
+- **GPG signatures in the browser** (`src/cartridges/sig/gpgVerify.ts`) use
+  OpenPGP.js 6.3.3 (LGPL-3.0-or-later, used unmodified as a library), the
+  OpenPGP library Proton Mail maintains; its one dependency is
+  `eckey-utils`. It checks a detached signature, armoured or binary, against
+  the key file chosen, never a keyring, streaming the file through
+  `createMessage({ binary: stream })` a piece at a time with progress and
+  Stop. It's loaded with a dynamic `import()`, so it's a chunk of its own
+  (388 KB, 130 KB gzipped), fetched only when **Verify** is pressed; the
+  page itself grew from 313 KB to 346 KB in this release (99 KB to 110 KB
+  gzipped), with both Cartridges and the bridge code. Verdicts follow
+  `GpgReport`'s words for a temporary keyring: good (with the fingerprint
+  reminder), bad, signing key not found, expired or revoked (worked out
+  after a match, as gpg's `EXPKEYSIG` and `REVKEYSIG` are), and couldn't
+  check (clearsigned or inline messages, private keys, not a signature).
+  OpenPGP.js needs WebCrypto, which browsers give only to secure contexts
+  (https, `localhost`, `127.0.0.1`); on plain http from elsewhere the tab
+  says so before anything is chosen. Its tests run in plain Node (OpenPGP.js
+  checks its data is a `Uint8Array` of its own realm, which jsdom's isn't)
+  against signatures and keys made with gpg 2.4 in a throwaway keyring:
+  `src/cartridges/sig/samples/gpg/`, public keys only.
+- **Certificate Inspector in the browser** (`src/screens/CertsScreen.tsx`,
+  `src/cartridges/certs/`). In-browser, pasted PEM or chosen files (PEM,
+  several, or DER) are read by `x509.ts`, DFramework's own reader of about
+  400 lines, rather than a library such as PKI.js: a certificate is a fixed
+  DER structure, the desktop shows a short list of its fields, and it must
+  work on plain-http pages, where `crypto.subtle` is missing (SHA-256 comes
+  from `@noble/hashes`). It reads and doesn't verify, and says so. Names
+  are written as Java's `X500Principal` writes RFC 2253 (keywords CN, C, L,
+  ST, O, OU, STREET, DC and UID; anything else as `oid=#hex`), IPv6 names
+  in Java's long form, and keys and signature algorithms in Java's words.
+  `WebSamplesTest` (certs-core) writes what `CertInfo` says of each sample
+  in `src/cartridges/certs/samples/` to `expected.json` and checks it stays
+  true; `x509.test.ts` checks the reader gives the same, field for field.
+  Local is the bridge's `certs`, so trust is checked only there. There's no
+  Certificate Transparency lookup.
 - **The colours** are FlatLaf Light's and Dark's, as CSS variables in
   `src/styles.css`, and the font size and bar width match the demos.
-- **Not there yet:** Classic icons, other Cartridges with live data, Signature Manager's GPG, and editing App Decks. The
+- **Exported App Decks** run DNS Dig, Signature Manager and Certificate
+  Inspector live (`LIVE` in `src/DeckApp.tsx`); the rest are previews.
+- **Not there yet:** Classic icons, the other Cartridges with live data, checking a GPG signature against the keyring in Local mode (it would mean uploading the file to the demo), and editing App Decks. The
   plugins' names and OS Commander's setting labels are a short copy in
   `src/core/plugins.ts` until the Java side can send them.
 
@@ -2574,7 +2651,14 @@ file exactly as the runner will read it.
    follows two things. One is every package their classes name: each
    `Class` constant, and each type in a descriptor or generic signature,
    read by `ClassReferences` as jdeps does, but without running anything.
-   The other is every module their module-info `requires`. A package in a
+   The other is every module their module-info `requires`. A jar without a
+   module-info, such as Joda-Time's, answers to its automatic module name,
+   as Java gives it on the module path: `Automatic-Module-Name` from its
+   manifest, or else one made from the file name (`joda-time-2.14.4.jar`
+   is `joda.time`, so `requires org.joda.time` needs the manifest's). Before
+   4.4.0 such a jar was found by its packages only, so a `requires` of one
+   stopped the export: Time in Java couldn't be exported. Multi-release
+   jars are read for this Java's version. A package in a
    jar here brings that jar. A package in the JDK is noted for jlink. A
    missing `com.dframework` package, or a missing required module, stops the
    export with its name. A library's other missing packages are left alone,
@@ -2776,8 +2860,8 @@ width. Its icon for now is Erin's `shield`.
 
 ## 7. Testing strategy
 
-**956 tests**, all run by `./gradlew build`, at home and on GitHub.
-DFramework Web has 119 more of its own, run by `npm test` in `web/` with
+**969 tests**, all run by `./gradlew build`, at home and on GitHub.
+DFramework Web has 153 more of its own, run by `npm test` in `web/` with
 Vitest and jsdom.
 
 ### Checks on GitHub
@@ -2903,8 +2987,13 @@ when the run ends, so there's no secret to set up or keep.
 
 **A rehearsal.** A pull request that changes `release.yml`, the release notes,
 or the two JavaFX build files runs it too, as a check called `release`. It
-does everything except make the release. The downloads are kept on the run's
-page for a week as `release-rehearsal`, and the notes are on its summary.
+does everything except make the release, and the notes are on its summary.
+It doesn't keep the downloads: at about 340 MB a run, a week's worth used up
+the account's Actions storage (GitHub Free has 0.5 GB). To look at them, run
+the workflow by hand (*Actions › release › Run workflow*): that rehearsal
+keeps them on the run's page for a day, as `release-rehearsal`. Uploads, here
+and of the build's test reports, never fail a run: with storage full, the run
+still shows the real result.
 
 ### Headless first
 
@@ -3252,8 +3341,12 @@ started from its own files, all showed Disk Doctor's real window.
   not running, or a helper may be counted as its app.
 - **Validator and input-filter messages** are English only. The bundle
   is ready for translations.
-- **DFramework Web looks at the computer only through Local dig.** Disk
-  Doctor shows sample data, read-only. Online dig isn't dig: it can't choose
+- **DFramework Web looks at the computer only through the local bridge**,
+  and only when a demo serves it: Local dig, a server's certificates, and
+  the GPG keyring's list. In-browser, certificates are read but not
+  verified, and GPG signatures are checked against a chosen key file only,
+  and only on a secure page. Disk Doctor shows sample data, read-only.
+  Online dig isn't dig: it can't choose
   a server, trace, use TCP or turn off recursion, and its time is the
   browser's. There are no Classic icons, and the plugins'
   names are a copy kept in `web/src/core/plugins.ts`. The demos serve it on
@@ -3393,9 +3486,11 @@ from the module path, JavaFX's supported setup. Run it with
 - more plugins, written the same way as DNS Dig (ping, traceroute)
 
 **DFramework Web:**
-- ~~a small JSON service on the Java side~~ Begun, December 2026: Local dig.
-  More Cartridges can join it beside `dig`, so the browser can show live data
-  and run App Decks
+- ~~a small JSON service on the Java side~~ Begun, December 2026: Local dig;
+  then Certificate Inspector and Signature Manager's keyring (4.4.0). More
+  Cartridges can join it, so the browser can show live data and run App Decks
+- checking a GPG signature against the keyring in Local mode, by uploading
+  the file to the demo
 - the plugins' names and settings sent by that service, in place of the copy
   in `src/core/plugins.ts`
 - Classic icons, and editing applets as the Meta Creator does

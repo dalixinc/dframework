@@ -19,9 +19,6 @@ export const IDLE = 'Choose a file, then press Check. Paste the hash the publish
 export const CAPTION = 'This browser reads the file itself, in 1 MB pieces, and uploads nothing. In a terminal, '
   + 'this does the same:';
 
-export const GPG_ON_DESKTOP = 'Checking a GPG signature, and the keys on your GPG keyring, need gpg on this computer, '
-  + 'which a browser can\'t run. Use Signature Manager in the Swing or JavaFX demo for those.';
-
 export function status(outcome: Outcome, name: string, id: AlgorithmId, bytes = 0, problem = ''): Status {
   switch (outcome) {
     case 'pass':

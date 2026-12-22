@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DeckApp } from './DeckApp';
 import { readApplet } from './core/applet';
+import { forgetBridge } from './core/localApi';
 import type { ExportSettings } from './core/deck';
 import { readBackup } from './screens/AdminScreens';
 import { ToastProvider } from './shell/Toasts';
@@ -14,9 +15,9 @@ const MANIFESTS: Record<string, string> = {
 
 const ALL: ExportSettings = { admin: ['settings', 'backups', 'about', 'plugins'], madeWith: '4.3.0', exported: '2026-12-20' };
 
-/** Disk Doctor with DNS Dig added, to have a Cartridge that works live. */
+/** Disk Doctor with DNS Dig and Signature Manager added, to have Cartridges that work live. */
 const withDig = readApplet(diskDoctorText.replace('{"plugin": "com.dframework.apps"}',
-  '{"plugin": "com.dframework.apps"}, {"plugin": "com.dframework.dig"}'));
+  '{"plugin": "com.dframework.apps"}, {"plugin": "com.dframework.dig"}, {"plugin": "com.dframework.sig"}'));
 
 async function open(applet = readApplet(diskDoctorText), settings = ALL) {
   render(<ToastProvider><DeckApp applet={applet} settings={settings} fetchText={async (path) => MANIFESTS[path]} /></ToastProvider>);
@@ -33,6 +34,7 @@ function groups(): string[] {
 
 describe('DeckApp', () => {
   beforeEach(() => {
+    forgetBridge();
     vi.stubGlobal('fetch', vi.fn(async () => new Response('Not found', { status: 404 })));   // a static server
   });
 
@@ -75,6 +77,18 @@ describe('DeckApp', () => {
     expect(screen.queryByText('Preview')).toBeNull();
   });
 
+  it('shows Signature Manager live, In-browser on a static server', async () => {
+    await open(withDig);
+    fireEvent.click(bar().getByRole('button', { name: 'Tools' }));
+    fireEvent.click(bar().getByRole('button', { name: 'Signature Manager' }));
+    await act(async () => {});
+    expect(window.location.hash).toBe('#/com.dframework.sig');
+    expect(screen.getByRole('heading', { name: 'Signature Manager' })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'GPG signature' })).toBeTruthy();
+    expect((screen.getByRole('radio', { name: 'In-browser' }) as HTMLInputElement).checked).toBe(true);
+    expect(screen.queryByText('Preview')).toBeNull();
+  });
+
   it('turns a Cartridge off in the Plugin Manager, which takes it off the bar, and keeps one on', async () => {
     await open();
     fireEvent.click(bar().getByRole('button', { name: 'Admin' }));
@@ -111,6 +125,13 @@ describe('readBackup', () => {
     const text = JSON.stringify({ format: 1, kind: 'dframework-web-backup', appDeck: 'disk-doctor', saved: 'now',
       values: { 'dframework-web.deck.disk-doctor.prefs': '{"theme":"dark"}', 'someone-else': 'x' } });
     expect(readBackup(text, applet)).toEqual({ 'dframework-web.deck.disk-doctor.prefs': '{"theme":"dark"}' });
+  });
+
+  it("takes the live Cartridges' own choices too", () => {
+    const values = { 'dframework-web.mode.com.dframework.certs': 'online', 'dframework.sig.algorithm': 'SHA-512',
+      'dframework-web.certs.address': 'example.com:8443', 'dframework-web.mode.com.dframework.sig': 'local' };
+    const text = JSON.stringify({ format: 1, kind: 'dframework-web-backup', appDeck: 'disk-doctor', saved: 'now', values });
+    expect(readBackup(text, applet)).toEqual(values);
   });
 
   it("refuses what isn't a backup of this App Deck", () => {

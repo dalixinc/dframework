@@ -44,7 +44,7 @@ build (`UserGuideExamplesTest`), so they can't drift from the API.
 | `dframework-apps-core` | App Manager's engine (Linux and Windows), with no user interface: which apps and services you're running, and the commands that quit, restart, reset or restore them |
 | `dframework-apps` | **App Manager**, a plugin for Swing, like Windows 11's *Settings › Apps*: quit, force quit, restart or reset a misbehaving app, and restart the services behind sound and the clipboard |
 | `dframework-apps-fx` | **App Manager** for JavaFX: the same tool, settings and audit history as the Swing plugin |
-| `dframework-web-api` | DFramework Web's local API, with no user interface: Local dig for its DNS Dig, run with DNS Dig's own engine, for the demos to serve on this computer only |
+| `dframework-web-api` | DFramework Web's local API, with no user interface, for the demos to serve on this computer only: Local dig, a server's certificate chain and the GPG keyring's list, each run with its Cartridge's own engine |
 | `dframework-serve-core` | The D Server's engine, with no user interface: serves a folder with the JDK's own file server and reports each request |
 | `dframework-serve` | **The D Server**, a plugin for Swing: serve a folder over HTTP, watch the requests arrive, and see the `jwebserver` command that does the same |
 | `dframework-serve-fx` | **The D Server** for JavaFX: the same tool, settings and audit history as the Swing plugin |
@@ -63,7 +63,7 @@ build (`UserGuideExamplesTest`), so they can't drift from the API.
 | `dframework-time-core` | Time in Java's engine, with no user interface: the lessons, the snippet runner (`javax.tools`, in memory), Java syntax colouring and what it reports |
 | `dframework-time` | **Time in Java**, a plugin for talks: Java's date and time APIs from 1996 to today, then GPS and Einstein, every example compiled and run live |
 | `dframework-time-fx` | **Time in Java** for JavaFX: the same lessons, settings and audit history as the Swing plugin |
-| `web/` | **DFramework Web**, not a Gradle module: the dframework look in a browser, with React and TypeScript. The Outlook bar, palette, themes, toasts, Erin's icons, DNS Dig (live), Signature Manager's hash check (live) and Disk Doctor, built with npm. See [below](#dframework-web) |
+| `web/` | **DFramework Web**, not a Gradle module: the dframework look in a browser, with React and TypeScript. The Outlook bar, palette, themes, toasts, Erin's icons, DNS Dig, Signature Manager and Certificate Inspector (all live) and Disk Doctor, built with npm. See [below](#dframework-web) |
 | `dframework-ai` | Claude-backed `AiAssistant` (Anthropic Java SDK), found at runtime in Swing and JavaFX apps alike; powers **Explain with AI** in the plugins |
 
 JavaFX has begun: a spike (`dframework-fx`) proved the build, themes, shared
@@ -313,7 +313,7 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   and plugins name theirs with `iconId()`. Both demos have it under
   *Theme › Icon Set*.
 - **`DFramework.version()`**: the library's version, stamped by the build
-  from `gradle.properties` (now 4.3.0). Both demos show it at the right of
+  from `gradle.properties` (now 4.4.0). Both demos show it at the right of
   the status bar, and so does DFramework Web's and in *Help › About DFramework*.
 
 ## DFramework Web
@@ -321,16 +321,19 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
 `web/` holds **DFramework Web**, a sibling of the demos that runs in a
 browser. It has the Outlook bar, breadcrumbs, command palette, light and dark
 themes, toasts and Erin's Spectrum icons, with Disk Doctor read from the same
-applet file the demos use, live DNS lookups, and Signature Manager's hash
-check, which reads the file in the browser and uploads nothing. It's a starter: it runs entirely in the browser,
-and a later version will talk to the Java side.
+applet file the demos use, and three live Cartridges: DNS Dig, Signature
+Manager (hash and GPG signature checks, done in the browser, uploading
+nothing) and Certificate Inspector (reading certificates in the browser).
+Opened from a demo, each can choose **Local** too, which does the work on
+this computer through the demo: `dig`, inspecting a server, and listing your
+GPG keyring.
 
 It needs [Node.js](https://nodejs.org/) 24 or 26 (long-term support; not 25). From the top folder:
 
 ```sh
 cd web
 npm ci            # installs what package-lock.json lists
-npm test          # 119 tests
+npm test          # 153 tests
 npm run build     # makes web/dist, plain files any web server can serve
 ```
 
@@ -355,7 +358,7 @@ Requires JDK 21 (`JAVA_HOME` must point at it).
 GitHub runs the same build on Linux, Windows and macOS for every pull
 request, and checks DFramework Web when `web/` changes. The Technical Manual's
 [Checks on GitHub](docs/TECHNICAL_MANUAL.md#checks-on-github) says how to
-read it. Pushing a version tag, such as `v4.3.0`, puts the jars and demos you can
+read it. Pushing a version tag, such as `v4.4.0`, puts the jars and demos you can
 run in a draft release: see [Releases](docs/TECHNICAL_MANUAL.md#releases).
 
 ## Third-party look and feels

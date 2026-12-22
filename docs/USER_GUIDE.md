@@ -103,7 +103,7 @@ repositories {
     mavenCentral()
 }
 dependencies {
-    implementation("com.dframework:dframework-swing:4.3.0")
+    implementation("com.dframework:dframework-swing:4.4.0")
 }
 ```
 
@@ -112,7 +112,7 @@ dependencies {
 <dependency>
     <groupId>com.dframework</groupId>
     <artifactId>dframework-swing</artifactId>
-    <version>4.3.0</version>
+    <version>4.4.0</version>
 </dependency>
 ```
 
@@ -230,6 +230,10 @@ Things to try:
   `SHA256SUMS` beside it, press **Load it**, then **Check**. Choose MD5 to see
   its warning. On **Keys**, double-click a key: a public key opens as text, a
   private key (with the padlock) only shows its details.
+- **Web › DFramework Web**, then **Cartridges › Certificate Inspector**: with
+  **Local**, inspect `github.com` as the desktop does. Switch to
+  **In-browser** and paste a certificate instead. On **Signature Manager**'s
+  **Keys** tab, Local lists your GPG keyring.
 - **Admin › Plugin Manager** (both demos): turn **D Server** off and watch it
   leave the bar, then turn it on again. Choose **OS Commander** to change its
   settings from there.
@@ -242,7 +246,9 @@ Things to try:
   same with `:dframework-fx-demo:run` for JavaFX.
 - **Web › DFramework Web** (both demos): once it's built (`cd web`, `npm ci`,
   `npm run build`), **Open DFramework Web** serves it on this computer and
-  opens it in your browser. Closing the demo stops it. See
+  opens it in your browser. Closing the demo stops it. Opened this way, its
+  Cartridges can choose **Local**, which does the work on this computer
+  through the demo. See
   [chapter 30](#30-dframework-web-the-dframework-look-in-a-browser).
 - **Help › About DFramework**: the library's version, also at the right of
   the status bar.
@@ -1736,11 +1742,17 @@ zip is put where you chose.
   or in a folder: Nginx, Apache, GitHub Pages, the D Server, or
   `python3 -m http.server` to try it. It opens straight into the App Deck.
   Its bar has the App Deck's own groups, then Admin, and none of DFramework
-  Web's own screens. DNS Dig works live there, with Online dig. The other
-  Cartridges show their settings and sample data, labelled as a preview.
+  Web's own screens. DNS Dig, Signature Manager and Certificate Inspector
+  work live there, in the browser, on any server. The other Cartridges show
+  their settings and sample data, labelled as a preview.
 
 Each zip has a `README.txt` saying how to start it and a `CONTENTS.txt`
 listing its Cartridges and every jar.
+
+Every Cartridge can be exported, in every kind, from both demos. That
+includes Time in Java, whose Joda-Time library has no module description of
+its own: the export finds it by the name Java gives it, as Java does when
+the App Deck runs.
 
 ### AI assistance: `AiAssistant`
 
@@ -2504,6 +2516,22 @@ With an AI assistant set up, **Explain with AI** explains the chain: what
 each certificate is for, who vouches for whom, and what to do about any
 problem.
 
+### In DFramework Web
+
+DFramework Web has Certificate Inspector too, under **Cartridges ›
+Certificate Inspector**, with the same table and details. It has two modes:
+- **In-browser:** paste certificates, or choose `.pem`, `.crt`, `.cer` or
+  `.der` files (a chain or a bundle is fine). The browser reads them itself
+  and uploads nothing. It reads them only: whether they're trusted isn't
+  checked, and the page says so.
+- **Local:** when a demo opened the page (**Web › DFramework Web**), type a
+  server and press **Inspect**. The demo connects and checks the chain
+  exactly as this chapter describes, and records it in the audit log.
+
+A web page can't open a connection to a server and read its certificates,
+which is why inspecting a server needs Local. See
+[chapter 30](#local-and-in-browser).
+
 ```java
 // The engine, without a user interface:
 CertInspector.Inspection inspection = new CertInspector().inspect(CertTarget.parse("github.com").orElseThrow());
@@ -2843,11 +2871,23 @@ result, and whether a temporary keyring was used, never what's in a file.
 
 ### In DFramework Web
 
-DFramework Web has Signature Manager's hash check too, under
-**Cartridges › Signature Manager**. The browser reads the chosen or dropped
-file itself, a megabyte at a time, so nothing is uploaded. GPG and the
-keyring need gpg on the computer, which a browser can't run, so those tabs
-point you to the demos.
+DFramework Web has Signature Manager too, under **Cartridges › Signature
+Manager**:
+- **Hash check:** the browser reads the chosen or dropped file itself, a
+  megabyte at a time, so nothing is uploaded.
+- **GPG signature:** choose the file, its signature file and the
+  publisher's public key file, then press **Verify**. The browser checks
+  the signature itself, against that key file only, so your keyring isn't
+  used or changed. The results and their words are this chapter's: a good
+  signature reminds you to check the key's fingerprint with the publisher.
+  Browsers only allow this on secure pages: from this computer (as **Web ›
+  DFramework Web** serves it) or over https. On plain http from another
+  computer, the tab says so, and the hash check still works.
+- **Keys:** with **Local** chosen, when a demo opened the page, the demo
+  lists your keyring as this chapter's Keys tab does, with a key for each
+  public key and a padlock for each private key. Double-click a public key
+  to see it as text. Private keys are never shown. **In-browser**, the tab
+  says a browser can't read your keyring.
 
 ```java
 // The engine, without a user interface:
@@ -2938,8 +2978,8 @@ DFramework's own text, such as dialog titles and validation messages, is in
 ### The version: `DFramework.version()`
 
 ```java
-String v = DFramework.version();               // "4.3.0"
-JLabel about = new JLabel(DFramework.nameAndVersion());   // "DFramework 4.3.0"
+String v = DFramework.version();               // "4.4.0"
+JLabel about = new JLabel(DFramework.nameAndVersion());   // "DFramework 4.4.0"
 ```
 
 The build stamps the version from `gradle.properties` into the jar, so it
@@ -3025,8 +3065,10 @@ in the repository's `web/` folder, built with React and TypeScript, using
 Vite. It has the same Outlook bar, breadcrumbs, command palette, light and
 dark themes and toasts, with Erin's Spectrum icons.
 
-Its working Cartridges (plugins) are DNS Dig and Signature Manager's hash
-check. Everything else runs entirely in the browser.
+Its working Cartridges (plugins) are DNS Dig, Signature Manager and
+Certificate Inspector. Each works in the browser on any web server, and
+some can do more on this computer when a demo serves the page: see
+[Local and In-browser](#local-and-in-browser).
 
 | On the bar | Screen | What it shows |
 |---|---|---|
@@ -3034,7 +3076,8 @@ check. Everything else runs entirely in the browser.
 | | Toasts | The four kinds of toast, where they appear, and the theme and breadcrumbs switches |
 | | Icons | Every icon in Erin's two packs, in any colour and size, on a light or dark backdrop, with a search |
 | Cartridges | DNS Dig | Live DNS lookups, with the desktop's form and results: Online dig or Local dig |
-| | Signature Manager | A live hash check of a file you choose or drop: it's read and hashed in the browser, never uploaded. GPG needs a demo |
+| | Signature Manager | Hash checks and GPG signature checks in the browser, nothing uploaded; with Local, your GPG keyring's keys |
+| | Certificate Inspector | Certificates you paste or choose, read in the browser; with Local, a server's chain, checked as the desktop does |
 | App Decks | Disk Doctor | `applets/disk-doctor.json`, the same file the demos run, read-only, with sample data |
 
 ### Build it
@@ -3062,7 +3105,7 @@ else, it says it can't find a lock file.
   If it was built before the latest changes, after a `git pull` say, the
   screen says so: the page would be the old version. Run `npm run build`
   again. The version on the page's status bar, such as **DFramework Web
-  4.3.0**, shows which build you have.
+  4.4.0**, shows which build you have.
 - **While changing it:** `npm run dev` in `web/`, then open the address Vite
   prints, usually `http://localhost:5173/`. Changes show at once.
 - **Anywhere else:** `web/dist` is plain files, so any static web server
@@ -3079,20 +3122,42 @@ else, it says it can't find a lock file.
 - **Each screen has an address** after the `#`, such as `#/icons`, so a
   reload or a bookmark comes back to it.
 
-### DNS Dig: Online dig and Local dig
+### Local and In-browser
 
-**Online dig** asks Cloudflare or Google over HTTPS, from the browser, so it
-works on any server. **Local dig** runs this computer's `dig`, and is there
-when a demo serves the page (**Web › DFramework Web**) and `dig` is installed.
+Each working Cartridge has a choice above its form:
 
-For Local dig, the demos answer a small local service beside the page, at
-`/dframework-api/`. It only answers this computer and DFramework Web itself,
-checks every lookup with DNS Dig's own rules, runs `dig` without a shell, and
-records each lookup in the audit log, as DNS Dig does. Anywhere else, such as
-the D Server plugin or GitHub Pages, it isn't there, and Local dig is off with
-the reason. More is in `web/README.md`.
+| Cartridge | In-browser (any server) | Local (opened from a demo) |
+|---|---|---|
+| DNS Dig | **Online dig**: asks Cloudflare or Google over HTTPS | **Local dig**: runs this computer's `dig` |
+| Signature Manager | Hash and GPG checks, done by the browser | The same checks, and the Keys tab lists your GPG keyring |
+| Certificate Inspector | Reads certificates you paste or choose | Inspects a server's chain, checked against Java's trusted roots |
 
-### Tests
+**Local** is there when a demo serves the page (**Web › DFramework Web**).
+Anywhere else, such as the D Server plugin, Nginx or GitHub Pages, it's
+turned off, with the reason beside it. It's the choice a Cartridge starts
+with when it's there, and each Cartridge remembers the one you make.
+
+**Why a web page can't simply look at your computer.** A web page can't
+run programs, read your files or your GPG keyring, or open its own network
+connections to a server, and it must not be able to: if it could, so could
+any website you visit. So DFramework Web never tries. It asks one fixed
+address on the server that gave it the page, `dframework-api/status`, once,
+and that answer says what Local can do. On a plain web server nothing
+answers there, and that's all.
+
+**Why Local is safe.** The demos answer that address with a small service
+of their own, beside the page:
+- it answers only this computer, and only DFramework Web itself, so other
+  websites can't use it;
+- each address does one fixed job with the desktop Cartridge's own engine,
+  checks what it's given with that Cartridge's own rules, and never runs a
+  shell or a command it's sent;
+- it only looks: it lists keys, looks names up and reads certificates, and
+  changes nothing;
+- each lookup, inspection and gpg command goes in the audit log, as the
+  desktop records it, marked "via DFramework Web".
+
+More is in `web/README.md`.
 
 ### An exported App Deck
 
@@ -3113,9 +3178,13 @@ Its settings are kept apart from the usual page's, under the App Deck's id.
 If `app-deck.json` is there but can't be read, the page says what's wrong
 with it. Without it, the page is the usual DFramework Web.
 
+DNS Dig, Signature Manager and Certificate Inspector work live in an
+exported App Deck, In-browser on any server. Served by a demo, they offer
+Local as well.
+
 ### Tests
 
-`npm test` in `web/` runs its 119 tests. GitHub runs `npm ci`, `npm test` and
+`npm test` in `web/` runs its 153 tests. GitHub runs `npm ci`, `npm test` and
 `npm run build` too, as the **web** check, when a pull request changes `web/`,
 Erin's icons or `applets/`.
 

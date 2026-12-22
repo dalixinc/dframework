@@ -15,6 +15,7 @@ import { useToast } from './shell/Toasts';
 import { findItem, groupOf, type BarGroup } from './shell/bar';
 import { DiskDoctor } from './screens/DiskDoctor';
 import { DigScreen } from './screens/DigScreen';
+import { CertsScreen } from './screens/CertsScreen';
 import { SigScreen } from './screens/SigScreen';
 import { IconsScreen } from './screens/IconsScreen';
 import { ToastsScreen } from './screens/ToastsScreen';
@@ -37,6 +38,7 @@ export const BAR: BarGroup[] = [
     items: [
       { id: 'dig', title: 'DNS Dig', iconId: 'dns-dig' },
       { id: 'sig', title: 'Signature Manager', iconId: 'shield' },
+      { id: 'certs', title: 'Certificate Inspector', iconId: 'certificate-inspector' },
     ],
   },
   {
@@ -52,6 +54,7 @@ const SCREENS: Record<string, ComponentType<ScreenProps>> = {
   icons: IconsScreen,
   dig: DigScreen,
   sig: SigScreen,
+  certs: CertsScreen,
   'disk-doctor': DiskDoctor,
 };
 

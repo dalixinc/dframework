@@ -17,10 +17,14 @@ import com.sun.net.httpserver.HttpHandler;
  *
  * <table>
  *   <caption>What it answers, all GET</caption>
- *   <tr><td>{@code status}</td><td>{@code {"localDig": true, "digFound": true}}: what's on offer</td></tr>
+ *   <tr><td>{@code status}</td><td>what's on offer, such as {@code {"localDig": true, "digFound": true,
+ *       "certs": true, "sigKeys": true, "gpgFound": true}}</td></tr>
  *   <tr><td>{@code dig?name=…&type=…&server=…&flags=…&timeout=…&run=…}</td><td>runs a lookup:
  *       see {@link DigEndpoint#lookup}</td></tr>
  *   <tr><td>{@code dig/stop?run=…}</td><td>stops that lookup's dig</td></tr>
+ *   <tr><td>{@code certs?address=…}</td><td>inspects a server's TLS chain: see {@link CertsEndpoint}</td></tr>
+ *   <tr><td>{@code sig/keys}, {@code sig/key?fingerprint=…}</td><td>the GPG keyring's keys, and a public key as
+ *       text: see {@link SigEndpoint}</td></tr>
  * </table>
  *
  * <p>Before anything else, every request must pass these checks, or it gets a 403 or 405 and nothing runs:
@@ -34,7 +38,8 @@ import com.sun.net.httpserver.HttpHandler;
  * </ul>
  * And no {@code Access-Control-Allow-Origin} header is ever sent, so other websites can't read an answer.
  *
- * <p>More Cartridges can be added later as more paths beside {@code dig}.
+ * <p>Each address does one fixed job with a desktop Cartridge's own engine, and checks what it's given again by
+ * that Cartridge's rules. None takes a command or a program's name, and none runs a shell.
  */
 public final class WebApi implements HttpHandler {
 
@@ -42,15 +47,20 @@ public final class WebApi implements HttpHandler {
     public static final String PATH = "/dframework-api/";
 
     private final DigEndpoint dig;
+    private final CertsEndpoint certs;
+    private final SigEndpoint sig;
 
-    /** The API with Local dig, using {@code dig} as DNS Dig does. */
-    public WebApi(DigEndpoint dig) {
+    /** The API with Local dig, Certificate Inspector and Signature Manager's keyring. */
+    public WebApi(DigEndpoint dig, CertsEndpoint certs, SigEndpoint sig) {
         this.dig = dig;
+        this.certs = certs;
+        this.sig = sig;
     }
 
-    /** The API the demos serve: Local dig with this computer's dig, recorded in the application's audit log. */
+    /** The API the demos serve, with this computer's dig and gpg, recorded in the application's audit log. */
     public static WebApi forDemos() {
-        return new WebApi(new DigEndpoint(AuditLog.getDefault()));
+        AuditLog audit = AuditLog.getDefault();
+        return new WebApi(new DigEndpoint(audit), new CertsEndpoint(audit), new SigEndpoint(audit));
     }
 
     /** Stops any lookups still running. */
@@ -77,7 +87,22 @@ public final class WebApi implements HttpHandler {
                     Map<String, Object> body = new LinkedHashMap<>();
                     body.put("localDig", true);
                     body.putAll(dig.status());
+                    body.put("certs", true);
+                    body.put("sigKeys", true);
+                    body.putAll(sig.status());
                     send(exchange, 200, body);
+                }
+                case "certs" -> {
+                    CertsEndpoint.Answer answer = certs.inspect(query);
+                    send(exchange, answer.status(), answer.body());
+                }
+                case "sig/keys" -> {
+                    SigEndpoint.Answer answer = sig.keys(query);
+                    send(exchange, answer.status(), answer.body());
+                }
+                case "sig/key" -> {
+                    SigEndpoint.Answer answer = sig.key(query);
+                    send(exchange, answer.status(), answer.body());
                 }
                 case "dig" -> {
                     DigEndpoint.Answer answer = dig.lookup(query);

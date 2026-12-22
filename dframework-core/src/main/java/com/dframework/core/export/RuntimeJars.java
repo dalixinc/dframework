@@ -53,13 +53,16 @@ public final class RuntimeJars {
         private final List<Path> paths;
         private final Set<String> packages;
         private final Optional<ModuleDescriptor> descriptor;
+        private final Optional<String> automaticModule;
         private Set<String> used;
 
-        private Unit(String name, List<Path> paths, Set<String> packages, Optional<ModuleDescriptor> descriptor) {
+        private Unit(String name, List<Path> paths, Set<String> packages, Optional<ModuleDescriptor> descriptor,
+                Optional<String> automaticModule) {
             this.name = name;
             this.paths = List.copyOf(paths);
             this.packages = Set.copyOf(packages);
             this.descriptor = descriptor;
+            this.automaticModule = descriptor.isPresent() ? Optional.empty() : automaticModule;
         }
 
         /** Its jar's name in an export, such as dframework-os-4.3.0.jar. */
@@ -82,9 +85,12 @@ public final class RuntimeJars {
             return packages;
         }
 
-        /** Its module's name, if it has a module-info. */
+        /**
+         * Its module's name: from its module-info, or, for a jar without one, the automatic module name Java gives
+         * it on the module path (see {@link RuntimeJars#automaticModuleName}).
+         */
         public Optional<String> module() {
-            return descriptor.map(ModuleDescriptor::name);
+            return descriptor.map(ModuleDescriptor::name).or(() -> automaticModule);
         }
 
         Optional<ModuleDescriptor> descriptor() {
@@ -118,7 +124,11 @@ public final class RuntimeJars {
             for (String pkg : unit.packages) {
                 byPackage.computeIfAbsent(pkg, p -> new ArrayList<>()).add(unit);
             }
-            unit.module().ifPresent(module -> byModule.putIfAbsent(module, unit));
+            unit.descriptor.ifPresent(d -> byModule.putIfAbsent(d.name(), unit));
+        }
+        // Automatic modules after real ones, so a jar's derived name never takes the place of a real module's.
+        for (Unit unit : units) {
+            unit.automaticModule.ifPresent(module -> byModule.putIfAbsent(module, unit));
         }
         for (ModuleReference module : ModuleFinder.ofSystem().findAll()) {
             for (String pkg : module.descriptor().packages()) {
@@ -320,15 +330,45 @@ public final class RuntimeJars {
         Set<String> packages = new HashSet<>();
         forEachClass(List.of(jar), (name, bytes) -> addPackage(packages, name));
         Optional<ModuleDescriptor> descriptor = Optional.empty();
-        try (JarFile file = new JarFile(jar.toFile())) {
+        Optional<String> automatic;
+        // Opened for this Java's version, so a multi-release jar's META-INF/versions/9/module-info.class counts.
+        try (JarFile file = new JarFile(jar.toFile(), true, java.util.zip.ZipFile.OPEN_READ, JarFile.runtimeVersion())) {
             JarEntry info = file.getJarEntry("module-info.class");
             if (info != null) {
                 try (InputStream in = file.getInputStream(info)) {
                     descriptor = Optional.of(ModuleDescriptor.read(in));
                 }
             }
+            automatic = automaticModuleName(jar.getFileName().toString(), file.getManifest());
         }
-        return new Unit(jar.getFileName().toString(), List.of(jar), packages, descriptor);
+        return new Unit(jar.getFileName().toString(), List.of(jar), packages, descriptor, automatic);
+    }
+
+    /**
+     * The name Java gives a jar without a module-info when it's on the module path: its manifest's
+     * {@code Automatic-Module-Name}, or else one made from the file name, as {@code ModuleFinder} makes it. The
+     * {@code .jar} and a trailing version (such as {@code -2.15.1}) are dropped, each run of characters that aren't
+     * letters or digits becomes a dot, and dots at either end go. So {@code joda-time-2.15.1.jar} without its
+     * manifest's name would be {@code joda.time}.
+     *
+     * @param fileName the jar's file name
+     * @param manifest its manifest, or null
+     * @return the name, or empty if none can be made
+     */
+    public static Optional<String> automaticModuleName(String fileName, Manifest manifest) {
+        if (manifest != null) {
+            String named = manifest.getMainAttributes().getValue("Automatic-Module-Name");
+            if (named != null && !named.isBlank()) {
+                return Optional.of(named.strip());
+            }
+        }
+        String name = fileName.endsWith(".jar") ? fileName.substring(0, fileName.length() - 4) : fileName;
+        java.util.regex.Matcher version = java.util.regex.Pattern.compile("-(\\d+(\\.|$))").matcher(name);
+        if (version.find()) {
+            name = name.substring(0, version.start());
+        }
+        name = name.replaceAll("[^A-Za-z0-9]+", ".").replaceAll("^\\.+|\\.+$", "");
+        return name.isEmpty() ? Optional.empty() : Optional.of(name);
     }
 
     private static Unit folderUnit(String name, List<Path> folders) throws IOException {
@@ -341,7 +381,7 @@ public final class RuntimeJars {
                 descriptor = Optional.of(ModuleDescriptor.read(in));
             }
         }
-        return new Unit(name, folders, packages, descriptor);
+        return new Unit(name, folders, packages, descriptor, Optional.empty());
     }
 
     private interface ClassVisitor {
