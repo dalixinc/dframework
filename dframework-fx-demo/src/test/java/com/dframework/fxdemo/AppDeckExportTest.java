@@ -153,6 +153,24 @@ class AppDeckExportTest {
         assertThat(output).contains("Every Cartridge it uses is here.");
     }
 
+    /** Every Cartridge this demo has, in a Swing export made here: each needs its Swing jar in this demo. */
+    @Test
+    void exportsAnAppDeckHoldingEveryCartridgeAsASwingZipHere() throws Exception {
+        List<String> all = FxPluginHost.discover().stream().map(p -> p.id()).distinct().sorted().toList();
+        assertThat(all).contains("com.dframework.sig", "com.dframework.connectors");
+        Path zip = temp.resolve("everything-swing.zip");
+        AppDeckExporter.export(new ExportRequest(deck("everything", "Everything", all), FxPluginHost.discover(),
+                ExportKind.DESKTOP, Toolkit.SWING, false, AdminItem.usual(), Optional.empty(), zip, false), line -> { });
+
+        Path folder = only(unzip(zip, temp.resolve("everything-swing")));
+        List<String> jars = names(folder.resolve("lib"));
+        assertThat(jars).anyMatch(jar -> jar.startsWith("dframework-sig-4")).doesNotHaveDuplicates()
+                .noneMatch(jar -> jar.startsWith("javafx") || jar.startsWith("dframework-fx"));
+        String output = run(folder, "-cp", folder.resolve("lib") + "/*", Toolkit.SWING.runner(), "--check",
+                folder.resolve("applets/everything.json").toString());
+        assertThat(output).contains("Every Cartridge it uses is here.");
+    }
+
     /** The JDBC drivers Connectors Demo uses, and what they bring: each must be in its exports. */
     private static final List<String> DRIVER_JARS = List.of("sqlite-jdbc-", "postgresql-", "mysql-connector-j-",
             "checker-qual-", "protobuf-java-");

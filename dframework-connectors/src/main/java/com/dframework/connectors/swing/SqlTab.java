@@ -80,6 +80,7 @@ final class SqlTab extends JPanel {
     private final JButton run = new JButton("Run");
     private final JButton stop = new JButton("Stop");
     private final JButton copy = new JButton("Copy rows");
+    private final JButton clear = new JButton("Clear");
     private final JTextArea message = ConnectorsDemoView.sentence();
     private final JLabel summary = new JLabel(" ");
     private final DefaultTableModel results = new DefaultTableModel() {
@@ -119,6 +120,8 @@ final class SqlTab extends JPanel {
         run.setToolTipText("Run the statement (Ctrl+Enter)");
         stop.setToolTipText("Ask the database to stop the statement");
         copy.setToolTipText("Copy the rows shown, as tab-separated text");
+        clear.setToolTipText("Clear the results. The SQL text stays as it is.");
+        clear.getAccessibleContext().setAccessibleName("Clear results");
         connection.setEnabled(false);
 
         JPanel first = row();
@@ -163,12 +166,17 @@ final class SqlTab extends JPanel {
         queryBox.add(under, BorderLayout.SOUTH);
 
         table.setEmptyText("Run a query to see its rows here.");
-        table.setAutoResizeMode(javax.swing.JTable.AUTO_RESIZE_OFF);
+        // Until there are columns the table fills its space, or it would be no width at all and its empty text
+        // wouldn't show; with a result, each column keeps its own width and the table scrolls sideways.
+        table.setAutoResizeMode(javax.swing.JTable.AUTO_RESIZE_SUBSEQUENT_COLUMNS);
         JPanel resultBox = new JPanel(new BorderLayout(0, 4));
         JPanel resultTop = new JPanel(new BorderLayout(8, 0));
         summary.setFont(summary.getFont().deriveFont(Font.BOLD));
         resultTop.add(summary, BorderLayout.CENTER);
-        resultTop.add(copy, BorderLayout.EAST);
+        JPanel resultButtons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
+        resultButtons.add(copy);
+        resultButtons.add(clear);
+        resultTop.add(resultButtons, BorderLayout.EAST);
         resultBox.add(resultTop, BorderLayout.NORTH);
         resultBox.add(new JScrollPane(table), BorderLayout.CENTER);
         JSplitPane split = new JSplitPane(JSplitPane.VERTICAL_SPLIT, queryBox, resultBox);
@@ -190,6 +198,7 @@ final class SqlTab extends JPanel {
         run.addActionListener(e -> run());
         stop.addActionListener(e -> stop());
         copy.addActionListener(e -> copyRows());
+        clear.addActionListener(e -> clear());
         query.getInputMap().put(javax.swing.KeyStroke.getKeyStroke("ctrl ENTER"), "run");
         query.getActionMap().put("run", new javax.swing.AbstractAction() {
             @Serial
@@ -230,6 +239,7 @@ final class SqlTab extends JPanel {
         stop.setIcon(SwingIcons.small("stop", 16).orElse(null));
         reset.setIcon(SwingIcons.small("refresh", 16).orElse(null));
         copy.setIcon(SwingIcons.small("copy", 16).orElse(null));
+        clear.setIcon(SwingIcons.small("clear", 16).orElse(null));
         disconnect.setIcon(SwingIcons.small("close", 16).orElse(null));
     }
 
@@ -364,6 +374,8 @@ final class SqlTab extends JPanel {
 
     private void show(QueryResult r) {
         last = r;
+        table.setAutoResizeMode(r.columns().isEmpty() ? javax.swing.JTable.AUTO_RESIZE_SUBSEQUENT_COLUMNS
+                : javax.swing.JTable.AUTO_RESIZE_OFF);
         results.setDataVector(r.rows().stream().map(row -> row.toArray()).toArray(Object[][]::new),
                 r.columns().toArray());
         summary.setText(r.summary());
@@ -417,6 +429,7 @@ final class SqlTab extends JPanel {
         reset.setEnabled(!on);
         allowChanges.setEnabled(!on);
         copy.setEnabled(!on && last != null && !last.rows().isEmpty());
+        clear.setEnabled(!on);
         disconnect.setEnabled(!on && view.sqlDesk.connectedTo().isPresent());
         connection.setText(view.sqlDesk.connectedTo().map(c -> "Connected to " + c
                 + (allowChanges.isSelected() ? ", changes allowed." : ", read-only.")).orElse("Not connected."));
@@ -470,6 +483,24 @@ final class SqlTab extends JPanel {
             }
         };
         worker.execute();
+    }
+
+    /**
+     * Empties the results: the table, the summary and the message, and forgets the last result. The SQL text, the
+     * database and its details, the connection and "Allow changes" stay as they are. Nothing is recorded.
+     */
+    void clear() {
+        if (isBusy()) {
+            return;
+        }
+        last = null;
+        results.setDataVector(new Object[0][], new Object[0]);
+        table.setAutoResizeMode(javax.swing.JTable.AUTO_RESIZE_SUBSEQUENT_COLUMNS);
+        summary.setText(" ");
+        summary.setForeground(new JLabel().getForeground());
+        ConnectorsDemoView.say(message, null, "");
+        busy(false);
+        query.requestFocusInWindow();
     }
 
     private void copyRows() {
@@ -550,6 +581,35 @@ final class SqlTab extends JPanel {
 
     int rowCount() {
         return results.getRowCount();
+    }
+
+    int columnCount() {
+        return results.getColumnCount();
+    }
+
+    String query() {
+        return query.getText();
+    }
+
+    boolean canCopy() {
+        return copy.isEnabled();
+    }
+
+    boolean canClear() {
+        return clear.isEnabled();
+    }
+
+    /** Whether the empty table fills its space, so its "Run a query…" text can show. */
+    boolean emptyTableFillsItsSpace() {
+        return results.getRowCount() == 0 && table.getScrollableTracksViewportWidth();
+    }
+
+    JButton clearButton() {
+        return clear;
+    }
+
+    boolean queryHasFocus() {
+        return query.isFocusOwner();
     }
 
     Object cell(int row, int column) {

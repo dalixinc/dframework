@@ -75,6 +75,7 @@ final class RestTab extends JPanel {
     private final JTextArea body = ConnectorsDemoView.code(4, 30);
     private final JTextArea message = ConnectorsDemoView.sentence();
     private final JLabel status = new JLabel(" ");
+    private final JButton clear = new JButton("Clear");
     private final JTextArea responseBody = ConnectorsDemoView.code(10, 40);
     private final DefaultTableModel responseHeaders = new DefaultTableModel(new Object[] {"Header", "Value"}, 0) {
         @Serial
@@ -107,6 +108,8 @@ final class RestTab extends JPanel {
                 + "and tokens are hidden in Under the hood and never recorded.");
         body.setToolTipText("The body, for POST, PUT or DELETE. JSON unless a Content-Type header says otherwise.");
         responseBody.setEditable(false);
+        clear.setToolTipText("Clear the response. The request stays as it is.");
+        clear.getAccessibleContext().setAccessibleName("Clear response");
         status.setFont(status.getFont().deriveFont(Font.BOLD, status.getFont().getSize2D() * 1.3f));
 
         JPanel apiRow = row();
@@ -144,7 +147,10 @@ final class RestTab extends JPanel {
         headerTable.setEmptyText("The response's headers appear here.");
         response.addTab("Headers", new JScrollPane(headerTable));
         JPanel responseBox = new JPanel(new BorderLayout(0, 4));
-        responseBox.add(status, BorderLayout.NORTH);
+        JPanel statusRow = new JPanel(new BorderLayout(8, 0));
+        statusRow.add(status, BorderLayout.CENTER);
+        statusRow.add(clear, BorderLayout.EAST);
+        responseBox.add(statusRow, BorderLayout.NORTH);
         responseBox.add(response, BorderLayout.CENTER);
         JPanel requestBox = new JPanel(new BorderLayout(0, 4));
         requestBox.add(new JLabel("Request"), BorderLayout.NORTH);
@@ -164,6 +170,7 @@ final class RestTab extends JPanel {
         });
         method.addActionListener(e -> view.updateUnderTheHood());
         send.addActionListener(e -> send());
+        clear.addActionListener(e -> clear());
         address.addActionListener(e -> send());
         for (JTextComponent t : List.of(address, headers, body)) {
             t.getDocument().addDocumentListener(new DocumentListener() {
@@ -195,6 +202,7 @@ final class RestTab extends JPanel {
         startApi.setIcon(SwingIcons.small("run", 16).orElse(null));
         stopApi.setIcon(SwingIcons.small("stop", 16).orElse(null));
         send.setIcon(SwingIcons.small("upload", 16).orElse(null));
+        clear.setIcon(SwingIcons.small("clear", 16).orElse(null));
     }
 
     private String sampleBase() {
@@ -301,9 +309,27 @@ final class RestTab extends JPanel {
         view.toast(r.status() < 400 ? DToast::success : DToast::warning, r.summary());
     }
 
+    /**
+     * Empties the response: the status line, the body, the headers and the message above the request. The
+     * request (method, address, headers and body) and the sample API stay as they are. Nothing is recorded.
+     */
+    void clear() {
+        if (isBusy()) {
+            return;
+        }
+        last = null;
+        status.setText(" ");
+        status.setForeground(new JLabel().getForeground());
+        responseBody.setText("");
+        responseHeaders.setRowCount(0);
+        ConnectorsDemoView.say(message, null, "");
+        address.requestFocusInWindow();
+    }
+
     private void busy(boolean on) {
         busy = on;
         send.setEnabled(!on);
+        clear.setEnabled(!on);
         view.updateUnderTheHood();
     }
 
@@ -365,6 +391,34 @@ final class RestTab extends JPanel {
 
     String responseBody() {
         return responseBody.getText();
+    }
+
+    int responseHeaderCount() {
+        return responseHeaders.getRowCount();
+    }
+
+    String method() {
+        return (String) method.getSelectedItem();
+    }
+
+    String requestHeaders() {
+        return headers.getText();
+    }
+
+    String requestBody() {
+        return body.getText();
+    }
+
+    boolean canClear() {
+        return clear.isEnabled();
+    }
+
+    JButton clearButton() {
+        return clear;
+    }
+
+    boolean addressHasFocus() {
+        return address.isFocusOwner();
     }
 
     String apiStatus() {

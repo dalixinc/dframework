@@ -68,6 +68,7 @@ final class RestTab extends BorderPane {
     private final TextArea body = ConnectorsDemoView.code(4);
     private final Label message = ConnectorsDemoView.sentence();
     private final Label status = new Label(" ");
+    private final Button clear = new Button("Clear");
     private final TextArea responseBody = ConnectorsDemoView.code(10);
     private final TableView<RestCall.Header> responseHeaders = new TableView<>();
     private RestCall.Response last;
@@ -95,6 +96,9 @@ final class RestTab extends BorderPane {
                 + "keys and tokens are hidden in Under the hood and never recorded."));
         body.setTooltip(new Tooltip("The body, for POST, PUT or DELETE. JSON unless a Content-Type header says otherwise."));
         responseBody.setEditable(false);
+        clear.setTooltip(new Tooltip("Clear the response. The request stays as it is."));
+        clear.setAccessibleText("Clear response");
+        clear.setMinWidth(Region.USE_PREF_SIZE);
         status.setStyle("-fx-font-size: 1.3em; -fx-font-weight: bold;");
 
         for (Button b : List.of(startApi, stopApi, send)) {
@@ -124,7 +128,11 @@ final class RestTab extends BorderPane {
         response.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
         VBox requestBox = new VBox(4, new Label("Request"), request);
         VBox.setVgrow(request, Priority.ALWAYS);
-        VBox responseBox = new VBox(4, status, response);
+        Region statusGap = new Region();
+        HBox.setHgrow(statusGap, Priority.ALWAYS);
+        HBox statusRow = new HBox(8, status, statusGap, clear);
+        statusRow.setAlignment(Pos.CENTER_LEFT);
+        VBox responseBox = new VBox(4, statusRow, response);
         VBox.setVgrow(response, Priority.ALWAYS);
         SplitPane split = new SplitPane(requestBox, responseBox);
         split.setDividerPositions(0.35);
@@ -141,6 +149,7 @@ final class RestTab extends BorderPane {
         });
         method.valueProperty().addListener(o -> view.updateUnderTheHood());
         send.setOnAction(e -> send());
+        clear.setOnAction(e -> clear());
         address.setOnAction(e -> send());
         for (javafx.scene.control.TextInputControl t : List.of(address, headers, body)) {
             t.textProperty().addListener(o -> view.updateUnderTheHood());
@@ -159,6 +168,7 @@ final class RestTab extends BorderPane {
         startApi.setGraphic(ConnectorsDemoView.icon("run"));
         stopApi.setGraphic(ConnectorsDemoView.icon("stop"));
         send.setGraphic(ConnectorsDemoView.icon("upload"));
+        clear.setGraphic(ConnectorsDemoView.icon("clear"));
     }
 
     private String sampleBase() {
@@ -260,9 +270,27 @@ final class RestTab extends BorderPane {
         view.toast(r.status() < 400 ? DToast::success : DToast::warning, r.summary());
     }
 
+    /**
+     * Empties the response: the status line, the body, the headers and the message above the request. The
+     * request (method, address, headers and body) and the sample API stay as they are. Nothing is recorded.
+     */
+    void clear() {
+        if (isBusy()) {
+            return;
+        }
+        last = null;
+        status.setText(" ");
+        status.setStyle("-fx-font-size: 1.3em; -fx-font-weight: bold;");
+        responseBody.clear();
+        responseHeaders.getItems().clear();
+        ConnectorsDemoView.say(message, null, "");
+        address.requestFocus();
+    }
+
     private void busy(boolean on) {
         busy = on;
         send.setDisable(on);
+        clear.setDisable(on);
         view.updateUnderTheHood();
     }
 
@@ -324,6 +352,35 @@ final class RestTab extends BorderPane {
 
     String responseBody() {
         return responseBody.getText();
+    }
+
+    int responseHeaderCount() {
+        return responseHeaders.getItems().size();
+    }
+
+    String method() {
+        return method.getValue();
+    }
+
+    String requestHeaders() {
+        return headers.getText();
+    }
+
+    String requestBody() {
+        return body.getText();
+    }
+
+    boolean canClear() {
+        return !clear.isDisabled();
+    }
+
+    Button clearButton() {
+        return clear;
+    }
+
+    /** Whether the address is its window's focus owner, whether or not that window is the active one. */
+    boolean addressHasFocus() {
+        return address.getScene() != null && address.getScene().getFocusOwner() == address;
     }
 
     String apiStatus() {
