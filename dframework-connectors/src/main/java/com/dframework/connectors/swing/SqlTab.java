@@ -598,6 +598,10 @@ final class SqlTab extends JPanel {
         return clear;
     }
 
+    boolean queryHasFocus() {
+        return query.isFocusOwner();
+    }
+
     Object cell(int row, int column) {
         return results.getValueAt(row, column);
     }

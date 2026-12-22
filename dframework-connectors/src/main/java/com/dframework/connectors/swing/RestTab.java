@@ -417,6 +417,10 @@ final class RestTab extends JPanel {
         return clear;
     }
 
+    boolean addressHasFocus() {
+        return address.isFocusOwner();
+    }
+
     String apiStatus() {
         return apiStatus.getText();
     }

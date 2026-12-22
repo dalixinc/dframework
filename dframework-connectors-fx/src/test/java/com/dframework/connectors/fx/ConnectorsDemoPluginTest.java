@@ -241,6 +241,141 @@ class ConnectorsDemoPluginTest {
         assertThat(everythingKept()).doesNotContain(PASSWORD).doesNotContain("Bearer");
     }
 
+    @Test
+    void clearEmptiesTheSqlResultsAndKeepsTheQuery() throws Exception {
+        ConnectorsDemoView view = view();
+        assertThat(onFx(() -> view.sql.clearButton().getText())).isEqualTo("Clear");
+        assertThat(onFx(() -> view.sql.clearButton().getTooltip().getText()))
+                .isEqualTo("Clear the results. The SQL text stays as it is.");
+        assertThat(onFx(() -> view.sql.clearButton().getAccessibleText())).isEqualTo("Clear results");
+        String sql = onFx(view.sql::query);
+        run(view.sql::run);
+        idle(view);
+        assertThat(onFx(view.sql::rowCount)).isEqualTo(21);
+        assertThat(onFx(view.sql::canCopy)).isTrue();
+        int recorded = audit.recent().size();
+
+        run(() -> view.sql.clearButton().fire());
+        assertThat(onFx(view.sql::rowCount)).isZero();
+        assertThat(onFx(view.sql::columnCount)).isZero();
+        assertThat(onFx(view.sql::summary)).isBlank();
+        assertThat(onFx(view.sql::message)).isEmpty();
+        assertThat(onFx(view.sql::canCopy)).isFalse();
+        assertThat(onFx(view.sql::query)).isEqualTo(sql);
+        assertThat(onFx(view.sql::connectionText)).isEqualTo("Connected to the SQLite sample database, read-only.");
+        assertThat(audit.recent()).hasSize(recorded);
+
+        run(() -> view.sql.setQuery("DELETE FROM books"));
+        run(view.sql::run);
+        idle(view);
+        assertThat(onFx(view.sql::message)).startsWith("Read-only: DELETE changes data");
+        run(() -> view.sql.clearButton().fire());
+        assertThat(onFx(view.sql::message)).isEmpty();
+        assertThat(onFx(view.sql::query)).isEqualTo("DELETE FROM books");
+        assertThat(onFx(view.sql::allowsChanges)).isFalse();
+    }
+
+    @Test
+    void clearIsOffWhileAQueryOrRequestRuns() throws Exception {
+        ConnectorsDemoView view = view();
+        assertThat(onFx(() -> {
+            view.sql.run();
+            boolean off = !view.sql.canClear();
+            view.sql.clear();   // does nothing while it runs
+            return off;
+        })).isTrue();
+        idle(view);
+        assertThat(onFx(view.sql::canClear)).isTrue();
+        assertThat(onFx(view.sql::rowCount)).isEqualTo(21);
+
+        int closed;
+        try (ServerSocket s = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
+            closed = s.getLocalPort();
+        }
+        run(() -> view.rest.setRequest("GET", "http://127.0.0.1:" + closed + "/api/health", "", ""));
+        assertThat(onFx(() -> {
+            view.rest.send();
+            return !view.rest.canClear();
+        })).isTrue();
+        idle(view);
+        assertThat(onFx(view.rest::canClear)).isTrue();
+    }
+
+    @Test
+    void clearBeforeAnythingHasRunDoesNoHarm() throws Exception {
+        ConnectorsDemoView view = view();
+        String sql = onFx(view.sql::query);
+        String address = onFx(view.rest::address);
+        int recorded = audit.recent().size();   // only the Cartridge starting
+        run(() -> view.sql.clearButton().fire());
+        run(() -> view.rest.clearButton().fire());
+        assertThat(onFx(view.sql::rowCount)).isZero();
+        assertThat(onFx(view.sql::query)).isEqualTo(sql);
+        assertThat(onFx(view.rest::address)).isEqualTo(address);
+        assertThat(onFx(view.rest::status)).isBlank();
+        assertThat(audit.recent()).hasSize(recorded);
+    }
+
+    @Test
+    void clearEmptiesTheResponseAndKeepsTheRequest() throws Exception {
+        ConnectorsDemoView view = view();
+        assertThat(onFx(() -> view.rest.clearButton().getText())).isEqualTo("Clear");
+        assertThat(onFx(() -> view.rest.clearButton().getTooltip().getText()))
+                .isEqualTo("Clear the response. The request stays as it is.");
+        assertThat(onFx(() -> view.rest.clearButton().getAccessibleText())).isEqualTo("Clear response");
+        run(() -> view.rest.setApiPort(0));
+        run(view.rest::startApi);
+        String base = onFx(() -> view.apiDesk.sampleApi().orElseThrow().base());
+        run(() -> view.rest.setRequest("POST", base + "books", "Accept: application/json", "{\"title\": \"Emma\"}"));
+        run(view.rest::send);
+        idle(view);
+        assertThat(onFx(view.rest::status)).startsWith("405");
+        assertThat(onFx(view.rest::responseBody)).isNotEmpty();
+        assertThat(onFx(view.rest::responseHeaderCount)).isPositive();
+        int recorded = audit.recent().size();
+
+        run(() -> view.rest.clearButton().fire());
+        assertThat(onFx(view.rest::status)).isBlank();
+        assertThat(onFx(view.rest::responseBody)).isEmpty();
+        assertThat(onFx(view.rest::responseHeaderCount)).isZero();
+        assertThat(onFx(view.rest::message)).isEmpty();
+        assertThat(onFx(view.rest::last)).isNull();
+        assertThat(onFx(view.rest::method)).isEqualTo("POST");
+        assertThat(onFx(view.rest::address)).isEqualTo(base + "books");
+        assertThat(onFx(view.rest::requestHeaders)).isEqualTo("Accept: application/json");
+        assertThat(onFx(view.rest::requestBody)).isEqualTo("{\"title\": \"Emma\"}");
+        assertThat(onFx(view.rest::apiStatus)).isEqualTo("running at " + base);
+        assertThat(audit.recent()).hasSize(recorded);
+    }
+
+    /** In a real window, Clear hands the focus back to the SQL text, or to the address. */
+    @Test
+    void clearPutsTheFocusWhereTheNextTryStarts() throws Exception {
+        ConnectorsDemoView view = view();
+        javafx.stage.Stage stage = onFx(() -> {
+            javafx.stage.Stage s = new javafx.stage.Stage();
+            javafx.scene.Parent top = view;
+            while (top.getParent() != null) {
+                top = top.getParent();
+            }
+            s.setScene(new javafx.scene.Scene(top, 1000, 640));
+            s.show();
+            return s;
+        });
+        try {
+            run(() -> view.sql.clearButton().requestFocus());
+            run(() -> view.sql.clearButton().fire());
+            await(view, v -> v.sql.queryHasFocus());
+
+            run(() -> view.selectTab(1));
+            run(() -> view.rest.clearButton().requestFocus());
+            run(() -> view.rest.clearButton().fire());
+            await(view, v -> v.rest.addressHasFocus());
+        } finally {
+            run(stage::close);
+        }
+    }
+
     private static boolean refused(int port) throws Exception {
         try (Socket s = new Socket(InetAddress.getLoopbackAddress(), port)) {
             return !s.isConnected();
