@@ -60,6 +60,9 @@ build (`UserGuideExamplesTest`), so they can't drift from the API.
 | `dframework-sig-core` | Signature Manager's engine, with no user interface: a download's hash worked out in pieces and compared, checksum files read, and its GPG signature checked with the gpg on this computer, without changing the keyring |
 | `dframework-sig` | **Signature Manager**, a plugin for Swing: check a download's hash or GPG signature, and see the keys on your GPG keyring |
 | `dframework-sig-fx` | **Signature Manager** for JavaFX: the same tool, settings and audit history as the Swing plugin |
+| `dframework-connectors-core` | Connectors Demo's engine, with no user interface: SQL through JDBC (SQLite, PostgreSQL and MySQL drivers), read-only unless asked, a sample bookshop database, a sample REST API on 127.0.0.1 and a REST client |
+| `dframework-connectors` | **Connectors Demo**, a plugin for Swing: query a sample database (or a MySQL or PostgreSQL server) and call a sample REST API, with the password never kept |
+| `dframework-connectors-fx` | **Connectors Demo** for JavaFX: the same tool, settings and audit history as the Swing plugin |
 | `dframework-time-core` | Time in Java's engine, with no user interface: the lessons, the snippet runner (`javax.tools`, in memory), Java syntax colouring and what it reports |
 | `dframework-time` | **Time in Java**, a plugin for talks: Java's date and time APIs from 1996 to today, then GPS and Einstein, every example compiled and run live |
 | `dframework-time-fx` | **Time in Java** for JavaFX: the same lessons, settings and audit history as the Swing plugin |
@@ -71,7 +74,7 @@ validation and packaging on JavaFX 21 LTS, and the shared logic now lives in
 `dframework-core`, which uses neither toolkit. All three plugins have been
 ported: DNS Dig, the Git Browser and Time in Java run in the JavaFX showcase,
 each sharing its engine, settings and audit history with its Swing version.
-App Manager, the D Server, Port Watch, the Certificate Inspector, OS Commander and Signature Manager, the fourth to ninth, were built for both toolkits from the start. JavaFX also has its own searchable
+App Manager, the D Server, Port Watch, the Certificate Inspector, OS Commander, Signature Manager and Connectors Demo, the fourth to tenth, were built for both toolkits from the start. JavaFX also has its own searchable
 table, `DTableView`, filtering with the same syntax as `DTable`. The plan and
 findings are in the Technical Manual's roadmap.
 
@@ -261,6 +264,10 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   publisher's key file in a temporary keyring that's deleted afterwards. It
   never changes your keyring. Its *Keys* tab lists the keyring's keys, a key
   for a public key and a padlock for a private one.
+  **Connectors Demo** tries two connectors: SQL, on a sample bookshop
+  database in SQLite (or a MySQL or PostgreSQL server), read-only unless
+  you allow changes, and REST, on a sample API that runs on this computer
+  only. The password is never saved, shown or recorded.
   **The Plugin Manager** (`DPluginManager`, `FxPluginManager`) lists what's
   installed, with versions, turns plugins on and off while the application
   runs, and changes the settings of those that describe them.
@@ -333,14 +340,14 @@ It needs [Node.js](https://nodejs.org/) 24 or 26 (long-term support; not 25). Fr
 ```sh
 cd web
 npm ci            # installs what package-lock.json lists
-npm test          # 153 tests
+npm test          # 154 tests
 npm run build     # makes web/dist, plain files any web server can serve
 ```
 
 Then, in either demo, **Web › DFramework Web › Open DFramework Web** serves
 `web/dist` on this computer and opens your browser. `npm run dev` is the
 quick way while changing it. See [`web/README.md`](web/README.md) and the
-User Guide's [chapter 30](docs/USER_GUIDE.md#30-dframework-web-the-dframework-look-in-a-browser).
+User Guide's [chapter 31](docs/USER_GUIDE.md#31-dframework-web-the-dframework-look-in-a-browser).
 
 ## Building
 

@@ -2,15 +2,15 @@
 
 | | |
 |---|---|
-| **Date** | 21 December 2026 |
-| **`main`** | [`9668476`](https://github.com/dalixinc/dframework/commit/9668476), "Merge pull request #50 from dalixinc/web-dependabot-node22" (21 Dec) |
-| **Version** | 4.4.0 (4.3.0, 4.2.0, 4.1.2, 4.1.1 and 4.1.0 before that, 4.0.0 at the revival), shown at the right of both demos' status bars, in *Help › About DFramework*, and in DFramework Web's status bar |
-| **Open work** | Signature Manager, the ninth Cartridge, on the branch `signature-manager`, and two flaky tests fixed (#52). Dale's tests of OS Commander on Windows and Arch, and of Export App Deck on Windows, are still to come. |
+| **Date** | 22 December 2026 |
+| **`main`** | [`c116004`](https://github.com/dalixinc/dframework/commit/c116004), "Merge pull request #54 from dalixinc/fixes-and-web-cartridges" (22 Dec) |
+| **Version** | 4.4.1 on this branch, 4.4.0 on `main` (4.3.0, 4.2.0, 4.1.2, 4.1.1 and 4.1.0 before that, 4.0.0 at the revival), shown at the right of both demos' status bars, in *Help › About DFramework*, and in DFramework Web's status bar |
+| **Open work** | Connectors Demo, the tenth Cartridge, on the branch `connectors-demo`, as 4.4.1. Dale's tests of OS Commander on Windows and Arch, of Export App Deck on Windows, and of Signature Manager with Gpg4win, are still to come. |
 | **Repository** | https://github.com/dalixinc/dframework (public) |
 
-*A living document. It will be edited as the work moves on. It describes the branch `signature-manager`, which is `main` plus Signature Manager.*
+*A living document. It will be edited as the work moves on. It describes the branch `connectors-demo`, which is `main` plus Connectors Demo.*
 
-*First written by Quartus for Dale on 9 December, from a read-only look at the repository. Brought up to date by Claudelet on 12 December, after PRs #6 to #18 landed, again after #19 (the D Server) and #20, on 13 December with Port Watch and then the Certificate Inspector, on 14 December with OS Commander, on 19 December with the Plugin Manager and releases, and on 21 December with Signature Manager. The work described here is by Dale, Claudelet and the Image 7 team, with icons by Erin.*
+*First written by Quartus for Dale on 9 December, from a read-only look at the repository. Brought up to date by Claudelet on 12 December, after PRs #6 to #18 landed, again after #19 (the D Server) and #20, on 13 December with Port Watch and then the Certificate Inspector, on 14 December with OS Commander, on 19 December with the Plugin Manager and releases, on 21 December with Signature Manager, and on 22 December with Connectors Demo. The work described here is by Dale, Claudelet and the Image 7 team, with icons by Erin.*
 
 ---
 
@@ -137,9 +137,9 @@ graph TD
     demo["dframework-demo<br/>Swing showcase"]
     fxdemo["dframework-fx-demo<br/>JavaFX showcase"]
     ai["dframework-ai<br/>Claude helper"]
-    pcore["nine plugin engines<br/>dig-core, git-core, time-core,<br/>apps-core, serve-core, ports-core, certs-core, os-core, sig-core"]
-    pswing["nine Swing plugins<br/>dig, git, time, apps, serve, ports, certs, os, sig"]
-    pfx["nine JavaFX plugins<br/>dig-fx, git-fx, time-fx,<br/>apps-fx, serve-fx, ports-fx, certs-fx, os-fx, sig-fx"]
+    pcore["ten plugin engines<br/>dig-core, git-core, time-core,<br/>apps-core, serve-core, ports-core, certs-core,<br/>os-core, sig-core, connectors-core"]
+    pswing["ten Swing plugins<br/>dig, git, time, apps, serve, ports, certs, os, sig, connectors"]
+    pfx["ten JavaFX plugins<br/>dig-fx, git-fx, time-fx,<br/>apps-fx, serve-fx, ports-fx, certs-fx, os-fx, sig-fx, connectors-fx"]
 
     swing --> core
     fx --> core
@@ -190,6 +190,8 @@ The key design idea: **neither `dframework-core` nor `dframework-fx` depends on 
 | `dframework-os`, `dframework-os-fx` | OS Commander for Swing and for JavaFX: what's in this computer, what it's doing and what's gone wrong. | `OsPlugin`, `OsView`, `OperationsPane`, `HistoryPane`, `SettingsPane` |
 | `dframework-sig-core` | Signature Manager's engine: a download's hash worked out a megabyte at a time and compared, pasted hashes and checksum files read, and its GPG signature checked with the gpg on the computer, against the keyring or a temporary one. | `FileHasher`, `HashAlgorithm`, `HashCheck`, `ExpectedHash`, `ChecksumFile`, `Gpg`, `GpgCommands`, `GpgRunner`, `SignatureCheck`, `GpgVerdict`, `GpgKeyring`, `GpgKey`, `HashReport`, `GpgReport`, `SigInfo` |
 | `dframework-sig`, `dframework-sig-fx` | Signature Manager for Swing and for JavaFX: check a download's hash or GPG signature, and see the keyring's keys. | `SigPlugin`, `SigView`, `HashTab`, `GpgTab`, `KeysTab`, `KeyWindow` |
+| `dframework-connectors-core` | Connectors Demo's engine: SQL through JDBC (SQLite, PostgreSQL and MySQL drivers), read-only unless asked, the sample bookshop database and API, and the REST client. | `SqlSession`, `SqlDesk`, `StatementGuard`, `DbTarget`, `SampleDatabase`, `SampleApi`, `RestCall`, `ApiDesk`, `DriverCheck` |
+| `dframework-connectors`, `dframework-connectors-fx` | Connectors Demo for Swing and for JavaFX: a SQL tab and a REST API tab, with the password never kept. | `ConnectorsDemoPlugin`, `ConnectorsDemoView`, `SqlTab`, `RestTab` |
 | `dframework-ai` | A Claude-backed `AiAssistant`, optional, found at run time by Swing and JavaFX apps alike. Needs `ANTHROPIC_API_KEY`. | `ClaudeAssistant` |
 | `buildSrc` | The shared build logic (the convention plugin). | `dframework.java-conventions.gradle.kts` |
 
@@ -329,8 +331,9 @@ public final class HelloFxPlugin implements FxPlugin {
 | **OS Commander** | `dframework-os` | `dframework-os-fx` | What's in this computer, and 89 read-only operations (48 Linux, 31 Windows, 10 macOS) in plain words, with the command behind each. History with replay, settings, safety levels, and operations of your own, confirmed before their first run. All but the Arch and winget ones have run for real on GitHub's computers; still to be tried on a real Windows desktop and on Arch. |
 
 | **Signature Manager** | `dframework-sig` | `dframework-sig-fx` | Checks a download's hash (SHA-256 and ten others, MD5 marked weak and deprecated), pasted or from a checksum file, or its GPG signature with the gpg on the computer: against the keyring, or the publisher's key file in a temporary keyring that's deleted afterwards. Lists the keyring's keys, a key for public and a padlock for private. Never changes the keyring. DFramework Web has it too: hash and GPG signature checks in the browser, and the keyring's list in Local mode. |
+| **Connectors Demo** | `dframework-connectors` | `dframework-connectors-fx` | Two connectors to try: SQL on a sample bookshop in SQLite (or a MySQL or PostgreSQL server), read-only unless Allow changes is on, and REST on a sample API that runs on 127.0.0.1 only. The password is never saved, shown or recorded. |
 
-All nine share their engine (a `*-core` module), settings and audit history between the two toolkits, and all nine have "Under the hood". All but Signature Manager have "Explain with AI", which its brief left out of V1.
+All ten share their engine (a `*-core` module), settings and audit history between the two toolkits, and all ten have "Under the hood". All but Signature Manager and Connectors Demo have "Explain with AI", which their briefs left out.
 
 The Claude helper (`dframework-ai`) is also found through `ServiceLoader`, using `META-INF/services/com.dframework.core.ai.AiAssistant`.
 
@@ -427,14 +430,14 @@ As each JavaFX component was written, Claudelet moved the part that doesn't draw
 - **Headless first:** most component tests need no display.
 - **Seams instead of robots:** tests inject stand-ins (a `ConfirmCloser.Prompt` instead of a real dialog, `echo` and `sleep` instead of dig, a local fake server instead of Claude, a temporary git repository built by the test).
 
-### Results (21 Dec, on `fixes-and-web-cartridges`)
+### Results (22 Dec, on `connectors-demo`)
 
-**969 tests, no failures, two skipped** (Quartus counted 387 on 9 Dec; 598 on 13 Dec, before the icon gallery and OS Commander; 872 on 20 Dec, then 893 with Export App Deck, and 956 with Signature Manager). The disk was nearly full here, so the 18 export tests in `dframework-demo` and `dframework-fx-demo`, which make real jlink and jpackage images, last ran in the morning, all passing; GitHub runs everything. A third is skipped when port 8100 is busy, as it is while a demo serves DFramework Web. Signature Manager's real-gpg tests skip themselves where gpg isn't installed; here none did. DFramework Web has 153 more, run by `npm test` in `web/`.
+**1009 tests, no failures, three skipped** (Quartus counted 387 on 9 Dec; 598 on 13 Dec, before the icon gallery and OS Commander; 872 on 20 Dec, then 893 with Export App Deck, 956 with Signature Manager, and 969 with DFramework Web's Local mode). Two skip themselves off Windows and off a full Linux desktop's operations. A third is skipped when port 8100 is busy, as it was here, while a demo served DFramework Web. Signature Manager's real-gpg tests skip themselves where gpg isn't installed; here none did. Connectors Demo's tests need no database server and no internet. DFramework Web has 154 more, run by `npm test` in `web/`.
 
 | Module | Tests |
 |---|---|
 | `dframework-swing` | 176 |
-| `dframework-core` | 170 |
+| `dframework-core` | 171 |
 | `dframework-os-core` | 114 |
 | `dframework-fx` | 103 |
 | `dframework-time-core` | 50 |
@@ -442,17 +445,16 @@ As each JavaFX component was written, Claudelet moved the part that doesn't draw
 | `dframework-apps-core` | 34 |
 | `dframework-git-core` | 33 |
 | `dframework-dig-core` | 27 |
+| `dframework-connectors-core`, `dframework-demo` | 24 each |
 | `dframework-serve-core` | 22 |
-| `dframework-demo` | 23 |
-| `dframework-certs-core` | 17 |
+| `dframework-certs-core`, `dframework-fx-demo` | 17 each |
 | `dframework-os-fx`, `dframework-os` | 16 each |
 | `dframework-ports-core` | 14 |
-| `dframework-fx-demo` | 14 |
 | `dframework-web-api` | 13 |
 | `dframework-ai`, `dframework-ports-fx`, `dframework-ports`, `dframework-sig` | 8 each |
 | `dframework-sig-fx` | 7 |
-| `dframework-git-fx`, `dframework-time-fx` | 6 each |
-| `dframework-certs`, `dframework-serve` | 5 each |
+| `dframework-connectors-fx`, `dframework-git-fx`, `dframework-time-fx` | 6 each |
+| `dframework-certs`, `dframework-connectors`, `dframework-serve` | 5 each |
 | `dframework-certs-fx`, `dframework-dig-fx`, `dframework-serve-fx` | 4 each |
 | `dframework-apps-fx`, `dframework-apps`, `dframework-dig` | 2 each |
 
@@ -474,7 +476,7 @@ Results are written as XML under each module's `build/test-results/test/`. For t
 
 ## 9. Branches and pull requests
 
-**The work up to #46 is merged:** OS Commander (#27), the checks on GitHub (#28), OS Commander's safety levels (#33), applets (#35), the Plugin Manager (#36), icon colours for applets (#37), the release workflow (#38), demo downloads for releases (#39), the Meta Creator (#40) DFramework Web, the React starter in `web/` (#41), the demos' Web group to open it (#42), its check on GitHub (#43), its docs (#44) and DNS Dig in DFramework Web, with Online and Local dig (#45), version 4.3.0 (#46), the stale-build warning and Node versions (#47), Export App Deck (#48), the flaky App Manager test (#49), and DFramework Web on Node 22, 24 and 26 with Dependabot watching `web/` (#50), came after the table below. Signature Manager is on `signature-manager`, and #52 fixes two more flaky tests. Dependabot also opens pull requests of its own, to update libraries. The merged feature branches `fx-busy-overlay`, `fx-collapsible-pane`, `fx-icon-theme`, `d-server`, `state-of-play-dec12`, `port-watch` and `cert-inspector` can be deleted if they're still on GitHub.
+**The work up to #54 is merged:** OS Commander (#27), the checks on GitHub (#28), OS Commander's safety levels (#33), applets (#35), the Plugin Manager (#36), icon colours for applets (#37), the release workflow (#38), demo downloads for releases (#39), the Meta Creator (#40) DFramework Web, the React starter in `web/` (#41), the demos' Web group to open it (#42), its check on GitHub (#43), its docs (#44) and DNS Dig in DFramework Web, with Online and Local dig (#45), version 4.3.0 (#46), the stale-build warning and Node versions (#47), Export App Deck (#48), the flaky App Manager test (#49), DFramework Web on Node 22, 24 and 26 with Dependabot watching `web/` (#50), Signature Manager (#51), two more flaky tests (#52), and Signature Manager and Certificate Inspector live in DFramework Web, with Local and In-browser, as 4.4.0 (#54), came after the table below. Connectors Demo is on `connectors-demo`. Dependabot also opens pull requests of its own, to update libraries. The merged feature branches `fx-busy-overlay`, `fx-collapsible-pane`, `fx-icon-theme`, `d-server`, `state-of-play-dec12`, `port-watch` and `cert-inspector` can be deleted if they're still on GitHub.
 
 | Pull requests | What | How they reached `main` |
 |---|---|---|
@@ -532,7 +534,8 @@ Dale's order, agreed on 12 December: one at a time, each on its own branch and p
    - **Port Watch**: who is listening on which port and who they're talking to, one click from the owning app in App Manager. **Done** (#22), with `open`/`onRequest` for one plugin to open another. It now has its own jewel.
    - **Certificate Inspector**: a host's whole TLS chain as `openssl s_client` shows it, who signed what, and when each expires. **Done** (#23), with the version raised to 4.1.0. It uses Java's own TLS rather than running `openssl`. It now has its own jewel.
    - The brochure's other ideas, for later: Log Lens, Startup Manager, Disk Map, Package Desk, JVM Inspector.
-   - **Signature Manager**, Dale's own idea: check a download's hash or GPG signature, and see the keyring's keys. **Built**, on `signature-manager`. Making checksum files and managing keys are for a later version.
+   - **Signature Manager**, Dale's own idea: check a download's hash or GPG signature, and see the keyring's keys. **Done** (#51), and live in DFramework Web (#54). Making checksum files and managing keys are for a later version.
+   - **Connectors Demo**, from Quartus's brief: a SQL connector and a REST API connector to try, each with a sample on this computer. **Built**, on `connectors-demo`. Real connectors, saved connections and a web version are for later.
 3. **OS Commander**: **built**, as 4.2.0, and waiting for Dale's tests. Several 4.2.x releases are expected. The [design note](design/os-commander-and-configuration.md) proposes what comes after: configuration files, applets and a Hacking tab. Its safety levels are **built**, with a check on home-made operations, and so is the configuration file: an application described by one file, with Disk Doctor (`applets/disk-doctor.json`) as the example.
 4. **Plugin infrastructure**: a Plugin Manager (turn plugins on and off, see versions and where each came from, change settings) is **built**, and so is the first part of the **Meta Creator**: building, checking and saving applet files on screen, in both demos. Still to come: a starter template for new plugins, and tidy-ups (icon listeners that can't be removed, plugins that can't be unloaded).
 5. **Finish roadmap step 5:** bring the JavaFX showcase's own screens up to the Swing one's.
