@@ -378,8 +378,9 @@ final class RestTab extends BorderPane {
         return clear;
     }
 
+    /** Whether the address is its window's focus owner, whether or not that window is the active one. */
     boolean addressHasFocus() {
-        return address.isFocused();
+        return address.getScene() != null && address.getScene().getFocusOwner() == address;
     }
 
     String apiStatus() {

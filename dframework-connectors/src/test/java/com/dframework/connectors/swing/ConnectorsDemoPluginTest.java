@@ -2,6 +2,7 @@ package com.dframework.connectors.swing;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assumptions.assumeFalse;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.net.ConnectException;
 import java.net.InetAddress;
@@ -350,7 +351,11 @@ class ConnectorsDemoPluginTest {
             return f;
         });
         try {
-            await(view, v -> frame.isFocused());
+            long until = System.currentTimeMillis() + 10_000;
+            while (!onEdt(frame::isFocused) && System.currentTimeMillis() < until) {
+                Thread.sleep(50);
+            }
+            assumeTrue(onEdt(frame::isFocused), "this display gives the test's window no focus");
             run(() -> view.sql.clearButton().requestFocusInWindow());
             run(() -> view.sql.clearButton().doClick());
             await(view, v -> v.sql.queryHasFocus());

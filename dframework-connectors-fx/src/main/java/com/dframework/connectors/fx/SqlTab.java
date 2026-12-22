@@ -545,8 +545,9 @@ final class SqlTab extends BorderPane {
         return clear;
     }
 
+    /** Whether the SQL text is its window's focus owner, whether or not that window is the active one. */
     boolean queryHasFocus() {
-        return query.isFocused();
+        return query.getScene() != null && query.getScene().getFocusOwner() == query;
     }
 
     String cell(int row, int column) {

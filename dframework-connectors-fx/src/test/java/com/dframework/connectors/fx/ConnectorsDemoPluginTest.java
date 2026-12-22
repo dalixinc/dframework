@@ -348,7 +348,10 @@ class ConnectorsDemoPluginTest {
         assertThat(audit.recent()).hasSize(recorded);
     }
 
-    /** In a real window, Clear hands the focus back to the SQL text, or to the address. */
+    /**
+     * In a real window, Clear hands the focus back to the SQL text, or to the address. It asks the scene for its
+     * focus owner, because on some displays (GitHub's Macs) the test's window never becomes the active one.
+     */
     @Test
     void clearPutsTheFocusWhereTheNextTryStarts() throws Exception {
         ConnectorsDemoView view = view();
