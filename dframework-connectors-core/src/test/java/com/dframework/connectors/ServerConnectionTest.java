@@ -32,7 +32,8 @@ class ServerConnectionTest {
             assertThat(p.kind()).isEqualTo(SqlProblem.Kind.CONNECT);
             assertThat(p.getMessage()).as(kind.name()).startsWith("Couldn't connect to " + kind.shortName()
                     + " at 127.0.0.1:" + port + ". Is the server running, and are the host, port, database, user "
-                    + "and password right?").doesNotContain("hunter2").doesNotContain("\tat ");
+                    + "and password right?").doesNotContain("hunter2").doesNotContain("\tat ")
+                    .as("the driver itself answered").doesNotContain("No suitable driver");
             assertThat(seconds).as(kind + " took").isLessThan(DbTarget.CONNECT_SECONDS + 2);
         }
     }

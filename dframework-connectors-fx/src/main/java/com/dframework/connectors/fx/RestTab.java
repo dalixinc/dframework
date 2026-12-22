@@ -20,6 +20,7 @@ import javafx.scene.control.Tooltip;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
 import com.dframework.connectors.ConnectorsReport;
@@ -96,6 +97,10 @@ final class RestTab extends BorderPane {
         responseBody.setEditable(false);
         status.setStyle("-fx-font-size: 1.3em; -fx-font-weight: bold;");
 
+        for (Button b : List.of(startApi, stopApi, send)) {
+            b.setMinWidth(Region.USE_PREF_SIZE);
+        }
+        responseBody.setMinHeight(90);
         HBox apiRow = row(new Label("Sample API"), apiStatus, new Label("Port"), apiPort, startApi, stopApi);
         HBox tryRow = row(new Label("Try"), examples);
         HBox requestRow = row(method, address, send);

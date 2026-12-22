@@ -76,7 +76,7 @@ final class SqlTab extends JPanel {
     private final JCheckBox allowChanges = new JCheckBox("Allow changes");
     private final JButton disconnect = new JButton("Disconnect");
     private final JLabel connection = new JLabel(" ");
-    private final JTextArea query = ConnectorsDemoView.code(6, 60);
+    private final JTextArea query = ConnectorsDemoView.code(4, 60);
     private final JButton run = new JButton("Run");
     private final JButton stop = new JButton("Stop");
     private final JButton copy = new JButton("Copy rows");

@@ -44,7 +44,7 @@ final class ConnectorsDemoView extends JPanel {
     private final JTabbedPane tabs = new JTabbedPane();
     final SqlTab sql;
     final RestTab rest;
-    private final JTextArea details = new JTextArea(7, 60);
+    private final JTextArea details = new JTextArea(5, 60);
     private final DCommandPane commandPane;
     private final DCollapsiblePane underTheHood;
 
@@ -63,13 +63,16 @@ final class ConnectorsDemoView extends JPanel {
         tabs.addTab("REST API", rest);
 
         details.setEditable(false);
+        details.setLineWrap(true);
         details.setFont(new Font(Font.MONOSPACED, Font.PLAIN, details.getFont().getSize()));
         details.getAccessibleContext().setAccessibleName("How it connects");
         details.setBorder(BorderFactory.createEmptyBorder(2, 4, 2, 4));
         JPanel hood = new JPanel(new BorderLayout(0, 4));
         JPanel detailsBox = new JPanel(new BorderLayout());
         detailsBox.setBorder(BorderFactory.createEmptyBorder(4, 18, 0, 4));
-        detailsBox.add(details, BorderLayout.CENTER);
+        javax.swing.JScrollPane detailsScroll = new javax.swing.JScrollPane(details);
+        detailsScroll.setBorder(BorderFactory.createEmptyBorder());
+        detailsBox.add(detailsScroll, BorderLayout.CENTER);
         hood.add(detailsBox, BorderLayout.NORTH);
         hood.add(commandPane, BorderLayout.CENTER);
         underTheHood = new DCollapsiblePane("Under the hood", hood);

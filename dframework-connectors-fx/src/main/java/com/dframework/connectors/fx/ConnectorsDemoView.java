@@ -7,6 +7,7 @@ import javafx.concurrent.Task;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.SplitPane;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
@@ -66,15 +67,23 @@ final class ConnectorsDemoView extends BorderPane {
         tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
 
         details.setEditable(false);
-        details.setPrefRowCount(7);
+        details.setPrefRowCount(5);
+        details.setMinHeight(50);
+        details.setWrapText(true);
         details.setStyle("-fx-font-family: monospace;");
         details.setAccessibleText("How it connects");
         VBox hood = new VBox(4, details, commandPane);
         VBox.setMargin(details, new Insets(0, 0, 0, 14));
         VBox.setVgrow(commandPane, Priority.ALWAYS);
-        underTheHood = new DCollapsiblePane("Under the hood", hood, true);
+        // In a scroll pane, so in a small window Under the hood takes only its share and scrolls, leaving the
+        // query and its rows room.
+        ScrollPane hoodScroll = new ScrollPane(hood);
+        hoodScroll.setFitToWidth(true);
+        hoodScroll.setStyle("-fx-background-color: transparent; -fx-background-insets: 0; -fx-padding: 0;");
+        hood.setPadding(new Insets(0, 6, 0, 0));
+        underTheHood = new DCollapsiblePane("Under the hood", hoodScroll, true);
         underTheHood.rememberState(context.preferences(), "underTheHood.expanded");
-        SplitPane body = Splits.detailsBelow(tabs, underTheHood, 0.4);
+        SplitPane body = Splits.detailsBelow(tabs, underTheHood, 0.3);
         BorderPane.setMargin(body, new Insets(8, 0, 0, 0));
         setCenter(body);
 

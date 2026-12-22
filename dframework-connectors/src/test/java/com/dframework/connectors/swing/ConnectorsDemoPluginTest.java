@@ -171,7 +171,7 @@ class ConnectorsDemoPluginTest {
             idle(view);
             assertThat(onEdt(view.sql::message)).startsWith("Couldn't connect to " + kind.shortName() + " at 127.0.0.1:"
                     + port + ". Is the server running, and are the host, port, database, user and password right?")
-                    .doesNotContain(PASSWORD);
+                    .doesNotContain(PASSWORD).doesNotContain("No suitable driver");
             assertThat(onEdt(view.sql::connectionText)).isEqualTo("Not connected.");
         }
 

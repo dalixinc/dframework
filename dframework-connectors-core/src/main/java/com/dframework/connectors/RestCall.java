@@ -136,9 +136,9 @@ public record RestCall(String method, String address, List<Header> headers, Stri
             b.append("Content-Type: application/json\n");
         }
         if (hasBody()) {
-            b.append('\n').append(body);
+            b.append('\n').append(body).append('\n');
         }
-        b.append("\n\n(to ").append(shown).append(", waiting ").append(TIMEOUT_SECONDS).append(" seconds at most)");
+        b.append("\n(to ").append(shown).append(", waiting ").append(TIMEOUT_SECONDS).append(" seconds at most)");
         return b.toString();
     }
 

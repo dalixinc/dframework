@@ -72,7 +72,7 @@ final class SqlTab extends BorderPane {
     private final CheckBox allowChanges = new CheckBox("Allow changes");
     private final Button disconnect = new Button("Disconnect");
     private final Label connection = new Label("Not connected.");
-    private final TextArea query = ConnectorsDemoView.code(6);
+    private final TextArea query = ConnectorsDemoView.code(3);
     private final Button run = new Button("Run");
     private final Button stop = new Button("Stop");
     private final Button copy = new Button("Copy rows");
@@ -119,7 +119,14 @@ final class SqlTab extends BorderPane {
         VBox top = new VBox(6, first, serverRow, third);
         setTop(top);
 
+        for (Button b : List.of(run, stop, copy, reset, disconnect)) {
+            b.setMinWidth(Region.USE_PREF_SIZE);
+        }
+        query.setMinHeight(56);
+        table.setMinHeight(110);
+        table.setFixedCellSize(26);
         HBox buttons = row(run, stop);
+        buttons.setMinWidth(Region.USE_PREF_SIZE);
         HBox under = new HBox(8, buttons, message);
         under.setAlignment(Pos.CENTER_LEFT);
         HBox.setHgrow(message, Priority.ALWAYS);
@@ -133,10 +140,11 @@ final class SqlTab extends BorderPane {
         HBox resultTop = new HBox(8, summary, spacer, copy);
         resultTop.setAlignment(Pos.CENTER_LEFT);
         VBox resultBox = new VBox(4, resultTop, table);
+        resultBox.setMinHeight(140);
         VBox.setVgrow(table, Priority.ALWAYS);
         SplitPane split = new SplitPane(queryBox, resultBox);
         split.setOrientation(Orientation.VERTICAL);
-        split.setDividerPositions(0.35);
+        split.setDividerPositions(0.25);
         BorderPane.setMargin(split, new Insets(8, 0, 0, 0));
         setCenter(split);
 
