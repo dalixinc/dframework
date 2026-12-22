@@ -55,11 +55,12 @@ containing a sortable, searchable table with a live row count.
 25. [The Certificate Inspector plugin](#25-the-certificate-inspector-plugin)
 26. [The OS Commander plugin](#26-the-os-commander-plugin)
 27. [The Signature Manager plugin](#27-the-signature-manager-plugin)
-28. [Building tool plugins: `CommandRunner`, `DCommandPane`, `DExplainPane`](#28-building-tool-plugins-commandrunner-dcommandpane-dexplainpane)
-29. [Resources: `DResources`](#29-resources-dresources)
-30. [DFramework Web: the dframework look in a browser](#30-dframework-web-the-dframework-look-in-a-browser)
-31. [Putting it together](#31-putting-it-together)
-32. [Tips, rules and FAQ](#32-tips-rules-and-faq)
+28. [The Connectors Demo plugin](#28-the-connectors-demo-plugin)
+29. [Building tool plugins: `CommandRunner`, `DCommandPane`, `DExplainPane`](#29-building-tool-plugins-commandrunner-dcommandpane-dexplainpane)
+30. [Resources: `DResources`](#30-resources-dresources)
+31. [DFramework Web: the dframework look in a browser](#31-dframework-web-the-dframework-look-in-a-browser)
+32. [Putting it together](#32-putting-it-together)
+33. [Tips, rules and FAQ](#33-tips-rules-and-faq)
 
 ---
 
@@ -151,7 +152,7 @@ Run it and try closing the window. You'll be asked first.
 
 `./gradlew :dframework-demo:run` opens a tour of the whole framework. The
 **Outlook bar** on the left switches between screens, each with one of Erin's
-Spectrum Jewels ([§29](#icons-dicons-swingicons-fxicons)):
+Spectrum Jewels ([§30](#icons-dicons-swingicons-fxicons)):
 
 | Group | Screen | Shows |
 |---|---|---|
@@ -175,6 +176,7 @@ Spectrum Jewels ([§29](#icons-dicons-swingicons-fxicons)):
 | | Certificate Inspector | A server's whole TLS certificate chain: who each certificate is for, who signed it, and when it expires, with any problem in words |
 | | OS Commander | What's in this computer, what it's doing and what's gone wrong: 89 read-only operations in plain words, with the command behind each |
 | | Signature Manager | Check a download's hash, or its GPG signature with the gpg on this computer, and see the keys on your GPG keyring |
+| | Connectors Demo | Try a SQL connector on a sample bookshop database (or a MySQL or PostgreSQL server), read-only unless you allow changes, and a REST API connector on a sample API |
 | **Web** | DFramework Web | The browser version, in the repository's `web/` folder: served on this computer and opened in your browser (both demos) |
 
 Things to try:
@@ -230,6 +232,11 @@ Things to try:
   `SHA256SUMS` beside it, press **Load it**, then **Check**. Choose MD5 to see
   its warning. On **Keys**, double-click a key: a public key opens as text, a
   private key (with the padlock) only shows its details.
+- **Plugins › Connectors Demo**: on **SQL**, pick *Books per author* and
+  press **Run**. Type `DELETE FROM books` and press **Run**: it's refused,
+  as read-only. On **REST API**, press **Start sample API**, pick *One book*
+  under **Try**, then **Send**. *Under the hood* shows how each connects,
+  with the password hidden.
 - **Web › DFramework Web**, then **Cartridges › Certificate Inspector**: with
   **Local**, inspect `github.com` as the desktop does. Switch to
   **In-browser** and paste a certificate instead. On **Signature Manager**'s
@@ -249,7 +256,7 @@ Things to try:
   opens it in your browser. Closing the demo stops it. Opened this way, its
   Cartridges can choose **Local**, which does the work on this computer
   through the demo. See
-  [chapter 30](#30-dframework-web-the-dframework-look-in-a-browser).
+  [chapter 31](#31-dframework-web-the-dframework-look-in-a-browser).
 - **Help › About DFramework**: the library's version, also at the right of
   the status bar.
 
@@ -261,7 +268,8 @@ side, laid out like the Swing demo with an **Outlook bar** on the left.
 breadcrumb trail above follows; **Refresh** shows the busy overlay with a
 progress ring, and Esc cancels it). *Plugins* holds every JavaFX plugin it finds:
 DNS Dig, the Git Browser, Time in Java, App Manager, the D Server, Port Watch,
-the Certificate Inspector, OS Commander and Signature Manager. *Admin* has the **Plugin Manager**
+the Certificate Inspector, OS Commander, Signature Manager and Connectors Demo. *Admin* has the
+**Plugin Manager**
 and the **Meta Creator**.
 *Help › About DFramework* shows the version.
 <kbd>Ctrl+Shift+P</kbd> or <kbd>F1</kbd> opens the command palette: try
@@ -1331,7 +1339,7 @@ META-INF/services/com.dframework.swing.plugin.DPlugin
 containing the class name, `com.example.hello.HelloPlugin`.
 
 Optional extras: `iconId()`, the id of one of DFramework's own icons
-([§29](#icons-dicons-swingicons-fxicons)), such as `"dns-dig"`, so the
+([§30](#icons-dicons-swingicons-fxicons)), such as `"dns-dig"`, so the
 plugin shows that jewel or flat icon to suit the application's icon set;
 `iconUrl()`, an image ideally 32×32, such as
 `getClass().getResource("hello.png")` (or override `icon()` to draw one in
@@ -2530,7 +2538,7 @@ Certificate Inspector**, with the same table and details. It has two modes:
 
 A web page can't open a connection to a server and read its certificates,
 which is why inspecting a server needs Local. See
-[chapter 30](#local-and-in-browser).
+[chapter 31](#local-and-in-browser).
 
 ```java
 // The engine, without a user interface:
@@ -2898,7 +2906,169 @@ System.out.println(HashReport.status(r).headline());   // Pass or Mismatch
 
 ---
 
-## 28. Building tool plugins: `CommandRunner`, `DCommandPane`, `DExplainPane`
+## 28. The Connectors Demo plugin
+
+**Connectors Demo** shows what a connector does, with two you can try
+straight away: a **SQL** connector that queries a database, and a **REST
+API** connector that calls a web API. Both come with something to talk to on
+this computer: a small sample bookshop database, and a sample API serving the
+same bookshop. It's a demo of connectors, not a way to plug real ones into
+DFramework: that comes later.
+
+It comes for Swing (`dframework-connectors`) and JavaFX
+(`dframework-connectors-fx`). Both share one engine
+(`dframework-connectors-core`) and one plugin id, so they share settings and
+audit history. In either demo, it's under **Plugins › Connectors Demo**. Its
+icon, for now, is Erin's flat `database`. It works only on the desktop: in an
+App Deck on the web, it shows as a preview.
+
+### The SQL tab
+
+Choose the **Database**:
+
+| Choice | What it is |
+|---|---|
+| **SQLite (sample database)** | The usual choice. A small bookshop in one file, `~/.dframework/connectors-demo/sample.db`, made the first time it's needed: 10 authors, 21 books and a few months of sales, in the tables `authors`, `books` and `sales`. **Reset sample database** makes it again, as it was at first, after asking. |
+| **PostgreSQL** | A PostgreSQL server: its **Host**, **Port** (5432 is filled in), **Database**, **User** and **Password**. |
+| **MySQL** | A MySQL server, the same way (port 3306). |
+
+Pick an **Example** to fill in the query: *List all books*, *Books per
+author*, *Best sellers*, *Out of stock*, *Sales by month* (a `WITH` query) or
+*The tables (SQLite)*. Or type your own. Press **Run** (or Ctrl+Enter). The
+rows appear below, with how many and how long it took, such as *21 rows, in 2
+ms.* At most 500 rows are shown; a query with more says so, and suggests a
+`WHERE` or a `LIMIT`. **Stop** asks the database to stop a long query.
+**Copy rows** copies what's shown, as tab-separated text, ready for a
+spreadsheet.
+
+The first **Run** connects; later runs use the same connection while the
+details stay the same. The line beside **Example** says what it's connected
+to, such as *Connected to the SQLite sample database, read-only.*
+**Disconnect** closes it.
+
+A server gets 5 seconds to answer. When nothing answers, it says so, and
+what the driver said, such as:
+
+> Couldn't connect to PostgreSQL at localhost:5432. Is the server running,
+> and are the host, port, database, user and password right?
+> PostgreSQL said: Connection to localhost:5432 refused. Check that the
+> hostname and port are correct and that the postmaster is accepting TCP/IP
+> connections.
+
+No server is needed to try Connectors Demo: the sample database is SQLite,
+which is a file.
+
+### Read-only, unless you say so
+
+Connectors Demo only reads, unless you turn on **Allow changes**. Read-only
+works two ways at once:
+
+- **The connection is read-only.** SQLite opens the file read-only; for
+  PostgreSQL and MySQL, the connection is set read-only, so the database
+  itself refuses changes.
+- **Each statement is checked before it runs.** These run:
+
+| Runs while read-only | Refused while read-only |
+|---|---|
+| `SELECT`, `WITH … SELECT`, `EXPLAIN`, `VALUES`, MySQL's `SHOW` and `DESCRIBE`, and pragmas that only read, such as `PRAGMA table_info(books)` | `INSERT`, `UPDATE`, `DELETE`, `REPLACE`, `MERGE`, `TRUNCATE`, `CREATE`, `DROP`, `ALTER`, `ATTACH`, `GRANT`, `VACUUM`, `SELECT … INTO`, pragmas that change a setting, and the like |
+
+A refused statement isn't sent. The message says why, such as *Read-only:
+DELETE changes data, so it isn't run.* Only one statement runs at a time,
+with changes allowed or not: `SELECT 1; DROP TABLE books` is refused with
+*One statement at a time*. Words inside quotes and comments don't count, so
+`SELECT 'DROP' AS word` runs.
+
+**Allow changes** runs statements as typed, for this session only. It's off
+every time Connectors Demo opens, and it's never saved as on. With it on, try
+`DELETE FROM books WHERE stock = 0`, then **Reset sample database**.
+
+The check is a guard for a demo, so that a slip doesn't change anything. It
+isn't security: for a real database, give the user only the rights it needs.
+
+### The password
+
+The password is typed each time. It's held only while connected, and
+forgotten when the connection closes. It's given to the driver on its own,
+never in the connection's address (its JDBC URL). It's never saved, never
+shown (Under the hood shows `••••••`), never recorded in the audit log, and
+hidden in any message that repeats it. Connectors Demo remembers the database
+kind, host, port, database and user, and the REST tab's last address.
+
+### The REST API tab
+
+**Start sample API** runs the sample bookshop API on this computer, at
+`http://127.0.0.1:8765/api/`. It answers only this computer, never the
+network, and it only reads. Change the **Port** first if 8765 is taken; if it
+is, it says so. **Stop sample API** stops it, and it stops by itself when
+Connectors Demo closes.
+
+| Address | Answer |
+|---|---|
+| `/api/health` | `{"status":"ok"}` |
+| `/api/books` | Every book, as JSON |
+| `/api/books/1` | One book; a book that isn't there answers 404 with a short JSON error |
+| `/api/authors`, `/api/authors/1` | The authors, with how many books each |
+| Anything else | 404 with a short JSON error; a method other than GET answers 405 |
+
+Pick a request under **Try**, or choose the **method** (GET, POST, PUT or
+DELETE) and type an **address**. The **Headers** box takes one header a
+line, such as `Accept: application/json`; the **Body** box is sent with POST,
+PUT and DELETE, as JSON unless a `Content-Type` header says otherwise. Press
+**Send**. It shows the status and time, such as *200 OK, in 12 ms*, the
+body, and the headers. It waits 5 seconds at most; when nothing answers, it
+says so:
+
+> Nothing answered at http://127.0.0.1:8765. Is the sample API running?
+
+You can also call any other API you can reach. The values of secret headers
+(`Authorization`, cookies, sessions, API keys such as `X-Api-Key`, and names
+with *token*, *secret* or *password* in them) are hidden in Under the hood and in the response's
+headers, and never recorded.
+
+The sample API also runs on its own, from a terminal, until Ctrl+C:
+
+```sh
+./gradlew :dframework-connectors-core:runSampleApi
+curl http://127.0.0.1:8765/api/books/1
+```
+
+### Under the hood
+
+**Under the hood** shows how it connects. On the SQL tab: the driver, the
+JDBC URL, each setting given to the driver (the password as `••••••`), and
+how it's kept read-only. On the REST tab: the request just as it will be sent,
+secret headers hidden. Below that is the statement or request line, with
+**Copy**, and **Run this session**, which lists each connection, query and
+request.
+
+The audit log records each connection attempt (the kind of database, host,
+port, database, user and outcome), each query (its SQL, whether read-only,
+the rows, the outcome, and whether it was refused), each request (method,
+address and status), and starting and stopping the sample API. It never
+records a password, headers or bodies.
+
+### Exporting it
+
+**Export App Deck** takes Connectors Demo's three JDBC drivers along, and
+what they need: `sqlite-jdbc`, `postgresql` (with `checker-qual`) and
+`mysql-connector-j` (with `protobuf-java`), about 17 MB in all. To see that an
+export's drivers are there, run this in its folder:
+
+```sh
+java -cp "lib/*" com.dframework.connectors.DriverCheck
+```
+
+```java
+// The engine, without a user interface: the sample database, read-only.
+try (SqlSession s = SqlSession.open(DbTarget.sqlite(SampleDatabase.defaultFile()), new char[0], false)) {
+    QueryResult r = s.run("SELECT title, year FROM books ORDER BY year");
+    System.out.println(r.summary());   // 21 rows, in 3 ms.
+}
+```
+
+---
+
+## 29. Building tool plugins: `CommandRunner`, `DCommandPane`, `DExplainPane`
 
 DNS Dig and the Git Browser are built from three library components, ready
 for your own command-line tools.
@@ -2960,7 +3130,7 @@ report failures with `DToast.error(body, ...)`.
 
 ---
 
-## 29. Resources: `DResources`
+## 30. Resources: `DResources`
 
 Icons and text load from the **classpath**, so they work the same from an
 IDE, a jar or an installer:
@@ -3058,7 +3228,7 @@ what each icon is for.
 
 ---
 
-## 30. DFramework Web: the dframework look in a browser
+## 31. DFramework Web: the dframework look in a browser
 
 DFramework Web is a sibling of the two demos that runs in a web browser. It's
 in the repository's `web/` folder, built with React and TypeScript, using
@@ -3184,13 +3354,13 @@ Local as well.
 
 ### Tests
 
-`npm test` in `web/` runs its 153 tests. GitHub runs `npm ci`, `npm test` and
+`npm test` in `web/` runs its 154 tests. GitHub runs `npm ci`, `npm test` and
 `npm run build` too, as the **web** check, when a pull request changes `web/`,
 Erin's icons or `applets/`.
 
 More, including how it's put together, is in `web/README.md`.
 
-## 31. Putting it together
+## 32. Putting it together
 
 A small but complete application using most of the framework:
 
@@ -3250,7 +3420,7 @@ public final class Tracker {
 
 ---
 
-## 32. Tips, rules and FAQ
+## 33. Tips, rules and FAQ
 
 **Do I have to use the Swing event thread?**
 Yes, as with all Swing: create and change components on the event dispatch

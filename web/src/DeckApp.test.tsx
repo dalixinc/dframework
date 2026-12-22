@@ -89,6 +89,15 @@ describe('DeckApp', () => {
     expect(screen.queryByText('Preview')).toBeNull();
   });
 
+  it('shows Connectors Demo by its name, as a preview, as it works only on the desktop', async () => {
+    await open(readApplet('{"format": 1, "name": "Connectors", "bar": [{"group": "Demos", "items": '
+      + '[{"plugin": "com.dframework.connectors"}]}]}'));
+    expect(bar().getByRole('button', { name: 'Connectors Demo' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Connectors Demo' })).toBeTruthy();
+    expect(screen.getByText(/A preview: Connectors Demo works on the desktop/)).toBeTruthy();
+    expect(screen.queryByText(/isn't a Cartridge this page knows/)).toBeNull();
+  });
+
   it('turns a Cartridge off in the Plugin Manager, which takes it off the bar, and keeps one on', async () => {
     await open();
     fireEvent.click(bar().getByRole('button', { name: 'Admin' }));

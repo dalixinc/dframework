@@ -262,6 +262,25 @@ public final class RuntimeJars {
                     throw new ExportException(unit.name + " uses " + pkg + ", which isn't in any jar here.");
                 }
             }
+            // Service binding, as Java does it, for the JDK's own services only, such as java.sql.Driver: a unit
+            // that uses one brings every unit here that provides it. A JDBC driver is found only through its
+            // service file, and may not be a module at all (MySQL's isn't), so nothing else would name it.
+            // DFramework's own services (Cartridges, the assistant) aren't bound: those are chosen one by one.
+            for (String service : unit.descriptor.map(ModuleDescriptor::uses).orElse(Set.of())) {
+                int dot = service.lastIndexOf('.');
+                if (dot < 0 || !jdkPackages.containsKey(service.substring(0, dot))) {
+                    continue;
+                }
+                for (Unit other : units) {
+                    try {
+                        if (!found.contains(other) && !providers(other, service).isEmpty()) {
+                            toDo.addLast(other);
+                        }
+                    } catch (IOException e) {
+                        throw new ExportException(other.name + " couldn't be read: " + e.getMessage(), e);
+                    }
+                }
+            }
             for (ModuleDescriptor.Requires requires : unit.descriptor.map(ModuleDescriptor::requires).orElse(Set.of())) {
                 Unit module = byModule.get(requires.name());
                 boolean optional = requires.modifiers().contains(ModuleDescriptor.Requires.Modifier.STATIC);

@@ -206,6 +206,14 @@ graph LR
     sigfx["dframework-sig-fx<br/><i>Signature Manager for JavaFX</i>"] --> fx
     sigfx --> sigcore
     fxdemo -. "runtime (ServiceLoader)" .-> sigfx
+    concore["dframework-connectors-core<br/><i>Connectors Demo's engine</i>"] --> core
+    concore --> jdbc["JDBC drivers<br/>SQLite, PostgreSQL, MySQL"]
+    con["dframework-connectors<br/><i>Connectors Demo for Swing</i>"] --> swing
+    con --> concore
+    demo -. "runtime (ServiceLoader)" .-> con
+    confx["dframework-connectors-fx<br/><i>Connectors Demo for JavaFX</i>"] --> fx
+    confx --> concore
+    fxdemo -. "runtime (ServiceLoader)" .-> confx
     ai["dframework-ai<br/><i>Claude assistant</i>"] --> core
     ai --> sdk["Anthropic Java SDK 2.65.0"]
     demo -. "runtime (ServiceLoader)" .-> ai
@@ -245,6 +253,9 @@ graph LR
 | `dframework-sig-core` | Signature Manager's engine, a JPMS module (`com.dframework.sig`) with no user interface: hashes a file a megabyte at a time, reads pasted hashes and checksum files, finds gpg, runs `gpg --verify` against the keyring or a temporary one, reads gpg's status lines into a verdict, and lists the keyring's keys |
 | `dframework-sig` | Signature Manager for Swing (`com.dframework.sig.swing`) |
 | `dframework-sig-fx` | Signature Manager for JavaFX (`com.dframework.sig.fx`), a JPMS module that `provides` an `FxPlugin`. Same engine, same plugin id |
+| `dframework-connectors-core` | Connectors Demo's engine, a JPMS module (`com.dframework.connectors`) with no user interface: SQL through JDBC with the SQLite, PostgreSQL and MySQL drivers, the read-only guard, the sample bookshop database and API, and the REST client |
+| `dframework-connectors` | Connectors Demo for Swing (`com.dframework.connectors.swing`) |
+| `dframework-connectors-fx` | Connectors Demo for JavaFX (`com.dframework.connectors.fx`), a JPMS module that `provides` an `FxPlugin`. Same engine, same plugin id |
 | `dframework-time-core` | Time in Java's engine, a JPMS module (`com.dframework.time`) with no user interface: the lessons, `SnippetRunner`, `JavaSyntax` (the colouring both views use), the AI prompt, and `TimeReport` (titles, timings, the `javac` command, audit details). It brings Joda-Time with it, for the Joda-Time lessons |
 | `dframework-time` | Time in Java for Swing (`com.dframework.time.swing`), a talk about date and time APIs whose examples are compiled and run live |
 | `dframework-time-fx` | Time in Java for JavaFX (`com.dframework.time.fx`), a JPMS module that `provides` an `FxPlugin`. Same engine, same plugin id |
@@ -387,7 +398,8 @@ third-party dependencies, so the Kunststoff problem doesn't arise there.
   Deck, Signature Manager, and live Signature Manager and Certificate
   Inspector in DFramework Web and its exported App Decks. From 4.4.0 on,
   each pull request raises the third number (4.4.1, 4.4.2, …) until Dale
-  calls for 4.5.0, so a build that's behind is easy to spot.
+  calls for 4.5.0, so a build that's behind is easy to spot. 4.4.1
+  brought Connectors Demo.
   `-SNAPSHOT` isn't used while the library is only built from source.
 
 ---
@@ -2662,7 +2674,12 @@ file exactly as the runner will read it.
    jar here brings that jar. A package in the JDK is noted for jlink. A
    missing `com.dframework` package, or a missing required module, stops the
    export with its name. A library's other missing packages are left alone,
-   because libraries often mention optional ones.
+   because libraries often mention optional ones. And since 4.4.1, a module that
+   `uses` one of the JDK's own services, such as `java.sql.Driver`, brings
+   every jar here that provides it, as Java's service binding would: that's
+   how Connectors Demo's JDBC drivers come along, MySQL's included, which
+   has no module name and nothing else names. DFramework's own services
+   (Cartridges, the assistant) aren't bound this way: those are chosen.
 4. **Never included:** the demos' own jars, and anything nothing uses, such
    as Kunststoff (named only as text), the other Cartridges, and the D Server
    and the local web API unless the D Server is on the bar. The assistant and
@@ -2856,12 +2873,128 @@ hood*, whose caption and command follow the tab. Wrapped sentences are
 `JTextArea`s rather than HTML labels in Swing, so they fit the window's
 width. Its icon for now is Erin's `shield`.
 
+### 6.34 Connectors Demo (`dframework-connectors-core`, `dframework-connectors`, `dframework-connectors-fx`)
+
+The tenth plugin, from Quartus's brief: two connectors to try, a SQL one
+and a REST API one, each with something on this computer to talk to. It's
+always called "Connectors Demo" on screen and in these documents: it
+demonstrates connectors, and isn't a connector framework. Desktop only;
+DFramework Web knows its name and icon (`web/src/core/plugins.ts`) so App
+Deck previews show it.
+
+**The engine** (`com.dframework.connectors`, no user interface):
+
+- **`DbTarget`** is where to connect, without the password: the kind
+  (`DatabaseKind`: SQLite, PostgreSQL 5432, MySQL 3306), host, port,
+  database and user, or the SQLite file. `jdbcUrl()` never holds the
+  password; `properties(password, readOnly)` is the only place it goes,
+  handed to `DriverManager.getConnection(url, Properties)`. `problem()`
+  checks the details before anything is sent (host and database names are
+  limited to safe characters, the port to 1–65535).
+- **Time limits.** PostgreSQL gets `connectTimeout` and `loginTimeout` of 5
+  seconds, MySQL `connectTimeout` of 5000 ms; a statement gets
+  `setQueryTimeout(60)`. A closed port answers at once; an address that
+  drops packets takes the 5 seconds.
+- **Read-only, twice.** The connection: SQLite's `open_mode` is
+  `SQLITE_OPEN_READONLY` (1), PostgreSQL gets `readOnly=true` and
+  `readOnlyMode=always` (so it holds with auto-commit too), and both servers
+  get `Connection.setReadOnly(true)`. And `StatementGuard`, before
+  anything is sent: it blanks quoted strings, quoted names, `$$` blocks and
+  comments, then allows one statement only, and while read-only only one
+  whose first word reads (`SELECT`, `WITH`, `EXPLAIN`, `VALUES`, `TABLE`,
+  `SHOW`, `DESCRIBE`, and `PRAGMA` with a name from a read-only list and no
+  `=`). Words that change data or structure (`INSERT`, `DELETE`, `INTO`,
+  `CREATE`, `ATTACH`, `SET` and so on) are refused anywhere in it, unless
+  followed by `(`, which makes them a function, such as `replace(…)`.
+  **It's a guard for a demo, not a security boundary**: a SQL dialect has
+  more ways to write a change than a list of words can know. The
+  connection's own read-only mode is the stronger of the two, and a real
+  connector should rely on the database's permissions.
+- **`SqlSession`** is one open connection: `run(sql)` reads at most 501
+  rows (`setMaxRows`), keeps 500 and says whether there were more, and
+  gives every value as text (`NULL` for null). `stop()` calls
+  `Statement.cancel()`, and `SqlDesk` then closes the session, so the next
+  run reconnects. `close()` clears its copy of the password.
+- **`SqlDesk`**, shared by both screens, keeps a session while the target,
+  the password and Allow changes stay the same, and records each step.
+  **`ApiDesk`** does the same for the sample API and requests.
+- **Errors in words.** `SqlProblem` has a kind (Refused, Connect, Query,
+  Stopped) and a plain message: for a server that doesn't answer, "Couldn't
+  connect to PostgreSQL at localhost:5432. Is the server running, and are
+  the host, port, database, user and password right?", then the first line
+  of what the driver said. `Secrets.scrub` hides the password, and anything
+  shaped like `password=…`, in whatever is shown or recorded, as drivers
+  sometimes repeat what they were given.
+- **The sample.** `Bookshop` holds 10 authors, 21 books and 20 sales rows,
+  all long out of copyright. `SampleDatabase` writes them to
+  `~/.dframework/connectors-demo/sample.db` the first time (made under
+  another name and moved into place, so a half-made file is never used),
+  and `reset` makes it again. `SampleApi` serves the same data as
+  hand-written JSON on the JDK's `HttpServer`, bound to the loopback address
+  only, on two daemon threads: GET only, 404 and 405 as short JSON. Its
+  `main` runs it alone (`./gradlew :dframework-connectors-core:runSampleApi`).
+- **`RestCall`** sends one request with the JDK's `HttpClient` (redirects
+  not followed, 5 seconds to connect and to answer), and shows at most
+  200,000 characters of the body. `underTheHood()` writes the request as
+  HTTP, with secret headers' values hidden by name (`Authorization`,
+  cookies, sessions, API keys, *token*, *secret*, *password*) and any
+  password or key in the address hidden.
+
+**The drivers.** All three are in `gradle/libs.versions.toml`, used by the
+engine only:
+
+| Driver | Version | Licence | On the module path | Brings |
+|---|---|---|---|---|
+| `org.xerial:sqlite-jdbc` | 3.55.0.0 | Apache 2.0 | a real module, `org.xerial.sqlitejdbc` | nothing (SLF4J is optional, and not included) |
+| `org.postgresql:postgresql` | 42.7.15 | BSD 2-clause | automatic, `org.postgresql.jdbc` | `checker-qual` 3.55.1 |
+| `com.mysql:mysql-connector-j` | 26.10.0 | GPL 2 with the Universal FOSS Exception | no module name in its manifest; Gradle puts it on the class path | `protobuf-java` 4.36.1 |
+
+They add about 17 MB, most of it SQLite's 12 MB, which carries a native
+library for each system. The engine's module-info `requires` SQLite's and PostgreSQL's,
+so they're resolved on the module path, and says `uses java.sql.Driver`.
+MySQL's can't be required by name in Gradle's build, because Gradle leaves
+a jar with no module name on the class path; `DriverManager` finds it there
+all the same. In an export, `uses java.sql.Driver` is what brings it
+(§6.32): the exporter binds the JDK's own services as Java does. In a
+JavaFX export everything is on the module path, where MySQL's jar is the
+automatic module `mysql.connector.j`, and it's found there too.
+`DriverCheck` (a `main`) lists the drivers `DriverManager` finds, and the
+export tests run it with only an export's jars, in every kind of export.
+
+**Passwords, never kept.** The password field's text is read as a `char[]`
+when Run is pressed, copied into the session, and cleared when the
+connection closes. Settings hold `sql.kind`, `sql.host`, `sql.port`,
+`sql.database`, `sql.user` and `rest.address`, never the password, and
+never Allow changes, which starts off each time. The tests type a password
+and then search the audit log, the settings, Under the hood and every
+message for it.
+
+**Audit.** `connect` (kind, host, port, database, user or file, read-only,
+the JDBC URL, outcome, time, reason), `query` (the statement on one line
+with the password scrubbed, the database, read-only, outcome, refused,
+rows, time, reason), `request` (method, address with secrets hidden,
+status, outcome, time), `sample-api-start`, `sample-api-stop` and
+`reset-sample`. Never a password, a header or a body.
+
+**Screens.** The same in both toolkits: the SQL and REST API tabs, and
+*Under the hood*, which shows the connection (`ConnectorsReport.connection`:
+driver, URL, every driver setting with the password as `••••••`, how it's
+read-only, the limits) or the request, then a `DCommandPane` or
+`FxCommandPane` with the statement or request line and the session's
+`connect`, `query` and `request` entries. In JavaFX, Under the hood's
+content scrolls, so in a 1000×640 window it takes only its share. The
+screens' tests use a temporary sample database
+(`ConnectorsDemoPlugin(Path)`, package-private), closed ports for the
+servers, and the sample API on a free port; none needs a database server or
+the internet. Its icon for now is Erin's flat `database`: there's no jewel
+for it yet.
+
 ---
 
 ## 7. Testing strategy
 
-**969 tests**, all run by `./gradlew build`, at home and on GitHub.
-DFramework Web has 153 more of its own, run by `npm test` in `web/` with
+**1009 tests**, all run by `./gradlew build`, at home and on GitHub.
+DFramework Web has 154 more of its own, run by `npm test` in `web/` with
 Vitest and jsdom.
 
 ### Checks on GitHub
@@ -3053,6 +3186,10 @@ static void requireDisplay() {
 | reading gpg | `GpgVerdictTest` and `GpgKeyTest` read status and colon lines saved from real gpg 2.4 runs (good and trusted, not trusted, bad, no key, expired, revoked, not a signature, clearsigned, key listings), so they run with or without gpg |
 | running gpg for real | `RealGpgTest` skips itself without gpg, as on GitHub's Windows runner, which has only Git's gpg (GnuPG's and Gpg4win's installers both hung there). Every keyring is a throwaway folder: a publisher key made and used to sign, a "person" keyring, a stranger's key and an empty one. It checks each verdict, both modes, that the temporary keyring is gone, the time limit and Stop (with a stand-in gpg), and that the person's keyring is byte-for-byte unchanged (SHA-256 of every file, before and after). It stops every agent it started |
 | Signature Manager's views | `SigPluginTest` (Swing and JavaFX) points `GNUPGHOME` at a throwaway folder, checks hashes (Pass, Mismatch, a loaded checksum file), the MD5 and SHA-1 notes, the audit records, that no keyring gets made, and lists a key pair made for the test, with a key icon for the public key and a padlock for the private one |
+| querying databases | `SampleDatabaseTest` makes the SQLite sample in a temporary folder and checks every example's answers, the 500-row limit, Reset, and that SQLite itself refuses a change on a read-only connection, guard or no guard. `StatementGuardTest` covers what reads, what's refused and why, one statement at a time, and words hidden in quotes and comments. `ServerConnectionTest` points PostgreSQL and MySQL at a closed local port: the plain message, in under 7 seconds, from the driver itself (never "No suitable driver"), and never the password; and finds all three drivers. No database server is needed |
+| the sample API and REST calls | `SampleApiTest` starts the sample API on a free port and calls every endpoint, a 404 and a 405, a taken port and a closed one, and checks that Under the hood and the audit details hide secret headers and passwords. `DeskAuditTest` searches every audit record for a typed password and a bearer token |
+| Connectors Demo's views | `ConnectorsDemoPluginTest` (Swing and JavaFX) mounts the plugin on a temporary sample database: a query and Under the hood, a refused `DELETE`, Allow changes and Reset (and Allow changes off again when it reopens), both servers on a closed port with the password searched for in the audit log and the settings, and the sample API started, called, stopped and stopped again by closing |
+| exporting Connectors Demo | `AppDeckExportTest` (both demos) makes Swing and JavaFX zips and native app images of it and runs `DriverCheck` with only the export's own jars, on the class path and on the module path; the app images' runtimes must hold `java.sql`, `java.net.http` and `jdk.httpserver` |
 | Port Watch's views | `PortsPluginTest` (Swing and JavaFX) puts Port Watch on an Outlook bar beside a stand-in App Manager with the same id, which records the requests it hears, and hands the view canned scans through `show` |
 | looking at computers we don't have | `TestSystems` describes Zorin, Arch and Windows 11 machines for `FakeComputer`, a `Probe`. `CommanderTest` gives operations sample output and checks the tables; `OperationLibraryTest` checks every bundled file, including that no read-only command contains a word that changes a system |
 | OS Commander's views | `OsPluginTest` (Swing and JavaFX) mounts the plugin on a tiny made-up computer and a throwaway folder: runs, greyed operations, typed values, replaying from history, clearing it (the question answered through a hook) and settings |
@@ -3123,6 +3260,15 @@ they do.
 - a module path naming a folder of jars, which the export's jar finder took
   for a folder of classes, so a JavaFX export found no DFramework for JavaFX
   (`ExportPartsTest.takesAFolderOfJarsOnThePathAsItsJars`)
+- a tab counted as idle as soon as its `SwingWorker` was done, before the
+  result reached the screen, so a test (or a palette command) could read the
+  old rows (Connectors Demo's tabs now stay busy until the result is shown)
+- a missing JDBC driver would still have started "Couldn't connect to …",
+  so the connection tests now also check the driver answered itself, never
+  "No suitable driver" (`ServerConnectionTest`,
+  `ConnectorsDemoPluginTest`)
+- an export with no way to find a driver only named in a service file
+  (`ExportPartsTest.bindsTheJdksServicesAsJavaWouldButNotDFrameworksOwn`)
 
 ### Visual verification
 
@@ -3191,6 +3337,14 @@ headless browser, at a server's top and in a folder, and plain `web/dist`
 was still the usual page. A Swing desktop zip's `run.sh`, started from a
 folder with a space in its name, and Swing and JavaFX app images, each
 started from its own files, all showed Disk Doctor's real window.
+
+Connectors Demo was opened in both demos on a hidden 1000×640 screen. In
+JavaFX, the results table and the Run button were squeezed out of sight
+until Under the hood's content scrolled and the tabs' parts got minimum
+sizes. In the installed JavaFX demo, where MySQL's driver is on the class
+path and the others on the module path, a MySQL connection to an empty
+port gave the driver's own "Communications link failure", and the audit
+log held no password.
 
 ---
 
@@ -3273,6 +3427,14 @@ started from its own files, all showed Disk Doctor's real window.
   The web version checks hashes only. Its GPG checks have run for real on
   Linux (gpg 2.4.4) so far, not yet on a Windows or Mac desktop with
   Gpg4win or GPG Suite.
+- **Connectors Demo is a demo.** It has three drivers built in, no others,
+  and no saved connections, SSH tunnels or TLS settings; the password is
+  typed each time. Its read-only check is a guard against slips, not
+  security (§6.34). Results are shown as text, 500 rows at most. The REST
+  tab sends one request at a time, follows no redirects and shows the body
+  as text. It's on the desktop only. It has been tried against the sample
+  database and API, and against PostgreSQL and MySQL ports with no server,
+  not yet against a real PostgreSQL or MySQL server.
 - **The D Server is plain HTTP.** No TLS, no passwords and no upload. It's
   for this computer and trusted networks, which is why sharing on the
   network is off by default and asked about each time.

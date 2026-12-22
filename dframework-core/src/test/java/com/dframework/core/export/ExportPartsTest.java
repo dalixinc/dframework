@@ -109,6 +109,49 @@ class ExportPartsTest {
         assertThat(RuntimeJars.automaticModuleName("-.jar", null)).isEmpty();
     }
 
+    /**
+     * A module that uses a JDK service, such as java.sql.Driver, brings every jar that provides it, even one with
+     * no module name, as MySQL's driver is. DFramework's own services aren't bound: Cartridges are chosen.
+     */
+    @Test
+    void bindsTheJdksServicesAsJavaWouldButNotDFrameworksOwn() throws Exception {
+        Path src = Files.createDirectories(temp.resolve("src"));
+        Files.writeString(src.resolve("module-info.java"),
+                "module org.example.engine { requires java.sql; uses java.sql.Driver; uses org.example.engine.Thing; "
+                        + "exports org.example.engine; }");
+        Files.createDirectories(src.resolve("org/example/engine"));
+        Files.writeString(src.resolve("org/example/engine/Thing.java"), "package org.example.engine; public interface Thing {}");
+        Path classes = Files.createDirectories(temp.resolve("classes"));
+        int made = javax.tools.ToolProvider.getSystemJavaCompiler().run(null, null, null, "-d", classes.toString(),
+                src.resolve("module-info.java").toString(), src.resolve("org/example/engine/Thing.java").toString());
+        assertThat(made).isZero();
+        Path lib = Files.createDirectories(temp.resolve("lib"));
+        try (JarOutputStream jar = new JarOutputStream(Files.newOutputStream(lib.resolve("engine-1.0.jar")))) {
+            for (String name : List.of("module-info.class", "org/example/engine/Thing.class")) {
+                jar.putNextEntry(new JarEntry(name));
+                Files.copy(classes.resolve(name), jar);
+                jar.closeEntry();
+            }
+        }
+        jarWithService(lib.resolve("some-driver-9.0.jar"), "java.sql.Driver", "com.some.Driver");
+        jarWithService(lib.resolve("a-thing-1.0.jar"), "org.example.engine.Thing", "com.athing.Impl");
+        jarWithService(lib.resolve("unrelated-1.0.jar"), "java.util.spi.ToolProvider", "com.other.Tool");
+
+        RuntimeJars jars = RuntimeJars.of(List.of(lib), "1.0");
+        RuntimeJars.Unit engine = jars.units().stream().filter(u -> u.name().startsWith("engine")).findFirst().orElseThrow();
+
+        assertThat(jars.needs(List.of(engine), List.of()).units()).extracting(RuntimeJars.Unit::name)
+                .containsExactly("engine-1.0.jar", "some-driver-9.0.jar");
+    }
+
+    private static void jarWithService(Path path, String service, String provider) throws Exception {
+        try (JarOutputStream jar = new JarOutputStream(Files.newOutputStream(path))) {
+            jar.putNextEntry(new JarEntry("META-INF/services/" + service));
+            jar.write((provider + "\n").getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            jar.closeEntry();
+        }
+    }
+
     @Test
     void knowsWhichGradleProjectAFolderIsFrom() {
         Path project = Path.of("/work", "dframework-os");
