@@ -27,6 +27,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
+import com.dframework.core.plugin.Plugin;
+
 /**
  * Export App Deck: an App Deck made into a zip that runs without the demos and without Gradle. Both Meta Creators
  * (Swing and JavaFX) call it, and so do the tests. It has no screen of its own: it says how it's getting on through
@@ -192,7 +194,9 @@ public final class AppDeckExporter {
         for (AppletConfig.Item item : deck.config().items()) {
             Cartridges.Found found = all.get(item.plugin());
             if (found == null) {
-                throw new ExportException("The Cartridge " + item.plugin() + " hasn't got a " + toolkit.label()
+                String name = request.installed().stream().filter(p -> p.id().equals(item.plugin()))
+                        .map(Plugin::name).findFirst().orElse(item.plugin());
+                throw new ExportException("The Cartridge " + name + " hasn't got a " + toolkit.label()
                         + " version here, so it can't go in a " + toolkit.label() + " export.");
             }
             used.putIfAbsent(item.plugin(), found);

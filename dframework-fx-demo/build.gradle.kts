@@ -34,6 +34,7 @@ dependencies {
     runtimeOnly(project(":dframework-ports"))
     runtimeOnly(project(":dframework-certs"))
     runtimeOnly(project(":dframework-os"))
+    runtimeOnly(project(":dframework-sig"))
     runtimeOnly(project(":dframework-connectors"))
 }
 

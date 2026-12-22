@@ -386,7 +386,7 @@ class AppDeckExportTest {
                 false, Set.of(), Optional.empty(), temp.resolve("fx.zip"), false);
 
         assertThatThrownBy(() -> AppDeckExporter.export(request, line -> { }))
-                .isInstanceOf(ExportException.class).hasMessageContaining("hasn't got a JavaFX version");
+                .isInstanceOf(ExportException.class).hasMessage("The Cartridge OS Commander hasn't got a JavaFX version here, so it can't go in a JavaFX export.");
     }
 
     static Path unzip(Path zip, Path to) throws IOException {
