@@ -255,11 +255,41 @@ class AppDeckExportTest {
         assertThat(check.exit()).isZero();
     }
 
+    /** The JDBC drivers Connectors Demo uses, and what they bring: each must be in its exports. */
+    static final List<String> DRIVER_JARS = List.of("sqlite-jdbc-", "postgresql-", "mysql-connector-j-",
+            "checker-qual-", "protobuf-java-");
+
+    /** Connectors Demo takes its three JDBC drivers along, and Java finds them with only the export's own jars. */
+    @Test
+    void exportsConnectorsDemoWithItsDrivers() throws Exception {
+        Path zip = temp.resolve("connectors-swing.zip");
+        AppDeckExporter.export(desktop(deck("connectors", "Connectors", List.of("com.dframework.connectors")), zip,
+                false), line -> { });
+
+        Path folder = unzip(zip, temp.resolve("connectors")).resolve("connectors-swing");
+        List<String> jars = jarsIn(folder.resolve("lib"));
+        for (String driver : DRIVER_JARS) {
+            assertThat(jars).as(driver).anyMatch(jar -> jar.startsWith(driver));
+        }
+        assertThat(jars).anyMatch(jar -> jar.startsWith("dframework-connectors-core-"))
+                .noneMatch(jar -> jar.startsWith("joda-time-") || jar.startsWith("anthropic-"));
+        Run drivers = run(folder, Map.of(), "-cp", folder.resolve("lib") + File.separator + "*",
+                "com.dframework.connectors.DriverCheck");
+        assertThat(drivers.output()).contains("SQLite driver", "PostgreSQL driver", "MySQL driver",
+                "Every driver Connectors Demo uses is here.");
+        assertThat(drivers.exit()).isZero();
+        Run check = run(folder, Map.of(), "-cp", folder.resolve("lib") + File.separator + "*", Toolkit.SWING.runner(),
+                "--check", folder.resolve("applets/connectors.json").toString());
+        assertThat(check.output()).contains("Every Cartridge it uses is here.");
+        assertThat(check.exit()).isZero();
+    }
+
     /** Every Cartridge in one App Deck, so a Cartridge whose libraries the export can't follow is caught here. */
     @Test
     void exportsAnAppDeckHoldingEveryCartridge() throws Exception {
         List<String> all = everyCartridge();
-        assertThat(all).contains("com.dframework.time", "com.dframework.sig", "com.dframework.certs", "com.dframework.serve");
+        assertThat(all).contains("com.dframework.time", "com.dframework.sig", "com.dframework.certs", "com.dframework.serve",
+                "com.dframework.connectors");
         Path zip = temp.resolve("everything-swing.zip");
         AppDeckExporter.export(desktop(deck("everything", "Everything", all), zip, false), line -> { });
 
@@ -290,6 +320,14 @@ class AppDeckExportTest {
         }
         Path[] image = nativeImage(folder, "Everything");
         assertThat(jarsIn(image[1])).anyMatch(jar -> jar.startsWith("joda-time-"));
+        for (String driver : DRIVER_JARS) {
+            assertThat(jarsIn(image[1])).as(driver).anyMatch(jar -> jar.startsWith(driver));
+        }
+        Run drivers = runWith(image[0], folder, Map.of(), "-cp", image[1] + File.separator + "*",
+                "com.dframework.connectors.DriverCheck");
+        assertThat(drivers.output()).contains("Every driver Connectors Demo uses is here.");
+        Run modules = runWith(image[0], folder, Map.of(), "--list-modules");
+        assertThat(modules.output()).contains("java.sql@", "java.net.http@", "jdk.httpserver@");
         Run own = runWith(image[0], folder, Map.of(), "-Djava.awt.headless=true", "-cp", image[1] + File.separator + "*",
                 Toolkit.SWING.runner(), "--check", image[1].resolve("everything.json").toString());
         assertThat(own.output()).contains("Every Cartridge it uses is here.");

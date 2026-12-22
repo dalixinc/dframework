@@ -138,7 +138,8 @@ class AppDeckExportTest {
     @Test
     void exportsAnAppDeckHoldingEveryCartridge() throws Exception {
         List<String> all = FxPluginHost.discover().stream().map(p -> p.id()).distinct().sorted().toList();
-        assertThat(all).contains("com.dframework.time", "com.dframework.sig", "com.dframework.certs");
+        assertThat(all).contains("com.dframework.time", "com.dframework.sig", "com.dframework.certs",
+                "com.dframework.connectors");
         Path zip = temp.resolve("everything-fx.zip");
         AppDeckExporter.export(new ExportRequest(deck("everything", "Everything", all), FxPluginHost.discover(),
                 ExportKind.DESKTOP, Toolkit.JAVAFX, false, AdminItem.usual(), Optional.empty(), zip, false), line -> { });
@@ -150,6 +151,96 @@ class AppDeckExportTest {
                 "--module", Toolkit.JAVAFX.runnerModule() + "/" + Toolkit.JAVAFX.runner(), "--check",
                 folder.resolve("applets/everything.json").toString());
         assertThat(output).contains("Every Cartridge it uses is here.");
+    }
+
+    /** The JDBC drivers Connectors Demo uses, and what they bring: each must be in its exports. */
+    private static final List<String> DRIVER_JARS = List.of("sqlite-jdbc-", "postgresql-", "mysql-connector-j-",
+            "checker-qual-", "protobuf-java-");
+
+    private static void hasEveryDriver(List<String> jars) {
+        for (String driver : DRIVER_JARS) {
+            assertThat(jars).as(driver).anyMatch(jar -> jar.startsWith(driver));
+        }
+    }
+
+    /**
+     * Connectors Demo as a JavaFX zip: its drivers come along, and Java finds them on the module path, where
+     * MySQL's driver, which has no module name, is an automatic module.
+     */
+    @Test
+    void exportsConnectorsDemoAsAJavaFxZipWithItsDrivers() throws Exception {
+        Path zip = temp.resolve("connectors-fx.zip");
+        AppDeckExporter.export(new ExportRequest(deck("connectors", "Connectors", List.of("com.dframework.connectors")),
+                FxPluginHost.discover(), ExportKind.DESKTOP, Toolkit.JAVAFX, false, AdminItem.usual(), Optional.empty(),
+                zip, false), line -> { });
+
+        Path folder = only(unzip(zip, temp.resolve("connectors-fx")));
+        List<String> jars = names(folder.resolve("lib"));
+        hasEveryDriver(jars);
+        assertThat(jars).anyMatch(jar -> jar.startsWith("dframework-connectors-fx-"))
+                .noneMatch(jar -> jar.startsWith("joda-time-"));
+        String drivers = run(folder, "--module-path", folder.resolve("lib").toString(), "--add-modules=ALL-MODULE-PATH",
+                "--module", "com.dframework.connectors/com.dframework.connectors.DriverCheck");
+        assertThat(drivers).contains("Every driver Connectors Demo uses is here.");
+        String output = run(folder, "--module-path", folder.resolve("lib").toString(), "--add-modules=ALL-MODULE-PATH",
+                "--module", Toolkit.JAVAFX.runnerModule() + "/" + Toolkit.JAVAFX.runner(), "--check",
+                folder.resolve("applets/connectors.json").toString());
+        assertThat(output).contains("Every Cartridge it uses is here.");
+    }
+
+    /** And as a Swing zip, made here from the Swing Connectors Demo this demo carries for exports. */
+    @Test
+    void exportsConnectorsDemoAsASwingZipHere() throws Exception {
+        Path zip = temp.resolve("connectors-swing.zip");
+        AppDeckExporter.export(new ExportRequest(deck("connectors", "Connectors", List.of("com.dframework.connectors")),
+                FxPluginHost.discover(), ExportKind.DESKTOP, Toolkit.SWING, false, AdminItem.usual(), Optional.empty(),
+                zip, false), line -> { });
+
+        Path folder = unzip(zip, temp.resolve("connectors-swing")).resolve("connectors-swing");
+        List<String> jars = names(folder.resolve("lib"));
+        hasEveryDriver(jars);
+        assertThat(jars).anyMatch(jar -> jar.startsWith("dframework-connectors-") && !jar.contains("-fx-")
+                && !jar.contains("-core-")).noneMatch(jar -> jar.startsWith("javafx-"));
+        String drivers = run(folder, "-cp", folder.resolve("lib") + java.io.File.separator + "*",
+                "com.dframework.connectors.DriverCheck");
+        assertThat(drivers).contains("Every driver Connectors Demo uses is here.");
+    }
+
+    /** Connectors Demo as a JavaFX app image: its drivers, and the JDK modules the engine needs, are in it. */
+    @Test
+    void makesASelfContainedJavaFxAppImageOfConnectorsDemo() throws Exception {
+        org.junit.jupiter.api.Assumptions.assumeTrue(com.dframework.core.export.NativeTools.missing().isEmpty(), "needs jlink and jpackage");
+        Path zip = temp.resolve("connectors-fx-native.zip");
+        AppDeckExporter.export(new ExportRequest(deck("connectors", "Connectors", List.of("com.dframework.connectors")),
+                FxPluginHost.discover(), ExportKind.NATIVE, Toolkit.JAVAFX, false, AdminItem.usual(), Optional.empty(),
+                zip, false), line -> { });
+
+        Path folder;
+        try (Stream<Path> tops = Files.list(unzip(zip, temp.resolve("connectors-fx-native")))) {
+            folder = tops.findFirst().orElseThrow();
+        }
+        List<String> everything;
+        try (Stream<Path> walk = Files.walk(folder)) {
+            everything = walk.map(f -> f.getFileName().toString()).toList();
+        }
+        hasEveryDriver(everything);
+        String os = System.getProperty("os.name").toLowerCase(java.util.Locale.ROOT);
+        if (os.contains("win")) {
+            assertThat(folder.resolve("Connectors/Connectors.exe")).isRegularFile();
+            return;   // a Windows launcher has no console to print to
+        }
+        Path launcher = os.contains("mac") ? folder.resolve("Connectors.app/Contents/MacOS/Connectors")
+                : folder.resolve("Connectors/bin/Connectors");
+        Process process = new ProcessBuilder(launcher.toString(), "--check").redirectErrorStream(true).start();
+        assertThat(process.waitFor(60, TimeUnit.SECONDS)).isTrue();
+        String output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+        assertThat(output).contains("App Deck: Connectors", "Every Cartridge it uses is here.");
+        Path java = os.contains("mac") ? folder.resolve("Connectors.app/Contents/runtime/Contents/Home/bin/java")
+                : folder.resolve("Connectors/lib/runtime/bin/java");
+        Process modules = new ProcessBuilder(java.toString(), "--list-modules").redirectErrorStream(true).start();
+        assertThat(modules.waitFor(60, TimeUnit.SECONDS)).isTrue();
+        assertThat(new String(modules.getInputStream().readAllBytes(), StandardCharsets.UTF_8))
+                .contains("java.sql@", "java.net.http@", "jdk.httpserver@");
     }
 
     /** A JavaFX app image, where this Java has jlink and jpackage: modular, with JavaFX's jars on its module path. */

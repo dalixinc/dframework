@@ -66,4 +66,9 @@ class ServerConnectionTest {
         assertThat(Secrets.scrub("url=jdbc:x?user=a&password=abc123&ssl=true", new char[0]))
                 .isEqualTo("url=jdbc:x?user=a&password=" + Secrets.HIDDEN + "&ssl=true");
     }
+
+    @Test
+    void findsAllThreeDrivers() {
+        assertThat(DriverCheck.found()).doesNotContainValue(null).containsOnlyKeys(DatabaseKind.values());
+    }
 }
