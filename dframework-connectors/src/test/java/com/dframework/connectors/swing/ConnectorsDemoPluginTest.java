@@ -334,6 +334,50 @@ class ConnectorsDemoPluginTest {
         assertThat(audit.recent()).hasSize(recorded);
     }
 
+    /** One Clear on the REST API tab, on the request row beside Send, where it's seen without hunting. */
+    @Test
+    void restClearIsBesideSendAndTheOnlyOne() throws Exception {
+        ConnectorsDemoView view = view();
+        assertThat(onEdt(() -> buttonsCalled(view.rest, "Clear"))).isEqualTo(1);
+        assertThat(onEdt(() -> view.rest.clearButton().getParent() == view.rest.sendButton().getParent())).isTrue();
+    }
+
+    private static int buttonsCalled(java.awt.Container c, String text) {
+        int n = 0;
+        for (java.awt.Component child : c.getComponents()) {
+            if (child instanceof javax.swing.AbstractButton b && text.equals(b.getText())) {
+                n++;
+            }
+            if (child instanceof java.awt.Container inner) {
+                n += buttonsCalled(inner, text);
+            }
+        }
+        return n;
+    }
+
+    /** After a request that failed, Clear empties the message about it as well, and keeps the request. */
+    @Test
+    void clearEmptiesTheMessageAfterARequestFails() throws Exception {
+        int closed;
+        try (ServerSocket s = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
+            closed = s.getLocalPort();
+        }
+        ConnectorsDemoView view = view();
+        String address = "http://127.0.0.1:" + closed + "/api/books";
+        run(() -> view.rest.setRequest("GET", address, "Accept: application/json", ""));
+        run(view.rest::send);
+        idle(view);
+        assertThat(onEdt(view.rest::message)).isNotBlank();
+
+        run(() -> view.rest.clearButton().doClick());
+        assertThat(onEdt(view.rest::message)).isEmpty();
+        assertThat(onEdt(view.rest::status)).isBlank();
+        assertThat(onEdt(view.rest::responseBody)).isEmpty();
+        assertThat(onEdt(view.rest::method)).isEqualTo("GET");
+        assertThat(onEdt(view.rest::address)).isEqualTo(address);
+        assertThat(onEdt(view.rest::requestHeaders)).isEqualTo("Accept: application/json");
+    }
+
     /** In a real window, Clear hands the focus back to the SQL text, or to the address. */
     @Test
     void clearPutsTheFocusWhereTheNextTryStarts() throws Exception {
