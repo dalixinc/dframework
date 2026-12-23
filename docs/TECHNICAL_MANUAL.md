@@ -400,8 +400,9 @@ third-party dependencies, so the Kunststoff problem doesn't arise there.
   each pull request raises the third number (4.4.1, 4.4.2, …) until Dale
   calls for 4.5.0, so a build that's behind is easy to spot. 4.4.1
   brought Connectors Demo, 4.4.2 its Clear buttons, and 4.4.3 the
-  newer FlatLaf (3.8) and Anthropic Java SDK (3.18.0), and 4.4.4 moved the
-  REST API tab's Clear beside Send.
+  newer FlatLaf (3.8) and Anthropic Java SDK (3.18.0), 4.4.4 moved the
+  REST API tab's Clear beside Send, and 4.4.5 gave the sample API a genre
+  query and a POST it accepts.
   `-SNAPSHOT` isn't used while the library is only built from source.
 
 ---
@@ -2933,7 +2934,11 @@ Deck previews show it.
   another name and moved into place, so a half-made file is never used),
   and `reset` makes it again. `SampleApi` serves the same data as
   hand-written JSON on the JDK's `HttpServer`, bound to the loopback address
-  only, on two daemon threads: GET only, 404 and 405 as short JSON. Its
+  only, on two daemon threads. It reads GET (and HEAD), with a `genre` query
+  on `/api/books` that adds `X-Total-Count` and `X-Filtered-By` headers; the
+  one POST it takes is `/api/echo`, which answers 201 with the body back as a
+  JSON string (read up to `ECHO_LIMIT`, 64 KB, else 413) and keeps nothing.
+  Other answers are 404 and 405 as short JSON. Its
   `main` runs it alone (`./gradlew :dframework-connectors-core:runSampleApi`).
 - **`RestCall`** sends one request with the JDK's `HttpClient` (redirects
   not followed, 5 seconds to connect and to answer), and shows at most
@@ -3194,8 +3199,8 @@ static void requireDisplay() {
 | running gpg for real | `RealGpgTest` skips itself without gpg, as on GitHub's Windows runner, which has only Git's gpg (GnuPG's and Gpg4win's installers both hung there). Every keyring is a throwaway folder: a publisher key made and used to sign, a "person" keyring, a stranger's key and an empty one. It checks each verdict, both modes, that the temporary keyring is gone, the time limit and Stop (with a stand-in gpg), and that the person's keyring is byte-for-byte unchanged (SHA-256 of every file, before and after). It stops every agent it started |
 | Signature Manager's views | `SigPluginTest` (Swing and JavaFX) points `GNUPGHOME` at a throwaway folder, checks hashes (Pass, Mismatch, a loaded checksum file), the MD5 and SHA-1 notes, the audit records, that no keyring gets made, and lists a key pair made for the test, with a key icon for the public key and a padlock for the private one |
 | querying databases | `SampleDatabaseTest` makes the SQLite sample in a temporary folder and checks every example's answers, the 500-row limit, Reset, and that SQLite itself refuses a change on a read-only connection, guard or no guard. `StatementGuardTest` covers what reads, what's refused and why, one statement at a time, and words hidden in quotes and comments. `ServerConnectionTest` points PostgreSQL and MySQL at a closed local port: the plain message, in under 7 seconds, from the driver itself (never "No suitable driver"), and never the password; and finds all three drivers. No database server is needed |
-| the sample API and REST calls | `SampleApiTest` starts the sample API on a free port and calls every endpoint, a 404 and a 405, a taken port and a closed one, and checks that Under the hood and the audit details hide secret headers and passwords. `DeskAuditTest` searches every audit record for a typed password and a bearer token |
-| Connectors Demo's views | `ConnectorsDemoPluginTest` (Swing and JavaFX) mounts the plugin on a temporary sample database: a query and Under the hood, a refused `DELETE`, Allow changes and Reset (and Allow changes off again when it reopens), both servers on a closed port with the password searched for in the audit log and the settings, the sample API started, called, stopped and stopped again by closing, and Clear on both tabs: what it empties and keeps, before anything has run, off while busy, nothing recorded, and where the focus goes in a real window |
+| the sample API and REST calls | `SampleApiTest` starts the sample API on a free port and calls every endpoint, a 404 and a 405, the genre query (its headers, capitals, a genre with no books) and the echo (201, a text body, 405 for GET, 413 for too much), a taken port and a closed one, and checks that Under the hood and the audit details hide secret headers and passwords. `DeskAuditTest` searches every audit record for a typed password and a bearer token |
+| Connectors Demo's views | `ConnectorsDemoPluginTest` (Swing and JavaFX) mounts the plugin on a temporary sample database: a query and Under the hood, a refused `DELETE`, Allow changes and Reset (and Allow changes off again when it reopens), both servers on a closed port with the password searched for in the audit log and the settings, the sample API started, called, stopped and stopped again by closing, the genre query and the accepted POST picked under Try and sent, and Clear on both tabs: one on the REST tab, beside Send, what it empties and keeps (after a failed request too), before anything has run, off while busy, nothing recorded, and where the focus goes in a real window |
 | exporting Connectors Demo | `AppDeckExportTest` (both demos) makes Swing and JavaFX zips and native app images of it and runs `DriverCheck` with only the export's own jars, on the class path and on the module path; the app images' runtimes must hold `java.sql`, `java.net.http` and `jdk.httpserver` |
 | Port Watch's views | `PortsPluginTest` (Swing and JavaFX) puts Port Watch on an Outlook bar beside a stand-in App Manager with the same id, which records the requests it hears, and hands the view canned scans through `show` |
 | looking at computers we don't have | `TestSystems` describes Zorin, Arch and Windows 11 machines for `FakeComputer`, a `Probe`. `CommanderTest` gives operations sample output and checks the tables; `OperationLibraryTest` checks every bundled file, including that no read-only command contains a word that changes a system |

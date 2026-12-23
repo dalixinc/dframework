@@ -104,7 +104,7 @@ repositories {
     mavenCentral()
 }
 dependencies {
-    implementation("com.dframework:dframework-swing:4.4.4")
+    implementation("com.dframework:dframework-swing:4.4.5")
 }
 ```
 
@@ -113,7 +113,7 @@ dependencies {
 <dependency>
     <groupId>com.dframework</groupId>
     <artifactId>dframework-swing</artifactId>
-    <version>4.4.4</version>
+    <version>4.4.5</version>
 </dependency>
 ```
 
@@ -3002,7 +3002,7 @@ kind, host, port, database and user, and the REST tab's last address.
 
 **Start sample API** runs the sample bookshop API on this computer, at
 `http://127.0.0.1:8765/api/`. It answers only this computer, never the
-network, and it only reads. Change the **Port** first if 8765 is taken; if it
+network, and it keeps nothing: it never writes to disk. Change the **Port** first if 8765 is taken; if it
 is, it says so. **Stop sample API** stops it, and it stops by itself when
 Connectors Demo closes.
 
@@ -3011,8 +3011,15 @@ Connectors Demo closes.
 | `/api/health` | `{"status":"ok"}` |
 | `/api/books` | Every book, as JSON |
 | `/api/books/1` | One book; a book that isn't there answers 404 with a short JSON error |
+| `/api/books?genre=Mystery` | Only the books in that genre (capitals don't matter), with an `X-Total-Count` header saying how many, and `X-Filtered-By` saying the filter; a genre with no books answers `[]` |
 | `/api/authors`, `/api/authors/1` | The authors, with how many books each |
+| POST to `/api/echo` | 201 Created, and JSON that repeats the body you sent and its `Content-Type`, with `"stored":false`: nothing is kept. Another method answers 405; a body over 64 KB answers 413 |
 | Anything else | 404 with a short JSON error; a method other than GET answers 405 |
+
+The **Try** list has a request for each: all books, one book, a book that
+isn't there (404), all authors, the health check, a POST it refuses (405),
+books in one genre (a query in the address), and a POST it accepts (201, the
+body comes back), which also fills the **Body** box with a small JSON book.
 
 Pick a request under **Try**, or choose the **method** (GET, POST, PUT or
 DELETE) and type an **address**. The **Headers** box takes one header a
@@ -3035,6 +3042,27 @@ You can also call any other API you can reach. The values of secret headers
 (`Authorization`, cookies, sessions, API keys such as `X-Api-Key`, and names
 with *token*, *secret* or *password* in them) are hidden in Under the hood and in the response's
 headers, and never recorded.
+
+#### Free APIs on the internet to try
+
+These need no key, and answered on 23 December 2026. They're other people's
+services, so they can be slow, change, or be gone; the sample API on this
+computer doesn't need any of them, and nor do DFramework's tests. Paste the
+address, and choose the method if it isn't GET.
+
+| Address | What comes back |
+|---|---|
+| `https://jsonplaceholder.typicode.com/posts/1` | One small JSON post |
+| `https://jsonplaceholder.typicode.com/posts` | A long JSON list of posts |
+| `https://jsonplaceholder.typicode.com/posts`, method POST, body `{"title":"Emma","body":"test","userId":1}` | 201, and JSON that includes the new id 101. It doesn't keep the post. |
+| `https://httpbin.org/get` | JSON showing the request that arrived, including its headers |
+| `https://httpbin.org/post`, method POST, with a JSON body | JSON showing the body and headers that were sent |
+| `https://httpbin.org/status/418` | Status 418, and a plain text body, not JSON |
+| `https://dummyjson.com/products/1` | One JSON product, with more fields than the sample bookshop |
+| `https://postman-echo.com/get?hello=world` | JSON showing the query `hello=world` |
+| `https://api.github.com/repos/dalixinc/dframework` | A large JSON description of this repository |
+| `https://catfact.ninja/fact` | A small JSON fact |
+| `https://api.open-meteo.com/v1/forecast?latitude=40.71&longitude=-74.01&current_weather=true` | JSON weather for a latitude and longitude |
 
 The sample API also runs on its own, from a terminal, until Ctrl+C:
 
@@ -3159,8 +3187,8 @@ DFramework's own text, such as dialog titles and validation messages, is in
 ### The version: `DFramework.version()`
 
 ```java
-String v = DFramework.version();               // "4.4.4"
-JLabel about = new JLabel(DFramework.nameAndVersion());   // "DFramework 4.4.4"
+String v = DFramework.version();               // "4.4.5"
+JLabel about = new JLabel(DFramework.nameAndVersion());   // "DFramework 4.4.5"
 ```
 
 The build stamps the version from `gradle.properties` into the jar, so it
@@ -3286,7 +3314,7 @@ else, it says it can't find a lock file.
   If it was built before the latest changes, after a `git pull` say, the
   screen says so: the page would be the old version. Run `npm run build`
   again. The version on the page's status bar, such as **DFramework Web
-  4.4.4**, shows which build you have.
+  4.4.5**, shows which build you have.
 - **While changing it:** `npm run dev` in `web/`, then open the address Vite
   prints, usually `http://localhost:5173/`. Changes show at once.
 - **Anywhere else:** `web/dist` is plain files, so any static web server
