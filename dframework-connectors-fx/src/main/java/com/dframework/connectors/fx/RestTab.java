@@ -107,7 +107,7 @@ final class RestTab extends BorderPane {
         responseBody.setMinHeight(90);
         HBox apiRow = row(new Label("Sample API"), apiStatus, new Label("Port"), apiPort, startApi, stopApi);
         HBox tryRow = row(new Label("Try"), examples);
-        HBox requestRow = row(method, address, send);
+        HBox requestRow = row(method, address, send, clear);
         HBox.setHgrow(address, Priority.ALWAYS);
         VBox top = new VBox(6, apiRow, tryRow, requestRow, message);
         setTop(top);
@@ -128,11 +128,7 @@ final class RestTab extends BorderPane {
         response.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
         VBox requestBox = new VBox(4, new Label("Request"), request);
         VBox.setVgrow(request, Priority.ALWAYS);
-        Region statusGap = new Region();
-        HBox.setHgrow(statusGap, Priority.ALWAYS);
-        HBox statusRow = new HBox(8, status, statusGap, clear);
-        statusRow.setAlignment(Pos.CENTER_LEFT);
-        VBox responseBox = new VBox(4, statusRow, response);
+        VBox responseBox = new VBox(4, status, response);
         VBox.setVgrow(response, Priority.ALWAYS);
         SplitPane split = new SplitPane(requestBox, responseBox);
         split.setDividerPositions(0.35);
@@ -376,6 +372,10 @@ final class RestTab extends BorderPane {
 
     Button clearButton() {
         return clear;
+    }
+
+    Button sendButton() {
+        return send;
     }
 
     /** Whether the address is its window's focus owner, whether or not that window is the active one. */
