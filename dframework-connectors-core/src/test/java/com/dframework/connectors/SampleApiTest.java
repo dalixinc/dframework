@@ -58,6 +58,57 @@ class SampleApiTest {
     }
 
     @Test
+    void filtersTheBooksByAGenreInTheQuery() throws Exception {
+        try (SampleApi api = SampleApi.start(0)) {
+            RestCall.Response mystery = get(api, "books?genre=Mystery");
+            assertThat(mystery.status()).isEqualTo(200);
+            assertThat(mystery.body()).isEqualTo("[\n  " + SampleApi.json(Bookshop.book(16).orElseThrow()) + ",\n  "
+                    + SampleApi.json(Bookshop.book(17).orElseThrow()) + "\n]");
+            assertThat(mystery.headers()).contains(new RestCall.Header("x-total-count", "2"),
+                    new RestCall.Header("x-filtered-by", "genre=Mystery"));
+
+            RestCall.Response scifi = get(api, "books?genre=science%20FICTION");
+            assertThat(scifi.body().split("\"id\":")).hasSize(6);
+            assertThat(scifi.headers()).contains(new RestCall.Header("x-total-count", "5"));
+
+            RestCall.Response none = get(api, "books?genre=Poetry");
+            assertThat(none.status()).isEqualTo(200);
+            assertThat(none.body()).isEqualTo("[]");
+            assertThat(none.headers()).contains(new RestCall.Header("x-total-count", "0"));
+
+            RestCall.Response all = get(api, "books");
+            assertThat(all.headers()).extracting(RestCall.Header::name).doesNotContain("x-total-count");
+        }
+    }
+
+    @Test
+    void echoesAPostWith201AndKeepsNothing() throws Exception {
+        try (SampleApi api = SampleApi.start(0)) {
+            String sent = "{\"title\": \"Emma\", \"year\": 1815}";
+            RestCall.Response r = new RestCall("POST", api.base() + "echo", List.of(), sent).send(client);
+            assertThat(r.status()).isEqualTo(201);
+            assertThat(r.body()).isEqualTo("{\"received\":" + SampleApi.quote(sent)
+                    + ",\"contentType\":\"application/json\",\"bytes\":" + sent.length() + ",\"stored\":false}");
+            assertThat(r.headers()).contains(new RestCall.Header("x-echo-bytes", String.valueOf(sent.length())),
+                    new RestCall.Header("content-type", "application/json; charset=utf-8"));
+            assertThat(r.summary()).startsWith("201 Created, in ");
+
+            RestCall.Response text = new RestCall("POST", api.base() + "echo",
+                    List.of(new RestCall.Header("Content-Type", "text/plain")), "hello").send(client);
+            assertThat(text.body()).contains("\"received\":\"hello\"", "\"contentType\":\"text/plain\"");
+
+            RestCall.Response got = get(api, "echo");
+            assertThat(got.status()).isEqualTo(405);
+            assertThat(got.headers()).contains(new RestCall.Header("allow", "POST"));
+
+            RestCall.Response big = new RestCall("POST", api.base() + "echo", List.of(),
+                    "x".repeat(SampleApi.ECHO_LIMIT + 1)).send(client);
+            assertThat(big.status()).isEqualTo(413);
+            assertThat(get(api, "books").body().split("\"id\":")).hasSize(Bookshop.BOOKS.size() + 1);
+        }
+    }
+
+    @Test
     void saysPlainlyWhenThePortIsTaken() throws Exception {
         try (ServerSocket taken = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
             assertThatThrownBy(() -> SampleApi.start(taken.getLocalPort()))

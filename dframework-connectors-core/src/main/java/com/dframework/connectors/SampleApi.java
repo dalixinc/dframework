@@ -1,12 +1,17 @@
 package com.dframework.connectors;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.BindException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -17,19 +22,25 @@ import com.sun.net.httpserver.HttpServer;
 
 /**
  * The sample bookshop API, on the JDK's own HTTP server, for Connectors Demo's REST tab to call. It listens on
- * 127.0.0.1 only, so nothing else on the network can reach it, and it only reads.
+ * 127.0.0.1 only, so nothing else on the network can reach it, and it keeps nothing: it never writes to disk.
  *
  * <ul>
  *   <li>{@code GET /api/health}: {@code {"status":"ok"}}</li>
  *   <li>{@code GET /api/books}, {@code /api/books/1}</li>
+ *   <li>{@code GET /api/books?genre=Mystery}: only that genre (capitals ignored), with {@code X-Total-Count} and
+ *       {@code X-Filtered-By} headers</li>
  *   <li>{@code GET /api/authors}, {@code /api/authors/1}</li>
+ *   <li>{@code POST /api/echo}: 201, and JSON that repeats the body and its Content-Type; nothing is stored</li>
  * </ul>
  *
- * Anything else answers 404, or 405 for a method other than GET, with a short JSON error.
+ * Anything else answers 404, or 405 for a method a path doesn't take, with a short JSON error.
  */
 public final class SampleApi implements AutoCloseable {
 
     public static final int DEFAULT_PORT = 8765;
+
+    /** The most of a body that {@code /api/echo} takes; more answers 413. */
+    public static final int ECHO_LIMIT = 64 * 1024;
 
     private final HttpServer server;
     private final ExecutorService threads;
@@ -87,13 +98,17 @@ public final class SampleApi implements AutoCloseable {
             if (path.length() > 1 && path.endsWith("/")) {
                 path = path.substring(0, path.length() - 1);
             }
-            Answer a = answer(x.getRequestMethod().toUpperCase(Locale.ROOT), path);
+            String method = x.getRequestMethod().toUpperCase(Locale.ROOT);
+            Answer a = path.equals("/api/echo")
+                    ? echo(method, x.getRequestHeaders().getFirst("Content-Type"), x.getRequestBody())
+                    : answer(method, path, query(x.getRequestURI().getRawQuery()));
             byte[] body = a.json.getBytes(StandardCharsets.UTF_8);
             x.getResponseHeaders().set("Content-Type", "application/json; charset=utf-8");
             x.getResponseHeaders().set("Cache-Control", "no-store");
             if (a.status == 405) {
                 x.getResponseHeaders().set("Allow", "GET, HEAD");
             }
+            a.headers.forEach((k, v) -> x.getResponseHeaders().set(k, v));
             boolean head = x.getRequestMethod().equalsIgnoreCase("HEAD");
             x.sendResponseHeaders(a.status, head ? -1 : body.length);
             if (!head) {
@@ -104,10 +119,45 @@ public final class SampleApi implements AutoCloseable {
         }
     }
 
-    private record Answer(int status, String json) {
+    private record Answer(int status, String json, Map<String, String> headers) {
+        Answer(int status, String json) {
+            this(status, json, Map.of());
+        }
     }
 
-    private static Answer answer(String method, String path) {
+    /** The query's parameters, decoded; the first of a name wins. */
+    static Map<String, String> query(String raw) {
+        Map<String, String> q = new LinkedHashMap<>();
+        if (raw != null) {
+            for (String pair : raw.split("&")) {
+                int eq = pair.indexOf('=');
+                String k = URLDecoder.decode(eq < 0 ? pair : pair.substring(0, eq), StandardCharsets.UTF_8);
+                String v = eq < 0 ? "" : URLDecoder.decode(pair.substring(eq + 1), StandardCharsets.UTF_8);
+                if (!k.isEmpty()) {
+                    q.putIfAbsent(k, v);
+                }
+            }
+        }
+        return q;
+    }
+
+    /** {@code POST /api/echo}: 201 and the body back, read up to {@link #ECHO_LIMIT}. Nothing is kept. */
+    private static Answer echo(String method, String contentType, InputStream in) throws IOException {
+        if (!method.equals("POST")) {
+            return new Answer(405, error(405, "/api/echo takes a POST with a body, such as {\"title\":\"Emma\"}.").json,
+                    Map.of("Allow", "POST"));
+        }
+        byte[] bytes = in.readNBytes(ECHO_LIMIT + 1);
+        if (bytes.length > ECHO_LIMIT) {
+            return error(413, "The body is longer than " + ECHO_LIMIT / 1024 + " KB, which is the most /api/echo takes.");
+        }
+        String sent = new String(bytes, StandardCharsets.UTF_8);
+        return new Answer(201, "{\"received\":" + quote(sent) + ",\"contentType\":"
+                + (contentType == null ? "null" : quote(contentType)) + ",\"bytes\":" + bytes.length
+                + ",\"stored\":false}", Map.of("X-Echo-Bytes", String.valueOf(bytes.length)));
+    }
+
+    private static Answer answer(String method, String path, Map<String, String> query) {
         String[] parts = path.split("/");   // "", "api", "books", "1"
         boolean known = parts.length >= 3 && parts.length <= 4 && parts[1].equals("api")
                 && (parts[2].equals("health") ? parts.length == 3 : parts[2].equals("books") || parts[2].equals("authors"));
@@ -119,6 +169,13 @@ public final class SampleApi implements AutoCloseable {
         }
         if (parts[2].equals("health")) {
             return new Answer(200, "{\"status\":\"ok\"}");
+        }
+        if (parts.length == 3 && parts[2].equals("books") && query.containsKey("genre")) {
+            String genre = query.get("genre").strip();
+            List<Bookshop.Book> some = Bookshop.BOOKS.stream().filter(b -> b.genre().equalsIgnoreCase(genre)).toList();
+            return new Answer(200, some.isEmpty() ? "[]"
+                    : some.stream().map(SampleApi::json).collect(Collectors.joining(",\n  ", "[\n  ", "\n]")),
+                    Map.of("X-Total-Count", String.valueOf(some.size()), "X-Filtered-By", "genre=" + genre));
         }
         if (parts.length == 3) {
             return new Answer(200, parts[2].equals("books")
