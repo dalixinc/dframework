@@ -105,7 +105,7 @@ repositories {
     mavenCentral()
 }
 dependencies {
-    implementation("com.dframework:dframework-swing:4.4.7")
+    implementation("com.dframework:dframework-swing:4.4.10")
 }
 ```
 
@@ -114,7 +114,7 @@ dependencies {
 <dependency>
     <groupId>com.dframework</groupId>
     <artifactId>dframework-swing</artifactId>
-    <version>4.4.7</version>
+    <version>4.4.10</version>
 </dependency>
 ```
 
@@ -3375,8 +3375,8 @@ DFramework's own text, such as dialog titles and validation messages, is in
 ### The version: `DFramework.version()`
 
 ```java
-String v = DFramework.version();               // "4.4.7"
-JLabel about = new JLabel(DFramework.nameAndVersion());   // "DFramework 4.4.7"
+String v = DFramework.version();               // "4.4.10"
+JLabel about = new JLabel(DFramework.nameAndVersion());   // "DFramework 4.4.10"
 ```
 
 The build stamps the version from `gradle.properties` into the jar, so it
@@ -3502,7 +3502,7 @@ else, it says it can't find a lock file.
   If it was built before the latest changes, after a `git pull` say, the
   screen says so: the page would be the old version. Run `npm run build`
   again. The version on the page's status bar, such as **DFramework Web
-  4.4.7**, shows which build you have.
+  4.4.10**, shows which build you have.
 - **While changing it:** `npm run dev` in `web/`, then open the address Vite
   prints, usually `http://localhost:5173/`. Changes show at once.
 - **Anywhere else:** `web/dist` is plain files, so any static web server
