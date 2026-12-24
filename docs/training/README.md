@@ -20,8 +20,8 @@ every slide. Allow about 40 minutes, plus a live demo.
 
 ## Notes for whoever presents it
 
-- It describes **4.4.9**, with the right-click menu and its test counts
-  (1,117 Java tests and 165 web tests).
+- It describes **4.4.10**, with the right-click menu and its test counts
+  (1,123 Java tests and 165 web tests).
 - The screenshots come from the Swing and JavaFX demos at 1000×640. Some of
   them show the repository's commit authors and paths on the computer they
   were taken on.

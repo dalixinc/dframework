@@ -11,6 +11,17 @@ import java.util.TreeMap;
 public final class ConnectorsReport {
 
     public static final String SQL_CAPTION = "This is the statement that runs when you press Run:";
+    /** The REST API tab's Clear request: what it clears and what it keeps. */
+    public static final String CLEAR_REQUEST_TIP = "Clear the request's headers and body. The method, the address and "
+            + "the response stay as they are.";
+
+    /** The REST API tab's Clear response. */
+    public static final String CLEAR_RESPONSE_TIP = "Clear the response. The request stays as it is.";
+
+    /** The REST API tab's Clear all. */
+    public static final String CLEAR_ALL_TIP = "Clear the request's headers and body, and the response. The method "
+            + "and the address stay as they are.";
+
     public static final String REST_CAPTION = "This is the request that's sent when you press Send:";
 
     private ConnectorsReport() {

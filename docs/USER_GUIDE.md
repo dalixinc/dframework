@@ -183,6 +183,9 @@ Spectrum Jewels ([§31](#icons-dicons-swingicons-fxicons)):
 
 Things to try:
 
+- **Right-click** anywhere, in either demo: Copy, Cut and Paste for the place
+  clicked, then Command palette and About. In DNS Dig, select the name,
+  right-click, **Cut**, then right-click **Server** and **Paste**.
 - **Theme menu**: switch between 13 themes, live. Tick *Classic Outlook Bar*
   for the Windows XP look of Tracker 2.
 - **Theme › Icon Set**: *Spectrum Jewels* (the default), Erin's flat
@@ -242,7 +245,8 @@ Things to try:
   press **Run**. Type `DELETE FROM books` and press **Run**: it's refused,
   as read-only. On **REST API**, press **Start sample API**, pick *One book*
   under **Try**, then **Send**. *Under the hood* shows how each connects,
-  with the password hidden.
+  with the password hidden. Pick *A POST it accepts*, **Send** it, then
+  press **Clear request**: the body goes, and the answer stays.
 - **Plugins › Substack RSS reader**: type `daleman1.substack.com` and press
   **Add**, then `www.astralcodexten.com`. Type `money` under **Subject**, then
   **Clear** it; untick **Show** beside one publication. Choose a post marked
@@ -1050,6 +1054,65 @@ DCommandPalette.install(stage)                 // the menu bar's items, read eac
   first time its screen is shown. Its "Go to" command is there from the start.
 - Running a check or radio menu item from the palette ticks it, as clicking
   it in the menu would.
+
+### The right-click menu: `DContextMenu`
+
+Right-click anywhere in either demo, in an App Deck, or in DFramework Web,
+and a menu opens for the place under the pointer:
+
+| Item | What it does | When it's off |
+|---|---|---|
+| **Copy** | copies the selected text, as <kbd>Ctrl</kbd>+<kbd>C</kbd> does | nothing is selected there, or it's a password box |
+| **Cut** | copies the selected text and takes it out | the text can't be edited, or nothing is selected |
+| **Paste** | puts in what's on the clipboard | the text can't be edited |
+| **Select all** | selects all the text in the box | it's not a text box, or the box is empty |
+| **Command palette** | opens the same palette as <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> or <kbd>F1</kbd> | the window has none |
+| **About DFramework** | opens the same About box as *Help › About DFramework* | the app has none |
+
+Items that can't be used are shown greyed out, never left out, so the menu
+always looks the same. The right-click also moves the keyboard focus to
+where you clicked, and in a text box the caret too, unless you clicked in
+the selection, so Copy, Cut and Paste act on the place you mean.
+<kbd>Shift</kbd>+<kbd>F10</kbd> or the keyboard's menu key opens it for the
+focused box.
+
+- **Swing:** in a table, list or tree, Copy copies the selected rows, as
+  <kbd>Ctrl</kbd>+<kbd>C</kbd> does there.
+- **JavaFX:** text boxes have JavaFX's own right-click menu. This menu takes
+  its place, so there's one, and keeps all its editing items: **Delete**
+  after Paste, then **Undo** and **Redo**.
+- **A box with a menu of its own** (one the app gave it) keeps that menu,
+  with Command palette and About added to its end. There's never a second
+  menu.
+- **An App Deck's** About item is named for it, such as *About Disk Doctor*,
+  and opens its own About box.
+- **DFramework Web:** see [Using it](#using-it) in chapter 32.
+
+Install it once, on the window. A screen can then add its own items for the
+place under the pointer. They go above Command palette and About; an inner
+component's come before an outer one's, each group between separators.
+
+In Swing (`com.dframework.swing.menu`), a contributor gets the component
+under the pointer and the point in it:
+
+```java
+DContextMenu.install(frame, () -> showAbout(frame));
+
+DContextMenu.addItems(table, (target, point) -> {
+    JMenuItem open = new JMenuItem("Open this row");
+    open.addActionListener(e -> openRow(table.rowAtPoint(point)));
+    return List.of(open);
+});
+```
+
+In JavaFX (`com.dframework.fx.menu`), it gets the node:
+
+```java
+DContextMenu.install(stage, this::showAbout);   // com.dframework.fx.menu.DContextMenu
+DContextMenu.addItems(table, target -> List.of(new MenuItem("Open this row")));
+```
+
+Return an empty list to add nothing there. `removeItems` takes them back.
 
 ---
 
@@ -3134,12 +3197,19 @@ says so:
 
 > Nothing answered at http://127.0.0.1:8765. Is the sample API running?
 
-**Clear**, beside **Send** on the request row, empties the response: the
-status, the body, the headers and any message above the request, such as the
-one above. It keeps the request as you typed it (method, address, headers and
-body), and the example chosen under **Try**; a sample API that's running keeps
-running. It's off while a request is on its way, and afterwards the keyboard
-focus is back in the address, ready for the next one.
+Three **Clear** buttons sit together at the right of the **Try** row, just
+above **Send**. Each says which side it clears:
+
+| Button | Empties | Keeps |
+|---|---|---|
+| **Clear request** | the request's **Headers** and **Body** boxes | the method and the address, so the next request goes to the same place, and the whole response |
+| **Clear response** | the response: the status, the body, the headers, and any message above the request, such as the one above | the request as you typed it: method, address, headers and body |
+| **Clear all** | both: what Clear request and Clear response empty | the method and the address |
+
+All three keep the example chosen under **Try**, and a sample API that's
+running keeps running. They're off while a request is on its way. Afterwards
+the keyboard focus is back in the address, ready for the next one. Clearing
+is never recorded in the audit log.
 
 You can also call any other API you can reach. The values of secret headers
 (`Authorization`, cookies, sessions, API keys such as `X-Api-Key`, and names
@@ -3518,6 +3588,25 @@ else, it says it can't find a lock file.
   separately for each address, which is why the demos always use port 8100.
 - **Each screen has an address** after the `#`, such as `#/icons`, so a
   reload or a bookmark comes back to it.
+- **The right-click menu** has the same items as in the demos: Copy, Cut,
+  Paste, Select all, Command palette and About DFramework, which goes to
+  the Welcome screen, with the version. In an exported App Deck, About is
+  the Admin group's *About DFramework*, and greyed out if the export left
+  it out.
+  - It takes the place of the browser's own menu, which has more in it:
+    spelling suggestions, translating, links, images, and the developer
+    tools' *Inspect*. <kbd>Shift</kbd>+right-click still opens the
+    browser's menu, and the menu's last line says so.
+  - <kbd>Ctrl</kbd>+<kbd>C</kbd>, <kbd>Ctrl</kbd>+<kbd>X</kbd> and
+    <kbd>Ctrl</kbd>+<kbd>V</kbd> don't go through the menu, so they work as
+    they always do.
+  - **Paste** asks the browser to read the clipboard. Some browsers ask you
+    first. A page that isn't on `https` or `localhost` may not be allowed
+    at all: then a message says to press <kbd>Ctrl</kbd>+<kbd>V</kbd>
+    instead.
+  - A screen adds its own items with `addContextItems(element, target =>
+    [...])` or the `useContextItems(ref, ...)` hook, in
+    `web/src/shell/ContextMenu.tsx`.
 
 ### Local and In-browser
 
@@ -3581,7 +3670,7 @@ Local as well.
 
 ### Tests
 
-`npm test` in `web/` runs its 154 tests. GitHub runs `npm ci`, `npm test` and
+`npm test` in `web/` runs its 165 tests. GitHub runs `npm ci`, `npm test` and
 `npm run build` too, as the **web** check, when a pull request changes `web/`,
 Erin's icons or `applets/`.
 

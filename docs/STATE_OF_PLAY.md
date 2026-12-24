@@ -3,12 +3,12 @@
 | | |
 |---|---|
 | **Date** | 24 December 2026 |
-| **`main`** | [`0178a9c`](https://github.com/dalixinc/dframework/commit/0178a9c), "Merge pull request #60 from dalixinc/substack-rss-reader" (24 Dec) |
-| **Version** | 4.4.10 on this branch, 4.4.7 on `main`, with 4.4.8 and 4.4.9 in open pull requests (#62, #63) (4.4.6, 4.4.5, 4.4.4, 4.4.3, 4.4.2, 4.4.1, 4.4.0, 4.3.0, 4.2.0, 4.1.2, 4.1.1 and 4.1.0 before that, 4.0.0 at the revival), shown at the right of both demos' status bars, in *Help › About DFramework*, and in DFramework Web's status bar |
-| **Open work** | The training deck, on the branch `training-deck`, as 4.4.10. Connectors Demo's Clear request and Clear all (#62, 4.4.8) and the right-click menu (#63, 4.4.9) are open pull requests. The Substack Viewer with sign-in is **parked**: Substack has no supported way for a desktop app to read a reader's subscriptions. Dale's tests of OS Commander on Windows and Arch, of Export App Deck on Windows, and of Signature Manager with Gpg4win, are still to come. |
+| **`main`** | [`9bc703d`](https://github.com/dalixinc/dframework/commit/9bc703d), "Merge pull request #63 from dalixinc/right-click-menu" (24 Dec) |
+| **Version** | 4.4.10 on this branch, 4.4.9 on `main` (4.4.8, 4.4.7, 4.4.6, 4.4.5, 4.4.4, 4.4.3, 4.4.2, 4.4.1, 4.4.0, 4.3.0, 4.2.0, 4.1.2, 4.1.1 and 4.1.0 before that, 4.0.0 at the revival), shown at the right of both demos' status bars, in *Help › About DFramework*, and in DFramework Web's status bar |
+| **Open work** | The training deck, on the branch `training-deck`, as 4.4.10. The Substack Viewer with sign-in is **parked**: Substack has no supported way for a desktop app to read a reader's subscriptions. Dale's tests of OS Commander on Windows and Arch, of Export App Deck on Windows, and of Signature Manager with Gpg4win, are still to come. |
 | **Repository** | https://github.com/dalixinc/dframework (public) |
 
-*A living document. It will be edited as the work moves on. It describes the branch `openrouter-explain`, which is `main` after #60 plus Explain with AI through OpenRouter.*
+*A living document. It will be edited as the work moves on. It describes the branch `training-deck`, which is `main` after #63 plus the training deck.*
 
 *First written by Quartus for Dale on 9 December, from a read-only look at the repository. Brought up to date by Claudelet on 12 December, after PRs #6 to #18 landed, again after #19 (the D Server) and #20, on 13 December with Port Watch and then the Certificate Inspector, on 14 December with OS Commander, on 19 December with the Plugin Manager and releases, on 21 December with Signature Manager, and on 22 December with Connectors Demo. The work described here is by Dale, Claudelet and the Image 7 team, with icons by Erin.*
 
@@ -433,16 +433,16 @@ As each JavaFX component was written, Claudelet moved the part that doesn't draw
 - **Headless first:** most component tests need no display.
 - **Seams instead of robots:** tests inject stand-ins (a `ConfirmCloser.Prompt` instead of a real dialog, `echo` and `sleep` instead of dig, a local fake server instead of Claude, a temporary git repository built by the test).
 
-### Results (24 Dec, on `openrouter-explain`)
+### Results (24 Dec, on `training-deck`)
 
-**1097 tests, no failures, two skipped** (Quartus counted 387 on 9 Dec; 598 on 13 Dec, before the icon gallery and OS Commander; 872 on 20 Dec, then 893 with Export App Deck, 956 with Signature Manager, 969 with DFramework Web's Local mode, and 1009 with Connectors Demo, 1020 on 22 Dec, then 1070 with the sample API's new requests and Substack RSS reader, then 1097 with OpenRouter). Two skip themselves off Windows and off a full Linux desktop's operations. A third is skipped when port 8100 is busy, as when a demo is serving DFramework Web; here it wasn't. Signature Manager's real-gpg tests skip themselves where gpg isn't installed; here none did. Connectors Demo's tests need no database server and no internet, and Substack RSS reader's read saved, made-up sample feeds instead of the web. DFramework Web has 154 more, run by `npm test` in `web/`.
+**1123 tests, no failures, two skipped** (Quartus counted 387 on 9 Dec; 598 on 13 Dec, before the icon gallery and OS Commander; 872 on 20 Dec, then 893 with Export App Deck, 956 with Signature Manager, 969 with DFramework Web's Local mode, and 1009 with Connectors Demo, 1020 on 22 Dec, then 1070 with the sample API's new requests and Substack RSS reader, then 1097 with OpenRouter, 1103 with the REST API tab's Clear request and Clear all, and 1123 with the right-click menu). Two skip themselves off Windows and off a full Linux desktop's operations. A third is skipped when port 8100 is busy, as when a demo is serving DFramework Web; here it wasn't. Signature Manager's real-gpg tests skip themselves where gpg isn't installed; here none did. Connectors Demo's tests need no database server and no internet, and Substack RSS reader's read saved, made-up sample feeds instead of the web. DFramework Web has 154 more, run by `npm test` in `web/`.
 
 | Module | Tests |
 |---|---|
-| `dframework-swing` | 179 |
+| `dframework-swing` | 189 |
 | `dframework-core` | 176 |
+| `dframework-fx` | 116 |
 | `dframework-os-core` | 114 |
-| `dframework-fx` | 106 |
 | `dframework-time-core` | 50 |
 | `dframework-sig-core` | 48 |
 | `dframework-apps-core` | 34 |
@@ -453,10 +453,10 @@ As each JavaFX component was written, Claudelet moved the part that doesn't draw
 | `dframework-serve-core` | 22 |
 | `dframework-substack-core` | 21 |
 | `dframework-fx-demo` | 18 |
-| `dframework-certs-core` | 17 |
-| `dframework-os-fx`, `dframework-os` | 16 each |
-| `dframework-ports-core`, `dframework-connectors-fx` | 14 each |
-| `dframework-web-api`, `dframework-connectors` | 13 each |
+| `dframework-certs-core`, `dframework-connectors-fx` | 17 each |
+| `dframework-os-fx`, `dframework-os`, `dframework-connectors` | 16 each |
+| `dframework-ports-core` | 14 |
+| `dframework-web-api` | 13 |
 | `dframework-substack-fx` | 11 |
 | `dframework-substack` | 10 |
 | `dframework-ports-fx`, `dframework-ports`, `dframework-sig` | 8 each |
@@ -484,7 +484,7 @@ Results are written as XML under each module's `build/test-results/test/`. For t
 
 ## 9. Branches and pull requests
 
-**The work up to #60 is merged:** OS Commander (#27), the checks on GitHub (#28), OS Commander's safety levels (#33), applets (#35), the Plugin Manager (#36), icon colours for applets (#37), the release workflow (#38), demo downloads for releases (#39), the Meta Creator (#40) DFramework Web, the React starter in `web/` (#41), the demos' Web group to open it (#42), its check on GitHub (#43), its docs (#44) and DNS Dig in DFramework Web, with Online and Local dig (#45), version 4.3.0 (#46), the stale-build warning and Node versions (#47), Export App Deck (#48), the flaky App Manager test (#49), DFramework Web on Node 22, 24 and 26 with Dependabot watching `web/` (#50), Signature Manager (#51), two more flaky tests (#52), and Signature Manager and Certificate Inspector live in DFramework Web, with Local and In-browser, as 4.4.0 (#54), Connectors Demo as 4.4.1 (#55), its Clear buttons with the Signature Manager export fix as 4.4.2 (#56), FlatLaf 3.8 and Anthropic Java SDK 3.18.0 as 4.4.3 (#57), Connectors Demo's REST API Clear beside Send as 4.4.4 (#58), the sample API's genre query and accepted POST as 4.4.5 (#59), and Substack RSS reader as 4.4.6 (#60), came after the table below. Explain with AI through OpenRouter is on `openrouter-explain`. Dependabot also opens pull requests of its own, to update libraries. The merged feature branches `fx-busy-overlay`, `fx-collapsible-pane`, `fx-icon-theme`, `d-server`, `state-of-play-dec12`, `port-watch` and `cert-inspector` can be deleted if they're still on GitHub.
+**The work up to #63 is merged:** OS Commander (#27), the checks on GitHub (#28), OS Commander's safety levels (#33), applets (#35), the Plugin Manager (#36), icon colours for applets (#37), the release workflow (#38), demo downloads for releases (#39), the Meta Creator (#40) DFramework Web, the React starter in `web/` (#41), the demos' Web group to open it (#42), its check on GitHub (#43), its docs (#44) and DNS Dig in DFramework Web, with Online and Local dig (#45), version 4.3.0 (#46), the stale-build warning and Node versions (#47), Export App Deck (#48), the flaky App Manager test (#49), DFramework Web on Node 22, 24 and 26 with Dependabot watching `web/` (#50), Signature Manager (#51), two more flaky tests (#52), and Signature Manager and Certificate Inspector live in DFramework Web, with Local and In-browser, as 4.4.0 (#54), Connectors Demo as 4.4.1 (#55), its Clear buttons with the Signature Manager export fix as 4.4.2 (#56), FlatLaf 3.8 and Anthropic Java SDK 3.18.0 as 4.4.3 (#57), Connectors Demo's REST API Clear beside Send as 4.4.4 (#58), the sample API's genre query and accepted POST as 4.4.5 (#59), Substack RSS reader as 4.4.6 (#60), Explain with AI through OpenRouter as 4.4.7 (#61), Connectors Demo's Clear request and Clear all as 4.4.8 (#62), and the right-click menu as 4.4.9 (#63), came after the table below. The training deck is on `training-deck`. Dependabot also opens pull requests of its own, to update libraries. The merged feature branches `fx-busy-overlay`, `fx-collapsible-pane`, `fx-icon-theme`, `d-server`, `state-of-play-dec12`, `port-watch` and `cert-inspector` can be deleted if they're still on GitHub.
 
 | Pull requests | What | How they reached `main` |
 |---|---|---|
@@ -543,9 +543,10 @@ Dale's order, agreed on 12 December: one at a time, each on its own branch and p
    - **Certificate Inspector**: a host's whole TLS chain as `openssl s_client` shows it, who signed what, and when each expires. **Done** (#23), with the version raised to 4.1.0. It uses Java's own TLS rather than running `openssl`. It now has its own jewel.
    - The brochure's other ideas, for later: Log Lens, Startup Manager, Disk Map, Package Desk, JVM Inspector.
    - **Signature Manager**, Dale's own idea: check a download's hash or GPG signature, and see the keyring's keys. **Done** (#51), and live in DFramework Web (#54). Making checksum files and managing keys are for a later version.
-   - **Connectors Demo**, from Quartus's brief: a SQL connector and a REST API connector to try, each with a sample on this computer. **Done** (#55), with its Clear buttons (#56, #58) and more sample API requests (#59). Real connectors, saved connections and a web version are for later.
+   - **Connectors Demo**, from Quartus's brief: a SQL connector and a REST API connector to try, each with a sample on this computer. **Done** (#55), with its Clear buttons (#56, #58) and more sample API requests (#59). The REST API tab's **Clear request** and **Clear all**, beside **Clear response**, are **Done** too (#62), as 4.4.8. Real connectors, saved connections and a web version are for later.
    - **Substack RSS reader**, from Quartus's brief: the public feeds of the Substack publications the reader adds, with no sign-in. **Done** (#60). The **Substack Viewer**, which would have signed in to read the reader's subscriptions, is **parked**: Substack's Developer API covers public creator profiles only, and the unofficial ways need a copied session cookie, which the brief ruled out.
-   - **Explain with AI through OpenRouter**, from Quartus's brief: OpenRouter's models for every Cartridge's Explain with AI, chosen from a Model dropdown, when `OPENROUTER_API_KEY` is set. **Done** (#61), as 4.4.7.
+   - **Explain with AI through OpenRouter**, from Quartus's brief: OpenRouter's models for every Cartridge's Explain with AI, chosen from a Model dropdown, when `OPENROUTER_API_KEY` is set. **Done** (#61), as 4.4.7. Not yet tried with a real key: Dale's first explanation through OpenRouter is the live test.
+   - **A right-click menu**, from Quartus's brief: Copy, Cut, Paste, Command palette and About, wherever you right-click, in both demos, every App Deck and DFramework Web, built so Cartridges can add items for the place under the pointer later. **Done** (#63), as 4.4.9. Not yet tried in a real browser: this machine has none.
 3. **OS Commander**: **built**, as 4.2.0, and waiting for Dale's tests. Several 4.2.x releases are expected. The [design note](design/os-commander-and-configuration.md) proposes what comes after: configuration files, applets and a Hacking tab. Its safety levels are **built**, with a check on home-made operations, and so is the configuration file: an application described by one file, with Disk Doctor (`applets/disk-doctor.json`) as the example.
 4. **Plugin infrastructure**: a Plugin Manager (turn plugins on and off, see versions and where each came from, change settings) is **built**, and so is the first part of the **Meta Creator**: building, checking and saving applet files on screen, in both demos. Still to come: a starter template for new plugins, and tidy-ups (icon listeners that can't be removed, plugins that can't be unloaded).
 5. **Finish roadmap step 5:** bring the JavaFX showcase's own screens up to the Swing one's.
@@ -556,4 +557,4 @@ Still worth doing, from the 9 December list:
 - ~~**Automatic test runs**~~: **done**, on Linux, Windows and macOS. Still to do on GitHub's website: protect `main` so the three checks must pass, and turn on CodeQL.
 - **Publishing:** decide how outside apps get the JavaFX 21 pin before publishing `dframework-fx`.
 - **The JavaFX training course for Dale:** the plan and lesson 1 are in `docs/javafx-course/`.
-- **The training deck:** 23 slides with speaker notes, introducing DFramework to a group, in `docs/training/` as PowerPoint and PDF. Its screenshots were taken from both demos at 1000×640, and it describes 4.4.9.
+- **The training deck:** 23 slides with speaker notes, introducing DFramework to a group, in `docs/training/` as PowerPoint and PDF. Its screenshots were taken from both demos at 1000×640, and it describes 4.4.10.

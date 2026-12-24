@@ -295,7 +295,7 @@ class ConnectorsDemoPluginTest {
         run(() -> view.rest.setRequest("GET", "http://127.0.0.1:" + closed + "/api/health", "", ""));
         assertThat(onFx(() -> {
             view.rest.send();
-            return !view.rest.canClear();
+            return !view.rest.canClearAny();
         })).isTrue();
         idle(view);
         assertThat(onFx(view.rest::canClear)).isTrue();
@@ -319,7 +319,7 @@ class ConnectorsDemoPluginTest {
     @Test
     void clearEmptiesTheResponseAndKeepsTheRequest() throws Exception {
         ConnectorsDemoView view = view();
-        assertThat(onFx(() -> view.rest.clearButton().getText())).isEqualTo("Clear");
+        assertThat(onFx(() -> view.rest.clearButton().getText())).isEqualTo("Clear response");
         assertThat(onFx(() -> view.rest.clearButton().getTooltip().getText()))
                 .isEqualTo("Clear the response. The request stays as it is.");
         assertThat(onFx(() -> view.rest.clearButton().getAccessibleText())).isEqualTo("Clear response");
@@ -377,14 +377,100 @@ class ConnectorsDemoPluginTest {
         assertThat(onFx(view.rest::responseBody)).contains("\"received\":", "Emma", "\"stored\":false");
     }
 
-    /** One Clear on the REST API tab, on the request row beside Send, where it's seen without hunting. */
+    /**
+     * Three Clears on the REST API tab, together on the row above Send, named for the side each clears. The request
+     * row keeps only Send, so the address has room.
+     */
     @Test
-    void restClearIsBesideSendAndTheOnlyOne() throws Exception {
+    void theRestClearsSitTogetherAboveSend() throws Exception {
         ConnectorsDemoView view = view();
         assertThat(onFx(() -> view.rest.lookupAll(".button").stream()
-                .filter(n -> n instanceof javafx.scene.control.Button b && "Clear".equals(b.getText())).count()))
-                .isEqualTo(1L);
-        assertThat(onFx(() -> view.rest.clearButton().getParent() == view.rest.sendButton().getParent())).isTrue();
+                .filter(n -> n instanceof javafx.scene.control.Button b && b.getText().startsWith("Clear"))
+                .map(n -> ((javafx.scene.control.Button) n).getText()).toList()))
+                .containsExactly("Clear request", "Clear response", "Clear all");
+        assertThat(onFx(() -> view.rest.clearRequestButton().getParent() == view.rest.clearButton().getParent()
+                && view.rest.clearAllButton().getParent() == view.rest.clearButton().getParent())).isTrue();
+        assertThat(onFx(() -> view.rest.clearButton().getParent() == view.rest.sendButton().getParent())).isFalse();
+        assertThat(onFx(() -> view.rest.clearRequestButton().getTooltip().getText()))
+                .isEqualTo("Clear the request's headers and body. The method, the address and the response stay as they are.");
+        assertThat(onFx(() -> view.rest.clearRequestButton().getAccessibleText())).isEqualTo("Clear request");
+        assertThat(onFx(() -> view.rest.clearAllButton().getTooltip().getText()))
+                .isEqualTo("Clear the request's headers and body, and the response. The method and the address stay as they are.");
+        assertThat(onFx(() -> view.rest.clearAllButton().getAccessibleText())).isEqualTo("Clear all");
+    }
+
+    /** Sends a request the sample API answers with a body and headers, so there is something on both sides. */
+    private String sendSomething(ConnectorsDemoView view) throws Exception {
+        run(() -> view.rest.setApiPort(0));
+        run(view.rest::startApi);
+        String base = onFx(() -> view.apiDesk.sampleApi().orElseThrow().base());
+        run(() -> view.rest.setRequest("POST", base + "echo", "Accept: application/json", "{\"title\": \"Emma\"}"));
+        run(view.rest::send);
+        idle(view);
+        assertThat(onFx(view.rest::status)).startsWith("201");
+        return base + "echo";
+    }
+
+    /** Clear request empties the request's headers and body, and keeps the method, the address and the response. */
+    @Test
+    void clearRequestEmptiesTheRequestAndKeepsTheRest() throws Exception {
+        ConnectorsDemoView view = view();
+        String address = sendSomething(view);
+        String response = onFx(view.rest::responseBody);
+        int headers = onFx(view.rest::responseHeaderCount);
+        int recorded = audit.recent().size();
+
+        run(() -> view.rest.clearRequestButton().fire());
+        assertThat(onFx(view.rest::requestHeaders)).isEmpty();
+        assertThat(onFx(view.rest::requestBody)).isEmpty();
+        assertThat(onFx(view.rest::method)).isEqualTo("POST");
+        assertThat(onFx(view.rest::address)).isEqualTo(address);
+        assertThat(onFx(view.rest::status)).startsWith("201");
+        assertThat(onFx(view.rest::responseBody)).isEqualTo(response);
+        assertThat(onFx(view.rest::responseHeaderCount)).isEqualTo(headers);
+        assertThat(audit.recent()).hasSize(recorded);
+    }
+
+    /** Clear all empties both sides at once, and keeps the method and the address. */
+    @Test
+    void clearAllEmptiesBothSides() throws Exception {
+        ConnectorsDemoView view = view();
+        String address = sendSomething(view);
+        int recorded = audit.recent().size();
+
+        run(() -> view.rest.clearAllButton().fire());
+        assertThat(onFx(view.rest::requestHeaders)).isEmpty();
+        assertThat(onFx(view.rest::requestBody)).isEmpty();
+        assertThat(onFx(view.rest::status)).isBlank();
+        assertThat(onFx(view.rest::responseBody)).isEmpty();
+        assertThat(onFx(view.rest::responseHeaderCount)).isZero();
+        assertThat(onFx(view.rest::message)).isEmpty();
+        assertThat(onFx(view.rest::method)).isEqualTo("POST");
+        assertThat(onFx(view.rest::address)).isEqualTo(address);
+        assertThat(audit.recent()).hasSize(recorded);
+    }
+
+    /** While a request is being sent, none of the three Clears can be pressed, and pressing one does nothing. */
+    @Test
+    void everyClearIsOffWhileARequestIsSent() throws Exception {
+        ConnectorsDemoView view = view();
+        int closed = closedPortForClears();
+        run(() -> view.rest.setRequest("GET", "http://127.0.0.1:" + closed + "/api/health", "Accept: text/plain", "x"));
+        assertThat(onFx(() -> {
+            view.rest.send();
+            boolean off = view.rest.clearRequestButton().isDisabled();
+            view.rest.clearRequest();
+            view.rest.clearAll();
+            return off && !view.rest.canClearAny() && "x".equals(view.rest.requestBody());
+        })).isTrue();
+        idle(view);
+        assertThat(onFx(view.rest::canClear)).isTrue();
+    }
+
+    private static int closedPortForClears() throws Exception {
+        try (ServerSocket s = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
+            return s.getLocalPort();
+        }
     }
 
     /** After a request that failed, Clear empties the message about it as well, and keeps the request. */
@@ -436,6 +522,11 @@ class ConnectorsDemoPluginTest {
             run(() -> view.rest.clearButton().requestFocus());
             run(() -> view.rest.clearButton().fire());
             await(view, v -> v.rest.addressHasFocus());
+            for (javafx.scene.control.Button b : List.of(view.rest.clearRequestButton(), view.rest.clearAllButton())) {
+                run(b::requestFocus);
+                run(b::fire);
+                await(view, v -> v.rest.addressHasFocus());
+            }
         } finally {
             run(stage::close);
         }
