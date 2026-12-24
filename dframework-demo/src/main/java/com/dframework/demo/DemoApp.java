@@ -45,6 +45,7 @@ import com.dframework.swing.WindowMemory;
 import com.dframework.swing.applet.DApplet;
 import com.dframework.swing.command.Command;
 import com.dframework.swing.command.DCommandPalette;
+import com.dframework.swing.menu.DContextMenu;
 import com.dframework.swing.dialog.MessageIcons;
 import com.dframework.swing.nav.DBreadcrumbBar;
 import com.dframework.swing.nav.DBreadcrumbBar.Crumb;
@@ -159,6 +160,8 @@ public final class DemoApp {
         installPlugins(nav, screens, cards);
         palette.addCommands(windowCommands(frame));
         frame.setJMenuBar(menuBar(frame, nav, palette));
+        // Right-click anywhere: Copy, Cut and Paste for the place clicked, then Command palette and About.
+        DContextMenu.install(frame, () -> showAbout(frame));
         frame.setVisible(true);
     }
 
