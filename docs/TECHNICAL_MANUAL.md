@@ -413,7 +413,8 @@ third-party dependencies, so the Kunststoff problem doesn't arise there.
   newer FlatLaf (3.8) and Anthropic Java SDK (3.18.0), 4.4.4 moved the
   REST API tab's Clear beside Send, 4.4.5 gave the sample API a genre
   query and a POST it accepts, 4.4.6 brought Substack RSS reader, and
-  4.4.7 Explain with AI through OpenRouter, with a Model dropdown.
+  4.4.7 Explain with AI through OpenRouter, with a Model dropdown, and
+  4.4.8 the REST API tab's Clear request and Clear all.
   `-SNAPSHOT` isn't used while the library is only built from source.
 
 ---
@@ -3113,11 +3114,17 @@ status, outcome, time), `sample-api-start`, `sample-api-stop` and
 driver, URL, every driver setting with the password as `••••••`, how it's
 read-only, the limits) or the request, then a `DCommandPane` or
 `FxCommandPane` with the statement or request line and the session's
-`connect`, `query` and `request` entries. Each tab's **Clear** (beside
-*Copy rows*, and beside the response's status) empties only what came back,
-and the message, and forgets the last result; it's off while a query or
-request runs, records nothing, closes no connection, and hands the focus to
-the SQL text or the address. Both are the screens' own: the engine is
+`connect`, `query` and `request` entries. The SQL tab's **Clear** (beside
+*Copy rows*) and the REST API tab's **Clear response** empty only what came
+back, and the message, and forget the last result. The REST API tab also has
+**Clear request**, which empties the request's headers and body and keeps
+the method, the address and the response, and **Clear all**, which does both.
+The three sit at the right of the Try row, above Send: on the request row
+they left the address a fifth of its width at 1000×640. Their tooltips are
+`ConnectorsReport.CLEAR_REQUEST_TIP`, `CLEAR_RESPONSE_TIP` and
+`CLEAR_ALL_TIP`, so both toolkits say the same. Every Clear is off while a
+query or request runs, records nothing, closes no connection, and hands the
+focus to the SQL text or the address. Both are the screens' own: the engine is
 unchanged. In JavaFX, Under the hood's
 content scrolls, so in a 1000×640 window it takes only its share. The
 screens' tests use a temporary sample database
@@ -3213,7 +3220,7 @@ now is Erin's `notes`.
 
 ## 7. Testing strategy
 
-**1097 tests**, all run by `./gradlew build`, at home and on GitHub.
+**1103 tests**, all run by `./gradlew build`, at home and on GitHub.
 DFramework Web has 154 more of its own, run by `npm test` in `web/` with
 Vitest and jsdom.
 
