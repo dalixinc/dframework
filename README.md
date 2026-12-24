@@ -66,6 +66,9 @@ build (`UserGuideExamplesTest`), so they can't drift from the API.
 | `dframework-substack-core` | Substack RSS reader's engine, with no user interface: a publication's address to its public feed, RSS read with no DTDs or external entities, post HTML to plain text, and the list, hidden publications and subject filter |
 | `dframework-substack` | **Substack RSS reader**, a plugin for Swing: the public feeds of the Substack publications you add, with no sign-in, filtered by publication and subject |
 | `dframework-substack-fx` | **Substack RSS reader** for JavaFX: the same tool, settings and audit history as the Swing plugin |
+| `dframework-kb-core` | Knowledge Base's engine, with no user interface: the articles copied from the Image 7 knowledge base, and a reader for the Markdown they're written in |
+| `dframework-kb` | **Knowledge Base** for Swing: *Java Knowledge* and *Security Knowledge*, in their own group on the Outlook bar, each opening its article |
+| `dframework-kb-fx` | **Knowledge Base** for JavaFX: the same entries and articles |
 | `dframework-time-core` | Time in Java's engine, with no user interface: the lessons, the snippet runner (`javax.tools`, in memory), Java syntax colouring and what it reports |
 | `dframework-time` | **Time in Java**, a plugin for talks: Java's date and time APIs from 1996 to today, then GPS and Einstein, every example compiled and run live |
 | `dframework-time-fx` | **Time in Java** for JavaFX: the same lessons, settings and audit history as the Swing plugin |
@@ -77,7 +80,7 @@ validation and packaging on JavaFX 21 LTS, and the shared logic now lives in
 `dframework-core`, which uses neither toolkit. All three plugins have been
 ported: DNS Dig, the Git Browser and Time in Java run in the JavaFX showcase,
 each sharing its engine, settings and audit history with its Swing version.
-App Manager, the D Server, Port Watch, the Certificate Inspector, OS Commander, Signature Manager, Connectors Demo and Substack RSS reader, the fourth to eleventh, were built for both toolkits from the start. JavaFX also has its own searchable
+App Manager, the D Server, Port Watch, the Certificate Inspector, OS Commander, Signature Manager, Connectors Demo and Substack RSS reader, the fourth to eleventh, were built for both toolkits from the start, and so was the Knowledge Base. JavaFX also has its own searchable
 table, `DTableView`, filtering with the same syntax as `DTable`. The plan and
 findings are in the Technical Manual's roadmap.
 
@@ -275,6 +278,12 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   publications you add by address, with no sign-in: hide and show
   publications, filter the posts by a word or part of one, and read a post as
   plain text, with a note when the feed gives only part of a paid post.
+  **The Knowledge Base** is its own group on the Outlook bar. *Java
+  Knowledge* opens Una's article on Java's history from Java 1.0 to Java 27,
+  with a contents list to go to any heading; *Security Knowledge* says its
+  article isn't written yet. The articles come from
+  `dalixinc/image7-knowledge-base` and are copied in, so they open with no
+  internet.
   **The Plugin Manager** (`DPluginManager`, `FxPluginManager`) lists what's
   installed, with versions, turns plugins on and off while the application
   runs, and changes the settings of those that describe them.
@@ -330,7 +339,7 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   and plugins name theirs with `iconId()`. Both demos have it under
   *Theme › Icon Set*.
 - **`DFramework.version()`**: the library's version, stamped by the build
-  from `gradle.properties` (now 4.4.7). Both demos show it at the right of
+  from `gradle.properties` (now 4.4.11). Both demos show it at the right of
   the status bar, and so does DFramework Web's and in *Help › About DFramework*.
 
 ## DFramework Web
@@ -357,7 +366,7 @@ npm run build     # makes web/dist, plain files any web server can serve
 Then, in either demo, **Web › DFramework Web › Open DFramework Web** serves
 `web/dist` on this computer and opens your browser. `npm run dev` is the
 quick way while changing it. See [`web/README.md`](web/README.md) and the
-User Guide's [chapter 32](docs/USER_GUIDE.md#32-dframework-web-the-dframework-look-in-a-browser).
+User Guide's [chapter 33](docs/USER_GUIDE.md#33-dframework-web-the-dframework-look-in-a-browser).
 
 ## Building
 

@@ -221,6 +221,13 @@ graph LR
     subfx["dframework-substack-fx<br/><i>Substack RSS reader for JavaFX</i>"] --> fx
     subfx --> subcore
     fxdemo -. "runtime (ServiceLoader)" .-> subfx
+    kbcore["dframework-kb-core<br/><i>Knowledge Base's engine and articles</i>"] --> core
+    kb["dframework-kb<br/><i>Knowledge Base for Swing</i>"] --> swing
+    kb --> kbcore
+    demo -. "runtime (ServiceLoader)" .-> kb
+    kbfx["dframework-kb-fx<br/><i>Knowledge Base for JavaFX</i>"] --> fx
+    kbfx --> kbcore
+    fxdemo -. "runtime (ServiceLoader)" .-> kbfx
     ai["dframework-ai<br/><i>Claude and OpenRouter assistants</i>"] --> core
     ai --> sdk["Anthropic Java SDK 3.18.0"]
     demo -. "runtime (ServiceLoader)" .-> ai
@@ -266,6 +273,9 @@ graph LR
 | `dframework-substack-core` | Substack RSS reader's engine, a JPMS module (`com.dframework.substack`) with no user interface: publication addresses to feed addresses, public RSS fetched and parsed with no DTDs or external entities, post HTML to plain text, and the list of publications with the hidden ones and the subject filter |
 | `dframework-substack` | Substack RSS reader for Swing (`com.dframework.substack.swing`) |
 | `dframework-substack-fx` | Substack RSS reader for JavaFX (`com.dframework.substack.fx`), a JPMS module that `provides` an `FxPlugin`. Same engine, same plugin id |
+| `dframework-kb-core` | Knowledge Base's engine, a JPMS module (`com.dframework.kb`) with no user interface: the articles copied from the Image 7 knowledge base, as resources, and a reader for the Markdown they're written in |
+| `dframework-kb` | Knowledge Base for Swing (`com.dframework.kb.swing`): one plugin per entry, Java Knowledge and Security Knowledge |
+| `dframework-kb-fx` | Knowledge Base for JavaFX (`com.dframework.kb.fx`), a JPMS module that `provides` both entries as `FxPlugin`s. Same engine, same plugin ids |
 | `dframework-time-core` | Time in Java's engine, a JPMS module (`com.dframework.time`) with no user interface: the lessons, `SnippetRunner`, `JavaSyntax` (the colouring both views use), the AI prompt, and `TimeReport` (titles, timings, the `javac` command, audit details). It brings Joda-Time with it, for the Joda-Time lessons |
 | `dframework-time` | Time in Java for Swing (`com.dframework.time.swing`), a talk about date and time APIs whose examples are compiled and run live |
 | `dframework-time-fx` | Time in Java for JavaFX (`com.dframework.time.fx`), a JPMS module that `provides` an `FxPlugin`. Same engine, same plugin id |
@@ -413,7 +423,8 @@ third-party dependencies, so the Kunststoff problem doesn't arise there.
   newer FlatLaf (3.8) and Anthropic Java SDK (3.18.0), 4.4.4 moved the
   REST API tab's Clear beside Send, 4.4.5 gave the sample API a genre
   query and a POST it accepts, 4.4.6 brought Substack RSS reader, and
-  4.4.7 Explain with AI through OpenRouter, with a Model dropdown.
+  4.4.7 Explain with AI through OpenRouter, with a Model dropdown, and
+  4.4.11 the Knowledge Base.
   `-SNAPSHOT` isn't used while the library is only built from source.
 
 ---
@@ -937,6 +948,10 @@ Tracker 2 screenshots: Windows XP's "control dark" and "button face".
 - **Scrolling** to a selected or focused item computes the `ScrollPane`'s
   `vvalue` from the item's bounds, since JavaFX has no
   `scrollRectToVisible`.
+- **Width:** 140 pixels by default (90 at least), wide enough for a
+  two-word group name such as *Knowledge Base*; it was 120, which cut that
+  one to *Knowledge …*. Each header's tooltip has its whole name, for a
+  narrower bar or a longer name.
 - **Plugins:** `FxPluginHost.addToOutlookBar` mounts each plugin into the
   group named by its `category()`, with its `iconUrl()` as the icon, like
   the Swing host. `DCommandPalette.addOutlookBar` gives every item a
@@ -3208,12 +3223,85 @@ the plugin the engine's saved, made-up sample feeds
 (`SubstackReaderPlugin(FeedSource)`, package-private); the build gives
 the tests the folder's path, so neither needs the internet. Its icon for
 now is Erin's `notes`.
+### 6.36 The Knowledge Base (`dframework-kb-core`, `dframework-kb`, `dframework-kb-fx`)
+
+From Dale's brief: a group called *Knowledge Base* on the Outlook bar, with
+*Java Knowledge* and *Security Knowledge*, each opening an article from the
+public repository `dalixinc/image7-knowledge-base`, where Una, the
+knowledge-base custodian, writes them. The repository has the Java article
+(*Java History from Java 1.0 to Java 27, Version 1*) and its examples, and
+no security article yet, so Security Knowledge says so.
+
+**A group with no framework change.** A plugin's `category()` already names
+its Outlook bar group, and the hosts create a group the first time it's
+named, sorting plugins by category and then name. So each entry's plugin
+returns `KnowledgeBaseInfo.CATEGORY` ("Knowledge Base"), and the group
+appears before *Plugins* in both demos. Each entry is its own plugin, with
+its own id (`com.dframework.kb.java`, `com.dframework.kb.security`), so the
+Plugin Manager turns them off and on separately. Both are in one jar per
+toolkit: the plugin class for each is a few lines over a shared
+`KnowledgePlugin`, and `ServiceLoader` (or the JavaFX module's `provides`)
+lists both.
+
+**Copied, not fetched.** The article is a resource of the engine
+(`com/dframework/kb/java-history-1-to-27-v1.md`), copied from the
+repository's `java-history/java-history-1-to-27-v1.md` (commit `578f21a`,
+24 December 2026) unchanged. So it opens with no internet, the tests don't
+depend on GitHub, and a released version can't change under its users. The
+cost is that an updated article needs a new DFramework version: copy the
+file in again and run the tests, which check every link in it still finds
+its heading. The article's examples aren't copied; it names them by their
+path in the repository.
+
+**The engine.**
+- **`KnowledgeArticle`** is a record per entry: id, name, description, icon,
+  resource (or `null` while it isn't written) and the source line shown
+  under the header. `JAVA` and `SECURITY` are the two; `read()` gives the
+  article, or empty.
+- **`MarkdownReader`** reads the part of GitHub's Markdown the article
+  uses: ATX headings, paragraphs (two trailing spaces or `\` break a line),
+  bulleted and numbered lists nested by indent, fenced code with its
+  language, tables (split on `|` but not inside code), dividing lines, and
+  within text bold, italic (`*` only, so `_` in names is left alone, and a
+  `*` with a space after it is a star), code, links and `<br>`. Anything
+  else, HTML included, stays as text. Each heading gets the anchor GitHub
+  gives it (lower case, punctuation dropped, spaces to hyphens, a repeat
+  numbered `-1`, `-2`), so the article's own `#…` links work.
+- **`Article`, `Block` and `Inline`** are the result: records under sealed
+  interfaces, so each screen's renderer is a `switch` the compiler checks
+  is complete.
+
+**The screens.** The host's header names the entry, and the article's first
+heading is its title, so the screen starts with only the source line. Under
+it: **Contents** (levels 2 and 3, sections indented) and the article. Each
+renders the same blocks in its own toolkit.
+- **Swing** builds HTML for a read-only `JEditorPane` (`ArticleHtml`), with
+  every piece of the article's text escaped, and a style sheet from the
+  theme's colours and label font. It's rebuilt in `updateUI`, so a theme
+  change recolours it. Going to a heading finds the `<a name>` offsets in
+  the `HTMLDocument` and puts that line at the top of the viewport, rather
+  than `scrollToReference`, which only scrolls it into view. Text, code
+  included, can be selected and copied.
+- **JavaFX** lays the blocks out as nodes: a `TextFlow` per heading and
+  paragraph, nested boxes for lists, a `GridPane` per table with column
+  widths from their text, and a tinted box per code block with a **Copy**
+  button. JavaFX `Text` can't be selected, hence the button. Colours come
+  from the theme's light or dark flag, and it's rebuilt when the theme
+  changes, listening only while on screen, as Time in Java's code does.
+  Going to a heading sets the `ScrollPane`'s `vvalue` from the heading's
+  bounds. The contents list has compact rows.
+- An address in an article is shown, not followed, in both: the article
+  works with no internet, and nothing opens a browser. A Mermaid diagram
+  shows as its source, with a line saying GitHub draws it. Reading changes
+  nothing, so there are no audit records. Desktop only; DFramework Web knows
+  both entries' names and icons (`web/src/core/plugins.ts`) for App Deck
+  previews. Their icon for now is Erin's `notes`.
 
 ---
 
 ## 7. Testing strategy
 
-**1097 tests**, all run by `./gradlew build`, at home and on GitHub.
+**1122 tests**, all run by `./gradlew build`, at home and on GitHub.
 DFramework Web has 154 more of its own, run by `npm test` in `web/` with
 Vitest and jsdom.
 
@@ -3411,6 +3499,8 @@ static void requireDisplay() {
 | Connectors Demo's views | `ConnectorsDemoPluginTest` (Swing and JavaFX) mounts the plugin on a temporary sample database: a query and Under the hood, a refused `DELETE`, Allow changes and Reset (and Allow changes off again when it reopens), both servers on a closed port with the password searched for in the audit log and the settings, the sample API started, called, stopped and stopped again by closing, the genre query and the accepted POST picked under Try and sent, and Clear on both tabs: one on the REST tab, beside Send, what it empties and keeps (after a failed request too), before anything has run, off while busy, nothing recorded, and where the focus goes in a real window |
 | reading feeds | `FeedAddressTest` (a name, a full address, a feed's and a post's address, capitals and a custom domain all reach one feed; what isn't an address), `FeedParserTest` (a made-up feed's posts from `content:encoded`, as text; a paid post cut short and one with only `...`; a web page, JSON, Atom and a document type refused), `PostTextTest` (paragraphs, lists, entities, dropped scripts and boxes, a lone `<`, *Read more*) and `PublicationsTest` (newest first; the subject as a whole word, part of a word and other capitals, and clearing it; hide, show and remove; refusals; what's remembered; a failed refresh), all on saved sample feeds |
 | Substack RSS reader's views | `SubstackReaderPluginTest` (Swing and JavaFX) mounts the plugin on the engine's sample feeds: adding and refusing (with the reason), the subject filter and Clear, hide and show, Remove, opening it again, a post as text with no tags or scripts, a part post's note, comments' note, and Refresh. No internet |
+| reading the knowledge base's Markdown | `MarkdownReaderTest`: GitHub's anchors (dashes, punctuation, code, repeats), the title, joined lines and line breaks, bold with italic inside, code, links, stars that aren't italic, HTML kept as text, nested and numbered lists, fenced code, tables with `|` inside code and short rows, dividing lines, Windows line endings; then the Java article itself: its title, contents, 4 tables and 2 diagrams, and that every link in it finds its heading. Security Knowledge has no article |
+| the Knowledge Base's views | `KnowledgePluginTest` (Swing and JavaFX): both entries under *Knowledge Base* with their ids and icons, the Java article shown (its code with `<` intact), Go to Contents and Back to Top in the palette (JavaFX), choosing a heading scrolling to it and Back to Top returning, Security Knowledge's note with no commands, a Copy button for every code block (JavaFX), and in Swing an article's `<script>`, `<img>` and `<iframe>` kept as text, and an address not made a link. The Swing screen is laid out with no window |
 | exporting Connectors Demo | `AppDeckExportTest` (both demos) makes Swing and JavaFX zips and native app images of it and runs `DriverCheck` with only the export's own jars, on the class path and on the module path; the app images' runtimes must hold `java.sql`, `java.net.http` and `jdk.httpserver` |
 | Port Watch's views | `PortsPluginTest` (Swing and JavaFX) puts Port Watch on an Outlook bar beside a stand-in App Manager with the same id, which records the requests it hears, and hands the view canned scans through `show` |
 | looking at computers we don't have | `TestSystems` describes Zorin, Arch and Windows 11 machines for `FakeComputer`, a `Probe`. `CommanderTest` gives operations sample output and checks the tables; `OperationLibraryTest` checks every bundled file, including that no read-only command contains a word that changes a system |
@@ -3582,6 +3672,14 @@ showed under two rows and both tables scrolled sideways, until the columns
 were fitted to the width, with minimum widths and compact rows, and the
 list was given half the height.
 
+The Knowledge Base was opened in both demos at 1000×640, with throwaway
+settings, in light and dark themes. The title showed three times (the
+host's header, a title line and the article's own heading), so the title
+line went. In JavaFX the group's name was cut to *Knowledge …*, so the bar
+is now 140 pixels wide with a tooltip on each header; the contents rows
+were twice the height they needed, and a code block's Copy button covered
+the end of its first line.
+
 ---
 
 ## 8. Legacy to modern mapping
@@ -3671,6 +3769,13 @@ list was given half the height.
   as text. It's on the desktop only. It has been tried against the sample
   database and API, and against PostgreSQL and MySQL ports with no server,
   not yet against a real PostgreSQL or MySQL server.
+- **The Knowledge Base's articles are copied in.** An article only changes
+  with a new DFramework version. The Markdown reader covers what the Java
+  article uses, not all of GitHub's Markdown: no pictures, block quotes,
+  HTML, footnotes or task lists, and `_` isn't italic. Mermaid diagrams
+  show as their source. Addresses in an article aren't followed. JavaFX
+  can't select an article's text (each code block has Copy), and there's
+  no search within an article. Security Knowledge has no article yet.
 - **Substack RSS reader reads public feeds only.** No sign-in, so no
   subscriptions, paid posts beyond what their feed gives, or comments.
   A feed holds only a publication's latest posts (20, for Astral Codex Ten),

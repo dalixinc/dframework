@@ -57,11 +57,12 @@ containing a sortable, searchable table with a live row count.
 27. [The Signature Manager plugin](#27-the-signature-manager-plugin)
 28. [The Connectors Demo plugin](#28-the-connectors-demo-plugin)
 29. [The Substack RSS reader plugin](#29-the-substack-rss-reader-plugin)
-30. [Building tool plugins: `CommandRunner`, `DCommandPane`, `DExplainPane`](#30-building-tool-plugins-commandrunner-dcommandpane-dexplainpane)
-31. [Resources: `DResources`](#31-resources-dresources)
-32. [DFramework Web: the dframework look in a browser](#32-dframework-web-the-dframework-look-in-a-browser)
-33. [Putting it together](#33-putting-it-together)
-34. [Tips, rules and FAQ](#34-tips-rules-and-faq)
+30. [The Knowledge Base](#30-the-knowledge-base)
+31. [Building tool plugins: `CommandRunner`, `DCommandPane`, `DExplainPane`](#31-building-tool-plugins-commandrunner-dcommandpane-dexplainpane)
+32. [Resources: `DResources`](#32-resources-dresources)
+33. [DFramework Web: the dframework look in a browser](#33-dframework-web-the-dframework-look-in-a-browser)
+34. [Putting it together](#34-putting-it-together)
+35. [Tips, rules and FAQ](#35-tips-rules-and-faq)
 
 ---
 
@@ -153,7 +154,7 @@ Run it and try closing the window. You'll be asked first.
 
 `./gradlew :dframework-demo:run` opens a tour of the whole framework. The
 **Outlook bar** on the left switches between screens, each with one of Erin's
-Spectrum Jewels ([§31](#icons-dicons-swingicons-fxicons)):
+Spectrum Jewels ([§32](#icons-dicons-swingicons-fxicons)):
 
 | Group | Screen | Shows |
 |---|---|---|
@@ -168,6 +169,8 @@ Spectrum Jewels ([§31](#icons-dicons-swingicons-fxicons)):
 | **Admin** | Users, Settings, Backup, About | Placeholders, and an About box with the DFramework version, the Java version and the theme (also under *Help › About DFramework*) |
 | | Plugin Manager | Every installed plugin: turn one off or on while the demo runs, see its version and where it came from, and change its settings |
 | | Meta Creator | Build an applet like Disk Doctor without writing its file by hand: choose the plugins, set them up, check, save and run it. **Export App Deck…** makes it into a zip that runs on its own |
+| **Knowledge Base** | Java Knowledge | Una's article on Java's history from Java 1.0 to Java 27, release by release, with a contents list to go to any heading |
+| | Security Knowledge | The security article's place: it says the article isn't written yet |
 | **Plugins** | DNS Dig | A plugin found at runtime: run `dig` lookups, see the parsed answers, and see exactly which command runs |
 | | Git Browser | Explore a git repository read-only: common commands from a dropdown, a drawn commit graph, and git's raw objects (commits, trees, blobs) |
 | | Time in Java | A talk in a plugin: Java's date and time APIs from 1996 to today, then GPS and Einstein, every example compiled and run live |
@@ -247,6 +250,10 @@ Things to try:
   **Add**, then `www.astralcodexten.com`. Type `money` under **Subject**, then
   **Clear** it; untick **Show** beside one publication. Choose a post marked
   *(part)*: the line under it says the rest isn't in the public feed.
+- **Knowledge Base › Java Knowledge**: choose *3. Summary of Releases* in
+  **Contents**, then *Java SE 21* further down. Choose the link *Section 7*
+  in the Java 9 part to go there. In JavaFX, **Copy** beside a code block
+  copies it.
 - **Web › DFramework Web**, then **Cartridges › Certificate Inspector**: with
   **Local**, inspect `github.com` as the desktop does. Switch to
   **In-browser** and paste a certificate instead. On **Signature Manager**'s
@@ -266,7 +273,7 @@ Things to try:
   opens it in your browser. Closing the demo stops it. Opened this way, its
   Cartridges can choose **Local**, which does the work on this computer
   through the demo. See
-  [chapter 32](#32-dframework-web-the-dframework-look-in-a-browser).
+  [chapter 33](#33-dframework-web-the-dframework-look-in-a-browser).
 - **Help › About DFramework**: the library's version, also at the right of
   the status bar.
 
@@ -278,7 +285,8 @@ side, laid out like the Swing demo with an **Outlook bar** on the left.
 breadcrumb trail above follows; **Refresh** shows the busy overlay with a
 progress ring, and Esc cancels it). *Plugins* holds every JavaFX plugin it finds:
 DNS Dig, the Git Browser, Time in Java, App Manager, the D Server, Port Watch,
-the Certificate Inspector, OS Commander, Signature Manager, Connectors Demo and Substack RSS reader. *Admin* has the
+the Certificate Inspector, OS Commander, Signature Manager, Connectors Demo and Substack RSS reader.
+*Knowledge Base* holds **Java Knowledge** and **Security Knowledge**. *Admin* has the
 **Plugin Manager**
 and the **Meta Creator**.
 *Help › About DFramework* shows the version.
@@ -1349,7 +1357,7 @@ META-INF/services/com.dframework.swing.plugin.DPlugin
 containing the class name, `com.example.hello.HelloPlugin`.
 
 Optional extras: `iconId()`, the id of one of DFramework's own icons
-([§31](#icons-dicons-swingicons-fxicons)), such as `"dns-dig"`, so the
+([§32](#icons-dicons-swingicons-fxicons)), such as `"dns-dig"`, so the
 plugin shows that jewel or flat icon to suit the application's icon set;
 `iconUrl()`, an image ideally 32×32, such as
 `getClass().getResource("hello.png")` (or override `icon()` to draw one in
@@ -2641,7 +2649,7 @@ Certificate Inspector**, with the same table and details. It has two modes:
 
 A web page can't open a connection to a server and read its certificates,
 which is why inspecting a server needs Local. See
-[chapter 32](#local-and-in-browser).
+[chapter 33](#local-and-in-browser).
 
 ```java
 // The engine, without a user interface:
@@ -3295,7 +3303,62 @@ list.posts().forEach(p -> System.out.println(p.title() + (p.partial() ? " (part)
 
 ---
 
-## 30. Building tool plugins: `CommandRunner`, `DCommandPane`, `DExplainPane`
+## 30. The Knowledge Base
+
+The **Knowledge Base** is its own group on the Outlook bar, under its own
+heading in both demos. Each entry in it opens an article from the Image 7
+knowledge base, which Una, the knowledge-base custodian, writes and keeps in
+the repository `dalixinc/image7-knowledge-base`. It starts with two:
+
+| Entry | Opens |
+|---|---|
+| **Java Knowledge** | *Java History from Java 1.0 to Java 27 (Version 1)*: how Java releases work, every release from JDK 1.0 to Java 27 with example code, the features that went from preview to final, what was removed, the module system and why JavaFX left the JDK, and teaching sections on the trickier features |
+| **Security Knowledge** | Nothing yet: it says the security article isn't in the knowledge base yet, and that it will appear in a later version |
+
+It comes for Swing (`dframework-kb`) and JavaFX (`dframework-kb-fx`). Both
+share one engine (`dframework-kb-core`), and each entry is its own plugin,
+so the Plugin Manager can turn Java Knowledge and Security Knowledge off and
+on separately. Their icon, for now, is Erin's `notes`. They work only on the
+desktop: in an App Deck on the web, they show as a preview.
+
+### Reading an article
+
+The line at the top says who wrote the article, and where and when it was
+copied from. **Contents**, on the left, lists the article's chapters and,
+indented under them, their sections. Choosing one scrolls the article so that
+heading is at the top. A link in the article to one of its own headings,
+such as *Section 7*, goes there too. The palette has **Go to Contents** and
+**Back to Top** for each entry.
+
+The article shows as it's written: headings, paragraphs, bulleted and
+numbered lists, tables, and code in a fixed-width font on a tinted
+background, in the theme's colours, light or dark. A diagram written in
+Mermaid shows as its text, with a line saying GitHub draws it on the
+article's page. In Swing you can select text, code included, and copy it
+with <kbd>Ctrl+C</kbd>; in JavaFX each code block has a **Copy** button.
+
+### Where the articles come from
+
+The articles are copied into DFramework, not fetched: an article opens with
+no internet, and it reads the same as on the day its version of DFramework
+was released. When Una updates an article, or writes a new one, it's copied
+in again, and the next version of DFramework has it. An address in an
+article is shown, not followed. Nothing in an article is read as HTML or
+runs. The Java article's runnable examples are in the knowledge-base
+repository, under `java-history/examples`, not in DFramework.
+
+Reading an article changes nothing, so nothing is written to the audit log.
+
+```java
+// The engine, without a user interface: an article's title and contents.
+Article java = KnowledgeArticle.JAVA.read().orElseThrow();
+System.out.println(java.title());
+java.contents().forEach(h -> System.out.println("  ".repeat(h.level() - 2) + h.plainText()));
+```
+
+---
+
+## 31. Building tool plugins: `CommandRunner`, `DCommandPane`, `DExplainPane`
 
 DNS Dig and the Git Browser are built from three library components, ready
 for your own command-line tools.
@@ -3357,7 +3420,7 @@ report failures with `DToast.error(body, ...)`.
 
 ---
 
-## 31. Resources: `DResources`
+## 32. Resources: `DResources`
 
 Icons and text load from the **classpath**, so they work the same from an
 IDE, a jar or an installer:
@@ -3455,7 +3518,7 @@ what each icon is for.
 
 ---
 
-## 32. DFramework Web: the dframework look in a browser
+## 33. DFramework Web: the dframework look in a browser
 
 DFramework Web is a sibling of the two demos that runs in a web browser. It's
 in the repository's `web/` folder, built with React and TypeScript, using
@@ -3587,7 +3650,7 @@ Erin's icons or `applets/`.
 
 More, including how it's put together, is in `web/README.md`.
 
-## 33. Putting it together
+## 34. Putting it together
 
 A small but complete application using most of the framework:
 
@@ -3647,7 +3710,7 @@ public final class Tracker {
 
 ---
 
-## 34. Tips, rules and FAQ
+## 35. Tips, rules and FAQ
 
 **Do I have to use the Swing event thread?**
 Yes, as with all Swing: create and change components on the event dispatch
