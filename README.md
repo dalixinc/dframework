@@ -63,6 +63,9 @@ build (`UserGuideExamplesTest`), so they can't drift from the API.
 | `dframework-connectors-core` | Connectors Demo's engine, with no user interface: SQL through JDBC (SQLite, PostgreSQL and MySQL drivers), read-only unless asked, a sample bookshop database, a sample REST API on 127.0.0.1 and a REST client |
 | `dframework-connectors` | **Connectors Demo**, a plugin for Swing: query a sample database (or a MySQL or PostgreSQL server) and call a sample REST API, with the password never kept |
 | `dframework-connectors-fx` | **Connectors Demo** for JavaFX: the same tool, settings and audit history as the Swing plugin |
+| `dframework-substack-core` | Substack RSS reader's engine, with no user interface: a publication's address to its public feed, RSS read with no DTDs or external entities, post HTML to plain text, and the list, hidden publications and subject filter |
+| `dframework-substack` | **Substack RSS reader**, a plugin for Swing: the public feeds of the Substack publications you add, with no sign-in, filtered by publication and subject |
+| `dframework-substack-fx` | **Substack RSS reader** for JavaFX: the same tool, settings and audit history as the Swing plugin |
 | `dframework-time-core` | Time in Java's engine, with no user interface: the lessons, the snippet runner (`javax.tools`, in memory), Java syntax colouring and what it reports |
 | `dframework-time` | **Time in Java**, a plugin for talks: Java's date and time APIs from 1996 to today, then GPS and Einstein, every example compiled and run live |
 | `dframework-time-fx` | **Time in Java** for JavaFX: the same lessons, settings and audit history as the Swing plugin |
@@ -74,7 +77,7 @@ validation and packaging on JavaFX 21 LTS, and the shared logic now lives in
 `dframework-core`, which uses neither toolkit. All three plugins have been
 ported: DNS Dig, the Git Browser and Time in Java run in the JavaFX showcase,
 each sharing its engine, settings and audit history with its Swing version.
-App Manager, the D Server, Port Watch, the Certificate Inspector, OS Commander, Signature Manager and Connectors Demo, the fourth to tenth, were built for both toolkits from the start. JavaFX also has its own searchable
+App Manager, the D Server, Port Watch, the Certificate Inspector, OS Commander, Signature Manager, Connectors Demo and Substack RSS reader, the fourth to eleventh, were built for both toolkits from the start. JavaFX also has its own searchable
 table, `DTableView`, filtering with the same syntax as `DTable`. The plan and
 findings are in the Technical Manual's roadmap.
 
@@ -268,6 +271,10 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   database in SQLite (or a MySQL or PostgreSQL server), read-only unless
   you allow changes, and REST, on a sample API that runs on this computer
   only. The password is never saved, shown or recorded.
+  **Substack RSS reader** reads the public RSS feeds of the Substack
+  publications you add by address, with no sign-in: hide and show
+  publications, filter the posts by a word or part of one, and read a post as
+  plain text, with a note when the feed gives only part of a paid post.
   **The Plugin Manager** (`DPluginManager`, `FxPluginManager`) lists what's
   installed, with versions, turns plugins on and off while the application
   runs, and changes the settings of those that describe them.
@@ -320,7 +327,7 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   and plugins name theirs with `iconId()`. Both demos have it under
   *Theme › Icon Set*.
 - **`DFramework.version()`**: the library's version, stamped by the build
-  from `gradle.properties` (now 4.4.5). Both demos show it at the right of
+  from `gradle.properties` (now 4.4.6). Both demos show it at the right of
   the status bar, and so does DFramework Web's and in *Help › About DFramework*.
 
 ## DFramework Web
@@ -347,7 +354,7 @@ npm run build     # makes web/dist, plain files any web server can serve
 Then, in either demo, **Web › DFramework Web › Open DFramework Web** serves
 `web/dist` on this computer and opens your browser. `npm run dev` is the
 quick way while changing it. See [`web/README.md`](web/README.md) and the
-User Guide's [chapter 31](docs/USER_GUIDE.md#31-dframework-web-the-dframework-look-in-a-browser).
+User Guide's [chapter 32](docs/USER_GUIDE.md#32-dframework-web-the-dframework-look-in-a-browser).
 
 ## Building
 

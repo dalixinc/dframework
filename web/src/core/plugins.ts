@@ -32,6 +32,9 @@ export const KNOWN_PLUGINS: KnownPlugin[] = [
   { id: 'com.dframework.connectors', name: 'Connectors Demo', iconId: 'database',
     description: 'Try a SQL connector and a REST API connector: query a sample SQLite database (or a MySQL or '
       + 'PostgreSQL server), and call a sample API that runs on this computer.' },
+  { id: 'com.dframework.substack', name: 'Substack RSS reader', iconId: 'notes',
+    description: 'Read the public RSS feeds of the Substack publications you add, with no sign-in: hide and show '
+      + 'publications, and filter the posts by a subject.' },
 ];
 
 export function knownPlugin(id: string): KnownPlugin | undefined {

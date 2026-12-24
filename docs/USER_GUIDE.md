@@ -56,11 +56,12 @@ containing a sortable, searchable table with a live row count.
 26. [The OS Commander plugin](#26-the-os-commander-plugin)
 27. [The Signature Manager plugin](#27-the-signature-manager-plugin)
 28. [The Connectors Demo plugin](#28-the-connectors-demo-plugin)
-29. [Building tool plugins: `CommandRunner`, `DCommandPane`, `DExplainPane`](#29-building-tool-plugins-commandrunner-dcommandpane-dexplainpane)
-30. [Resources: `DResources`](#30-resources-dresources)
-31. [DFramework Web: the dframework look in a browser](#31-dframework-web-the-dframework-look-in-a-browser)
-32. [Putting it together](#32-putting-it-together)
-33. [Tips, rules and FAQ](#33-tips-rules-and-faq)
+29. [The Substack RSS reader plugin](#29-the-substack-rss-reader-plugin)
+30. [Building tool plugins: `CommandRunner`, `DCommandPane`, `DExplainPane`](#30-building-tool-plugins-commandrunner-dcommandpane-dexplainpane)
+31. [Resources: `DResources`](#31-resources-dresources)
+32. [DFramework Web: the dframework look in a browser](#32-dframework-web-the-dframework-look-in-a-browser)
+33. [Putting it together](#33-putting-it-together)
+34. [Tips, rules and FAQ](#34-tips-rules-and-faq)
 
 ---
 
@@ -104,7 +105,7 @@ repositories {
     mavenCentral()
 }
 dependencies {
-    implementation("com.dframework:dframework-swing:4.4.5")
+    implementation("com.dframework:dframework-swing:4.4.6")
 }
 ```
 
@@ -113,7 +114,7 @@ dependencies {
 <dependency>
     <groupId>com.dframework</groupId>
     <artifactId>dframework-swing</artifactId>
-    <version>4.4.5</version>
+    <version>4.4.6</version>
 </dependency>
 ```
 
@@ -152,7 +153,7 @@ Run it and try closing the window. You'll be asked first.
 
 `./gradlew :dframework-demo:run` opens a tour of the whole framework. The
 **Outlook bar** on the left switches between screens, each with one of Erin's
-Spectrum Jewels ([§30](#icons-dicons-swingicons-fxicons)):
+Spectrum Jewels ([§31](#icons-dicons-swingicons-fxicons)):
 
 | Group | Screen | Shows |
 |---|---|---|
@@ -177,6 +178,7 @@ Spectrum Jewels ([§30](#icons-dicons-swingicons-fxicons)):
 | | OS Commander | What's in this computer, what it's doing and what's gone wrong: 89 read-only operations in plain words, with the command behind each |
 | | Signature Manager | Check a download's hash, or its GPG signature with the gpg on this computer, and see the keys on your GPG keyring |
 | | Connectors Demo | Try a SQL connector on a sample bookshop database (or a MySQL or PostgreSQL server), read-only unless you allow changes, and a REST API connector on a sample API |
+| | Substack RSS reader | Read the public feeds of the Substack publications you add, with no sign-in: hide and show publications, filter the posts by a subject, and read a post as plain text |
 | **Web** | DFramework Web | The browser version, in the repository's `web/` folder: served on this computer and opened in your browser (both demos) |
 
 Things to try:
@@ -237,6 +239,10 @@ Things to try:
   as read-only. On **REST API**, press **Start sample API**, pick *One book*
   under **Try**, then **Send**. *Under the hood* shows how each connects,
   with the password hidden.
+- **Plugins › Substack RSS reader**: type `daleman1.substack.com` and press
+  **Add**, then `www.astralcodexten.com`. Type `money` under **Subject**, then
+  **Clear** it; untick **Show** beside one publication. Choose a post marked
+  *(part)*: the line under it says the rest isn't in the public feed.
 - **Web › DFramework Web**, then **Cartridges › Certificate Inspector**: with
   **Local**, inspect `github.com` as the desktop does. Switch to
   **In-browser** and paste a certificate instead. On **Signature Manager**'s
@@ -256,7 +262,7 @@ Things to try:
   opens it in your browser. Closing the demo stops it. Opened this way, its
   Cartridges can choose **Local**, which does the work on this computer
   through the demo. See
-  [chapter 31](#31-dframework-web-the-dframework-look-in-a-browser).
+  [chapter 32](#32-dframework-web-the-dframework-look-in-a-browser).
 - **Help › About DFramework**: the library's version, also at the right of
   the status bar.
 
@@ -268,7 +274,7 @@ side, laid out like the Swing demo with an **Outlook bar** on the left.
 breadcrumb trail above follows; **Refresh** shows the busy overlay with a
 progress ring, and Esc cancels it). *Plugins* holds every JavaFX plugin it finds:
 DNS Dig, the Git Browser, Time in Java, App Manager, the D Server, Port Watch,
-the Certificate Inspector, OS Commander, Signature Manager and Connectors Demo. *Admin* has the
+the Certificate Inspector, OS Commander, Signature Manager, Connectors Demo and Substack RSS reader. *Admin* has the
 **Plugin Manager**
 and the **Meta Creator**.
 *Help › About DFramework* shows the version.
@@ -1339,7 +1345,7 @@ META-INF/services/com.dframework.swing.plugin.DPlugin
 containing the class name, `com.example.hello.HelloPlugin`.
 
 Optional extras: `iconId()`, the id of one of DFramework's own icons
-([§30](#icons-dicons-swingicons-fxicons)), such as `"dns-dig"`, so the
+([§31](#icons-dicons-swingicons-fxicons)), such as `"dns-dig"`, so the
 plugin shows that jewel or flat icon to suit the application's icon set;
 `iconUrl()`, an image ideally 32×32, such as
 `getClass().getResource("hello.png")` (or override `icon()` to draw one in
@@ -2538,7 +2544,7 @@ Certificate Inspector**, with the same table and details. It has two modes:
 
 A web page can't open a connection to a server and read its certificates,
 which is why inspecting a server needs Local. See
-[chapter 31](#local-and-in-browser).
+[chapter 32](#local-and-in-browser).
 
 ```java
 // The engine, without a user interface:
@@ -3107,7 +3113,92 @@ try (SqlSession s = SqlSession.open(DbTarget.sqlite(SampleDatabase.defaultFile()
 
 ---
 
-## 29. Building tool plugins: `CommandRunner`, `DCommandPane`, `DExplainPane`
+## 29. The Substack RSS reader plugin
+
+**Substack RSS reader** reads the public RSS feeds of the Substack
+publications you add, newest post first. There's no sign-in: it never asks
+for a Substack password, and it never uses cookies or a browser's saved
+session. It only reads each publication's public feed, the same one any feed
+reader uses, so it can't see your subscriptions, and it never posts,
+comments, subscribes or changes anything on Substack.
+
+It comes for Swing (`dframework-substack`) and JavaFX
+(`dframework-substack-fx`). Both share one engine
+(`dframework-substack-core`) and one plugin id, so they share settings and
+audit history. In either demo, it's under **Plugins › Substack RSS reader**.
+Its icon, for now, is Erin's `notes`. It works only on the desktop: in an App
+Deck on the web, it shows as a preview.
+
+### Adding a publication
+
+Type a publication's address beside **Publication** and press **Add** (or
+Enter). Any of these work, and all reach the same feed:
+
+| You type | It reads |
+|---|---|
+| `daleman1.substack.com` | `https://daleman1.substack.com/feed` |
+| `https://daleman1.substack.com` | the same |
+| `https://daleman1.substack.com/feed` | the same |
+| `https://daleman1.substack.com/p/schrodingers-money` (a post) | the same: a publication's feed is at the top of its site |
+| `www.astralcodexten.com` (its own domain) | `https://www.astralcodexten.com/feed` |
+
+If the address doesn't answer with a feed, it isn't added, and the line
+under the address says why: nothing published there (404), a web page
+rather than a feed, or no answer. A publication that's already in the list
+isn't added twice. The name in the list comes from the feed.
+
+### Publications, and which to show
+
+The **Publications** list has each one you've added, with how many posts its
+feed gave. Untick **Show** to hide a publication's posts, and tick it to
+bring them back; that's a filter here only, and changes nothing on Substack.
+**Remove** takes the chosen publication, and its posts, out of the list. The
+list, and which are hidden, are remembered for next time.
+
+**Refresh** reads every feed again, and opening Substack RSS reader does the
+same. A feed that can't be read this time keeps the posts it gave before,
+and its name says *(couldn't be read)*.
+
+### Posts, and the subject filter
+
+The posts of the publications that are shown are listed newest first, with
+their date and publication. Type in **Subject** to keep only the posts with
+that word, or part of a word, in their title or their text: `garden` finds
+*Gardening* and *GARDEN*, since capitals don't matter. **Clear** empties the
+subject, and every post is listed again.
+
+Choose a post to read it below the list: its title, who wrote it, its
+publication, its date and its address, then its text, with its paragraphs
+and list items, as plain text. Nothing in a feed runs: scripts, styles,
+forms and embedded frames are dropped, and a picture shows as its
+description, if it has one.
+
+**Paid posts.** A feed gives only what's public. For a paid post, that's
+usually its opening, or only its subtitle. The post is marked *(part)* in the
+list, and a line under it says the rest isn't in the public feed, with its
+address.
+
+**Comments** aren't in the public feed at all, so they aren't shown; the
+line under every post says so. They're on the post's page.
+
+### What it records
+
+The audit log records each publication added (its feed and name), each one
+removed, and each refresh (how many feeds, and how many answered). Nothing
+it records needs a sign-in, because there isn't one.
+
+```java
+// The engine, without a user interface: read a publication's public feed.
+Publications list = new Publications();
+java.net.URI feed = list.toAdd("daleman1.substack.com");   // https://daleman1.substack.com/feed
+list.add(new HttpFeedSource().read(feed));
+list.setSubject("money");
+list.posts().forEach(p -> System.out.println(p.title() + (p.partial() ? " (part)" : "")));
+```
+
+---
+
+## 30. Building tool plugins: `CommandRunner`, `DCommandPane`, `DExplainPane`
 
 DNS Dig and the Git Browser are built from three library components, ready
 for your own command-line tools.
@@ -3169,7 +3260,7 @@ report failures with `DToast.error(body, ...)`.
 
 ---
 
-## 30. Resources: `DResources`
+## 31. Resources: `DResources`
 
 Icons and text load from the **classpath**, so they work the same from an
 IDE, a jar or an installer:
@@ -3187,8 +3278,8 @@ DFramework's own text, such as dialog titles and validation messages, is in
 ### The version: `DFramework.version()`
 
 ```java
-String v = DFramework.version();               // "4.4.5"
-JLabel about = new JLabel(DFramework.nameAndVersion());   // "DFramework 4.4.5"
+String v = DFramework.version();               // "4.4.6"
+JLabel about = new JLabel(DFramework.nameAndVersion());   // "DFramework 4.4.6"
 ```
 
 The build stamps the version from `gradle.properties` into the jar, so it
@@ -3267,7 +3358,7 @@ what each icon is for.
 
 ---
 
-## 31. DFramework Web: the dframework look in a browser
+## 32. DFramework Web: the dframework look in a browser
 
 DFramework Web is a sibling of the two demos that runs in a web browser. It's
 in the repository's `web/` folder, built with React and TypeScript, using
@@ -3314,7 +3405,7 @@ else, it says it can't find a lock file.
   If it was built before the latest changes, after a `git pull` say, the
   screen says so: the page would be the old version. Run `npm run build`
   again. The version on the page's status bar, such as **DFramework Web
-  4.4.5**, shows which build you have.
+  4.4.6**, shows which build you have.
 - **While changing it:** `npm run dev` in `web/`, then open the address Vite
   prints, usually `http://localhost:5173/`. Changes show at once.
 - **Anywhere else:** `web/dist` is plain files, so any static web server
@@ -3399,7 +3490,7 @@ Erin's icons or `applets/`.
 
 More, including how it's put together, is in `web/README.md`.
 
-## 32. Putting it together
+## 33. Putting it together
 
 A small but complete application using most of the framework:
 
@@ -3459,7 +3550,7 @@ public final class Tracker {
 
 ---
 
-## 33. Tips, rules and FAQ
+## 34. Tips, rules and FAQ
 
 **Do I have to use the Swing event thread?**
 Yes, as with all Swing: create and change components on the event dispatch

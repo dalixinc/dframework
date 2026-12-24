@@ -214,6 +214,13 @@ graph LR
     confx["dframework-connectors-fx<br/><i>Connectors Demo for JavaFX</i>"] --> fx
     confx --> concore
     fxdemo -. "runtime (ServiceLoader)" .-> confx
+    subcore["dframework-substack-core<br/><i>Substack RSS reader's engine</i>"] --> core
+    sub["dframework-substack<br/><i>Substack RSS reader for Swing</i>"] --> swing
+    sub --> subcore
+    demo -. "runtime (ServiceLoader)" .-> sub
+    subfx["dframework-substack-fx<br/><i>Substack RSS reader for JavaFX</i>"] --> fx
+    subfx --> subcore
+    fxdemo -. "runtime (ServiceLoader)" .-> subfx
     ai["dframework-ai<br/><i>Claude assistant</i>"] --> core
     ai --> sdk["Anthropic Java SDK 3.18.0"]
     demo -. "runtime (ServiceLoader)" .-> ai
@@ -256,6 +263,9 @@ graph LR
 | `dframework-connectors-core` | Connectors Demo's engine, a JPMS module (`com.dframework.connectors`) with no user interface: SQL through JDBC with the SQLite, PostgreSQL and MySQL drivers, the read-only guard, the sample bookshop database and API, and the REST client |
 | `dframework-connectors` | Connectors Demo for Swing (`com.dframework.connectors.swing`) |
 | `dframework-connectors-fx` | Connectors Demo for JavaFX (`com.dframework.connectors.fx`), a JPMS module that `provides` an `FxPlugin`. Same engine, same plugin id |
+| `dframework-substack-core` | Substack RSS reader's engine, a JPMS module (`com.dframework.substack`) with no user interface: publication addresses to feed addresses, public RSS fetched and parsed with no DTDs or external entities, post HTML to plain text, and the list of publications with the hidden ones and the subject filter |
+| `dframework-substack` | Substack RSS reader for Swing (`com.dframework.substack.swing`) |
+| `dframework-substack-fx` | Substack RSS reader for JavaFX (`com.dframework.substack.fx`), a JPMS module that `provides` an `FxPlugin`. Same engine, same plugin id |
 | `dframework-time-core` | Time in Java's engine, a JPMS module (`com.dframework.time`) with no user interface: the lessons, `SnippetRunner`, `JavaSyntax` (the colouring both views use), the AI prompt, and `TimeReport` (titles, timings, the `javac` command, audit details). It brings Joda-Time with it, for the Joda-Time lessons |
 | `dframework-time` | Time in Java for Swing (`com.dframework.time.swing`), a talk about date and time APIs whose examples are compiled and run live |
 | `dframework-time-fx` | Time in Java for JavaFX (`com.dframework.time.fx`), a JPMS module that `provides` an `FxPlugin`. Same engine, same plugin id |
@@ -401,8 +411,8 @@ third-party dependencies, so the Kunststoff problem doesn't arise there.
   calls for 4.5.0, so a build that's behind is easy to spot. 4.4.1
   brought Connectors Demo, 4.4.2 its Clear buttons, and 4.4.3 the
   newer FlatLaf (3.8) and Anthropic Java SDK (3.18.0), 4.4.4 moved the
-  REST API tab's Clear beside Send, and 4.4.5 gave the sample API a genre
-  query and a POST it accepts.
+  REST API tab's Clear beside Send, 4.4.5 gave the sample API a genre
+  query and a POST it accepts, and 4.4.6 brought Substack RSS reader.
   `-SNAPSHOT` isn't used while the library is only built from source.
 
 ---
@@ -3001,11 +3011,94 @@ servers, and the sample API on a free port; none needs a database server or
 the internet. Its icon for now is Erin's flat `database`: there's no jewel
 for it yet.
 
+### 6.35 Substack RSS reader (`dframework-substack-core`, `dframework-substack`, `dframework-substack-fx`)
+
+The eleventh plugin, from Quartus's brief: the public RSS feeds of the
+Substack publications the reader adds, with no sign-in. It's the alternative
+to the parked *Substack Viewer*, which would have signed in to read the
+reader's subscriptions: Substack has no supported way for a desktop app to
+do that (its Developer API covers public creator profiles only), and the
+unofficial ways need a copied session cookie, which the brief ruled out.
+This one never asks for a password, sends no cookies, and only reads. Desktop
+only; DFramework Web knows its name and icon (`web/src/core/plugins.ts`) so
+App Deck previews show it.
+
+**The engine** (`com.dframework.substack`, no user interface):
+
+- **`FeedAddress.feedUri`** turns what's typed into the feed's address:
+  `https://` added when there's no scheme (http and https only), the host in
+  small letters, and the path `/feed`. A path that already ends in `/feed` is
+  kept; any other path, such as a post's `/p/…`, is dropped, because a
+  publication's feed is at the top of its site. So
+  `daleman1.substack.com`, `https://daleman1.substack.com/`, its feed and
+  one of its posts all become `https://daleman1.substack.com/feed`, and a
+  custom domain such as `www.astralcodexten.com` works the same way.
+- **`HttpFeedSource`** reads a feed with the JDK's `HttpClient`: GET only,
+  redirects followed, no cookie handler, a `User-Agent` naming DFramework
+  and its version, 15 seconds and 10 MB at most. A 404 or 410 says nothing
+  is published there, naming the address that was typed: Substack answers an
+  unknown publication with a redirect to a different name first, which
+  would only confuse. Tests use their own **`FeedSource`** instead.
+- **`FeedParser`** reads RSS 2.0 with the JDK's DOM parser, namespace-aware,
+  with secure processing on, document types refused, external entities and
+  XInclude off, and no external DTD or schema access, so a feed can't make
+  it read a file or fetch anything. Anything that isn't `<rss><channel>`
+  is refused: a web page as "answered with a web page, not a feed", anything
+  else as "didn't answer with an RSS feed". The publication's name is the
+  channel's title. Each item gives a **`Post`**: title, link,
+  `dc:creator`, `pubDate` (RFC 1123; a date it can't read sorts last),
+  the `description` as a subtitle only, and the text from
+  `content:encoded`.
+- **`PostText`** turns that HTML into plain text with a small tokenizer of
+  its own, never a browser or an HTML renderer, so nothing in a feed can run
+  or load. Paragraphs, headings and other blocks become paragraphs; `br`
+  a line break; list items lines starting with `•` (their own `<p>` stays on
+  the item's line); a picture its `alt` text, as `[Picture: …]`; entities are
+  decoded (named and numeric). `script`, `style`, `svg`, `form`, `button`,
+  `iframe` and the like are dropped with everything inside them, and so are
+  Substack's subscribe, share and button boxes, found by their classes.
+  **A part post:** Substack's feed gives a paid post as its opening, or
+  only `...`, followed by a last paragraph that's just a *Read more* link to
+  the post. That link marks the post `partial`, and is taken off; when no
+  letter or digit is left, the subtitle is used as the text.
+- **`Publications`** is the list: each publication's feed, name and
+  whether it's hidden, the feeds last read, any problem from the last
+  refresh, and the subject. `toAdd` refuses a publication already there,
+  `add`, `remove`, `setHidden`, `update` (a refresh: the name follows the
+  feed's) and `failed` (a refresh that didn't answer keeps the posts read
+  before). `posts()` is the shown publications' posts matching the subject,
+  newest first; a post matches when the subject is in its title or text,
+  both in small letters (`Locale.ROOT`), so a whole word, part of a word and
+  any capitals all match, and a blank subject matches every post. It's
+  remembered in the plugin's own settings node
+  (`Preferences`, under `com.dframework.substack`): `publications` holds a
+  line a publication, its feed address and name with a tab between, and
+  `hidden` a line a hidden feed address. Posts aren't saved; they're read
+  again when the plugin opens.
+- **`SubstackReaderInfo`** has the id, name, description, icon and audit
+  actions: `add-publication` (feed, name, posts), `remove-publication`
+  (feed, name) and `refresh` (feeds, how many answered).
+
+**The screens** (`SubstackReaderView`, Swing and JavaFX) have the address
+with **Add** and **Refresh**, the line for what happened, the publications
+(a *Show* box, the name, the post count, and **Remove**), the **Subject**
+with **Clear**, the posts (date, publication, title, *(part)* for a part
+post), and the chosen post: title, author, publication, date and address,
+then its text in a read-only, wrapping text area, with a line under it for
+a part post and one saying comments aren't in the public feed. Feeds are
+read on a `SwingWorker` or a JavaFX `Task`; the buttons are off meanwhile.
+Opening the plugin refreshes when the list isn't empty. In JavaFX the tables
+fit their columns to the width, with compact rows. The screens' tests hand
+the plugin the engine's saved, made-up sample feeds
+(`SubstackReaderPlugin(FeedSource)`, package-private); the build gives
+the tests the folder's path, so neither needs the internet. Its icon for
+now is Erin's `notes`.
+
 ---
 
 ## 7. Testing strategy
 
-**1020 tests**, all run by `./gradlew build`, at home and on GitHub.
+**1070 tests**, all run by `./gradlew build`, at home and on GitHub.
 DFramework Web has 154 more of its own, run by `npm test` in `web/` with
 Vitest and jsdom.
 
@@ -3201,6 +3294,8 @@ static void requireDisplay() {
 | querying databases | `SampleDatabaseTest` makes the SQLite sample in a temporary folder and checks every example's answers, the 500-row limit, Reset, and that SQLite itself refuses a change on a read-only connection, guard or no guard. `StatementGuardTest` covers what reads, what's refused and why, one statement at a time, and words hidden in quotes and comments. `ServerConnectionTest` points PostgreSQL and MySQL at a closed local port: the plain message, in under 7 seconds, from the driver itself (never "No suitable driver"), and never the password; and finds all three drivers. No database server is needed |
 | the sample API and REST calls | `SampleApiTest` starts the sample API on a free port and calls every endpoint, a 404 and a 405, the genre query (its headers, capitals, a genre with no books) and the echo (201, a text body, 405 for GET, 413 for too much), a taken port and a closed one, and checks that Under the hood and the audit details hide secret headers and passwords. `DeskAuditTest` searches every audit record for a typed password and a bearer token |
 | Connectors Demo's views | `ConnectorsDemoPluginTest` (Swing and JavaFX) mounts the plugin on a temporary sample database: a query and Under the hood, a refused `DELETE`, Allow changes and Reset (and Allow changes off again when it reopens), both servers on a closed port with the password searched for in the audit log and the settings, the sample API started, called, stopped and stopped again by closing, the genre query and the accepted POST picked under Try and sent, and Clear on both tabs: one on the REST tab, beside Send, what it empties and keeps (after a failed request too), before anything has run, off while busy, nothing recorded, and where the focus goes in a real window |
+| reading feeds | `FeedAddressTest` (a name, a full address, a feed's and a post's address, capitals and a custom domain all reach one feed; what isn't an address), `FeedParserTest` (a made-up feed's posts from `content:encoded`, as text; a paid post cut short and one with only `...`; a web page, JSON, Atom and a document type refused), `PostTextTest` (paragraphs, lists, entities, dropped scripts and boxes, a lone `<`, *Read more*) and `PublicationsTest` (newest first; the subject as a whole word, part of a word and other capitals, and clearing it; hide, show and remove; refusals; what's remembered; a failed refresh), all on saved sample feeds |
+| Substack RSS reader's views | `SubstackReaderPluginTest` (Swing and JavaFX) mounts the plugin on the engine's sample feeds: adding and refusing (with the reason), the subject filter and Clear, hide and show, Remove, opening it again, a post as text with no tags or scripts, a part post's note, comments' note, and Refresh. No internet |
 | exporting Connectors Demo | `AppDeckExportTest` (both demos) makes Swing and JavaFX zips and native app images of it and runs `DriverCheck` with only the export's own jars, on the class path and on the module path; the app images' runtimes must hold `java.sql`, `java.net.http` and `jdk.httpserver` |
 | Port Watch's views | `PortsPluginTest` (Swing and JavaFX) puts Port Watch on an Outlook bar beside a stand-in App Manager with the same id, which records the requests it hears, and hands the view canned scans through `show` |
 | looking at computers we don't have | `TestSystems` describes Zorin, Arch and Windows 11 machines for `FakeComputer`, a `Probe`. `CommanderTest` gives operations sample output and checks the tables; `OperationLibraryTest` checks every bundled file, including that no read-only command contains a word that changes a system |
@@ -3363,6 +3458,14 @@ path and the others on the module path, a MySQL connection to an empty
 port gave the driver's own "Communications link failure", and the audit
 log held no password.
 
+Substack RSS reader was opened in both demos on a hidden screen, with
+throwaway settings, and given `daleman1.substack.com` and
+`www.astralcodexten.com`. A paid post showed only `...`, which is how the
+subtitle fallback came about. In JavaFX's smaller window the posts list
+showed under two rows and both tables scrolled sideways, until the columns
+were fitted to the width, with minimum widths and compact rows, and the
+list was given half the height.
+
 ---
 
 ## 8. Legacy to modern mapping
@@ -3452,6 +3555,13 @@ log held no password.
   as text. It's on the desktop only. It has been tried against the sample
   database and API, and against PostgreSQL and MySQL ports with no server,
   not yet against a real PostgreSQL or MySQL server.
+- **Substack RSS reader reads public feeds only.** No sign-in, so no
+  subscriptions, paid posts beyond what their feed gives, or comments.
+  A feed holds only a publication's latest posts (20, for Astral Codex Ten),
+  so older ones aren't there. Posts are shown as plain text, without pictures or links you
+  can click; a post's address is shown to copy. It reads RSS only, not Atom,
+  and has been tried against two real feeds (Image 7 Notes and Astral Codex
+  Ten) and a publication that doesn't exist.
 - **The D Server is plain HTTP.** No TLS, no passwords and no upload. It's
   for this computer and trusted networks, which is why sharing on the
   network is off by default and asked about each time.
