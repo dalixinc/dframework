@@ -106,7 +106,7 @@ repositories {
     mavenCentral()
 }
 dependencies {
-    implementation("com.dframework:dframework-swing:4.4.12")
+    implementation("com.dframework:dframework-swing:4.4.13")
 }
 ```
 
@@ -115,7 +115,7 @@ dependencies {
 <dependency>
     <groupId>com.dframework</groupId>
     <artifactId>dframework-swing</artifactId>
-    <version>4.4.12</version>
+    <version>4.4.13</version>
 </dependency>
 ```
 
@@ -171,6 +171,7 @@ Spectrum Jewels ([§32](#icons-dicons-swingicons-fxicons)):
 | | Meta Creator | Build an applet like Disk Doctor without writing its file by hand: choose the plugins, set them up, check, save and run it. **Export App Deck…** makes it into a zip that runs on its own |
 | **Knowledge Base** | Java Knowledge | Una's article on Java's history from Java 1.0 to Java 27, release by release, with a contents list to go to any heading |
 | | Security Knowledge | Una's article on computer security's history, from SSL to post-quantum TLS, with worked examples |
+| | Control-M Knowledge | Una's deep dive into BMC's Control-M workload orchestration: its parts, scheduling, dependencies, monitoring, jobs as code, reading results and logs, and SFTP file transfer |
 | **Plugins** | DNS Dig | A plugin found at runtime: run `dig` lookups, see the parsed answers, and see exactly which command runs |
 | | Git Browser | Explore a git repository read-only: common commands from a dropdown, a drawn commit graph, and git's raw objects (commits, trees, blobs) |
 | | Time in Java | A talk in a plugin: Java's date and time APIs from 1996 to today, then GPS and Einstein, every example compiled and run live |
@@ -262,6 +263,8 @@ Things to try:
   Exchange* in **Contents** and follow the worked example with small
   numbers, then *8. Cipher Suites* to read
   `TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384` piece by piece.
+- **Knowledge Base › Control-M Knowledge**: choose *11.3 A Worked Failure*
+  in **Contents** to read a failed job's log and output side by side.
 - **Web › DFramework Web**, then **Cartridges › Certificate Inspector**: with
   **Local**, inspect `github.com` as the desktop does. Switch to
   **In-browser** and paste a certificate instead. On **Signature Manager**'s
@@ -294,7 +297,7 @@ breadcrumb trail above follows; **Refresh** shows the busy overlay with a
 progress ring, and Esc cancels it). *Plugins* holds every JavaFX plugin it finds:
 DNS Dig, the Git Browser, Time in Java, App Manager, the D Server, Port Watch,
 the Certificate Inspector, OS Commander, Signature Manager, Connectors Demo and Substack RSS reader.
-*Knowledge Base* holds **Java Knowledge** and **Security Knowledge**. *Admin* has the
+*Knowledge Base* holds **Control-M Knowledge**, **Java Knowledge** and **Security Knowledge**. *Admin* has the
 **Plugin Manager**
 and the **Meta Creator**.
 *Help › About DFramework* shows the version.
@@ -3382,16 +3385,17 @@ list.posts().forEach(p -> System.out.println(p.title() + (p.partial() ? " (part)
 The **Knowledge Base** is its own group on the Outlook bar, under its own
 heading in both demos. Each entry in it opens an article from the Image 7
 knowledge base, which Una, the knowledge-base custodian, writes and keeps in
-the repository `dalixinc/image7-knowledge-base`. It starts with two:
+the repository `dalixinc/image7-knowledge-base`. It has three, listed by name:
 
 | Entry | Opens |
 |---|---|
+| **Control-M Knowledge** | *Control-M: BMC's Workload Orchestration System (Version 2)*: what Control-M is and its history, its parts (Enterprise Manager, Server, Agents and Remote Hosts), jobs, folders, scheduling and calendars, events and resources, monitoring, jobs as code in JSON and Python, triggering work and reading back whether it succeeded, the job log and output when it didn't, Managed File Transfer over SFTP, where it's used, and self-hosted Control-M beside Control-M SaaS |
 | **Java Knowledge** | *Java History from Java 1.0 to Java 27 (Version 1)*: how Java releases work, every release from JDK 1.0 to Java 27 with example code, the features that went from preview to final, what was removed, the module system and why JavaFX left the JDK, and teaching sections on the trickier features |
 | **Security Knowledge** | *A History of Computer Security: From SSL to Post-Quantum TLS (Version 1)*: what security tries to achieve, public-key cryptography's beginnings, SSL and TLS from 1994 to TLS 1.3, stream and block ciphers, DES to AES and ChaCha20-Poly1305, Diffie-Hellman and RSA worked through with small numbers, hashes and HMAC, how to read a cipher suite's name, and where security is heading: post-quantum cryptography and passkeys |
 
 It comes for Swing (`dframework-kb`) and JavaFX (`dframework-kb-fx`). Both
 share one engine (`dframework-kb-core`), and each entry is its own plugin,
-so the Plugin Manager can turn Java Knowledge and Security Knowledge off and
+so the Plugin Manager can turn each of Control-M Knowledge, Java Knowledge and Security Knowledge off and
 on separately. Their icon, for now, is Erin's `notes`. They work only on the
 desktop: in an App Deck on the web, they show as a preview.
 
@@ -3419,8 +3423,8 @@ was released. When Una updates an article, or writes a new one, it's copied
 in again, and the next version of DFramework has it. An address in an
 article is shown, not followed. Nothing in an article is read as HTML or
 runs. The articles' runnable examples are in the knowledge-base repository,
-under `java-history/examples` and `security-history/examples`, not in
-DFramework.
+under `java-history/examples`, `security-history/examples` and
+`control-m/examples`, not in DFramework.
 
 Reading an article changes nothing, so nothing is written to the audit log.
 
@@ -3513,8 +3517,8 @@ DFramework's own text, such as dialog titles and validation messages, is in
 ### The version: `DFramework.version()`
 
 ```java
-String v = DFramework.version();               // "4.4.12"
-JLabel about = new JLabel(DFramework.nameAndVersion());   // "DFramework 4.4.12"
+String v = DFramework.version();               // "4.4.13"
+JLabel about = new JLabel(DFramework.nameAndVersion());   // "DFramework 4.4.13"
 ```
 
 The build stamps the version from `gradle.properties` into the jar, so it
@@ -3640,7 +3644,7 @@ else, it says it can't find a lock file.
   If it was built before the latest changes, after a `git pull` say, the
   screen says so: the page would be the old version. Run `npm run build`
   again. The version on the page's status bar, such as **DFramework Web
-  4.4.12**, shows which build you have.
+  4.4.13**, shows which build you have.
 - **While changing it:** `npm run dev` in `web/`, then open the address Vite
   prints, usually `http://localhost:5173/`. Changes show at once.
 - **Anywhere else:** `web/dist` is plain files, so any static web server

@@ -53,9 +53,21 @@ public record KnowledgeArticle(
             "Written by Una, Knowledge-base Custodian. Copied from " + KnowledgeBaseInfo.REPOSITORY
                     + " (security-history/security-history-v1.md, Version 1, 24 December 2026).");
 
-    /** Every entry, in the order the Outlook bar lists them. */
+    /** BMC's Control-M, workload orchestration, in depth, with jobs-as-code examples, written by Una. */
+    public static final KnowledgeArticle CONTROL_M = new KnowledgeArticle(
+            "com.dframework.kb.controlm",
+            "Control-M Knowledge",
+            "BMC's Control-M in depth: its parts, jobs, folders, scheduling, dependencies and monitoring, jobs as "
+                    + "code, reading results, logs and output, and file transfer over SFTP.",
+            // Erin's notes, until Erin draws one of its own.
+            "notes",
+            "control-m-v2.md",
+            "Written by Una, Knowledge-base Custodian. Copied from " + KnowledgeBaseInfo.REPOSITORY
+                    + " (control-m/control-m-v2.md, Version 2, 24 December 2026).");
+
+    /** Every entry, in the order the Outlook bar lists them: by name. */
     public static List<KnowledgeArticle> all() {
-        return List.of(JAVA, SECURITY);
+        return List.of(CONTROL_M, JAVA, SECURITY);
     }
 
     /** True when the article is in this version of DFramework. */

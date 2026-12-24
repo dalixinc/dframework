@@ -274,8 +274,8 @@ graph LR
 | `dframework-substack` | Substack RSS reader for Swing (`com.dframework.substack.swing`) |
 | `dframework-substack-fx` | Substack RSS reader for JavaFX (`com.dframework.substack.fx`), a JPMS module that `provides` an `FxPlugin`. Same engine, same plugin id |
 | `dframework-kb-core` | Knowledge Base's engine, a JPMS module (`com.dframework.kb`) with no user interface: the articles copied from the Image 7 knowledge base, as resources, and a reader for the Markdown they're written in |
-| `dframework-kb` | Knowledge Base for Swing (`com.dframework.kb.swing`): one plugin per entry, Java Knowledge and Security Knowledge |
-| `dframework-kb-fx` | Knowledge Base for JavaFX (`com.dframework.kb.fx`), a JPMS module that `provides` both entries as `FxPlugin`s. Same engine, same plugin ids |
+| `dframework-kb` | Knowledge Base for Swing (`com.dframework.kb.swing`): one plugin per entry, Control-M Knowledge, Java Knowledge and Security Knowledge |
+| `dframework-kb-fx` | Knowledge Base for JavaFX (`com.dframework.kb.fx`), a JPMS module that `provides` the three entries as `FxPlugin`s. Same engine, same plugin ids |
 | `dframework-time-core` | Time in Java's engine, a JPMS module (`com.dframework.time`) with no user interface: the lessons, `SnippetRunner`, `JavaSyntax` (the colouring both views use), the AI prompt, and `TimeReport` (titles, timings, the `javac` command, audit details). It brings Joda-Time with it, for the Joda-Time lessons |
 | `dframework-time` | Time in Java for Swing (`com.dframework.time.swing`), a talk about date and time APIs whose examples are compiled and run live |
 | `dframework-time-fx` | Time in Java for JavaFX (`com.dframework.time.fx`), a JPMS module that `provides` an `FxPlugin`. Same engine, same plugin id |
@@ -426,7 +426,8 @@ third-party dependencies, so the Kunststoff problem doesn't arise there.
   4.4.7 Explain with AI through OpenRouter, with a Model dropdown, and
   4.4.8 the REST API tab's Clear request and Clear all, 4.4.9 the
   right-click menu, 4.4.10 the training deck in `docs/training/`, and
-  4.4.11 the Knowledge Base, and 4.4.12 Security Knowledge's article.
+  4.4.11 the Knowledge Base, 4.4.12 Security Knowledge's article, and
+  4.4.13 Control-M Knowledge.
   `-SNAPSHOT` isn't used while the library is only built from source.
 
 ---
@@ -3240,25 +3241,30 @@ knowledge-base custodian, writes them. Java Knowledge opens *Java History
 from Java 1.0 to Java 27 (Version 1)*; Security Knowledge, since 4.4.12,
 opens *A History of Computer Security: From SSL to Post-Quantum TLS
 (Version 1)*. Until then Security Knowledge said its article wasn't written
-yet, and an entry with no article still does.
+yet, and an entry with no article still does. Since 4.4.13 a third entry,
+*Control-M Knowledge*, opens *Control-M: BMC's Workload Orchestration
+System (Version 2)*; the host sorts it first, by name.
 
 **A group with no framework change.** A plugin's `category()` already names
 its Outlook bar group, and the hosts create a group the first time it's
 named, sorting plugins by category and then name. So each entry's plugin
 returns `KnowledgeBaseInfo.CATEGORY` ("Knowledge Base"), and the group
 appears before *Plugins* in both demos. Each entry is its own plugin, with
-its own id (`com.dframework.kb.java`, `com.dframework.kb.security`), so the
-Plugin Manager turns them off and on separately. Both are in one jar per
-toolkit: the plugin class for each is a few lines over a shared
-`KnowledgePlugin`, and `ServiceLoader` (or the JavaFX module's `provides`)
-lists both.
+its own id (`com.dframework.kb.controlm`, `com.dframework.kb.java`,
+`com.dframework.kb.security`), so the Plugin Manager turns them off and on
+separately. All are in one jar per toolkit: the plugin class for each is a
+few lines over a shared `KnowledgePlugin`, and each is listed both in the
+jar's `META-INF/services` file and, for JavaFX, in the module's `provides`,
+since a JavaFX App Deck may load it from the class path. A new entry needs
+all of those.
 
 **Copied, not fetched.** Each article is a resource of the engine, copied
 unchanged from the repository: `com/dframework/kb/java-history-1-to-27-v1.md`
 from `java-history/java-history-1-to-27-v1.md` (commit `578f21a`), and
 `com/dframework/kb/security-history-v1.md` from
-`security-history/security-history-v1.md` (commit `1944318`), both of
-24 December 2026. So it opens with no internet, the tests don't
+`security-history/security-history-v1.md` (commit `1944318`), and
+`com/dframework/kb/control-m-v2.md` from `control-m/control-m-v2.md`
+(commit `28cf966`), all of 24 December 2026. So it opens with no internet, the tests don't
 depend on GitHub, and a released version can't change under its users. The
 cost is that an updated article needs a new DFramework version: copy the
 file in again and run the tests, which check every link in it still finds
@@ -3311,7 +3317,7 @@ renders the same blocks in its own toolkit.
   works with no internet, and nothing opens a browser. A Mermaid diagram
   shows as its source, with a line saying GitHub draws it. Reading changes
   nothing, so there are no audit records. Desktop only; DFramework Web knows
-  both entries' names and icons (`web/src/core/plugins.ts`) for App Deck
+  the entries' names and icons (`web/src/core/plugins.ts`) for App Deck
   previews. Their icon for now is Erin's `notes`.
 
 ### 6.36 The right-click menu (`DContextMenu`, `ContextMenu.tsx`)
@@ -3420,7 +3426,7 @@ unchanged. The tests cover the order, the empty groups and the taking back.
 
 ## 7. Testing strategy
 
-**1152 tests**, all run by `./gradlew build`, at home and on GitHub.
+**1156 tests**, all run by `./gradlew build`, at home and on GitHub.
 DFramework Web has 165 more of its own, run by `npm test` in `web/` with
 Vitest and jsdom.
 
@@ -3618,8 +3624,8 @@ static void requireDisplay() {
 | Connectors Demo's views | `ConnectorsDemoPluginTest` (Swing and JavaFX) mounts the plugin on a temporary sample database: a query and Under the hood, a refused `DELETE`, Allow changes and Reset (and Allow changes off again when it reopens), both servers on a closed port with the password searched for in the audit log and the settings, the sample API started, called, stopped and stopped again by closing, the genre query and the accepted POST picked under Try and sent, and Clear on both tabs: one on the REST tab, beside Send, what it empties and keeps (after a failed request too), before anything has run, off while busy, nothing recorded, and where the focus goes in a real window |
 | reading feeds | `FeedAddressTest` (a name, a full address, a feed's and a post's address, capitals and a custom domain all reach one feed; what isn't an address), `FeedParserTest` (a made-up feed's posts from `content:encoded`, as text; a paid post cut short and one with only `...`; a web page, JSON, Atom and a document type refused), `PostTextTest` (paragraphs, lists, entities, dropped scripts and boxes, a lone `<`, *Read more*) and `PublicationsTest` (newest first; the subject as a whole word, part of a word and other capitals, and clearing it; hide, show and remove; refusals; what's remembered; a failed refresh), all on saved sample feeds |
 | Substack RSS reader's views | `SubstackReaderPluginTest` (Swing and JavaFX) mounts the plugin on the engine's sample feeds: adding and refusing (with the reason), the subject filter and Clear, hide and show, Remove, opening it again, a post as text with no tags or scripts, a part post's note, comments' note, and Refresh. No internet |
-| reading the knowledge base's Markdown | `MarkdownReaderTest`: GitHub's anchors (dashes, punctuation, code, repeats), the title, joined lines and line breaks, bold with italic inside, code, links, stars that aren't italic, HTML kept as text, nested and numbered lists, fenced code, tables with `|` inside code and short rows, dividing lines, Windows line endings; then the Java article itself: its title, contents, 4 tables and 2 diagrams, and that every link in it finds its heading; the same for the security article (6 tables, 9 diagrams, one Java excerpt); and an entry with no article reading empty |
-| the Knowledge Base's views | `KnowledgePluginTest` (Swing and JavaFX): both entries under *Knowledge Base* with their ids and icons, the Java article shown (its code with `<` intact), Go to Contents and Back to Top in the palette (JavaFX), choosing a heading scrolling to it and Back to Top returning, the security article shown with its commands, an entry with no article showing its note with no commands, a Copy button for every code block (JavaFX), and in Swing an article's `<script>`, `<img>` and `<iframe>` kept as text, and an address not made a link. The Swing screen is laid out with no window |
+| reading the knowledge base's Markdown | `MarkdownReaderTest`: GitHub's anchors (dashes, punctuation, code, repeats), the title, joined lines and line breaks, bold with italic inside, code, links, stars that aren't italic, HTML kept as text, nested and numbered lists, fenced code, tables with `|` inside code and short rows, dividing lines, Windows line endings; then the Java article itself: its title, contents, 4 tables and 2 diagrams, and that every link in it finds its heading; the same for the security article (6 tables, 9 diagrams, one Java excerpt) and the Control-M article (12 tables, 11 diagrams, 7 JSON blocks, its `<jobId>` placeholders kept in code and tables); and an entry with no article reading empty |
+| the Knowledge Base's views | `KnowledgePluginTest` (Swing and JavaFX): the three entries under *Knowledge Base* with their ids and icons, the Java article shown (its code with `<` intact), Go to Contents and Back to Top in the palette (JavaFX), choosing a heading scrolling to it and Back to Top returning, the security and Control-M articles shown with their commands, an entry with no article showing its note with no commands, a Copy button for every code block (JavaFX), and in Swing an article's `<script>`, `<img>` and `<iframe>` kept as text, and an address not made a link. The Swing screen is laid out with no window |
 | exporting Connectors Demo | `AppDeckExportTest` (both demos) makes Swing and JavaFX zips and native app images of it and runs `DriverCheck` with only the export's own jars, on the class path and on the module path; the app images' runtimes must hold `java.sql`, `java.net.http` and `jdk.httpserver` |
 | Port Watch's views | `PortsPluginTest` (Swing and JavaFX) puts Port Watch on an Outlook bar beside a stand-in App Manager with the same id, which records the requests it hears, and hands the view canned scans through `show` |
 | looking at computers we don't have | `TestSystems` describes Zorin, Arch and Windows 11 machines for `FakeComputer`, a `Probe`. `CommanderTest` gives operations sample output and checks the tables; `OperationLibraryTest` checks every bundled file, including that no read-only command contains a word that changes a system |

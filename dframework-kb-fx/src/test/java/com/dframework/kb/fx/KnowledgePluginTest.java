@@ -82,10 +82,13 @@ class KnowledgePluginTest {
 
     @Test
     void bothEntriesAreListedUnderKnowledgeBase() {
-        List<FxPlugin> plugins = List.of(new JavaKnowledgePlugin(), new SecurityKnowledgePlugin());
-        assertThat(plugins).extracting(FxPlugin::name).containsExactly("Java Knowledge", "Security Knowledge");
+        List<FxPlugin> plugins = List.of(new ControlMKnowledgePlugin(), new JavaKnowledgePlugin(),
+                new SecurityKnowledgePlugin());
+        assertThat(plugins).extracting(FxPlugin::name)
+                .containsExactly("Control-M Knowledge", "Java Knowledge", "Security Knowledge");
         assertThat(plugins).extracting(FxPlugin::category).containsOnly(KnowledgeBaseInfo.CATEGORY);
-        assertThat(plugins).extracting(FxPlugin::id).containsExactly("com.dframework.kb.java", "com.dframework.kb.security");
+        assertThat(plugins).extracting(FxPlugin::id)
+                .containsExactly("com.dframework.kb.controlm", "com.dframework.kb.java", "com.dframework.kb.security");
         assertThat(plugins).allSatisfy(p -> assertThat(p.iconUrl()).isNotNull());
     }
 
@@ -150,6 +153,25 @@ class KnowledgePluginTest {
                 "Harvest Now, Decrypt Later", KnowledgeBaseInfo.DIAGRAM_NOTE);
         assertThat(host.getCommands()).extracting(PluginCommand::category, PluginCommand::name)
                 .containsExactly(tuple("Security Knowledge", "Go to Contents"), tuple("Security Knowledge", "Back to Top"));
+    }
+
+    @Test
+    void controlMKnowledgeOpensTheControlMArticle() throws Exception {
+        KnowledgeView view = view(new ControlMKnowledgePlugin());
+        String text = onFx(() -> {
+            assertThat(view.article().orElseThrow().title())
+                    .isEqualTo("Control-M: BMC's Workload Orchestration System (Version 2)");
+            assertThat(view.sourceText()).contains("Una").contains("control-m/control-m-v2.md");
+            assertThat(view.contentsList().getItems()).hasSizeGreaterThan(60);
+            StringBuilder all = new StringBuilder();
+            collectText(view.body(), all);
+            return all.toString();
+        });
+        assertThat(text).contains("A Short History of Control-M", "\"Type\": \"Job:FileTransfer\"",
+                "ctm run <jobDefinitionsFile>", "foo: command not found", KnowledgeBaseInfo.DIAGRAM_NOTE);
+        assertThat(host.getCommands()).extracting(PluginCommand::category, PluginCommand::name)
+                .containsExactly(tuple("Control-M Knowledge", "Go to Contents"),
+                        tuple("Control-M Knowledge", "Back to Top"));
     }
 
     @Test
