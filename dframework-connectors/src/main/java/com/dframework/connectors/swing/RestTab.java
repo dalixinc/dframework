@@ -82,7 +82,9 @@ final class RestTab extends JPanel {
     private final JTextArea body = ConnectorsDemoView.code(4, 30);
     private final JTextArea message = ConnectorsDemoView.sentence();
     private final JLabel status = new JLabel(" ");
-    private final JButton clear = new JButton("Clear");
+    private final JButton clearRequest = new JButton("Clear request");
+    private final JButton clear = new JButton("Clear response");
+    private final JButton clearAll = new JButton("Clear all");
     private final JTextArea responseBody = ConnectorsDemoView.code(10, 40);
     private final DefaultTableModel responseHeaders = new DefaultTableModel(new Object[] {"Header", "Value"}, 0) {
         @Serial
@@ -115,8 +117,15 @@ final class RestTab extends JPanel {
                 + "and tokens are hidden in Under the hood and never recorded.");
         body.setToolTipText("The body, for POST, PUT or DELETE. JSON unless a Content-Type header says otherwise.");
         responseBody.setEditable(false);
-        clear.setToolTipText("Clear the response. The request stays as it is.");
+        clearRequest.setToolTipText(ConnectorsReport.CLEAR_REQUEST_TIP);
+        clearRequest.getAccessibleContext().setAccessibleName("Clear request");
+        clearRequest.getAccessibleContext().setAccessibleDescription(ConnectorsReport.CLEAR_REQUEST_TIP);
+        clear.setToolTipText(ConnectorsReport.CLEAR_RESPONSE_TIP);
         clear.getAccessibleContext().setAccessibleName("Clear response");
+        clear.getAccessibleContext().setAccessibleDescription(ConnectorsReport.CLEAR_RESPONSE_TIP);
+        clearAll.setToolTipText(ConnectorsReport.CLEAR_ALL_TIP);
+        clearAll.getAccessibleContext().setAccessibleName("Clear all");
+        clearAll.getAccessibleContext().setAccessibleDescription(ConnectorsReport.CLEAR_ALL_TIP);
         status.setFont(status.getFont().deriveFont(Font.BOLD, status.getFont().getSize2D() * 1.3f));
 
         JPanel apiRow = row();
@@ -127,18 +136,25 @@ final class RestTab extends JPanel {
         apiRow.add(apiPort);
         apiRow.add(startApi);
         apiRow.add(stopApi);
-        JPanel tryRow = row();
-        tryRow.add(new JLabel("Try"));
-        tryRow.add(examples);
+        // Try on the left; the three Clears on the right, just above Send, where the request row has no room for them.
+        JPanel tryRow = new JPanel(new BorderLayout(6, 0));
+        JPanel tryLeft = row();
+        tryLeft.add(new JLabel("Try"));
+        tryLeft.add(examples);
+        tryRow.add(tryLeft, BorderLayout.WEST);
+        JPanel clears = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
+        clears.setName("clears");
+        clears.add(clearRequest);
+        clears.add(clear);
+        clears.add(clearAll);
+        tryRow.add(clears, BorderLayout.EAST);
         JPanel requestRow = new JPanel(new BorderLayout(6, 0));
         requestRow.add(method, BorderLayout.WEST);
         requestRow.add(address, BorderLayout.CENTER);
-        JPanel sendAndClear = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
-        sendAndClear.add(send);
-        sendAndClear.add(clear);
-        requestRow.add(sendAndClear, BorderLayout.EAST);
+        requestRow.add(send, BorderLayout.EAST);
         JPanel top = new JPanel();
         top.setLayout(new BoxLayout(top, BoxLayout.Y_AXIS));
+        tryRow.setMaximumSize(new java.awt.Dimension(Integer.MAX_VALUE, tryRow.getPreferredSize().height));
         for (JPanel p : List.of(apiRow, tryRow, requestRow)) {
             p.setAlignmentX(LEFT_ALIGNMENT);
             top.add(p);
@@ -180,7 +196,9 @@ final class RestTab extends JPanel {
         });
         method.addActionListener(e -> view.updateUnderTheHood());
         send.addActionListener(e -> send());
+        clearRequest.addActionListener(e -> clearRequest());
         clear.addActionListener(e -> clear());
+        clearAll.addActionListener(e -> clearAll());
         address.addActionListener(e -> send());
         for (JTextComponent t : List.of(address, headers, body)) {
             t.getDocument().addDocumentListener(new DocumentListener() {
@@ -212,7 +230,9 @@ final class RestTab extends JPanel {
         startApi.setIcon(SwingIcons.small("run", 16).orElse(null));
         stopApi.setIcon(SwingIcons.small("stop", 16).orElse(null));
         send.setIcon(SwingIcons.small("upload", 16).orElse(null));
-        clear.setIcon(SwingIcons.small("clear", 16).orElse(null));
+        for (JButton b : List.of(clearRequest, clear, clearAll)) {
+            b.setIcon(SwingIcons.small("clear", 16).orElse(null));
+        }
     }
 
     private String sampleBase() {
@@ -336,10 +356,34 @@ final class RestTab extends JPanel {
         address.requestFocusInWindow();
     }
 
+    /**
+     * Empties the request's headers and body. The method and the address stay, so the next request can go to the
+     * same place, and so does the response. Nothing is recorded.
+     */
+    void clearRequest() {
+        if (isBusy()) {
+            return;
+        }
+        headers.setText("");
+        body.setText("");
+        address.requestFocusInWindow();
+    }
+
+    /** Clear request and Clear response in one: everything but the method, the address and the sample API. */
+    void clearAll() {
+        if (isBusy()) {
+            return;
+        }
+        clearRequest();
+        clear();
+    }
+
     private void busy(boolean on) {
         busy = on;
         send.setEnabled(!on);
-        clear.setEnabled(!on);
+        for (JButton b : List.of(clearRequest, clear, clearAll)) {
+            b.setEnabled(!on);
+        }
         view.updateUnderTheHood();
     }
 
@@ -420,11 +464,24 @@ final class RestTab extends JPanel {
     }
 
     boolean canClear() {
-        return clear.isEnabled();
+        return clear.isEnabled() && clearRequest.isEnabled() && clearAll.isEnabled();
+    }
+
+    /** Whether any of the three Clear buttons can be pressed. */
+    boolean canClearAny() {
+        return clear.isEnabled() || clearRequest.isEnabled() || clearAll.isEnabled();
     }
 
     JButton clearButton() {
         return clear;
+    }
+
+    JButton clearRequestButton() {
+        return clearRequest;
+    }
+
+    JButton clearAllButton() {
+        return clearAll;
     }
 
     JButton sendButton() {
