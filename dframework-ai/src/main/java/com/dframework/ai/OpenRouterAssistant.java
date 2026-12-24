@@ -2,10 +2,9 @@ package com.dframework.ai;
 
 import java.io.IOException;
 import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.time.Duration;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -192,28 +191,37 @@ public final class OpenRouterAssistant implements AiAssistant, AiModelChoice {
 
     private AiModelList fetch() {
         String host = models.getHost();
+        // HttpURLConnection, not java.net.http: it is in java.base, so an App Deck started on the module path
+        // has it even when nothing else asks for Java's newer HTTP client.
+        HttpURLConnection connection = null;
         try {
-            HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10))
-                    .followRedirects(HttpClient.Redirect.NORMAL).build();
+            connection = (HttpURLConnection) models.toURL().openConnection();
+            connection.setConnectTimeout(10_000);
+            connection.setReadTimeout(20_000);
+            connection.setInstanceFollowRedirects(true);
             // The list is public, so the key isn't sent with it.
-            HttpRequest request = HttpRequest.newBuilder(models).timeout(Duration.ofSeconds(20))
-                    .header("Accept", "application/json").GET().build();
-            HttpResponse<byte[]> response = http.send(request, HttpResponse.BodyHandlers.ofByteArray());
-            if (response.statusCode() != 200) {
-                return builtIn(host + " answered " + response.statusCode());
+            connection.setRequestProperty("Accept", "application/json");
+            int status = connection.getResponseCode();
+            if (status != 200) {
+                return builtIn(host + " answered " + status);
             }
-            if (response.body().length > MAX_LIST_BYTES) {
+            byte[] body;
+            try (InputStream in = connection.getInputStream()) {
+                body = in.readNBytes(MAX_LIST_BYTES + 1);
+            }
+            if (body.length > MAX_LIST_BYTES) {
                 return builtIn(host + " sent more than expected");
             }
-            List<AiModel> parsed = parse(new String(response.body(), java.nio.charset.StandardCharsets.UTF_8));
+            List<AiModel> parsed = parse(new String(body, StandardCharsets.UTF_8));
             return parsed.isEmpty() ? builtIn(host + " listed no models") : new AiModelList(parsed, Optional.empty());
         } catch (JsonException | ClassCastException e) {
             return builtIn(host + " sent a list that couldn't be read");
         } catch (IOException e) {
             return builtIn("no answer from " + host);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            return builtIn("loading was stopped");
+        } finally {
+            if (connection != null) {
+                connection.disconnect();
+            }
         }
     }
 
