@@ -59,6 +59,7 @@ class UserGuideExamplesTest {
             import com.dframework.swing.exec.*;
             import com.dframework.swing.dialog.*;
             import com.dframework.swing.field.*;
+            import com.dframework.swing.menu.*;
             import com.dframework.swing.graph.*;
             import com.dframework.swing.nav.*;
             import com.dframework.swing.nav.DBreadcrumbBar.Crumb;
@@ -99,6 +100,7 @@ class UserGuideExamplesTest {
             import com.dframework.fx.field.*;
             import com.dframework.fx.graph.*;
             import com.dframework.fx.layout.*;
+            import com.dframework.fx.menu.*;
             import com.dframework.fx.nav.*;
             import com.dframework.fx.notify.*;
             import com.dframework.fx.plugin.*;
@@ -122,7 +124,7 @@ class UserGuideExamplesTest {
                 ObservableList<Call> callList; FxPluginHost host; TabPane tabs; DOutlookBar nav; Button saveButton;
                 void show(Node screen) { }
                 GraphCommit first; GraphCommit next; Node network;
-                Node commandPane; void updateTitle() { }
+                Node commandPane; void updateTitle() { } void showAbout() { }
                 DTablePane<Call> tablePane; TableView<Call> table; CallRepository repository;
                 interface CallRepository { List<Call> loadCalls() throws Exception; }
             """;
@@ -153,6 +155,8 @@ class UserGuideExamplesTest {
                 void refresh() { }
                 void undoDelete() { }
                 void importRow(String row) { }
+                void showAbout(Component parent) { }
+                void openRow(int row) { }
                 void updateCount() { }
                 void updateTitle() { }
                 List<Command> openDocumentCommands() { return List.of(); }

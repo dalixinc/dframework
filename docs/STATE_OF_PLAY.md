@@ -3,12 +3,12 @@
 | | |
 |---|---|
 | **Date** | 24 December 2026 |
-| **`main`** | [`0178a9c`](https://github.com/dalixinc/dframework/commit/0178a9c), "Merge pull request #60 from dalixinc/substack-rss-reader" (24 Dec) |
-| **Version** | 4.4.7 on this branch, 4.4.6 on `main` (4.4.5, 4.4.4, 4.4.3, 4.4.2, 4.4.1, 4.4.0, 4.3.0, 4.2.0, 4.1.2, 4.1.1 and 4.1.0 before that, 4.0.0 at the revival), shown at the right of both demos' status bars, in *Help › About DFramework*, and in DFramework Web's status bar |
-| **Open work** | Explain with AI through OpenRouter, with a Model dropdown, on the branch `openrouter-explain`, as 4.4.7. The Substack Viewer with sign-in is **parked**: Substack has no supported way for a desktop app to read a reader's subscriptions. Dale's tests of OS Commander on Windows and Arch, of Export App Deck on Windows, and of Signature Manager with Gpg4win, are still to come. |
+| **`main`** | [`4501c91`](https://github.com/dalixinc/dframework/commit/4501c91), "Merge pull request #61 from dalixinc/openrouter-explain" (24 Dec) |
+| **Version** | 4.4.9 on this branch, 4.4.7 on `main`, 4.4.8 on `connectors-demo-clear-request` (4.4.6, 4.4.5, 4.4.4, 4.4.3, 4.4.2, 4.4.1, 4.4.0, 4.3.0, 4.2.0, 4.1.2, 4.1.1 and 4.1.0 before that, 4.0.0 at the revival), shown at the right of both demos' status bars, in *Help › About DFramework*, and in DFramework Web's status bar |
+| **Open work** | A right-click menu in both demos, every App Deck and DFramework Web, on the branch `right-click-menu`, as 4.4.9. Connectors Demo's Clear request and Clear all are on `connectors-demo-clear-request` (#62), as 4.4.8. The Substack Viewer with sign-in is **parked**: Substack has no supported way for a desktop app to read a reader's subscriptions. Dale's tests of OS Commander on Windows and Arch, of Export App Deck on Windows, and of Signature Manager with Gpg4win, are still to come. |
 | **Repository** | https://github.com/dalixinc/dframework (public) |
 
-*A living document. It will be edited as the work moves on. It describes the branch `openrouter-explain`, which is `main` after #60 plus Explain with AI through OpenRouter.*
+*A living document. It will be edited as the work moves on. It describes the branch `right-click-menu`, which is `main` after #61 plus the right-click menu.*
 
 *First written by Quartus for Dale on 9 December, from a read-only look at the repository. Brought up to date by Claudelet on 12 December, after PRs #6 to #18 landed, again after #19 (the D Server) and #20, on 13 December with Port Watch and then the Certificate Inspector, on 14 December with OS Commander, on 19 December with the Plugin Manager and releases, on 21 December with Signature Manager, and on 22 December with Connectors Demo. The work described here is by Dale, Claudelet and the Image 7 team, with icons by Erin.*
 
@@ -433,16 +433,16 @@ As each JavaFX component was written, Claudelet moved the part that doesn't draw
 - **Headless first:** most component tests need no display.
 - **Seams instead of robots:** tests inject stand-ins (a `ConfirmCloser.Prompt` instead of a real dialog, `echo` and `sleep` instead of dig, a local fake server instead of Claude, a temporary git repository built by the test).
 
-### Results (24 Dec, on `openrouter-explain`)
+### Results (24 Dec, on `right-click-menu`)
 
-**1097 tests, no failures, two skipped** (Quartus counted 387 on 9 Dec; 598 on 13 Dec, before the icon gallery and OS Commander; 872 on 20 Dec, then 893 with Export App Deck, 956 with Signature Manager, 969 with DFramework Web's Local mode, and 1009 with Connectors Demo, 1020 on 22 Dec, then 1070 with the sample API's new requests and Substack RSS reader, then 1097 with OpenRouter). Two skip themselves off Windows and off a full Linux desktop's operations. A third is skipped when port 8100 is busy, as when a demo is serving DFramework Web; here it wasn't. Signature Manager's real-gpg tests skip themselves where gpg isn't installed; here none did. Connectors Demo's tests need no database server and no internet, and Substack RSS reader's read saved, made-up sample feeds instead of the web. DFramework Web has 154 more, run by `npm test` in `web/`.
+**1117 tests, no failures, two skipped** (Quartus counted 387 on 9 Dec; 598 on 13 Dec, before the icon gallery and OS Commander; 872 on 20 Dec, then 893 with Export App Deck, 956 with Signature Manager, 969 with DFramework Web's Local mode, and 1009 with Connectors Demo, 1020 on 22 Dec, then 1070 with the sample API's new requests and Substack RSS reader, then 1097 with OpenRouter, and 1117 with the right-click menu). Two skip themselves off Windows and off a full Linux desktop's operations. A third is skipped when port 8100 is busy, as when a demo is serving DFramework Web; here it wasn't. Signature Manager's real-gpg tests skip themselves where gpg isn't installed; here none did. Connectors Demo's tests need no database server and no internet, and Substack RSS reader's read saved, made-up sample feeds instead of the web. DFramework Web has 154 more, run by `npm test` in `web/`.
 
 | Module | Tests |
 |---|---|
-| `dframework-swing` | 179 |
+| `dframework-swing` | 189 |
 | `dframework-core` | 176 |
+| `dframework-fx` | 116 |
 | `dframework-os-core` | 114 |
-| `dframework-fx` | 106 |
 | `dframework-time-core` | 50 |
 | `dframework-sig-core` | 48 |
 | `dframework-apps-core` | 34 |
@@ -545,7 +545,8 @@ Dale's order, agreed on 12 December: one at a time, each on its own branch and p
    - **Signature Manager**, Dale's own idea: check a download's hash or GPG signature, and see the keyring's keys. **Done** (#51), and live in DFramework Web (#54). Making checksum files and managing keys are for a later version.
    - **Connectors Demo**, from Quartus's brief: a SQL connector and a REST API connector to try, each with a sample on this computer. **Done** (#55), with its Clear buttons (#56, #58) and more sample API requests (#59). Real connectors, saved connections and a web version are for later.
    - **Substack RSS reader**, from Quartus's brief: the public feeds of the Substack publications the reader adds, with no sign-in. **Done** (#60). The **Substack Viewer**, which would have signed in to read the reader's subscriptions, is **parked**: Substack's Developer API covers public creator profiles only, and the unofficial ways need a copied session cookie, which the brief ruled out.
-   - **Explain with AI through OpenRouter**, from Quartus's brief: OpenRouter's models for every Cartridge's Explain with AI, chosen from a Model dropdown, when `OPENROUTER_API_KEY` is set. On `openrouter-explain`, as 4.4.7. Not yet tried with a real key: Dale's first explanation through OpenRouter is the live test.
+   - **Explain with AI through OpenRouter**, from Quartus's brief: OpenRouter's models for every Cartridge's Explain with AI, chosen from a Model dropdown, when `OPENROUTER_API_KEY` is set. **Done** (#61), as 4.4.7. Not yet tried with a real key: Dale's first explanation through OpenRouter is the live test.
+   - **A right-click menu**, from Quartus's brief: Copy, Cut, Paste, Command palette and About, wherever you right-click, in both demos, every App Deck and DFramework Web, built so Cartridges can add items for the place under the pointer later. On `right-click-menu`, as 4.4.9. Not yet tried in a real browser: this machine has none.
 3. **OS Commander**: **built**, as 4.2.0, and waiting for Dale's tests. Several 4.2.x releases are expected. The [design note](design/os-commander-and-configuration.md) proposes what comes after: configuration files, applets and a Hacking tab. Its safety levels are **built**, with a check on home-made operations, and so is the configuration file: an application described by one file, with Disk Doctor (`applets/disk-doctor.json`) as the example.
 4. **Plugin infrastructure**: a Plugin Manager (turn plugins on and off, see versions and where each came from, change settings) is **built**, and so is the first part of the **Meta Creator**: building, checking and saving applet files on screen, in both demos. Still to come: a starter template for new plugins, and tidy-ups (icon listeners that can't be removed, plugins that can't be unloaded).
 5. **Finish roadmap step 5:** bring the JavaFX showcase's own screens up to the Swing one's.
