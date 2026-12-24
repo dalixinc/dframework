@@ -39,7 +39,8 @@ export const KNOWN_PLUGINS: KnownPlugin[] = [
     description: "Java's history from Java 1.0 to Java 27, release by release, with examples and teaching sections "
       + 'on the trickier features.' },
   { id: 'com.dframework.kb.security', name: 'Security Knowledge', iconId: 'notes',
-    description: "Security's history and practice, from the Image 7 knowledge base." },
+    description: "Computer security's history from SSL to post-quantum TLS: ciphers, public keys, hashes, cipher "
+      + 'suites and where security is heading, with worked examples.' },
 ];
 
 export function knownPlugin(id: string): KnownPlugin | undefined {

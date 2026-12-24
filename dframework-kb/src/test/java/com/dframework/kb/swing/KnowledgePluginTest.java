@@ -128,8 +128,24 @@ class KnowledgePluginTest {
     }
 
     @Test
-    void securityKnowledgeSaysItIsNotWrittenYet() throws Exception {
+    void securityKnowledgeOpensTheSecurityArticle() throws Exception {
         KnowledgeView view = view(new SecurityKnowledgePlugin());
+        onEdt(() -> {
+            assertThat(view.article().orElseThrow().title())
+                    .isEqualTo("A History of Computer Security: From SSL to Post-Quantum TLS (Version 1)");
+            assertThat(view.sourceText()).contains("Una").contains("security-history-v1.md");
+            assertThat(view.contentsList().getModel().getSize()).isGreaterThan(30);
+            String text = view.page().getDocument().getText(0, view.page().getDocument().getLength());
+            assertThat(text).contains("When SSL Kicks Off", "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384",
+                    "Harvest Now, Decrypt Later");
+            return null;
+        });
+    }
+
+    @Test
+    void anEntryWithNoArticleYetSaysSo() throws Exception {
+        KnowledgeView view = view(new KnowledgePlugin(new KnowledgeArticle("test.unwritten", "Unwritten", "Not written yet.",
+                "notes", null, "This article isn't in the knowledge base yet.")) { });
         onEdt(() -> {
             assertThat(view.article()).isEmpty();
             assertThat(view.sourceText()).contains("isn't in the knowledge base yet");
