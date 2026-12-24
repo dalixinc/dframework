@@ -17,6 +17,7 @@ import javafx.scene.AccessibleRole;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.Tooltip;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.input.KeyCode;
@@ -76,7 +77,8 @@ public class DOutlookBar extends BorderPane {
         setTop(topHeaders);
         setCenter(content);
         setBottom(bottomHeaders);
-        setPrefWidth(120);
+        // Wide enough for a two-word group name, such as "Knowledge Base".
+        setPrefWidth(140);
         setMinWidth(90);
         contentBackground.addListener(o -> restyle());
         itemForeground.addListener(o -> restyle());
@@ -291,6 +293,8 @@ public class DOutlookBar extends BorderPane {
             header = new Button(title);
             header.getStyleClass().add("d-outlook-header");
             header.setMaxWidth(Double.MAX_VALUE);
+            // The whole name, for when the bar is too narrow to show it.
+            header.setTooltip(new Tooltip(title));
             header.setOnAction(e -> setSelectedGroup(this));
             list.getStyleClass().add("d-outlook-items");
             list.setAlignment(Pos.TOP_CENTER);

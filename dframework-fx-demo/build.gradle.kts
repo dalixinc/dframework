@@ -23,6 +23,7 @@ dependencies {
     runtimeOnly(project(":dframework-sig-fx"))
     runtimeOnly(project(":dframework-connectors-fx"))
     runtimeOnly(project(":dframework-substack-fx"))
+    runtimeOnly(project(":dframework-kb-fx"))
     // The Claude-backed AI assistant, also found at run time (needs ANTHROPIC_API_KEY to answer).
     runtimeOnly(project(":dframework-ai"))
     // The Swing Cartridges, so the Meta Creator's Export App Deck can make a Swing export here too
@@ -38,6 +39,7 @@ dependencies {
     runtimeOnly(project(":dframework-sig"))
     runtimeOnly(project(":dframework-connectors"))
     runtimeOnly(project(":dframework-substack"))
+    runtimeOnly(project(":dframework-kb"))
 }
 
 tasks.withType<JavaCompile>().configureEach {

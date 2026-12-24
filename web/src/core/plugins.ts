@@ -35,6 +35,11 @@ export const KNOWN_PLUGINS: KnownPlugin[] = [
   { id: 'com.dframework.substack', name: 'Substack RSS reader', iconId: 'notes',
     description: 'Read the public RSS feeds of the Substack publications you add, with no sign-in: hide and show '
       + 'publications, and filter the posts by a subject.' },
+  { id: 'com.dframework.kb.java', name: 'Java Knowledge', iconId: 'notes',
+    description: "Java's history from Java 1.0 to Java 27, release by release, with examples and teaching sections "
+      + 'on the trickier features.' },
+  { id: 'com.dframework.kb.security', name: 'Security Knowledge', iconId: 'notes',
+    description: "Security's history and practice, from the Image 7 knowledge base." },
 ];
 
 export function knownPlugin(id: string): KnownPlugin | undefined {
