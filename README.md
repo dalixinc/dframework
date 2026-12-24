@@ -12,6 +12,9 @@ Java 21.
   every component, with examples.
 - **[Technical Manual](docs/TECHNICAL_MANUAL.md)**: architecture, design
   decisions, the traps we hit, and conventions for contributors.
+- **[Training deck](docs/training/)**: 23 slides with speaker notes, to
+  introduce DFramework to a group, as PowerPoint (opens in LibreOffice
+  Impress too) and PDF.
 
 Both are also published together as the *DFramework Handbook*, a pair of
 web pages generated from these files. To regenerate them after editing the
@@ -330,7 +333,7 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   and plugins name theirs with `iconId()`. Both demos have it under
   *Theme › Icon Set*.
 - **`DFramework.version()`**: the library's version, stamped by the build
-  from `gradle.properties` (now 4.4.7). Both demos show it at the right of
+  from `gradle.properties` (now 4.4.10). Both demos show it at the right of
   the status bar, and so does DFramework Web's and in *Help › About DFramework*.
 
 ## DFramework Web
