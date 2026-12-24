@@ -9,6 +9,7 @@ export function Welcome({ icons }: ScreenProps) {
         <img src={icons.large('dframework')} width={96} height={96} alt="" />
         <div>
           <h1>DFramework Web</h1>
+          <p><b>DFramework Web {__DFRAMEWORK_VERSION__}</b>, the browser version of DFramework.</p>
           <p>
             The dframework look in a browser: a web sibling of the Swing and JavaFX demos, with the same Outlook bar,
             breadcrumbs, command palette, themes, toasts and Erin's icons.
@@ -25,6 +26,8 @@ export function Welcome({ icons }: ScreenProps) {
           or <code>go icons</code>.</li>
         <li>Switch the theme and the icon set at the top right. The page remembers them.</li>
         <li><b>Toasts</b> shows the four kinds of notification. <b>Icons</b> shows all of Erin's icons.</li>
+        <li>Right-click anywhere for Copy, Cut and Paste, the command palette and this page. Shift+right-click
+          gives the browser's own menu.</li>
         <li><b>Disk Doctor</b> is an App Deck: an application made of Cartridges, built from the same file the desktop demos run.</li>
       </ul>
 

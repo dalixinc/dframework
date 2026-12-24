@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DeckApp } from './DeckApp';
 import { readApplet } from './core/applet';
@@ -53,6 +53,20 @@ describe('DeckApp', () => {
     expect(screen.getByText('Preview')).toBeTruthy();
     expect(screen.getByText('Only look')).toBeTruthy();
     expect(screen.getByRole('contentinfo').textContent).toContain('Made with DFramework Web');
+  });
+
+  it("has the right-click menu, whose About is the Admin group's About DFramework, if the export kept it", async () => {
+    await open();
+    fireEvent.contextMenu(screen.getByRole('main'));
+    fireEvent.click(within(screen.getByRole('menu')).getByRole('menuitem', { name: 'About DFramework' }));
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 5)));
+    expect(screen.getByRole('heading', { name: 'About DFramework' })).toBeTruthy();
+    cleanup();
+
+    await open(readApplet(diskDoctorText), { ...ALL, admin: ['settings'] });
+    fireEvent.contextMenu(screen.getByRole('main'));
+    const about = within(screen.getByRole('menu')).getByRole('menuitem', { name: 'About DFramework' }) as HTMLButtonElement;
+    expect(about.disabled).toBe(true);
   });
 
   it("has the Admin screens the export chose, and only those", async () => {

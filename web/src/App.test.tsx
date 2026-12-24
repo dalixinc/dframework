@@ -62,7 +62,9 @@ describe('App', () => {
     // npm runs the tests in web/, so gradle.properties is one folder up.
     const properties = readFileSync(join(process.cwd(), '..', 'gradle.properties'), 'utf8');
     const version = /^version=(.+)$/m.exec(properties)![1].trim();
-    expect(screen.getByText(`DFramework Web ${version}`)).toBeTruthy();
+    expect(within(screen.getByRole('contentinfo')).getByText(`DFramework Web ${version}`)).toBeTruthy();
+    // And on Welcome, DFramework Web's About box, which the right-click menu's About opens.
+    expect(within(screen.getByRole('main')).getByText(`DFramework Web ${version}`)).toBeTruthy();
   });
 
   it('opens the screen in the address', async () => {
@@ -88,6 +90,23 @@ describe('App', () => {
       expect(screen.queryByRole('dialog')).toBeNull();
     }
     expect(fireEvent.keyDown(window, { key: 'p', ctrlKey: true }), 'Ctrl+P alone is left to the browser').toBe(true);
+  });
+
+  it('has the right-click menu: its About is the Welcome screen, and its Command palette the same palette', async () => {
+    window.location.hash = '#/icons';
+    await renderApp();
+    fireEvent.contextMenu(screen.getByRole('main'));
+    const menu = within(screen.getByRole('menu'));
+    expect(menu.getAllByRole('menuitem').map((b) => b.textContent)).toEqual(
+      ['Copy', 'Cut', 'Paste', 'Select all', 'Command palette', 'About DFramework']);
+    fireEvent.click(menu.getByRole('menuitem', { name: 'About DFramework' }));
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 5)));
+    expect(crumbs()).toBe('DFramework›Showcase›Welcome');
+
+    fireEvent.contextMenu(screen.getByRole('main'));
+    fireEvent.click(within(screen.getByRole('menu')).getByRole('menuitem', { name: 'Command palette' }));
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 5)));
+    expect(screen.getByRole('dialog', { name: 'Command palette' })).toBeTruthy();
   });
 
   it('runs a command from the palette', async () => {
