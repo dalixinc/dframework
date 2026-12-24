@@ -245,7 +245,8 @@ Things to try:
   press **Run**. Type `DELETE FROM books` and press **Run**: it's refused,
   as read-only. On **REST API**, press **Start sample API**, pick *One book*
   under **Try**, then **Send**. *Under the hood* shows how each connects,
-  with the password hidden.
+  with the password hidden. Pick *A POST it accepts*, **Send** it, then
+  press **Clear request**: the body goes, and the answer stays.
 - **Plugins › Substack RSS reader**: type `daleman1.substack.com` and press
   **Add**, then `www.astralcodexten.com`. Type `money` under **Subject**, then
   **Clear** it; untick **Show** beside one publication. Choose a post marked
@@ -3196,12 +3197,19 @@ says so:
 
 > Nothing answered at http://127.0.0.1:8765. Is the sample API running?
 
-**Clear**, beside **Send** on the request row, empties the response: the
-status, the body, the headers and any message above the request, such as the
-one above. It keeps the request as you typed it (method, address, headers and
-body), and the example chosen under **Try**; a sample API that's running keeps
-running. It's off while a request is on its way, and afterwards the keyboard
-focus is back in the address, ready for the next one.
+Three **Clear** buttons sit together at the right of the **Try** row, just
+above **Send**. Each says which side it clears:
+
+| Button | Empties | Keeps |
+|---|---|---|
+| **Clear request** | the request's **Headers** and **Body** boxes | the method and the address, so the next request goes to the same place, and the whole response |
+| **Clear response** | the response: the status, the body, the headers, and any message above the request, such as the one above | the request as you typed it: method, address, headers and body |
+| **Clear all** | both: what Clear request and Clear response empty | the method and the address |
+
+All three keep the example chosen under **Try**, and a sample API that's
+running keeps running. They're off while a request is on its way. Afterwards
+the keyboard focus is back in the address, ready for the next one. Clearing
+is never recorded in the audit log.
 
 You can also call any other API you can reach. The values of secret headers
 (`Authorization`, cookies, sessions, API keys such as `X-Api-Key`, and names

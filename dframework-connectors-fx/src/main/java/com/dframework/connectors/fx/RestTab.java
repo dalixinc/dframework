@@ -75,7 +75,9 @@ final class RestTab extends BorderPane {
     private final TextArea body = ConnectorsDemoView.code(4);
     private final Label message = ConnectorsDemoView.sentence();
     private final Label status = new Label(" ");
-    private final Button clear = new Button("Clear");
+    private final Button clearRequest = new Button("Clear request");
+    private final Button clear = new Button("Clear response");
+    private final Button clearAll = new Button("Clear all");
     private final TextArea responseBody = ConnectorsDemoView.code(10);
     private final TableView<RestCall.Header> responseHeaders = new TableView<>();
     private RestCall.Response last;
@@ -103,9 +105,19 @@ final class RestTab extends BorderPane {
                 + "keys and tokens are hidden in Under the hood and never recorded."));
         body.setTooltip(new Tooltip("The body, for POST, PUT or DELETE. JSON unless a Content-Type header says otherwise."));
         responseBody.setEditable(false);
-        clear.setTooltip(new Tooltip("Clear the response. The request stays as it is."));
+        // The same words as the Swing tab's.
+        clearRequest.setTooltip(new Tooltip(ConnectorsReport.CLEAR_REQUEST_TIP));
+        clearRequest.setAccessibleText("Clear request");
+        clearRequest.setAccessibleHelp(ConnectorsReport.CLEAR_REQUEST_TIP);
+        clear.setTooltip(new Tooltip(ConnectorsReport.CLEAR_RESPONSE_TIP));
         clear.setAccessibleText("Clear response");
-        clear.setMinWidth(Region.USE_PREF_SIZE);
+        clear.setAccessibleHelp(ConnectorsReport.CLEAR_RESPONSE_TIP);
+        clearAll.setTooltip(new Tooltip(ConnectorsReport.CLEAR_ALL_TIP));
+        clearAll.setAccessibleText("Clear all");
+        clearAll.setAccessibleHelp(ConnectorsReport.CLEAR_ALL_TIP);
+        for (Button b : List.of(clearRequest, clear, clearAll)) {
+            b.setMinWidth(Region.USE_PREF_SIZE);
+        }
         status.setStyle("-fx-font-size: 1.3em; -fx-font-weight: bold;");
 
         for (Button b : List.of(startApi, stopApi, send)) {
@@ -113,8 +125,11 @@ final class RestTab extends BorderPane {
         }
         responseBody.setMinHeight(90);
         HBox apiRow = row(new Label("Sample API"), apiStatus, new Label("Port"), apiPort, startApi, stopApi);
-        HBox tryRow = row(new Label("Try"), examples);
-        HBox requestRow = row(method, address, send, clear);
+        // Try on the left; the three Clears on the right, just above Send, where the request row has no room for them.
+        Region gap = new Region();
+        HBox.setHgrow(gap, Priority.ALWAYS);
+        HBox tryRow = row(new Label("Try"), examples, gap, clearRequest, clear, clearAll);
+        HBox requestRow = row(method, address, send);
         HBox.setHgrow(address, Priority.ALWAYS);
         VBox top = new VBox(6, apiRow, tryRow, requestRow, message);
         setTop(top);
@@ -155,7 +170,9 @@ final class RestTab extends BorderPane {
         });
         method.valueProperty().addListener(o -> view.updateUnderTheHood());
         send.setOnAction(e -> send());
+        clearRequest.setOnAction(e -> clearRequest());
         clear.setOnAction(e -> clear());
+        clearAll.setOnAction(e -> clearAll());
         address.setOnAction(e -> send());
         for (javafx.scene.control.TextInputControl t : List.of(address, headers, body)) {
             t.textProperty().addListener(o -> view.updateUnderTheHood());
@@ -174,7 +191,9 @@ final class RestTab extends BorderPane {
         startApi.setGraphic(ConnectorsDemoView.icon("run"));
         stopApi.setGraphic(ConnectorsDemoView.icon("stop"));
         send.setGraphic(ConnectorsDemoView.icon("upload"));
+        clearRequest.setGraphic(ConnectorsDemoView.icon("clear"));
         clear.setGraphic(ConnectorsDemoView.icon("clear"));
+        clearAll.setGraphic(ConnectorsDemoView.icon("clear"));
     }
 
     private String sampleBase() {
@@ -293,10 +312,34 @@ final class RestTab extends BorderPane {
         address.requestFocus();
     }
 
+    /**
+     * Empties the request's headers and body. The method and the address stay, so the next request can go to the
+     * same place, and so does the response. Nothing is recorded.
+     */
+    void clearRequest() {
+        if (isBusy()) {
+            return;
+        }
+        headers.clear();
+        body.clear();
+        address.requestFocus();
+    }
+
+    /** Clear request and Clear response in one: everything but the method, the address and the sample API. */
+    void clearAll() {
+        if (isBusy()) {
+            return;
+        }
+        clearRequest();
+        clear();
+    }
+
     private void busy(boolean on) {
         busy = on;
         send.setDisable(on);
-        clear.setDisable(on);
+        for (Button b : List.of(clearRequest, clear, clearAll)) {
+            b.setDisable(on);
+        }
         view.updateUnderTheHood();
     }
 
@@ -377,11 +420,24 @@ final class RestTab extends BorderPane {
     }
 
     boolean canClear() {
-        return !clear.isDisabled();
+        return !clear.isDisabled() && !clearRequest.isDisabled() && !clearAll.isDisabled();
+    }
+
+    /** Whether any of the three Clear buttons can be pressed. */
+    boolean canClearAny() {
+        return !clear.isDisabled() || !clearRequest.isDisabled() || !clearAll.isDisabled();
     }
 
     Button clearButton() {
         return clear;
+    }
+
+    Button clearRequestButton() {
+        return clearRequest;
+    }
+
+    Button clearAllButton() {
+        return clearAll;
     }
 
     Button sendButton() {
