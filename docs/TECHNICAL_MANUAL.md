@@ -426,7 +426,7 @@ third-party dependencies, so the Kunststoff problem doesn't arise there.
   4.4.7 Explain with AI through OpenRouter, with a Model dropdown, and
   4.4.8 the REST API tab's Clear request and Clear all, 4.4.9 the
   right-click menu, 4.4.10 the training deck in `docs/training/`, and
-  4.4.11 the Knowledge Base.
+  4.4.11 the Knowledge Base, and 4.4.12 Security Knowledge's article.
   `-SNAPSHOT` isn't used while the library is only built from source.
 
 ---
@@ -3236,9 +3236,11 @@ now is Erin's `notes`.
 From Dale's brief: a group called *Knowledge Base* on the Outlook bar, with
 *Java Knowledge* and *Security Knowledge*, each opening an article from the
 public repository `dalixinc/image7-knowledge-base`, where Una, the
-knowledge-base custodian, writes them. The repository has the Java article
-(*Java History from Java 1.0 to Java 27, Version 1*) and its examples, and
-no security article yet, so Security Knowledge says so.
+knowledge-base custodian, writes them. Java Knowledge opens *Java History
+from Java 1.0 to Java 27 (Version 1)*; Security Knowledge, since 4.4.12,
+opens *A History of Computer Security: From SSL to Post-Quantum TLS
+(Version 1)*. Until then Security Knowledge said its article wasn't written
+yet, and an entry with no article still does.
 
 **A group with no framework change.** A plugin's `category()` already names
 its Outlook bar group, and the hosts create a group the first time it's
@@ -3251,20 +3253,22 @@ toolkit: the plugin class for each is a few lines over a shared
 `KnowledgePlugin`, and `ServiceLoader` (or the JavaFX module's `provides`)
 lists both.
 
-**Copied, not fetched.** The article is a resource of the engine
-(`com/dframework/kb/java-history-1-to-27-v1.md`), copied from the
-repository's `java-history/java-history-1-to-27-v1.md` (commit `578f21a`,
-24 December 2026) unchanged. So it opens with no internet, the tests don't
+**Copied, not fetched.** Each article is a resource of the engine, copied
+unchanged from the repository: `com/dframework/kb/java-history-1-to-27-v1.md`
+from `java-history/java-history-1-to-27-v1.md` (commit `578f21a`), and
+`com/dframework/kb/security-history-v1.md` from
+`security-history/security-history-v1.md` (commit `1944318`), both of
+24 December 2026. So it opens with no internet, the tests don't
 depend on GitHub, and a released version can't change under its users. The
 cost is that an updated article needs a new DFramework version: copy the
 file in again and run the tests, which check every link in it still finds
-its heading. The article's examples aren't copied; it names them by their
+its heading. The articles' examples aren't copied; they name them by their
 path in the repository.
 
 **The engine.**
 - **`KnowledgeArticle`** is a record per entry: id, name, description, icon,
-  resource (or `null` while it isn't written) and the source line shown
-  under the header. `JAVA` and `SECURITY` are the two; `read()` gives the
+  resource (or `null` while an article isn't written, when the entry shows
+  its source line as a note) and the source line shown under the header. `JAVA` and `SECURITY` are the two; `read()` gives the
   article, or empty.
 - **`MarkdownReader`** reads the part of GitHub's Markdown the article
   uses: ATX headings, paragraphs (two trailing spaces or `\` break a line),
@@ -3291,13 +3295,18 @@ renders the same blocks in its own toolkit.
   than `scrollToReference`, which only scrolls it into view. Text, code
   included, can be selected and copied.
 - **JavaFX** lays the blocks out as nodes: a `TextFlow` per heading and
-  paragraph, nested boxes for lists, a `GridPane` per table with column
-  widths from their text, and a tinted box per code block with a **Copy**
+  paragraph, nested boxes for lists, a `GridPane` per table, and a tinted
+  box per code block with a **Copy**
   button. JavaFX `Text` can't be selected, hence the button. Colours come
   from the theme's light or dark flag, and it's rebuilt when the theme
   changes, listening only while on screen, as Time in Java's code does.
   Going to a heading sets the `ScrollPane`'s `vvalue` from the heading's
-  bounds. The contents list has compact rows.
+  bounds. The contents list has compact rows. A table's columns have a
+  preferred width from their text (up to 40 characters' worth) and shrink
+  to fit, but never below their longest word, measured in the cell's font
+  and capped at 180 pixels, so a short column such as *Year* or *Version*
+  isn't broken mid-word (4.4.12; before, shares of the width did that to
+  the security article's tables).
 - An address in an article is shown, not followed, in both: the article
   works with no internet, and nothing opens a browser. A Mermaid diagram
   shows as its source, with a line saying GitHub draws it. Reading changes
@@ -3411,7 +3420,7 @@ unchanged. The tests cover the order, the empty groups and the taking back.
 
 ## 7. Testing strategy
 
-**1148 tests**, all run by `./gradlew build`, at home and on GitHub.
+**1152 tests**, all run by `./gradlew build`, at home and on GitHub.
 DFramework Web has 165 more of its own, run by `npm test` in `web/` with
 Vitest and jsdom.
 
@@ -3609,8 +3618,8 @@ static void requireDisplay() {
 | Connectors Demo's views | `ConnectorsDemoPluginTest` (Swing and JavaFX) mounts the plugin on a temporary sample database: a query and Under the hood, a refused `DELETE`, Allow changes and Reset (and Allow changes off again when it reopens), both servers on a closed port with the password searched for in the audit log and the settings, the sample API started, called, stopped and stopped again by closing, the genre query and the accepted POST picked under Try and sent, and Clear on both tabs: one on the REST tab, beside Send, what it empties and keeps (after a failed request too), before anything has run, off while busy, nothing recorded, and where the focus goes in a real window |
 | reading feeds | `FeedAddressTest` (a name, a full address, a feed's and a post's address, capitals and a custom domain all reach one feed; what isn't an address), `FeedParserTest` (a made-up feed's posts from `content:encoded`, as text; a paid post cut short and one with only `...`; a web page, JSON, Atom and a document type refused), `PostTextTest` (paragraphs, lists, entities, dropped scripts and boxes, a lone `<`, *Read more*) and `PublicationsTest` (newest first; the subject as a whole word, part of a word and other capitals, and clearing it; hide, show and remove; refusals; what's remembered; a failed refresh), all on saved sample feeds |
 | Substack RSS reader's views | `SubstackReaderPluginTest` (Swing and JavaFX) mounts the plugin on the engine's sample feeds: adding and refusing (with the reason), the subject filter and Clear, hide and show, Remove, opening it again, a post as text with no tags or scripts, a part post's note, comments' note, and Refresh. No internet |
-| reading the knowledge base's Markdown | `MarkdownReaderTest`: GitHub's anchors (dashes, punctuation, code, repeats), the title, joined lines and line breaks, bold with italic inside, code, links, stars that aren't italic, HTML kept as text, nested and numbered lists, fenced code, tables with `|` inside code and short rows, dividing lines, Windows line endings; then the Java article itself: its title, contents, 4 tables and 2 diagrams, and that every link in it finds its heading. Security Knowledge has no article |
-| the Knowledge Base's views | `KnowledgePluginTest` (Swing and JavaFX): both entries under *Knowledge Base* with their ids and icons, the Java article shown (its code with `<` intact), Go to Contents and Back to Top in the palette (JavaFX), choosing a heading scrolling to it and Back to Top returning, Security Knowledge's note with no commands, a Copy button for every code block (JavaFX), and in Swing an article's `<script>`, `<img>` and `<iframe>` kept as text, and an address not made a link. The Swing screen is laid out with no window |
+| reading the knowledge base's Markdown | `MarkdownReaderTest`: GitHub's anchors (dashes, punctuation, code, repeats), the title, joined lines and line breaks, bold with italic inside, code, links, stars that aren't italic, HTML kept as text, nested and numbered lists, fenced code, tables with `|` inside code and short rows, dividing lines, Windows line endings; then the Java article itself: its title, contents, 4 tables and 2 diagrams, and that every link in it finds its heading; the same for the security article (6 tables, 9 diagrams, one Java excerpt); and an entry with no article reading empty |
+| the Knowledge Base's views | `KnowledgePluginTest` (Swing and JavaFX): both entries under *Knowledge Base* with their ids and icons, the Java article shown (its code with `<` intact), Go to Contents and Back to Top in the palette (JavaFX), choosing a heading scrolling to it and Back to Top returning, the security article shown with its commands, an entry with no article showing its note with no commands, a Copy button for every code block (JavaFX), and in Swing an article's `<script>`, `<img>` and `<iframe>` kept as text, and an address not made a link. The Swing screen is laid out with no window |
 | exporting Connectors Demo | `AppDeckExportTest` (both demos) makes Swing and JavaFX zips and native app images of it and runs `DriverCheck` with only the export's own jars, on the class path and on the module path; the app images' runtimes must hold `java.sql`, `java.net.http` and `jdk.httpserver` |
 | Port Watch's views | `PortsPluginTest` (Swing and JavaFX) puts Port Watch on an Outlook bar beside a stand-in App Manager with the same id, which records the requests it hears, and hands the view canned scans through `show` |
 | looking at computers we don't have | `TestSystems` describes Zorin, Arch and Windows 11 machines for `FakeComputer`, a `Probe`. `CommanderTest` gives operations sample output and checks the tables; `OperationLibraryTest` checks every bundled file, including that no read-only command contains a word that changes a system |
@@ -3894,7 +3903,7 @@ the end of its first line.
   HTML, footnotes or task lists, and `_` isn't italic. Mermaid diagrams
   show as their source. Addresses in an article aren't followed. JavaFX
   can't select an article's text (each code block has Copy), and there's
-  no search within an article. Security Knowledge has no article yet.
+  no search within an article.
 - **Substack RSS reader reads public feeds only.** No sign-in, so no
   subscriptions, paid posts beyond what their feed gives, or comments.
   A feed holds only a publication's latest posts (20, for Astral Codex Ten),

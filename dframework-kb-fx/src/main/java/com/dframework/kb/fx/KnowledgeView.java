@@ -219,23 +219,29 @@ final class KnowledgeView extends BorderPane {
     private Node table(Block.Table table) {
         GridPane grid = new GridPane();
         int columns = table.header().size();
-        // Each column as wide as its longest text suggests, so a table fits the width it's given.
-        double[] weights = new double[columns];
+        // Each column as wide as its longest text suggests, shrinking to fit the width it's given, but never
+        // narrower than its longest word, so a short column such as a year isn't broken mid-word.
+        double charWidth = textWidth("x", false);
+        double[] widest = new double[columns];
+        double[] longestWord = new double[columns];
         for (int c = 0; c < columns; c++) {
-            weights[c] = Math.min(60, Math.max(8, Inline.plain(table.header().get(c)).length()));
+            measure(Inline.plain(table.header().get(c)), true, charWidth, c, widest, longestWord);
             for (List<List<Inline>> row : table.rows()) {
-                weights[c] = Math.max(weights[c], Math.min(60, Inline.plain(row.get(c)).length()));
+                measure(Inline.plain(row.get(c)), false, charWidth, c, widest, longestWord);
             }
         }
-        double total = 0;
-        for (double w : weights) {
-            total += w;
-        }
-        for (double w : weights) {
+        for (int c = 0; c < columns; c++) {
             ColumnConstraints column = new ColumnConstraints();
-            column.setPercentWidth(w / total * 100);
+            // 12 for the cell's padding, and a little more so a word never meets the border; but a very long
+            // word, such as a cipher suite's name, may wrap rather than push the table off the page.
+            double least = Math.min(longestWord[c] + 16, 180);
+            column.setMinWidth(least);
+            column.setPrefWidth(Math.max(least, widest[c]));
+            column.setHgrow(Priority.ALWAYS);
+            column.setFillWidth(true);
             grid.getColumnConstraints().add(column);
         }
+        grid.setMinWidth(0);
         for (int c = 0; c < columns; c++) {
             grid.add(cell(table.header().get(c), true), c, 0);
         }
@@ -247,6 +253,21 @@ final class KnowledgeView extends BorderPane {
         grid.setStyle("-fx-border-color: " + palette.border() + "; -fx-border-width: 1 0 0 1;");
         VBox.setMargin(grid, new Insets(2, 0, 6, 0));
         return grid;
+    }
+
+    /** Notes one cell's text: its length up to a limit, as a width, and its longest word's width. */
+    private void measure(String text, boolean bold, double charWidth, int column, double[] widest,
+            double[] longestWord) {
+        for (String word : text.split("\\s+")) {
+            longestWord[column] = Math.max(longestWord[column], textWidth(word, bold));
+        }
+        widest[column] = Math.max(widest[column], Math.min(40, Math.max(6, text.length())) * charWidth);
+    }
+
+    private double textWidth(String text, boolean bold) {
+        Text measure = new Text(text);
+        measure.setFont(Font.font(fontFamily, bold ? FontWeight.BOLD : FontWeight.NORMAL, fontSize - 1));
+        return measure.getLayoutBounds().getWidth();
     }
 
     private Node cell(List<Inline> text, boolean header) {

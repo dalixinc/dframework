@@ -27,6 +27,7 @@ import com.dframework.core.plugin.PluginCommand;
 import com.dframework.fx.plugin.FxPlugin;
 import com.dframework.fx.plugin.FxPluginHost;
 import com.dframework.fx.plugin.FxPluginPane;
+import com.dframework.kb.KnowledgeArticle;
 import com.dframework.kb.KnowledgeBaseInfo;
 
 /** The Knowledge Base entries' JavaFX screens. */
@@ -134,8 +135,27 @@ class KnowledgePluginTest {
     }
 
     @Test
-    void securityKnowledgeSaysItIsNotWrittenYet() throws Exception {
+    void securityKnowledgeOpensTheSecurityArticle() throws Exception {
         KnowledgeView view = view(new SecurityKnowledgePlugin());
+        String text = onFx(() -> {
+            assertThat(view.article().orElseThrow().title())
+                    .isEqualTo("A History of Computer Security: From SSL to Post-Quantum TLS (Version 1)");
+            assertThat(view.sourceText()).contains("Una").contains("security-history-v1.md");
+            assertThat(view.contentsList().getItems()).hasSizeGreaterThan(30);
+            StringBuilder all = new StringBuilder();
+            collectText(view.body(), all);
+            return all.toString();
+        });
+        assertThat(text).contains("When SSL Kicks Off", "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384",
+                "Harvest Now, Decrypt Later", KnowledgeBaseInfo.DIAGRAM_NOTE);
+        assertThat(host.getCommands()).extracting(PluginCommand::category, PluginCommand::name)
+                .containsExactly(tuple("Security Knowledge", "Go to Contents"), tuple("Security Knowledge", "Back to Top"));
+    }
+
+    @Test
+    void anEntryWithNoArticleYetSaysSo() throws Exception {
+        KnowledgeView view = view(new KnowledgePlugin(new KnowledgeArticle("test.unwritten", "Unwritten", "Not written yet.",
+                "notes", null, "This article isn't in the knowledge base yet.")) { });
         onFx(() -> {
             assertThat(view.article()).isEmpty();
             assertThat(view.sourceText()).contains("isn't in the knowledge base yet");

@@ -184,9 +184,17 @@ class MarkdownReaderTest {
 
     @Test
     void everyLinkInTheJavaArticleFindsItsHeading() {
-        Article java = KnowledgeArticle.JAVA.read().orElseThrow();
+        assertEveryLinkFindsItsHeading(KnowledgeArticle.JAVA.read().orElseThrow(), 12);
+    }
+
+    @Test
+    void everyLinkInTheSecurityArticleFindsItsHeading() {
+        assertEveryLinkFindsItsHeading(KnowledgeArticle.SECURITY.read().orElseThrow(), 11);
+    }
+
+    private static void assertEveryLinkFindsItsHeading(Article article, int atLeast) {
         List<Inline.Link> links = new ArrayList<>();
-        for (Block block : java.blocks()) {
+        for (Block block : article.blocks()) {
             switch (block) {
                 case Block.Paragraph p -> collect(p.text(), links);
                 case Block.ListBlock l -> collect(l, links);
@@ -197,10 +205,10 @@ class MarkdownReaderTest {
                 default -> { }
             }
         }
-        assertThat(links).hasSizeGreaterThanOrEqualTo(12);
+        assertThat(links).hasSizeGreaterThanOrEqualTo(atLeast);
         assertThat(links).allSatisfy(link -> {
             assertThat(link.isInternal()).as(link.target()).isTrue();
-            assertThat(java.heading(link.anchor())).as(link.target()).isPresent();
+            assertThat(article.heading(link.anchor())).as(link.target()).isPresent();
         });
     }
 
@@ -223,11 +231,30 @@ class MarkdownReaderTest {
     }
 
     @Test
-    void securityIsNotWrittenYet() {
-        assertThat(KnowledgeArticle.SECURITY.isAvailable()).isFalse();
-        assertThat(KnowledgeArticle.SECURITY.read()).isEmpty();
+    void theSecurityArticleReadsWhole() {
+        Article security = KnowledgeArticle.SECURITY.read().orElseThrow();
+        assertThat(KnowledgeArticle.SECURITY.isAvailable()).isTrue();
+        assertThat(security.title()).isEqualTo("A History of Computer Security: From SSL to Post-Quantum TLS (Version 1)");
+        assertThat(security.contents()).extracting(Block.Heading::plainText)
+                .contains("1. Introduction: What Computer Security Tries to Achieve", "6.1 Diffie-Hellman Key Exchange "
+                        + "(With a Real Worked Example)", "11. Sources and Primary Standards");
+        assertThat(security.blocks()).filteredOn(Block.Table.class::isInstance).hasSize(6);
+        assertThat(security.blocks()).filteredOn(b -> b instanceof Block.CodeBlock c && c.isDiagram()).hasSize(9);
+        assertThat(security.blocks()).filteredOn(b -> b instanceof Block.CodeBlock c && "java".equals(c.language()))
+                .hasSize(1);
+    }
+
+    @Test
+    void anEntryWithNoArticleYetReadsEmpty() {
+        KnowledgeArticle unwritten = new KnowledgeArticle("test.unwritten", "Unwritten", "Not written yet.", "notes",
+                null, "This article isn't in the knowledge base yet.");
+        assertThat(unwritten.isAvailable()).isFalse();
+        assertThat(unwritten.read()).isEmpty();
         assertThat(KnowledgeArticle.all()).extracting(KnowledgeArticle::name)
                 .containsExactly("Java Knowledge", "Security Knowledge");
-        assertThat(KnowledgeArticle.all()).allSatisfy(a -> assertThat(a.iconUrl()).isNotNull());
+        assertThat(KnowledgeArticle.all()).allSatisfy(a -> {
+            assertThat(a.isAvailable()).isTrue();
+            assertThat(a.iconUrl()).isNotNull();
+        });
     }
 }

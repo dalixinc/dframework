@@ -41,15 +41,17 @@ public record KnowledgeArticle(
             "Written by Una, Knowledge-base Custodian. Copied from " + KnowledgeBaseInfo.REPOSITORY
                     + " (java-history/java-history-1-to-27-v1.md, Version 1, 24 December 2026).");
 
-    /** Security's history, not yet in the knowledge base. */
+    /** Computer security's history from SSL to post-quantum TLS, with worked examples, written by Una. */
     public static final KnowledgeArticle SECURITY = new KnowledgeArticle(
             "com.dframework.kb.security",
             "Security Knowledge",
-            "Security's history and practice, from the Image 7 knowledge base.",
+            "Computer security's history from SSL to post-quantum TLS: ciphers, public keys, hashes, cipher suites "
+                    + "and where security is heading, with worked examples.",
+            // Erin's notes, until Erin draws one of its own.
             "notes",
-            null,
-            "The security article isn't in the knowledge base yet. Una is writing it, and it will appear here in a "
-                    + "later version of DFramework.");
+            "security-history-v1.md",
+            "Written by Una, Knowledge-base Custodian. Copied from " + KnowledgeBaseInfo.REPOSITORY
+                    + " (security-history/security-history-v1.md, Version 1, 24 December 2026).");
 
     /** Every entry, in the order the Outlook bar lists them. */
     public static List<KnowledgeArticle> all() {

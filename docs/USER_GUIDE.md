@@ -106,7 +106,7 @@ repositories {
     mavenCentral()
 }
 dependencies {
-    implementation("com.dframework:dframework-swing:4.4.11")
+    implementation("com.dframework:dframework-swing:4.4.12")
 }
 ```
 
@@ -115,7 +115,7 @@ dependencies {
 <dependency>
     <groupId>com.dframework</groupId>
     <artifactId>dframework-swing</artifactId>
-    <version>4.4.11</version>
+    <version>4.4.12</version>
 </dependency>
 ```
 
@@ -170,7 +170,7 @@ Spectrum Jewels ([§32](#icons-dicons-swingicons-fxicons)):
 | | Plugin Manager | Every installed plugin: turn one off or on while the demo runs, see its version and where it came from, and change its settings |
 | | Meta Creator | Build an applet like Disk Doctor without writing its file by hand: choose the plugins, set them up, check, save and run it. **Export App Deck…** makes it into a zip that runs on its own |
 | **Knowledge Base** | Java Knowledge | Una's article on Java's history from Java 1.0 to Java 27, release by release, with a contents list to go to any heading |
-| | Security Knowledge | The security article's place: it says the article isn't written yet |
+| | Security Knowledge | Una's article on computer security's history, from SSL to post-quantum TLS, with worked examples |
 | **Plugins** | DNS Dig | A plugin found at runtime: run `dig` lookups, see the parsed answers, and see exactly which command runs |
 | | Git Browser | Explore a git repository read-only: common commands from a dropdown, a drawn commit graph, and git's raw objects (commits, trees, blobs) |
 | | Time in Java | A talk in a plugin: Java's date and time APIs from 1996 to today, then GPS and Einstein, every example compiled and run live |
@@ -258,6 +258,10 @@ Things to try:
   **Contents**, then *Java SE 21* further down. Choose the link *Section 7*
   in the Java 9 part to go there. In JavaFX, **Copy** beside a code block
   copies it.
+- **Knowledge Base › Security Knowledge**: choose *6.1 Diffie-Hellman Key
+  Exchange* in **Contents** and follow the worked example with small
+  numbers, then *8. Cipher Suites* to read
+  `TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384` piece by piece.
 - **Web › DFramework Web**, then **Cartridges › Certificate Inspector**: with
   **Local**, inspect `github.com` as the desktop does. Switch to
   **In-browser** and paste a certificate instead. On **Signature Manager**'s
@@ -3383,7 +3387,7 @@ the repository `dalixinc/image7-knowledge-base`. It starts with two:
 | Entry | Opens |
 |---|---|
 | **Java Knowledge** | *Java History from Java 1.0 to Java 27 (Version 1)*: how Java releases work, every release from JDK 1.0 to Java 27 with example code, the features that went from preview to final, what was removed, the module system and why JavaFX left the JDK, and teaching sections on the trickier features |
-| **Security Knowledge** | Nothing yet: it says the security article isn't in the knowledge base yet, and that it will appear in a later version |
+| **Security Knowledge** | *A History of Computer Security: From SSL to Post-Quantum TLS (Version 1)*: what security tries to achieve, public-key cryptography's beginnings, SSL and TLS from 1994 to TLS 1.3, stream and block ciphers, DES to AES and ChaCha20-Poly1305, Diffie-Hellman and RSA worked through with small numbers, hashes and HMAC, how to read a cipher suite's name, and where security is heading: post-quantum cryptography and passkeys |
 
 It comes for Swing (`dframework-kb`) and JavaFX (`dframework-kb-fx`). Both
 share one engine (`dframework-kb-core`), and each entry is its own plugin,
@@ -3414,8 +3418,9 @@ no internet, and it reads the same as on the day its version of DFramework
 was released. When Una updates an article, or writes a new one, it's copied
 in again, and the next version of DFramework has it. An address in an
 article is shown, not followed. Nothing in an article is read as HTML or
-runs. The Java article's runnable examples are in the knowledge-base
-repository, under `java-history/examples`, not in DFramework.
+runs. The articles' runnable examples are in the knowledge-base repository,
+under `java-history/examples` and `security-history/examples`, not in
+DFramework.
 
 Reading an article changes nothing, so nothing is written to the audit log.
 
@@ -3508,8 +3513,8 @@ DFramework's own text, such as dialog titles and validation messages, is in
 ### The version: `DFramework.version()`
 
 ```java
-String v = DFramework.version();               // "4.4.11"
-JLabel about = new JLabel(DFramework.nameAndVersion());   // "DFramework 4.4.11"
+String v = DFramework.version();               // "4.4.12"
+JLabel about = new JLabel(DFramework.nameAndVersion());   // "DFramework 4.4.12"
 ```
 
 The build stamps the version from `gradle.properties` into the jar, so it
@@ -3635,7 +3640,7 @@ else, it says it can't find a lock file.
   If it was built before the latest changes, after a `git pull` say, the
   screen says so: the page would be the old version. Run `npm run build`
   again. The version on the page's status bar, such as **DFramework Web
-  4.4.11**, shows which build you have.
+  4.4.12**, shows which build you have.
 - **While changing it:** `npm run dev` in `web/`, then open the address Vite
   prints, usually `http://localhost:5173/`. Changes show at once.
 - **Anywhere else:** `web/dist` is plain files, so any static web server
