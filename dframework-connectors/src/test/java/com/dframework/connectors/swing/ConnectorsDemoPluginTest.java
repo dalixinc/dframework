@@ -280,7 +280,7 @@ class ConnectorsDemoPluginTest {
         run(() -> view.rest.setRequest("GET", "http://127.0.0.1:" + closed + "/api/health", "", ""));
         assertThat(onEdt(() -> {
             view.rest.send();
-            return !view.rest.canClear();
+            return !view.rest.canClearAny();
         })).isTrue();
         idle(view);
         assertThat(onEdt(view.rest::canClear)).isTrue();
@@ -304,7 +304,7 @@ class ConnectorsDemoPluginTest {
     @Test
     void clearEmptiesTheResponseAndKeepsTheRequest() throws Exception {
         ConnectorsDemoView view = view();
-        assertThat(onEdt(() -> view.rest.clearButton().getText())).isEqualTo("Clear");
+        assertThat(onEdt(() -> view.rest.clearButton().getText())).isEqualTo("Clear response");
         assertThat(onEdt(() -> view.rest.clearButton().getToolTipText()))
                 .isEqualTo("Clear the response. The request stays as it is.");
         assertThat(onEdt(() -> view.rest.clearButton().getAccessibleContext().getAccessibleName()))
@@ -363,12 +363,96 @@ class ConnectorsDemoPluginTest {
         assertThat(onEdt(view.rest::responseBody)).contains("\"received\":", "Emma", "\"stored\":false");
     }
 
-    /** One Clear on the REST API tab, on the request row beside Send, where it's seen without hunting. */
+    /**
+     * Three Clears on the REST API tab, together on the row above Send, named for the side each clears. The request
+     * row keeps only Send, so the address has room.
+     */
     @Test
-    void restClearIsBesideSendAndTheOnlyOne() throws Exception {
+    void theRestClearsSitTogetherAboveSend() throws Exception {
         ConnectorsDemoView view = view();
-        assertThat(onEdt(() -> buttonsCalled(view.rest, "Clear"))).isEqualTo(1);
-        assertThat(onEdt(() -> view.rest.clearButton().getParent() == view.rest.sendButton().getParent())).isTrue();
+        assertThat(onEdt(() -> buttonsCalled(view.rest, "Clear"))).isZero();
+        for (String name : List.of("Clear request", "Clear response", "Clear all")) {
+            assertThat(onEdt(() -> buttonsCalled(view.rest, name))).as(name).isEqualTo(1);
+        }
+        assertThat(onEdt(() -> view.rest.clearRequestButton().getParent() == view.rest.clearButton().getParent()
+                && view.rest.clearAllButton().getParent() == view.rest.clearButton().getParent())).isTrue();
+        assertThat(onEdt(() -> view.rest.clearButton().getParent() == view.rest.sendButton().getParent())).isFalse();
+        assertThat(onEdt(() -> view.rest.clearRequestButton().getToolTipText()))
+                .isEqualTo("Clear the request's headers and body. The method, the address and the response stay as they are.");
+        assertThat(onEdt(() -> view.rest.clearRequestButton().getAccessibleContext().getAccessibleName()))
+                .isEqualTo("Clear request");
+        assertThat(onEdt(() -> view.rest.clearAllButton().getToolTipText()))
+                .isEqualTo("Clear the request's headers and body, and the response. The method and the address stay as they are.");
+        assertThat(onEdt(() -> view.rest.clearAllButton().getAccessibleContext().getAccessibleName()))
+                .isEqualTo("Clear all");
+    }
+
+    /** Sends a request the sample API answers with a body and headers, so there is something on both sides. */
+    private String sendSomething(ConnectorsDemoView view) throws Exception {
+        run(() -> view.rest.setApiPort(0));
+        run(view.rest::startApi);
+        String base = onEdt(() -> view.apiDesk.sampleApi().orElseThrow().base());
+        run(() -> view.rest.setRequest("POST", base + "echo", "Accept: application/json", "{\"title\": \"Emma\"}"));
+        run(view.rest::send);
+        idle(view);
+        assertThat(onEdt(view.rest::status)).startsWith("201");
+        return base + "echo";
+    }
+
+    /** Clear request empties the request's headers and body, and keeps the method, the address and the response. */
+    @Test
+    void clearRequestEmptiesTheRequestAndKeepsTheRest() throws Exception {
+        ConnectorsDemoView view = view();
+        String address = sendSomething(view);
+        String response = onEdt(view.rest::responseBody);
+        int headers = onEdt(view.rest::responseHeaderCount);
+        int recorded = audit.recent().size();
+
+        run(() -> view.rest.clearRequestButton().doClick());
+        assertThat(onEdt(view.rest::requestHeaders)).isEmpty();
+        assertThat(onEdt(view.rest::requestBody)).isEmpty();
+        assertThat(onEdt(view.rest::method)).isEqualTo("POST");
+        assertThat(onEdt(view.rest::address)).isEqualTo(address);
+        assertThat(onEdt(view.rest::status)).startsWith("201");
+        assertThat(onEdt(view.rest::responseBody)).isEqualTo(response);
+        assertThat(onEdt(view.rest::responseHeaderCount)).isEqualTo(headers);
+        assertThat(audit.recent()).hasSize(recorded);
+    }
+
+    /** Clear all empties both sides at once, and keeps the method and the address. */
+    @Test
+    void clearAllEmptiesBothSides() throws Exception {
+        ConnectorsDemoView view = view();
+        String address = sendSomething(view);
+        int recorded = audit.recent().size();
+
+        run(() -> view.rest.clearAllButton().doClick());
+        assertThat(onEdt(view.rest::requestHeaders)).isEmpty();
+        assertThat(onEdt(view.rest::requestBody)).isEmpty();
+        assertThat(onEdt(view.rest::status)).isBlank();
+        assertThat(onEdt(view.rest::responseBody)).isEmpty();
+        assertThat(onEdt(view.rest::responseHeaderCount)).isZero();
+        assertThat(onEdt(view.rest::message)).isEmpty();
+        assertThat(onEdt(view.rest::method)).isEqualTo("POST");
+        assertThat(onEdt(view.rest::address)).isEqualTo(address);
+        assertThat(audit.recent()).hasSize(recorded);
+    }
+
+    /** While a request is being sent, none of the three Clears can be pressed, and pressing one does nothing. */
+    @Test
+    void everyClearIsOffWhileARequestIsSent() throws Exception {
+        ConnectorsDemoView view = view();
+        int closed = closedPortForClears();
+        run(() -> view.rest.setRequest("GET", "http://127.0.0.1:" + closed + "/api/health", "Accept: text/plain", "x"));
+        assertThat(onEdt(() -> {
+            view.rest.send();
+            boolean off = !view.rest.clearRequestButton().isEnabled();
+            view.rest.clearRequest();
+            view.rest.clearAll();
+            return off && !view.rest.canClearAny() && "x".equals(view.rest.requestBody());
+        })).isTrue();
+        idle(view);
+        assertThat(onEdt(view.rest::canClear)).isTrue();
     }
 
     private static int buttonsCalled(java.awt.Container c, String text) {
@@ -382,6 +466,12 @@ class ConnectorsDemoPluginTest {
             }
         }
         return n;
+    }
+
+    private static int closedPortForClears() throws Exception {
+        try (ServerSocket s = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
+            return s.getLocalPort();
+        }
     }
 
     /** After a request that failed, Clear empties the message about it as well, and keeps the request. */
@@ -437,6 +527,11 @@ class ConnectorsDemoPluginTest {
             run(() -> view.rest.clearButton().requestFocusInWindow());
             run(() -> view.rest.clearButton().doClick());
             await(view, v -> v.rest.addressHasFocus());
+            for (javax.swing.JButton b : List.of(view.rest.clearRequestButton(), view.rest.clearAllButton())) {
+                run(b::requestFocusInWindow);
+                run(b::doClick);
+                await(view, v -> v.rest.addressHasFocus());
+            }
         } finally {
             run(frame::dispose);
         }
