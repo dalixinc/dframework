@@ -113,4 +113,54 @@ class ExplainReportTest {
         assertThat(failure.message()).isEqualTo("java.lang.IllegalStateException: boom");
         assertThat(report.details()).containsEntry("outcome", "other");
     }
+
+    private static final AiAssistant OPENROUTER = new AiAssistant() {
+        @Override
+        public String name() {
+            return "OpenRouter";
+        }
+
+        @Override
+        public String model() {
+            return "anthropic/claude-opus-5.5";
+        }
+
+        @Override
+        public String provider() {
+            return "OpenRouter";
+        }
+
+        @Override
+        public Optional<String> gateway() {
+            return Optional.of("OpenRouter");
+        }
+
+        @Override
+        public AiAnswer ask(AiPrompt prompt, Consumer<String> onText) {
+            throw new UnsupportedOperationException();
+        }
+    };
+
+    @Test
+    void throughAGatewayTheDisclosureFooterAndAuditSaySo() {
+        assertThat(ExplainReport.disclosure(OPENROUTER)).isEqualTo("OpenRouter (anthropic/claude-opus-5.5). Explaining"
+                + " sends the command and its output to OpenRouter, which passes them to the model's company.");
+        ExplainReport report = new ExplainReport("dig", OPENROUTER, PROMPT);
+
+        String footer = report.answered(new AiAnswer("ok", "anthropic/claude-opus-5.5", 10, 5, "end_turn", 1200));
+
+        assertThat(footer).startsWith("Answered by anthropic/claude-opus-5.5 through OpenRouter  ·  ");
+        assertThat(report.details()).containsEntry("gateway", "OpenRouter")
+                .containsEntry("model", "anthropic/claude-opus-5.5")
+                .containsEntry("answeredBy", "anthropic/claude-opus-5.5");
+    }
+
+    @Test
+    void withoutAGatewayNothingChanges() {
+        ExplainReport report = new ExplainReport("dig", AI, PROMPT);
+
+        assertThat(report.answered(new AiAnswer("ok", "claude-opus-5-5", 10, 5, "end_turn", 1200)))
+                .startsWith("Answered by claude-opus-5-5  ·  ");
+        assertThat(report.details()).doesNotContainKey("gateway");
+    }
 }

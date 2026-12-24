@@ -35,6 +35,19 @@ public interface AiAssistant {
     }
 
     /**
+     * The service the prompt goes through on its way to the model's own
+     * company, such as "OpenRouter"; empty when it goes straight there.
+     */
+    default Optional<String> gateway() {
+        return Optional.empty();
+    }
+
+    /** How to choose the model, for an assistant that offers a choice; empty when its model is fixed. */
+    default Optional<AiModelChoice> modelChoice() {
+        return Optional.empty();
+    }
+
+    /**
      * Sends {@code prompt} and streams the answer to {@code onText} as it is
      * written. Blocks until finished, so call it off the event dispatch thread.
      * Interrupting the calling thread stops the request.
