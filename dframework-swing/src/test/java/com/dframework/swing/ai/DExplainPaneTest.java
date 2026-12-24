@@ -20,6 +20,9 @@ import org.junit.jupiter.api.Test;
 import com.dframework.core.ai.AiAnswer;
 import com.dframework.core.ai.AiAssistant;
 import com.dframework.core.ai.AiException;
+import com.dframework.core.ai.AiModel;
+import com.dframework.core.ai.AiModelChoice;
+import com.dframework.core.ai.AiModelList;
 import com.dframework.core.ai.AiPrompt;
 import com.dframework.core.audit.AuditLog;
 
@@ -134,5 +137,106 @@ class DExplainPaneTest {
         assertThat(answerText(panel[0])).contains("Busy, try again shortly.");
         assertThat(audit.recent()).singleElement().satisfies(e ->
                 assertThat(e.details()).containsEntry("outcome", "rate_limited"));
+    }
+
+    /** A stand-in for an assistant that offers many models, as OpenRouter does. */
+    private static final class ChoosingAi implements AiAssistant, AiModelChoice {
+        private final AiModelList list;
+        private String chosen = "anthropic/claude-opus-5.5";
+        private final List<String> askedWith = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+        ChoosingAi(AiModelList list) {
+            this.list = list;
+        }
+
+        public String name() { return "OpenRouter"; }
+        public String model() { return chosen; }
+        public String provider() { return "OpenRouter"; }
+        public Optional<String> gateway() { return Optional.of("OpenRouter"); }
+        public Optional<AiModelChoice> modelChoice() { return Optional.of(this); }
+        public AiModelList load() { return list; }
+        public String chosen() { return chosen; }
+        public void choose(String id) { chosen = id; }
+
+        public AiAnswer ask(AiPrompt prompt, Consumer<String> onText) {
+            askedWith.add(chosen);
+            onText.accept("ok");
+            return new AiAnswer("ok", chosen, 10, 2, "end_turn", 5);
+        }
+    }
+
+    private static final List<AiModel> MODELS = List.of(
+            new AiModel("anthropic/claude-opus-5.5", "Anthropic: Claude Opus 5.5"),
+            new AiModel("anthropic/claude-sonnet-5.6", "Anthropic: Claude Sonnet 5.6"),
+            new AiModel("google/gemini-4-neon", "Google: Gemini 4 Neon"),
+            new AiModel("openai/gpt-6.2-astra", "OpenAI: GPT-6.2 Astra"));
+
+    private static List<String> shownIds(ModelPicker picker) throws Exception {
+        List<String> ids = new java.util.ArrayList<>();
+        SwingUtilities.invokeAndWait(() -> {
+            for (int i = 0; i < picker.box().getItemCount(); i++) {
+                ids.add(picker.box().getItemAt(i).id());
+            }
+        });
+        return ids;
+    }
+
+    private static void waitForList(ModelPicker picker, int size) throws Exception {
+        for (int i = 0; i < 100 && shownIds(picker).size() < size; i++) {
+            Thread.sleep(20);
+        }
+    }
+
+    @Test
+    void anAssistantWithAChoiceOfModelsGetsAModelDropdownThatNarrowsAsYouType() throws Exception {
+        ChoosingAi ai = new ChoosingAi(new AiModelList(MODELS, Optional.empty()));
+        DExplainPane[] panel = new DExplainPane[1];
+        SwingUtilities.invokeAndWait(() -> panel[0] = pane(ai));
+        ModelPicker picker = panel[0].modelPicker();
+        waitForList(picker, 4);
+
+        assertThat(shownIds(picker)).containsExactly("anthropic/claude-opus-5.5", "anthropic/claude-sonnet-5.6",
+                "google/gemini-4-neon", "openai/gpt-6.2-astra");
+        assertThat(picker.noteText()).isEmpty();
+
+        SwingUtilities.invokeAndWait(() -> picker.filter().setText("gemini"));
+        assertThat(shownIds(picker)).as("the current choice stays first").containsExactly(
+                "anthropic/claude-opus-5.5", "google/gemini-4-neon");
+        assertThat(ai.chosen()).as("narrowing doesn't choose").isEqualTo("anthropic/claude-opus-5.5");
+
+        SwingUtilities.invokeAndWait(() -> picker.box().setSelectedIndex(1));
+        assertThat(ai.chosen()).isEqualTo("google/gemini-4-neon");
+        assertThat(panel[0].disclosureText()).startsWith("OpenRouter (google/gemini-4-neon).");
+        assertThat(picker.filter().getText()).isEmpty();
+        assertThat(shownIds(picker)).first().isEqualTo("google/gemini-4-neon");
+
+        SwingUtilities.invokeAndWait(() -> panel[0].explain("dig example.com", PROMPT));
+        waitUntilIdle(panel[0]);
+        assertThat(ai.askedWith).containsExactly("google/gemini-4-neon");
+        assertThat(audit.recent()).singleElement().extracting(e -> e.details()).asInstanceOf(org.assertj.core.api.InstanceOfAssertFactories.MAP).containsEntry("model", "google/gemini-4-neon")
+                .containsEntry("gateway", "OpenRouter");
+    }
+
+    @Test
+    void whenTheFullListCantBeLoadedItSaysSo() throws Exception {
+        ChoosingAi ai = new ChoosingAi(new AiModelList(MODELS.subList(0, 2),
+                Optional.of("The full model list couldn't be loaded (no answer from openrouter.ai), so only a short"
+                        + " built-in list is shown.")));
+        DExplainPane[] panel = new DExplainPane[1];
+        SwingUtilities.invokeAndWait(() -> panel[0] = pane(ai));
+        waitForList(panel[0].modelPicker(), 2);
+        SwingUtilities.invokeAndWait(() -> { });
+
+        assertThat(panel[0].modelPicker().noteText()).startsWith("The full model list couldn't be loaded");
+        assertThat(shownIds(panel[0].modelPicker())).hasSize(2);
+    }
+
+    @Test
+    void anAssistantWithAFixedModelHasNoDropdown() throws Exception {
+        DExplainPane[] panel = new DExplainPane[1];
+        SwingUtilities.invokeAndWait(() -> panel[0] = pane(new FakeAi(List.of("x"), null, null)));
+
+        assertThat(panel[0].modelPicker()).isNull();
+        assertThat(panel[0].disclosureText()).isEqualTo("Fake (fake-model-1). Explaining sends the command and its output to Nobody.");
     }
 }
