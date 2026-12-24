@@ -32,6 +32,8 @@ import com.dframework.swing.panel.DCollapsiblePane;
  * <li><b>Footer:</b> shows the model, tokens and time.
  * <li><b>Audit:</b> each explanation is recorded as an {@code "explain"} entry.
  * <li><b>Not set up:</b> it shows the assistant's setup hint and sends nothing.
+ * <li><b>Model:</b> for an assistant that offers a choice, such as OpenRouter, a
+ * Model dropdown at the top, with a box that narrows it as you type.
  * </ul>
  *
  * <pre>{@code
@@ -51,6 +53,8 @@ public class DExplainPane extends JPanel {
     private final JTextArea sent = new JTextArea();
     private final JLabel footer = new JLabel(" ");
     private final DCollapsiblePane sentPane;
+    private final JLabel disclosure;
+    private final ModelPicker picker;
     private transient SwingWorker<AiAnswer, String> worker;
     private transient Runnable onStateChange = () -> { };
 
@@ -65,9 +69,19 @@ public class DExplainPane extends JPanel {
         this.source = source;
         setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
 
-        JLabel disclosure = new JLabel(ExplainReport.disclosure(ai));
+        disclosure = new JLabel(ExplainReport.disclosure(ai));
         disclosure.setEnabled(false);
-        add(disclosure, BorderLayout.NORTH);
+        // An assistant that offers many models, such as OpenRouter, gets a Model row above the disclosure.
+        picker = ai.modelChoice().map(choice -> new ModelPicker(choice,
+                () -> disclosure.setText(ExplainReport.disclosure(ai)))).orElse(null);
+        if (picker == null) {
+            add(disclosure, BorderLayout.NORTH);
+        } else {
+            JPanel north = new JPanel(new BorderLayout(0, 4));
+            north.add(picker, BorderLayout.NORTH);
+            north.add(disclosure, BorderLayout.CENTER);
+            add(north, BorderLayout.NORTH);
+        }
 
         answer.setEditable(false);
         answer.setLineWrap(true);
@@ -147,12 +161,30 @@ public class DExplainPane extends JPanel {
             @Override
             protected void done() {
                 worker = null;
+                setPickerEnabled(true);
                 finished(command, prompt, this);
                 onStateChange.run();
             }
         };
         worker.execute();
+        setPickerEnabled(false);
         onStateChange.run();
+    }
+
+    private void setPickerEnabled(boolean enabled) {
+        if (picker != null) {
+            picker.setEnabled(enabled);
+        }
+    }
+
+    /** The Model row, when the assistant offers a choice of models. */
+    ModelPicker modelPicker() {
+        return picker;
+    }
+
+    /** The line saying where the data goes. */
+    String disclosureText() {
+        return disclosure.getText();
     }
 
     /** Stops the explanation in progress, if any. */

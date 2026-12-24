@@ -25,7 +25,9 @@ import com.dframework.fx.layout.DCollapsiblePane;
  * exactly what was sent, and records each explanation in the audit log. The
  * JavaFX twin of Swing's {@code DExplainPane}; both take their wording and
  * audit details from {@link ExplainReport}, so they tell the user the same
- * things about where their data goes.
+ * things about where their data goes. For an assistant that offers a choice of
+ * models, such as OpenRouter, a Model dropdown sits at the top, with a box that
+ * narrows it as you type.
  *
  * <pre>{@code
  * FxExplainPane explain = new FxExplainPane(ai, context.auditLog(), context.plugin().id(), context.preferences());
@@ -40,6 +42,8 @@ public class FxExplainPane extends BorderPane {
     private final TextArea answer = new TextArea();
     private final TextArea sent = new TextArea();
     private final Label footer = new Label();
+    private final Label disclosure;
+    private final ModelPicker picker;
     private final ReadOnlyBooleanWrapper running = new ReadOnlyBooleanWrapper(this, "running");
     private Task<AiAnswer> task;
 
@@ -55,11 +59,15 @@ public class FxExplainPane extends BorderPane {
         this.source = Objects.requireNonNull(source, "source");
         setPadding(new Insets(8));
 
-        Label disclosure = new Label(ExplainReport.disclosure(ai));
+        disclosure = new Label(ExplainReport.disclosure(ai));
         disclosure.setOpacity(0.65);
         disclosure.setWrapText(true);
-        BorderPane.setMargin(disclosure, new Insets(0, 0, 6, 0));
-        setTop(disclosure);
+        // An assistant that offers many models, such as OpenRouter, gets a Model row above the disclosure.
+        picker = ai.modelChoice().map(choice -> new ModelPicker(choice,
+                () -> disclosure.setText(ExplainReport.disclosure(ai)))).orElse(null);
+        VBox north = picker == null ? new VBox(disclosure) : new VBox(4, picker, disclosure);
+        BorderPane.setMargin(north, new Insets(0, 0, 6, 0));
+        setTop(north);
 
         answer.setEditable(false);
         answer.setWrapText(true);
@@ -157,9 +165,22 @@ public class FxExplainPane extends BorderPane {
         });
         task = current;
         running.set(true);
+        if (picker != null) {
+            picker.setDisable(true);
+        }
         Thread thread = new Thread(current, "dframework-explain");
         thread.setDaemon(true);
         thread.start();
+    }
+
+    /** The line saying where the data goes. */
+    public String getDisclosureText() {
+        return disclosure.getText();
+    }
+
+    /** The Model row, when the assistant offers a choice of models. */
+    ModelPicker modelPicker() {
+        return picker;
     }
 
     /** Stops the explanation in progress, if any. */
@@ -173,5 +194,8 @@ public class FxExplainPane extends BorderPane {
         task = null;
         log.record(source, ExplainReport.ACTION, report.details());
         running.set(false);
+        if (picker != null) {
+            picker.setDisable(false);
+        }
     }
 }

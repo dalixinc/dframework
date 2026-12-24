@@ -105,7 +105,7 @@ repositories {
     mavenCentral()
 }
 dependencies {
-    implementation("com.dframework:dframework-swing:4.4.6")
+    implementation("com.dframework:dframework-swing:4.4.7")
 }
 ```
 
@@ -114,7 +114,7 @@ dependencies {
 <dependency>
     <groupId>com.dframework</groupId>
     <artifactId>dframework-swing</artifactId>
-    <version>4.4.6</version>
+    <version>4.4.7</version>
 </dependency>
 ```
 
@@ -200,6 +200,10 @@ Things to try:
 - **Admin › Meta Creator**: open `applets/disk-doctor.json`, press
   **Export App Deck…**, and make a Condensed Desktop Zip. Unzip it anywhere
   and start `run.sh` or `run.bat`: Disk Doctor, with no demo and no Gradle.
+- **Explain with AI through OpenRouter**: set `OPENROUTER_API_KEY` (see
+  [Through OpenRouter](#through-openrouter)) and start a demo. In
+  **Plugins › DNS Dig › AI explanation**, type `gemini` beside **Model**
+  and pick one, then dig a name and press **Explain with AI**.
 - **Ctrl+Shift+P** or **F1**: the command palette. Type `fdark`,
   `go toast` or `forget`.
 - **The breadcrumb** above the screens: drill into a call, then click your
@@ -1724,7 +1728,7 @@ There are three kinds:
    JavaFX exports from the JavaFX demo. Both demos can make Swing ones.
 3. **Include the assistant behind Explain** is off. Turned on, it adds
    `dframework-ai` and the Anthropic SDK, so Explain works on the other
-   computer when `ANTHROPIC_API_KEY` is set there. It makes the export about
+   computer when `ANTHROPIC_API_KEY` or `OPENROUTER_API_KEY` is set there. It makes the export about
    38 MB bigger: Disk Doctor's Swing zip is about 15 MB without it.
 4. **The web Admin group**, for the web kind: Settings, About DFramework and
    the Plugin Manager are always there. Untick **Backups** to leave it out.
@@ -1794,6 +1798,25 @@ if (ai.isPresent() && ai.get().setupHint().isEmpty()) {
   and a `kind()`: not set up, rejected key, rate limited, network, refused
   or cancelled.
 
+`dframework-ai` sends the prompt one of two ways, chosen when the
+application starts:
+- **Through OpenRouter**, when the `OPENROUTER_API_KEY` environment
+  variable is set. The user chooses the model.
+- **To Anthropic**, as before, otherwise.
+
+An assistant that goes through a service such as OpenRouter says so with
+`gateway()`, and one that offers a choice of models has a `modelChoice()`.
+The explain panes use both, so a plugin needs no code of its own for them.
+
+```java
+Optional<AiModelChoice> choice = context.ai().flatMap(AiAssistant::modelChoice);
+if (choice.isPresent()) {
+    AiModelList list = choice.get().load();         // slow the first time: call it off the event thread
+    List<AiModel> geminis = AiModel.narrow(list.models(), "gemini", choice.get().chosen());
+    choice.get().choose("google/gemini-4-neon");    // remembered for next time
+}
+```
+
 ---
 
 ## 19. The DNS Dig plugin
@@ -1828,17 +1851,19 @@ isn't the user interface.
 
 **Explain with AI**
 
-After a lookup, **Explain with AI** asks Claude to explain the result in
-plain English: what was asked, what the records mean, anything worth
-checking, and sometimes a follow-up command to try.
+After a lookup, **Explain with AI** asks Claude, or the model you chose
+through OpenRouter, to explain the result in plain English: what was asked,
+what the records mean, anything worth checking, and sometimes a follow-up
+command to try.
 - **Streaming:** the explanation appears in the **AI explanation** tab as
   it's written. **Stop** cancels it.
 - **Footer:** shows the model that answered, the tokens used and the time
   taken.
 - **What was sent to Claude** (collapsible) shows the exact instructions
   and data sent.
-- **Disclosure:** the tab says plainly that explaining sends the command and
-  dig's output to Anthropic.
+- **Disclosure:** the tab says plainly where explaining sends the command and
+  dig's output: to Anthropic, or to OpenRouter and on to the company that
+  makes the model you chose.
 - **Audit:** every explanation is recorded in the audit log with the model,
   tokens and outcome.
 
@@ -1853,8 +1878,80 @@ export ANTHROPIC_API_KEY=sk-ant-...
 Until then, the button explains what to do instead, and nothing is sent.
 Explanations use Claude Opus 5.5 at medium effort. A typical explanation is
 around a thousand tokens in and a few hundred out, a cent or two. To
-use another model, start the application with
+use another Claude model, start the application with
 `-Ddframework.ai.model=<model id>`.
+
+#### Through OpenRouter
+
+[OpenRouter](https://openrouter.ai) passes a request on to models from many
+companies, such as Anthropic, OpenAI, Google, xAI, Meta, Mistral and
+DeepSeek, with one key and one account's credit. To use it for **Explain
+with AI**, put your OpenRouter key in the `OPENROUTER_API_KEY` environment
+variable and restart the application.
+
+On Linux or macOS, for this terminal:
+
+```sh
+export OPENROUTER_API_KEY=your-openrouter-key
+./gradlew :dframework-demo:run
+```
+
+To keep it, add the `export` line to `~/.bashrc` or `~/.zshrc`.
+
+On Windows, for this Command Prompt only:
+
+```bat
+set OPENROUTER_API_KEY=your-openrouter-key
+gradlew.bat :dframework-demo:run
+```
+
+To keep it, run `setx OPENROUTER_API_KEY your-openrouter-key` once, or add
+it under *Settings › System › About › Advanced system settings ›
+Environment Variables*. Then open a new Command Prompt, because `setx`
+changes only windows opened after it. In PowerShell, for this window only:
+`$env:OPENROUTER_API_KEY = "your-openrouter-key"`.
+
+The application only reads the key. It doesn't store it, and it never
+shows it or writes it to the audit log, settings or messages. It sends the
+key only to OpenRouter.
+
+While `OPENROUTER_API_KEY` is set, Explain goes through OpenRouter even if
+`ANTHROPIC_API_KEY` is set too. Without it, Explain goes to Anthropic as
+before. With neither, the tab says how to set up either one, and nothing is
+sent.
+
+**The Model dropdown.** Through OpenRouter, the **AI explanation** tab has a
+**Model** row at the top:
+- **The dropdown** lists OpenRouter's models by their ids, such as
+  `anthropic/claude-opus-5.5`. Each company's models are together. Hover
+  over one to see its full name.
+- **The box beside it narrows the list as you type.** It keeps the models
+  whose id or name has every word typed: `opus` leaves the Claude Opus
+  models, and `gemini 4` leaves Gemini 4's. The model you're using always
+  stays first, so narrowing never changes it. <kbd>Enter</kbd> or
+  <kbd>↓</kbd> opens the narrowed list.
+- **Picking a model** in the list chooses it. The application remembers the
+  choice, so it's used again next time, in every Cartridge.
+- **The first choice** is `anthropic/claude-opus-5.5`.
+- **The list** comes from OpenRouter's public list of models, which needs
+  no key. It is loaded once each time the application starts. The `:batch`
+  entries are left out, because they are for a different kind of request.
+  If the list can't be loaded, the tab says so, and the dropdown offers a
+  short built-in list instead.
+
+**Where the prompt goes.** Explaining sends the command and its output to
+OpenRouter, which passes them to the company that makes the model you
+chose. The tab says so before you press the button. The footer names the
+model that answered, for example "Answered by anthropic/claude-opus-5.5
+through OpenRouter". The audit entry records the model and
+`"gateway": "OpenRouter"`. OpenRouter charges the explanation to your
+OpenRouter credit, at the price of the model you chose.
+
+If something goes wrong, the tab says what in plain words:
+- the key was rejected;
+- the account has no credit left;
+- OpenRouter doesn't know the model;
+- OpenRouter can't be reached.
 
 **Under the hood** (collapsible, and it stays closed if you close it)
 - **The exact command** that runs when you press Dig. It updates as you
@@ -3278,8 +3375,8 @@ DFramework's own text, such as dialog titles and validation messages, is in
 ### The version: `DFramework.version()`
 
 ```java
-String v = DFramework.version();               // "4.4.6"
-JLabel about = new JLabel(DFramework.nameAndVersion());   // "DFramework 4.4.6"
+String v = DFramework.version();               // "4.4.7"
+JLabel about = new JLabel(DFramework.nameAndVersion());   // "DFramework 4.4.7"
 ```
 
 The build stamps the version from `gradle.properties` into the jar, so it
@@ -3405,7 +3502,7 @@ else, it says it can't find a lock file.
   If it was built before the latest changes, after a `git pull` say, the
   screen says so: the page would be the old version. Run `npm run build`
   again. The version on the page's status bar, such as **DFramework Web
-  4.4.6**, shows which build you have.
+  4.4.7**, shows which build you have.
 - **While changing it:** `npm run dev` in `web/`, then open the address Vite
   prints, usually `http://localhost:5173/`. Changes show at once.
 - **Anywhere else:** `web/dist` is plain files, so any static web server
@@ -3591,9 +3688,11 @@ does.
 Each line is one JSON record, so it reads easily with `jq`, for example
 `jq 'select(.source == "com.dframework.dig")' ~/.dframework/audit.log`.
 
-**The "Explain with AI" button says Claude isn't set up.**
-Set the `ANTHROPIC_API_KEY` environment variable (or run `ant auth login`)
-and restart the application. Without credentials, nothing is ever sent.
+**The "Explain with AI" button says it isn't set up.**
+Set `OPENROUTER_API_KEY` to an OpenRouter key (see
+[Through OpenRouter](#through-openrouter)), or `ANTHROPIC_API_KEY` to an
+Anthropic key (or run `ant auth login`), and restart the application.
+Without credentials, nothing is ever sent.
 
 **How do I translate DFramework's messages?**
 Add `com/dframework/swing/messages_<lang>.properties` to your classpath

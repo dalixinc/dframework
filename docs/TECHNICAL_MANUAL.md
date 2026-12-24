@@ -221,7 +221,7 @@ graph LR
     subfx["dframework-substack-fx<br/><i>Substack RSS reader for JavaFX</i>"] --> fx
     subfx --> subcore
     fxdemo -. "runtime (ServiceLoader)" .-> subfx
-    ai["dframework-ai<br/><i>Claude assistant</i>"] --> core
+    ai["dframework-ai<br/><i>Claude and OpenRouter assistants</i>"] --> core
     ai --> sdk["Anthropic Java SDK 3.18.0"]
     demo -. "runtime (ServiceLoader)" .-> ai
     fxdemo -. "runtime (ServiceLoader)" .-> ai
@@ -235,7 +235,7 @@ graph LR
 | `dframework-core` | The toolkit-neutral logic both libraries share, published as `com.dframework:dframework-core`. A JPMS module that uses neither Swing nor JavaFX (it doesn't even require `java.desktop`), so a validator, filter or audit log behaves the same in both |
 | `dframework-swing` | The Swing library, published as `com.dframework:dframework-swing`. It depends on core through `api`, so applications get both |
 | `dframework-demo` | The showcase (`./gradlew :dframework-demo:run`). It's also the integration test bed: every component is used here as an application would use it |
-| `dframework-ai` | `ClaudeAssistant`, an `AiAssistant` backed by the Anthropic Java SDK. Optional, so the library itself carries no SDK dependencies; found through `ServiceLoader`. It depends only on core, so Swing and JavaFX hosts both use it |
+| `dframework-ai` | `ClaudeAssistant` and `OpenRouterAssistant`, `AiAssistant`s backed by the Anthropic Java SDK, and `AutoAssistant`, which chooses between them when the application starts. Optional, so the library itself carries no SDK dependencies; found through `ServiceLoader`. It depends only on core, so Swing and JavaFX hosts both use it |
 | `dframework-git-core` | The Git Browser's engine, a JPMS module (`com.dframework.git`) with no user interface: the presets and other commands, input rules, the log, tree and link parsers, the AI prompt, and `GitReport` (status text, audit details, the graph described for the AI) |
 | `dframework-git` | The Git Browser for Swing (`com.dframework.git.swing`). Like DNS Dig, the demo has it only on its runtime classpath |
 | `dframework-git-fx` | The Git Browser for JavaFX (`com.dframework.git.fx`), a JPMS module that `provides` an `FxPlugin`. Same engine, same plugin id |
@@ -412,7 +412,8 @@ third-party dependencies, so the Kunststoff problem doesn't arise there.
   brought Connectors Demo, 4.4.2 its Clear buttons, and 4.4.3 the
   newer FlatLaf (3.8) and Anthropic Java SDK (3.18.0), 4.4.4 moved the
   REST API tab's Clear beside Send, 4.4.5 gave the sample API a genre
-  query and a POST it accepts, and 4.4.6 brought Substack RSS reader.
+  query and a POST it accepts, 4.4.6 brought Substack RSS reader, and
+  4.4.7 Explain with AI through OpenRouter, with a Model dropdown.
   `-SNAPSHOT` isn't used while the library is only built from source.
 
 ---
@@ -1678,6 +1679,120 @@ SDK against a local fake of the Messages API: the JDK's
 The same fake, given to the demo through `ANTHROPIC_BASE_URL`, was used for
 the end-to-end check of the button, tab, footer and audit. No live API call
 was made during development, because this machine has no API key.
+
+**Two routes, chosen when the application starts** (`AutoAssistant`).
+Discovery finds `AutoAssistant`, the only assistant registered in
+`META-INF/services`. It reads the environment once:
+- **`OPENROUTER_API_KEY` set:** it uses `OpenRouterAssistant`, even when an
+  Anthropic credential is set too.
+- **Otherwise:** it uses `ClaudeAssistant`, which is unchanged.
+- **Neither set:** its `setupHint()` names both variables, and `ask` throws
+  `NOT_CONFIGURED` before anything is sent.
+
+It passes every call to the chosen assistant, so the explain panes and
+plugins don't know which one it is.
+
+**`OpenRouterAssistant`** sends the prompt through OpenRouter:
+- **The key** comes only from `OPENROUTER_API_KEY`, read once. It is never
+  written to preferences, the audit log or a message.
+- **The client:** the Anthropic Java SDK, built with
+  `AnthropicOkHttpClient.builder().baseUrl("https://openrouter.ai/api").authToken(key)`.
+  - The SDK adds `/v1/messages` itself, so the base has no `/v1`.
+  - `authToken` sends the key as `Authorization: Bearer`, which is how
+    OpenRouter authenticates.
+  - It isn't `fromEnv()`, so no Anthropic credential from the environment
+    goes with the request. A test checks that there is no `x-api-key`
+    header. Run by hand with a made-up `ANTHROPIC_API_KEY` and
+    `ANTHROPIC_AUTH_TOKEN` set, the test still saw only the OpenRouter key.
+- **The request:** the plain (not beta) Messages endpoint, streaming, with
+  `max_tokens` 64,000 and effort medium, which OpenRouter's Anthropic-style
+  endpoint accepts.
+  - The `server-side-fallback-2026-07-01` beta header and
+    `fallbacks: "default"` are left out. On OpenRouter, `fallbacks` is a
+    list of other models to try, so Anthropic's `"default"` would mean
+    something else there.
+  - No beta header is sent at all.
+- **Errors:**
+  - 401 says the key was rejected, and 402 that the account has no credit.
+  - 404, or a 400 that mentions the model, says OpenRouter doesn't know
+    the model.
+  - 429 is rate limiting, and a failed connection is "Couldn't reach
+    OpenRouter".
+  - Every message passes through `scrub`, which replaces the key if a
+    server ever echoes it. A cause whose own message holds the key is left
+    off.
+- **Cancelling:** the same 200 ms watchdog as `ClaudeAssistant`.
+
+**The model list** (`AiModelChoice`, in core, with `AiModel` and
+`AiModelList`):
+- **Loading:** `load()` reads `https://openrouter.ai/api/v1/models`, which
+  needs no key, so none is sent. It loads once per run and keeps the result.
+  - It uses `HttpURLConnection`, from `java.base`, not `java.net.http`. A
+    JavaFX App Deck runs on the module path, where `java.net.http` is
+    resolved only if some module requires it, and the automatic
+    `dframework-ai` can't.
+- **Filtering:** entries ending `:batch` are left out, and the rest are
+  sorted by id, so each company's are together. On 24 December 2026 that
+  was 395 of 489.
+- **When it can't be loaded** (a status other than 200, no answer, not
+  JSON, an empty list or more than 16 MB): `load()` doesn't fail. It
+  returns nine built-in models and a sentence saying why.
+- **The choice:** `choose` puts the id in the user's preferences, node
+  `com/dframework/ai`, key `openrouter.model`. `model()` reads it on each
+  call, so one choice holds in every Cartridge and the next time the
+  application starts.
+- **Narrowing:** `AiModel.narrow(models, typed, keep)` keeps the models
+  whose id or name contains every typed word, with capitals ignored. The
+  current choice always comes first, so the dropdown can't lose it.
+
+**The explain panes.** `DExplainPane` and `FxExplainPane` ask the assistant
+for `modelChoice()`. When it has one, a `ModelPicker` row goes above the
+disclosure:
+- **The parts:** a dropdown of ids, and a box that narrows it. The list
+  loads off the event thread, and until then the dropdown holds only the
+  current choice.
+- **Narrowing never chooses:** typing doesn't change the model. Picking
+  from the list does. In Swing, `JComboBox.isTableCellEditor` stops arrow
+  keys choosing as they move through the open list.
+- **After a choice:** the box clears and the disclosure follows the new
+  model.
+- **While an explanation runs,** the row is disabled.
+
+Claude's assistant has no `modelChoice()`, so it gets no row.
+
+**Through a gateway.** `AiAssistant.gateway()` (here `"OpenRouter"`)
+changes `ExplainReport`:
+- **The disclosure** fits one line: "Explaining sends the command and its
+  output to OpenRouter, for anthropic/claude-opus-5.5." At 1000×640 the
+  longer form was cut off in Swing.
+- **The idle text,** which wraps, adds that OpenRouter passes them to the
+  company that makes the model.
+- **The footer** says "Answered by … through OpenRouter".
+- **The audit entry** gains `"gateway": "OpenRouter"`.
+
+Without a gateway, every word is as before.
+
+**Testing OpenRouter without a key, the internet or credit.**
+`OpenRouterAssistantTest` runs a fake OpenRouter on this computer that
+answers `/api/v1/messages` and `/api/v1/models`, using a made-up key. It
+checks:
+- **The request:** the path, the bearer token, the chosen model, no
+  `x-api-key`, no beta header and no `fallbacks`.
+- **The model list:** `:batch` entries left out, the list loaded only once,
+  the choice remembered by a second instance, and the built-in list after a
+  500, a closed port or a page that isn't JSON.
+- **Errors:** 401, 402, 400, 404 and 500, with the key appearing in none of
+  the messages, causes or audit details, even when the fake echoes it back.
+- **The route:** OpenRouter with a key, Claude without, and both variables
+  named when neither is set.
+
+`DExplainPaneTest` and `FxExplainPaneTest` drive the Model row with a
+stand-in assistant. Both demos were also tried at 1000×640 with a made-up
+key and the real model list, without pressing Explain:
+- narrowing and picking, with the mouse and with the keyboard;
+- the choice carried from the Swing demo to the JavaFX one;
+- with no keys set, Claude's tab, with no row, and the hint naming both
+  variables.
 
 ### 6.21 Shared tool-plugin components (`exec`, `DExplainPane`)
 
@@ -3098,7 +3213,7 @@ now is Erin's `notes`.
 
 ## 7. Testing strategy
 
-**1070 tests**, all run by `./gradlew build`, at home and on GitHub.
+**1097 tests**, all run by `./gradlew build`, at home and on GitHub.
 DFramework Web has 154 more of its own, run by `npm test` in `web/` with
 Vitest and jsdom.
 
@@ -3307,6 +3422,7 @@ static void requireDisplay() {
 | one plugin opening another | `DPluginHostTest` and `FxPluginHostTest` open a plugin that understands one key, ignores another and throws on a third |
 | App Manager's views | `AppsPluginTest` (Swing and JavaFX) mounts the plugin on an engine pointed at a throwaway home, answers its questions through hooks, and starts, quits and resets the test app, checking the command preview, the audit records and the status line |
 | calling Claude | a local fake Messages API serving server-sent events (`ClaudeAssistantTest`), and stand-in assistants (`DExplainPaneTest`, `FxExplainPaneTest`, which streams, stops and sends nothing without credentials) |
+| calling OpenRouter | a fake OpenRouter on this computer answering the Messages API and the model list (`OpenRouterAssistantTest`), with a made-up key; stand-in assistants with a choice of models drive the Model row (`DExplainPaneTest`, `FxExplainPaneTest`) |
 | JavaFX toasts | `DToast.setAnimated(false)`, then checks where each toast sits on screen (`DToastTest`) |
 | JavaFX Git Browser | `GitPluginTest` mounts the plugin in a real `FxPluginHost`, builds a two-commit repository in a temporary folder, and waits until the view is idle (chained commands included) before checking the output, graph, trail and audit records |
 | JavaFX commit graph | `DCommitGraphTest` lays the graph out in a scene that is never shown and reads the `Path` and `Circle` shapes each row draws, and the badge labels |
@@ -3613,9 +3729,20 @@ list was given half the height.
   (`--add-modules=ALL-MODULE-PATH`). Plugins and the AI assistant are found
   through `ServiceLoader`, so service binding brings in their modules. But
   nothing `requires` the Anthropic SDK, whose jars are automatic modules, so
-  without the flag `ClaudeAssistant` loads and then can't find the SDK's
+  without the flag the assistant loads and then can't find the SDK's
   classes. An application hosting `dframework-ai` on the module path needs
   the same flag, or `--add-modules` naming the SDK's modules.
+- **OpenRouter hasn't been called for real.** Everything was tested against
+  a fake on this computer. Dale's key wasn't used, and no credit was spent.
+  OpenRouter's own guide says its Anthropic-style endpoint is "only
+  guaranteed" with Anthropic's own models. Explanations are plain text, with
+  no tools, so other companies' models should work, but they haven't been
+  tried.
+- **The key and the route are read once,** when the application starts.
+  Setting or changing `OPENROUTER_API_KEY` needs a restart. The model list
+  is also loaded once per run.
+- **The built-in model list is a snapshot** of 24 December 2026. It's only
+  for when the full list can't be loaded, and its ids can go out of date.
 - **App Manager is tested on GNOME** (Zorin OS 18) and, for Windows, only
   against a sample listing and GitHub's Windows computers so far. On Linux it sees your own processes and
   systemd *user* services, and it can't manage system services, which need
