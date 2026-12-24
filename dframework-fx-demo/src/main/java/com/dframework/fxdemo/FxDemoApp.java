@@ -39,6 +39,7 @@ import javafx.stage.Stage;
 import com.dframework.fx.DStage;
 import com.dframework.fx.button.DToggleSwitch;
 import com.dframework.fx.command.DCommandPalette;
+import com.dframework.fx.menu.DContextMenu;
 import com.dframework.fx.field.DTextField;
 import com.dframework.fx.layout.DCollapsiblePane;
 import com.dframework.fx.nav.DBreadcrumbBar.Crumb;
@@ -119,6 +120,8 @@ public final class FxDemoApp extends Application {
         DCommandPalette.install(stage)
                 .addOutlookBar(nav)
                 .addPluginHost(host);
+        // Right-click anywhere: Copy, Cut and Paste for the place clicked, then Command palette and About.
+        DContextMenu.install(stage, this::showAbout);
     }
 
     @Override
