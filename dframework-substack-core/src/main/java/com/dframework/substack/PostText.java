@@ -39,7 +39,7 @@ public final class PostText {
     private static final Pattern ALT = Pattern.compile("\\balt\\s*=\\s*\"([^\"]*)\"", Pattern.CASE_INSENSITIVE);
 
     private static final Map<String, String> ENTITIES = Map.ofEntries(Map.entry("amp", "&"), Map.entry("lt", "<"),
-            Map.entry("gt", ">"), Map.entry("quot", "\""), Map.entry("apos", "'"), Map.entry("nbsp", " "),
+            Map.entry("gt", ">"), Map.entry("quot", "\""), Map.entry("apos", "'"), Map.entry("nbsp", "\u00a0"),
             Map.entry("ndash", "\u2013"), Map.entry("mdash", "\u2014"), Map.entry("hellip", "\u2026"),
             Map.entry("lsquo", "\u2018"), Map.entry("rsquo", "\u2019"), Map.entry("ldquo", "\u201c"),
             Map.entry("rdquo", "\u201d"), Map.entry("copy", "\u00a9"), Map.entry("reg", "\u00ae"),
@@ -67,6 +67,7 @@ public final class PostText {
     static String toText(String html) {
         StringBuilder out = new StringBuilder();
         int pre = 0;
+        int item = 0;   // inside a list item, whose paragraphs stay on its line
         int i = 0;
         int n = html.length();
         while (i < n) {
@@ -105,7 +106,10 @@ public final class PostText {
             switch (name) {
                 case "br" -> out.append('\n');
                 case "li" -> {
-                    if (!closing) {
+                    if (closing) {
+                        item = Math.max(item - 1, 0);
+                    } else {
+                        item++;
                         out.append("\n\u2022 ");
                     }
                 }
@@ -117,7 +121,11 @@ public final class PostText {
                 }
                 case "td", "th" -> out.append(' ');
                 default -> {
-                    if (BLOCKS.contains(name)) {
+                    if (BLOCKS.contains(name) && item > 0 && (name.equals("p") || name.equals("div"))) {
+                        if (!out.isEmpty() && !Character.isWhitespace(out.charAt(out.length() - 1))) {
+                            out.append(' ');
+                        }
+                    } else if (BLOCKS.contains(name)) {
                         out.append("\n\n");
                         if (name.equals("pre")) {
                             pre += closing ? -1 : 1;
