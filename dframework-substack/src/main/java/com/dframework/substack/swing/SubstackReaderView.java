@@ -173,6 +173,8 @@ final class SubstackReaderView extends JPanel {
             }
         });
 
+        applyIcons();
+        SwingIcons.onChange(this::applyIcons);
         showPublications();
         showPosts();
         busy(false);
@@ -186,12 +188,6 @@ final class SubstackReaderView extends JPanel {
         refresh.setIcon(SwingIcons.small("refresh", 16).orElse(null));
         remove.setIcon(SwingIcons.small("remove", 16).orElse(null));
         clearSubject.setIcon(SwingIcons.small("clear", 16).orElse(null));
-    }
-
-    @Override
-    public void addNotify() {
-        super.addNotify();
-        applyIcons();
     }
 
     static JTextArea sentence() {
