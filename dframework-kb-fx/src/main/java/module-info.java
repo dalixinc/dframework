@@ -7,6 +7,7 @@ module com.dframework.kb.fx {
     requires com.dframework.kb;
 
     provides com.dframework.fx.plugin.FxPlugin with
+            com.dframework.kb.fx.ControlMKnowledgePlugin,
             com.dframework.kb.fx.JavaKnowledgePlugin,
             com.dframework.kb.fx.SecurityKnowledgePlugin;
 }

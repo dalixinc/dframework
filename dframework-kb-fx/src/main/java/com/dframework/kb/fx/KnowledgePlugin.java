@@ -12,7 +12,8 @@ import com.dframework.kb.KnowledgeBaseInfo;
 
 /**
  * A Knowledge Base entry, for JavaFX: listed under Knowledge Base on the Outlook bar, it opens its article. The
- * entries themselves are {@link JavaKnowledgePlugin} and {@link SecurityKnowledgePlugin}.
+ * entries themselves are {@link ControlMKnowledgePlugin}, {@link JavaKnowledgePlugin} and
+ * {@link SecurityKnowledgePlugin}.
  */
 abstract class KnowledgePlugin implements FxPlugin {
 

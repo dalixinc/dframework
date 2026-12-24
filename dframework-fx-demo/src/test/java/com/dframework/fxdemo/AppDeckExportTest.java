@@ -139,7 +139,7 @@ class AppDeckExportTest {
     void exportsAnAppDeckHoldingEveryCartridge() throws Exception {
         List<String> all = FxPluginHost.discover().stream().map(p -> p.id()).distinct().sorted().toList();
         assertThat(all).contains("com.dframework.time", "com.dframework.sig", "com.dframework.certs",
-                "com.dframework.connectors", "com.dframework.kb.java", "com.dframework.kb.security");
+                "com.dframework.connectors", "com.dframework.kb.controlm", "com.dframework.kb.java", "com.dframework.kb.security");
         Path zip = temp.resolve("everything-fx.zip");
         AppDeckExporter.export(new ExportRequest(deck("everything", "Everything", all), FxPluginHost.discover(),
                 ExportKind.DESKTOP, Toolkit.JAVAFX, false, AdminItem.usual(), Optional.empty(), zip, false), line -> { });

@@ -81,11 +81,14 @@ class KnowledgePluginTest {
 
     @Test
     void bothEntriesAreListedUnderKnowledgeBase() {
-        List<DPlugin> plugins = List.of(new JavaKnowledgePlugin(), new SecurityKnowledgePlugin());
-        assertThat(plugins).extracting(DPlugin::name).containsExactly("Java Knowledge", "Security Knowledge");
+        List<DPlugin> plugins = List.of(new ControlMKnowledgePlugin(), new JavaKnowledgePlugin(),
+                new SecurityKnowledgePlugin());
+        assertThat(plugins).extracting(DPlugin::name)
+                .containsExactly("Control-M Knowledge", "Java Knowledge", "Security Knowledge");
         assertThat(plugins).extracting(DPlugin::category).containsOnly(KnowledgeBaseInfo.CATEGORY);
         assertThat(KnowledgeBaseInfo.CATEGORY).isEqualTo("Knowledge Base");
-        assertThat(plugins).extracting(DPlugin::id).containsExactly("com.dframework.kb.java", "com.dframework.kb.security");
+        assertThat(plugins).extracting(DPlugin::id)
+                .containsExactly("com.dframework.kb.controlm", "com.dframework.kb.java", "com.dframework.kb.security");
         assertThat(plugins).allSatisfy(p -> {
             assertThat(p.iconUrl()).isNotNull();
             assertThat(p.description()).isNotBlank();
@@ -138,6 +141,21 @@ class KnowledgePluginTest {
             String text = view.page().getDocument().getText(0, view.page().getDocument().getLength());
             assertThat(text).contains("When SSL Kicks Off", "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384",
                     "Harvest Now, Decrypt Later");
+            return null;
+        });
+    }
+
+    @Test
+    void controlMKnowledgeOpensTheControlMArticle() throws Exception {
+        KnowledgeView view = view(new ControlMKnowledgePlugin());
+        onEdt(() -> {
+            assertThat(view.article().orElseThrow().title())
+                    .isEqualTo("Control-M: BMC's Workload Orchestration System (Version 2)");
+            assertThat(view.sourceText()).contains("Una").contains("control-m/control-m-v2.md");
+            assertThat(view.contentsList().getModel().getSize()).isGreaterThan(60);
+            String text = view.page().getDocument().getText(0, view.page().getDocument().getLength());
+            assertThat(text).contains("A Short History of Control-M", "\"Type\": \"Job:FileTransfer\"",
+                    "ctm run <jobDefinitionsFile>", "foo: command not found");
             return null;
         });
     }

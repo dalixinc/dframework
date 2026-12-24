@@ -11,7 +11,8 @@ import com.dframework.swing.plugin.PluginContext;
 
 /**
  * A Knowledge Base entry, for Swing: listed under Knowledge Base on the Outlook bar, it opens its article. The
- * entries themselves are {@link JavaKnowledgePlugin} and {@link SecurityKnowledgePlugin}.
+ * entries themselves are {@link ControlMKnowledgePlugin}, {@link JavaKnowledgePlugin} and
+ * {@link SecurityKnowledgePlugin}.
  */
 abstract class KnowledgePlugin implements DPlugin {
 

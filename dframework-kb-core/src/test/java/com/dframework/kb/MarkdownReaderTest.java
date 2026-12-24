@@ -231,6 +231,31 @@ class MarkdownReaderTest {
     }
 
     @Test
+    void everyLinkInTheControlMArticleFindsItsHeading() {
+        assertEveryLinkFindsItsHeading(KnowledgeArticle.CONTROL_M.read().orElseThrow(), 15);
+    }
+
+    @Test
+    void theControlMArticleReadsWhole() {
+        Article controlM = KnowledgeArticle.CONTROL_M.read().orElseThrow();
+        assertThat(controlM.title()).isEqualTo("Control-M: BMC's Workload Orchestration System (Version 2)");
+        assertThat(controlM.contents()).extracting(Block.Heading::plainText)
+                .contains("1. What Control-M Is", "10. Getting Results Back After Triggering Work",
+                        "11.3 A Worked Failure: The Log and the Output Side by Side",
+                        "12. Managed File Transfer, Including SFTP", "15. Sources");
+        assertThat(controlM.blocks()).filteredOn(Block.Table.class::isInstance).hasSize(12);
+        assertThat(controlM.blocks()).filteredOn(b -> b instanceof Block.CodeBlock c && c.isDiagram()).hasSize(11);
+        assertThat(controlM.blocks()).filteredOn(b -> b instanceof Block.CodeBlock c && "json".equals(c.language()))
+                .hasSize(7);
+        // A command's placeholder in angle brackets stays as written, in code and in a table.
+        assertThat(controlM.blocks()).anySatisfy(b -> assertThat(b).isInstanceOfSatisfying(Block.CodeBlock.class,
+                c -> assertThat(c.code()).contains("ctm run job:log::get \"<jobId of the failed job>\"")));
+        assertThat(controlM.blocks()).anySatisfy(b -> assertThat(b).isInstanceOfSatisfying(Block.Table.class,
+                t -> assertThat(t.rows()).anySatisfy(r -> assertThat(Inline.plain(r.get(0)))
+                        .isEqualTo("ctm run <jobDefinitionsFile>"))));
+    }
+
+    @Test
     void theSecurityArticleReadsWhole() {
         Article security = KnowledgeArticle.SECURITY.read().orElseThrow();
         assertThat(KnowledgeArticle.SECURITY.isAvailable()).isTrue();
@@ -251,7 +276,7 @@ class MarkdownReaderTest {
         assertThat(unwritten.isAvailable()).isFalse();
         assertThat(unwritten.read()).isEmpty();
         assertThat(KnowledgeArticle.all()).extracting(KnowledgeArticle::name)
-                .containsExactly("Java Knowledge", "Security Knowledge");
+                .containsExactly("Control-M Knowledge", "Java Knowledge", "Security Knowledge");
         assertThat(KnowledgeArticle.all()).allSatisfy(a -> {
             assertThat(a.isAvailable()).isTrue();
             assertThat(a.iconUrl()).isNotNull();
