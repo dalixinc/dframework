@@ -348,6 +348,39 @@ class ConnectorsDemoPluginTest {
         assertThat(audit.recent()).hasSize(recorded);
     }
 
+    /** One Clear on the REST API tab, on the request row beside Send, where it's seen without hunting. */
+    @Test
+    void restClearIsBesideSendAndTheOnlyOne() throws Exception {
+        ConnectorsDemoView view = view();
+        assertThat(onFx(() -> view.rest.lookupAll(".button").stream()
+                .filter(n -> n instanceof javafx.scene.control.Button b && "Clear".equals(b.getText())).count()))
+                .isEqualTo(1L);
+        assertThat(onFx(() -> view.rest.clearButton().getParent() == view.rest.sendButton().getParent())).isTrue();
+    }
+
+    /** After a request that failed, Clear empties the message about it as well, and keeps the request. */
+    @Test
+    void clearEmptiesTheMessageAfterARequestFails() throws Exception {
+        int closed;
+        try (ServerSocket s = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
+            closed = s.getLocalPort();
+        }
+        ConnectorsDemoView view = view();
+        String address = "http://127.0.0.1:" + closed + "/api/books";
+        run(() -> view.rest.setRequest("GET", address, "Accept: application/json", ""));
+        run(view.rest::send);
+        idle(view);
+        assertThat(onFx(view.rest::message)).isNotBlank();
+
+        run(() -> view.rest.clearButton().fire());
+        assertThat(onFx(view.rest::message)).isEmpty();
+        assertThat(onFx(view.rest::status)).isBlank();
+        assertThat(onFx(view.rest::responseBody)).isEmpty();
+        assertThat(onFx(view.rest::method)).isEqualTo("GET");
+        assertThat(onFx(view.rest::address)).isEqualTo(address);
+        assertThat(onFx(view.rest::requestHeaders)).isEqualTo("Accept: application/json");
+    }
+
     /**
      * In a real window, Clear hands the focus back to the SQL text, or to the address. It asks the scene for its
      * focus owner, because on some displays (GitHub's Macs) the test's window never becomes the active one.

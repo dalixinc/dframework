@@ -126,7 +126,10 @@ final class RestTab extends JPanel {
         JPanel requestRow = new JPanel(new BorderLayout(6, 0));
         requestRow.add(method, BorderLayout.WEST);
         requestRow.add(address, BorderLayout.CENTER);
-        requestRow.add(send, BorderLayout.EAST);
+        JPanel sendAndClear = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
+        sendAndClear.add(send);
+        sendAndClear.add(clear);
+        requestRow.add(sendAndClear, BorderLayout.EAST);
         JPanel top = new JPanel();
         top.setLayout(new BoxLayout(top, BoxLayout.Y_AXIS));
         for (JPanel p : List.of(apiRow, tryRow, requestRow)) {
@@ -147,10 +150,7 @@ final class RestTab extends JPanel {
         headerTable.setEmptyText("The response's headers appear here.");
         response.addTab("Headers", new JScrollPane(headerTable));
         JPanel responseBox = new JPanel(new BorderLayout(0, 4));
-        JPanel statusRow = new JPanel(new BorderLayout(8, 0));
-        statusRow.add(status, BorderLayout.CENTER);
-        statusRow.add(clear, BorderLayout.EAST);
-        responseBox.add(statusRow, BorderLayout.NORTH);
+        responseBox.add(status, BorderLayout.NORTH);
         responseBox.add(response, BorderLayout.CENTER);
         JPanel requestBox = new JPanel(new BorderLayout(0, 4));
         requestBox.add(new JLabel("Request"), BorderLayout.NORTH);
@@ -415,6 +415,10 @@ final class RestTab extends JPanel {
 
     JButton clearButton() {
         return clear;
+    }
+
+    JButton sendButton() {
+        return send;
     }
 
     boolean addressHasFocus() {

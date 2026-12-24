@@ -400,7 +400,8 @@ third-party dependencies, so the Kunststoff problem doesn't arise there.
   each pull request raises the third number (4.4.1, 4.4.2, …) until Dale
   calls for 4.5.0, so a build that's behind is easy to spot. 4.4.1
   brought Connectors Demo, 4.4.2 its Clear buttons, and 4.4.3 the
-  newer FlatLaf (3.8) and Anthropic Java SDK (3.18.0).
+  newer FlatLaf (3.8) and Anthropic Java SDK (3.18.0), and 4.4.4 moved the
+  REST API tab's Clear beside Send.
   `-SNAPSHOT` isn't used while the library is only built from source.
 
 ---

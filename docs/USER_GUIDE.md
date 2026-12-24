@@ -104,7 +104,7 @@ repositories {
     mavenCentral()
 }
 dependencies {
-    implementation("com.dframework:dframework-swing:4.4.3")
+    implementation("com.dframework:dframework-swing:4.4.4")
 }
 ```
 
@@ -113,7 +113,7 @@ dependencies {
 <dependency>
     <groupId>com.dframework</groupId>
     <artifactId>dframework-swing</artifactId>
-    <version>4.4.3</version>
+    <version>4.4.4</version>
 </dependency>
 ```
 
@@ -3019,13 +3019,17 @@ DELETE) and type an **address**. The **Headers** box takes one header a
 line, such as `Accept: application/json`; the **Body** box is sent with POST,
 PUT and DELETE, as JSON unless a `Content-Type` header says otherwise. Press
 **Send**. It shows the status and time, such as *200 OK, in 12 ms*, the
-body, and the headers. **Clear**, beside the status, empties the status, the
-body, the headers and the message above the request, and keeps the request
-as you typed it (method, address, headers and body). A sample API that's
-running keeps running. It waits 5 seconds at most; when nothing answers, it
+body, and the headers. It waits 5 seconds at most; when nothing answers, it
 says so:
 
 > Nothing answered at http://127.0.0.1:8765. Is the sample API running?
+
+**Clear**, beside **Send** on the request row, empties the response: the
+status, the body, the headers and any message above the request, such as the
+one above. It keeps the request as you typed it (method, address, headers and
+body), and the example chosen under **Try**; a sample API that's running keeps
+running. It's off while a request is on its way, and afterwards the keyboard
+focus is back in the address, ready for the next one.
 
 You can also call any other API you can reach. The values of secret headers
 (`Authorization`, cookies, sessions, API keys such as `X-Api-Key`, and names
@@ -3155,8 +3159,8 @@ DFramework's own text, such as dialog titles and validation messages, is in
 ### The version: `DFramework.version()`
 
 ```java
-String v = DFramework.version();               // "4.4.3"
-JLabel about = new JLabel(DFramework.nameAndVersion());   // "DFramework 4.4.3"
+String v = DFramework.version();               // "4.4.4"
+JLabel about = new JLabel(DFramework.nameAndVersion());   // "DFramework 4.4.4"
 ```
 
 The build stamps the version from `gradle.properties` into the jar, so it
@@ -3282,7 +3286,7 @@ else, it says it can't find a lock file.
   If it was built before the latest changes, after a `git pull` say, the
   screen says so: the page would be the old version. Run `npm run build`
   again. The version on the page's status bar, such as **DFramework Web
-  4.4.3**, shows which build you have.
+  4.4.4**, shows which build you have.
 - **While changing it:** `npm run dev` in `web/`, then open the address Vite
   prints, usually `http://localhost:5173/`. Changes show at once.
 - **Anywhere else:** `web/dist` is plain files, so any static web server
