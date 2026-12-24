@@ -47,7 +47,11 @@ final class RestTab extends JPanel {
     static final String ADDRESS = "rest.address";
 
     /** A request to try, against the sample API. */
-    record Example(String name, String method, String path) {
+    record Example(String name, String method, String path, String body) {
+        Example(String name, String method, String path) {
+            this(name, method, path, "");
+        }
+
         @Override
         public String toString() {
             return name;
@@ -60,7 +64,10 @@ final class RestTab extends JPanel {
             new Example("A book that isn't there (404)", "GET", "books/999"),
             new Example("All authors", "GET", "authors"),
             new Example("Health check", "GET", "health"),
-            new Example("A POST it refuses (405)", "POST", "books"));
+            new Example("A POST it refuses (405)", "POST", "books"),
+            new Example("Books in one genre (a query in the address)", "GET", "books?genre=Mystery"),
+            new Example("A POST it accepts (201, the body comes back)", "POST", "echo",
+                    "{\"title\": \"Emma\", \"author\": \"Jane Austen\", \"year\": 1815}"));
 
     private final ConnectorsDemoView view;
     private final JLabel apiStatus = new JLabel(" ");
@@ -166,6 +173,9 @@ final class RestTab extends JPanel {
             if (examples.getSelectedItem() instanceof Example ex) {
                 method.setSelectedItem(ex.method());
                 address.setText(sampleBase() + ex.path());
+                if (!ex.body().isEmpty()) {
+                    body.setText(ex.body());
+                }
             }
         });
         method.addActionListener(e -> view.updateUnderTheHood());

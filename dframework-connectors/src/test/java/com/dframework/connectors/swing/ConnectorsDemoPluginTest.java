@@ -334,6 +334,35 @@ class ConnectorsDemoPluginTest {
         assertThat(audit.recent()).hasSize(recorded);
     }
 
+    /** The two newer requests under Try: a query in the address, and a POST the sample API accepts. */
+    @Test
+    void triesAQueryAndAPostTheSampleApiAccepts() throws Exception {
+        ConnectorsDemoView view = view();
+        run(() -> view.rest.setApiPort(0));
+        run(view.rest::startApi);
+        String base = onEdt(() -> view.apiDesk.sampleApi().orElseThrow().base());
+        int query = RestTab.EXAMPLES.size() - 2;
+        int post = RestTab.EXAMPLES.size() - 1;
+
+        run(() -> view.rest.pick(query));
+        assertThat(onEdt(view.rest::method)).isEqualTo("GET");
+        assertThat(onEdt(view.rest::address)).isEqualTo(base + "books?genre=Mystery");
+        run(view.rest::send);
+        idle(view);
+        assertThat(onEdt(view.rest::status)).startsWith("200 OK");
+        assertThat(onEdt(view.rest::responseBody)).contains("A Study in Scarlet", "The Hound of the Baskervilles")
+                .doesNotContain("Emma");
+
+        run(() -> view.rest.pick(post));
+        assertThat(onEdt(view.rest::method)).isEqualTo("POST");
+        assertThat(onEdt(view.rest::address)).isEqualTo(base + "echo");
+        assertThat(onEdt(view.rest::requestBody)).contains("\"title\": \"Emma\"");
+        run(view.rest::send);
+        idle(view);
+        assertThat(onEdt(view.rest::status)).startsWith("201 Created");
+        assertThat(onEdt(view.rest::responseBody)).contains("\"received\":", "Emma", "\"stored\":false");
+    }
+
     /** One Clear on the REST API tab, on the request row beside Send, where it's seen without hunting. */
     @Test
     void restClearIsBesideSendAndTheOnlyOne() throws Exception {
