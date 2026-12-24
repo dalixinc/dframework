@@ -414,8 +414,8 @@ third-party dependencies, so the Kunststoff problem doesn't arise there.
   REST API tab's Clear beside Send, 4.4.5 gave the sample API a genre
   query and a POST it accepts, 4.4.6 brought Substack RSS reader, and
   4.4.7 Explain with AI through OpenRouter, with a Model dropdown, and
-  4.4.8 the REST API tab's Clear request and Clear all, and 4.4.9 the
-  right-click menu.
+  4.4.8 the REST API tab's Clear request and Clear all, 4.4.9 the
+  right-click menu, and 4.4.10 the training deck in `docs/training/`.
   `-SNAPSHOT` isn't used while the library is only built from source.
 
 ---
