@@ -70,7 +70,7 @@ build (`UserGuideExamplesTest`), so they can't drift from the API.
 | `dframework-substack` | **Substack RSS reader**, a plugin for Swing: the public feeds of the Substack publications you add, with no sign-in, filtered by publication and subject |
 | `dframework-substack-fx` | **Substack RSS reader** for JavaFX: the same tool, settings and audit history as the Swing plugin |
 | `dframework-kb-core` | Knowledge Base's engine, with no user interface: the articles copied from the Image 7 knowledge base, and a reader for the Markdown they're written in |
-| `dframework-kb` | **Knowledge Base** for Swing: *Java Knowledge* and *Security Knowledge*, in their own group on the Outlook bar, each opening its article |
+| `dframework-kb` | **Knowledge Base** for Swing: *Control-M Knowledge*, *Java Knowledge* and *Security Knowledge*, in their own group on the Outlook bar, each opening its article |
 | `dframework-kb-fx` | **Knowledge Base** for JavaFX: the same entries and articles |
 | `dframework-time-core` | Time in Java's engine, with no user interface: the lessons, the snippet runner (`javax.tools`, in memory), Java syntax colouring and what it reports |
 | `dframework-time` | **Time in Java**, a plugin for talks: Java's date and time APIs from 1996 to today, then GPS and Einstein, every example compiled and run live |
@@ -291,8 +291,10 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   **The Knowledge Base** is its own group on the Outlook bar. *Java
   Knowledge* opens Una's article on Java's history from Java 1.0 to Java 27,
   with a contents list to go to any heading; *Security Knowledge* opens Una's
-  article on computer security's history from SSL to post-quantum TLS. The
-  articles come from
+  article on computer security's history from SSL to post-quantum TLS; and
+  *Control-M Knowledge* opens Una's deep dive into BMC's Control-M, from its
+  parts and scheduling to jobs as code, reading results and logs, and SFTP
+  file transfer. The articles come from
   `dalixinc/image7-knowledge-base` and are copied in, so they open with no
   internet.
   **The Plugin Manager** (`DPluginManager`, `FxPluginManager`) lists what's
@@ -350,7 +352,7 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   and plugins name theirs with `iconId()`. Both demos have it under
   *Theme › Icon Set*.
 - **`DFramework.version()`**: the library's version, stamped by the build
-  from `gradle.properties` (now 4.4.12). Both demos show it at the right of
+  from `gradle.properties` (now 4.4.13). Both demos show it at the right of
   the status bar, and so does DFramework Web's and in *Help › About DFramework*.
 
 ## DFramework Web
