@@ -66,7 +66,8 @@ public final class FeedParser {
             String subtitle = PostText.read(text(item, null, "description"), "").text();
             String html = text(item, CONTENT, "encoded");
             PostText.Result body = PostText.read(html, text(item, null, "link"));
-            if (body.text().isBlank()) {   // nothing but a "Read more" link, or no content:encoded at all
+            if (body.text().codePoints().noneMatch(Character::isLetterOrDigit)) {
+                // nothing but "..." and a "Read more" link, or no content:encoded at all
                 body = new PostText.Result(subtitle, true);
             }
             posts.add(new Post(uri, name, text(item, null, "title").strip(), text(item, null, "link").strip(),
