@@ -424,6 +424,8 @@ third-party dependencies, so the Kunststoff problem doesn't arise there.
   REST API tab's Clear beside Send, 4.4.5 gave the sample API a genre
   query and a POST it accepts, 4.4.6 brought Substack RSS reader, and
   4.4.7 Explain with AI through OpenRouter, with a Model dropdown, and
+  4.4.8 the REST API tab's Clear request and Clear all, 4.4.9 the
+  right-click menu, 4.4.10 the training deck in `docs/training/`, and
   4.4.11 the Knowledge Base.
   `-SNAPSHOT` isn't used while the library is only built from source.
 
@@ -3128,11 +3130,17 @@ status, outcome, time), `sample-api-start`, `sample-api-stop` and
 driver, URL, every driver setting with the password as `••••••`, how it's
 read-only, the limits) or the request, then a `DCommandPane` or
 `FxCommandPane` with the statement or request line and the session's
-`connect`, `query` and `request` entries. Each tab's **Clear** (beside
-*Copy rows*, and beside the response's status) empties only what came back,
-and the message, and forgets the last result; it's off while a query or
-request runs, records nothing, closes no connection, and hands the focus to
-the SQL text or the address. Both are the screens' own: the engine is
+`connect`, `query` and `request` entries. The SQL tab's **Clear** (beside
+*Copy rows*) and the REST API tab's **Clear response** empty only what came
+back, and the message, and forget the last result. The REST API tab also has
+**Clear request**, which empties the request's headers and body and keeps
+the method, the address and the response, and **Clear all**, which does both.
+The three sit at the right of the Try row, above Send: on the request row
+they left the address a fifth of its width at 1000×640. Their tooltips are
+`ConnectorsReport.CLEAR_REQUEST_TIP`, `CLEAR_RESPONSE_TIP` and
+`CLEAR_ALL_TIP`, so both toolkits say the same. Every Clear is off while a
+query or request runs, records nothing, closes no connection, and hands the
+focus to the SQL text or the address. Both are the screens' own: the engine is
 unchanged. In JavaFX, Under the hood's
 content scrolls, so in a 1000×640 window it takes only its share. The
 screens' tests use a temporary sample database
@@ -3297,12 +3305,114 @@ renders the same blocks in its own toolkit.
   both entries' names and icons (`web/src/core/plugins.ts`) for App Deck
   previews. Their icon for now is Erin's `notes`.
 
+### 6.36 The right-click menu (`DContextMenu`, `ContextMenu.tsx`)
+
+One menu for a whole window, in three places that work alike:
+`com.dframework.swing.menu.DContextMenu`, `com.dframework.fx.menu.DContextMenu`
+and `web/src/shell/ContextMenu.tsx`. Installed once on the window, by the
+two demos (`DemoApp`, `FxDemoApp`), both App Deck windows (`DApplet`,
+`FxApplet`), and DFramework Web's two shells (`App`, `DeckApp`).
+
+**What it holds.** The menu is built afresh each time it opens, in three
+parts:
+
+1. **Editing:** Copy, Cut, Paste, Select all. JavaFX text boxes add Delete,
+   then Undo and Redo, which their built-in menu had.
+2. **Contributed groups:** what panels add for the place under the pointer,
+   each group between separators.
+3. **The app's:** Command palette and About.
+
+Editing items are never left out, only disabled, so the menu's shape doesn't
+jump about.
+
+**How it finds the place.**
+
+- **Swing:** one `AWTEventListener` for the whole application hears every
+  popup-trigger press or release, which is how a right-click reaches the menu
+  even over a label with no mouse listener. It finds the window's menu
+  through a client property on the `JRootPane`, the same way `DCommandPalette`
+  is found, then the deepest component at the point. Shift+F10 and the menu
+  key are bound on the root pane, `WHEN_IN_FOCUSED_WINDOW`.
+- **JavaFX:** an event filter on the window for `CONTEXT_MENU_REQUESTED`,
+  which JavaFX sends for the mouse and the keyboard alike, and one for
+  `MOUSE_PRESSED` to move the focus and caret. The target is the picked
+  node; the nearest `Control` around it says whether it's a text box.
+- **Web:** one `contextmenu` listener on the document.
+
+**Focus first.** The right-click moves the focus to the place clicked, and
+in a text box the caret, unless the click lands in the selection, so the
+selection survives a right-click. Swing uses `viewToModel2D`; JavaFX the
+public text skins' `getIndex`; the browser does it itself. Swing also
+selects the table row or list item under the pointer when it isn't
+selected.
+
+**Copy, Cut and Paste.**
+
+- **Swing:** `TransferHandler`'s copy, cut and paste actions, run with the
+  component as the source, exactly what the keys do. Headless, Swing gives
+  those actions a private clipboard, which is how the tests run without a
+  screen. Tables, lists and trees copy their selected rows the same way.
+  Paste is on wherever the text is editable: the clipboard isn't asked
+  first, as asking can stall on X11.
+- **JavaFX:** `TextInputControl`'s own `copy`, `cut`, `paste`.
+- **Web:** `navigator.clipboard.writeText` and `readText`. Cut and Paste
+  go in with `execCommand('delete' / 'insertText')`, so the page hears an
+  input event and Undo works, falling back to `setRangeText` and an input
+  event. Copy falls back to `execCommand('copy')` with the selection put
+  back.
+- **Password boxes** can't be copied or cut from, as with their keys.
+
+**One menu, never two.**
+
+- **A component the app gave its own menu keeps it:** a Swing
+  `getComponentPopupMenu()`, or a JavaFX `Control.getContextMenu()` on the
+  node or any ancestor. Command palette and About are added to its end
+  once, marked with a property. A JavaFX node with its own
+  `onContextMenuRequested` handler is left alone.
+- **JavaFX text boxes' built-in menu** is a skin's, shown only when the
+  request reaches the box. The window's filter consumes the request first,
+  so only this menu shows.
+- **On the web** the browser's menu is prevented, except with Shift held.
+
+**Small things that matter.**
+
+- Command palette and About run after the menu has closed: in Swing with
+  `invokeLater`, in JavaFX with `runLater`, on the web with a zero-delay
+  timeout after closing. Otherwise the palette asks for the focus while the
+  closing menu hands it back, and the palette's box ends up without it.
+- The JavaFX menu is anchored to the scene's root, not the node: a
+  `ContextMenu` takes its styles from its anchor, and a focused
+  `DTextField`'s yellow would colour the whole menu.
+- JavaFX items carry no accelerators: `ContextMenu` installs its items'
+  accelerators into the scene while it's open, where Shortcut+C would act on
+  the box the menu was opened for. Swing shows the keys beside its items,
+  where they're only a label.
+- `setAboutText` renames About for an App Deck ("About Disk Doctor"), whose
+  About box is its own.
+
+**Adding items for a place later.** Nothing adds items yet. A Cartridge,
+App Deck or panel will call:
+
+- **Swing:** `DContextMenu.addItems(component, (target, point) -> items)`,
+  with the deepest component and the point in it. Kept in a client property.
+- **JavaFX:** `DContextMenu.addItems(node, target -> items)`. Kept in the
+  node's properties.
+- **Web:** `addContextItems(element, target => items)`, or the
+  `useContextItems(ref, fn)` hook. Kept in a `WeakMap`.
+
+The menu walks from the target out to the window, asking each owner's
+contributors, nearest first, then the window's own (`menu.addItems(...)`).
+An empty list adds nothing, not an empty group. `removeItems` (or the
+function `addContextItems` returns) takes them back. A Cartridge reaches
+this through the components it already builds, so the plugin API is
+unchanged. The tests cover the order, the empty groups and the taking back.
+
 ---
 
 ## 7. Testing strategy
 
-**1122 tests**, all run by `./gradlew build`, at home and on GitHub.
-DFramework Web has 154 more of its own, run by `npm test` in `web/` with
+**1148 tests**, all run by `./gradlew build`, at home and on GitHub.
+DFramework Web has 165 more of its own, run by `npm test` in `web/` with
 Vitest and jsdom.
 
 ### Checks on GitHub
@@ -3718,6 +3828,15 @@ the end of its first line.
   first, but lower down it lists scattered matches (for example
   "Go to › Admin › Settings" for `go toast`). Pruning results below a
   fraction of the best score is a possible refinement.
+- **The web right-click menu replaces the browser's**, which has spelling
+  suggestions, translating, links, images and Inspect. Shift+right-click
+  still gives it. Paste needs the browser's leave to read the clipboard,
+  which a page that isn't `https` or `localhost` may not get; the menu then
+  says to press Ctrl+V. It was tried in jsdom only, not in a real browser
+  on this machine, which has none.
+- **The JavaFX right-click menu shows no shortcuts** beside its items (see
+  [§6.36](#636-the-right-click-menu-dcontextmenu-contextmenutsx)), and Cut
+  has no icon yet: Erin's set has none.
 - **Table highlighting uses HTML**, which is slower than plain text
   rendering. It's fine for thousands of rows, but very large tables may
   want `setHighlightMatches(false)`.

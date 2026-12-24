@@ -12,6 +12,9 @@ Java 21.
   every component, with examples.
 - **[Technical Manual](docs/TECHNICAL_MANUAL.md)**: architecture, design
   decisions, the traps we hit, and conventions for contributors.
+- **[Training deck](docs/training/)**: 23 slides with speaker notes, to
+  introduce DFramework to a group, as PowerPoint (opens in LibreOffice
+  Impress too) and PDF.
 
 Both are also published together as the *DFramework Handbook*, a pair of
 web pages generated from these files. To regenerate them after editing the
@@ -220,6 +223,13 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   ```
   JavaFX has the same palette, ranked by the same core code, with every
   plugin's commands and a "Go to" for each tab.
+- **`DContextMenu`**: right-click anywhere for Copy, Cut and Paste on the
+  place under the pointer, then Command palette and About. It moves the
+  focus there first. In Swing, JavaFX and DFramework Web, and built so a
+  Cartridge can add items for the place under the pointer:
+  ```java
+  DContextMenu.install(frame, () -> showAbout(frame));
+  ```
 - **Plugins** (`DPlugin`, `DPluginHost`): self-contained apps that a host
   finds on the classpath and displays, in the spirit of ActiveX controls.
   Each starts only when first opened, a plugin that fails is contained in
@@ -359,7 +369,7 @@ It needs [Node.js](https://nodejs.org/) 24 or 26 (long-term support; not 25). Fr
 ```sh
 cd web
 npm ci            # installs what package-lock.json lists
-npm test          # 154 tests
+npm test          # 165 tests
 npm run build     # makes web/dist, plain files any web server can serve
 ```
 
