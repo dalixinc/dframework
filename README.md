@@ -290,8 +290,9 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   plain text, with a note when the feed gives only part of a paid post.
   **The Knowledge Base** is its own group on the Outlook bar. *Java
   Knowledge* opens Una's article on Java's history from Java 1.0 to Java 27,
-  with a contents list to go to any heading; *Security Knowledge* says its
-  article isn't written yet. The articles come from
+  with a contents list to go to any heading; *Security Knowledge* opens Una's
+  article on computer security's history from SSL to post-quantum TLS. The
+  articles come from
   `dalixinc/image7-knowledge-base` and are copied in, so they open with no
   internet.
   **The Plugin Manager** (`DPluginManager`, `FxPluginManager`) lists what's
@@ -349,7 +350,7 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   and plugins name theirs with `iconId()`. Both demos have it under
   *Theme › Icon Set*.
 - **`DFramework.version()`**: the library's version, stamped by the build
-  from `gradle.properties` (now 4.4.11). Both demos show it at the right of
+  from `gradle.properties` (now 4.4.12). Both demos show it at the right of
   the status bar, and so does DFramework Web's and in *Help › About DFramework*.
 
 ## DFramework Web
