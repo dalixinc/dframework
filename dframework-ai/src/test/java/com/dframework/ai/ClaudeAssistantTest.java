@@ -189,9 +189,13 @@ class ClaudeAssistantTest {
     }
 
     @Test
-    void isFoundOnTheClasspath() {
-        assertThat(AiAssistant.discover()).get().isInstanceOf(ClaudeAssistant.class);
-        assertThat(AiAssistant.discover().get().model()).isEqualTo(ClaudeAssistant.DEFAULT_MODEL);
+    void isFoundOnTheClasspathWhenOpenRouterIsntSetUp() {
+        assertThat(AiAssistant.discover()).get().isInstanceOf(AutoAssistant.class);
+        String openRouterKey = System.getenv(OpenRouterAssistant.KEY_VARIABLE);
+        if (openRouterKey == null || openRouterKey.isBlank()) {
+            assertThat(((AutoAssistant) AiAssistant.discover().get()).chosen()).isInstanceOf(ClaudeAssistant.class);
+            assertThat(AiAssistant.discover().get().model()).isEqualTo(ClaudeAssistant.DEFAULT_MODEL);
+        }
     }
 
     @Test
