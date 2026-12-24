@@ -354,6 +354,42 @@ table.settings th,
 table.sample th { background: var(--bar); font-weight: 600; }
 table.sample { font-style: italic; }
 
+/* The right-click menu, like DContextMenu */
+.context-menu {
+  position: fixed;
+  z-index: 30;
+  min-width: 190px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  box-shadow: 0 6px 20px var(--shadow);
+  padding: 4px 0;
+}
+
+.context-group + .context-group { border-top: 1px solid var(--border); margin-top: 4px; padding-top: 4px; }
+
+.context-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: none;
+  border-radius: 0;
+  padding: 4px 14px;
+}
+
+.context-item:hover:not(:disabled),
+.context-item:focus-visible { background: var(--selection); color: #ffffff; outline: none; }
+.context-item:disabled { color: var(--muted); background: none; }
+
+.context-hint {
+  border-top: 1px solid var(--border);
+  margin-top: 4px;
+  padding: 4px 14px 2px;
+  color: var(--muted);
+  font-size: 0.85em;
+}
+
 /* The command palette */
 .palette-backdrop {
   position: fixed;

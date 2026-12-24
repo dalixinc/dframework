@@ -29,6 +29,7 @@ import com.dframework.core.icon.DIcons;
 import com.dframework.core.icon.IconSet;
 import com.dframework.swing.DFrame;
 import com.dframework.swing.command.DCommandPalette;
+import com.dframework.swing.menu.DContextMenu;
 import com.dframework.swing.nav.DBreadcrumbBar;
 import com.dframework.swing.nav.DBreadcrumbBar.Crumb;
 import com.dframework.swing.nav.DOutlookBar;
@@ -115,6 +116,7 @@ public final class DApplet {
                 .build();
         DCommandPalette palette = DCommandPalette.install(frame).addOutlookBar(bar);
         frame.setJMenuBar(menus(palette));
+        DContextMenu.install(frame, this::showAbout).setAboutText("About " + config.name());
         bar.setSelectedItem(bar.getGroups().get(0).getItems().get(0));
     }
 
@@ -220,8 +222,7 @@ public final class DApplet {
         JMenu help = new JMenu("Help");
         help.setMnemonic(KeyEvent.VK_H);
         JMenuItem about = new JMenuItem("About " + config.name());
-        about.addActionListener(e -> JOptionPane.showMessageDialog(frame, config.name() + "\n\nMade with "
-                + DFramework.nameAndVersion() + ".\nJava " + Runtime.version(), about.getText(), JOptionPane.INFORMATION_MESSAGE));
+        about.addActionListener(e -> showAbout());
         help.add(about);
 
         JMenuBar menus = new JMenuBar();
@@ -229,5 +230,11 @@ public final class DApplet {
         menus.add(theme);
         menus.add(help);
         return menus;
+    }
+
+    /** Help › About: the App Deck's name, and what it's made with. The right-click menu opens it too. */
+    private void showAbout() {
+        JOptionPane.showMessageDialog(frame, config.name() + "\n\nMade with " + DFramework.nameAndVersion()
+                + ".\nJava " + Runtime.version(), "About " + config.name(), JOptionPane.INFORMATION_MESSAGE);
     }
 }

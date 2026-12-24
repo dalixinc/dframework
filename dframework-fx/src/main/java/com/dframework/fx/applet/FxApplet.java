@@ -28,6 +28,7 @@ import com.dframework.core.icon.IconSet;
 import com.dframework.fx.DStage;
 import com.dframework.fx.FxIcons;
 import com.dframework.fx.command.DCommandPalette;
+import com.dframework.fx.menu.DContextMenu;
 import com.dframework.fx.nav.DBreadcrumbBar;
 import com.dframework.fx.nav.DBreadcrumbBar.Crumb;
 import com.dframework.fx.nav.DOutlookBar;
@@ -110,6 +111,7 @@ public final class FxApplet {
                 .rememberBounds("applet.fx." + config.id())
                 .build();
         DCommandPalette.install(stage).addOutlookBar(bar).addPluginHost(host);
+        DContextMenu.install(stage, this::showAbout).setAboutText("About " + config.name());
         bar.setSelectedItem(bar.getGroups().get(0).getItems().get(0));
     }
 
@@ -210,14 +212,17 @@ public final class FxApplet {
         theme.getItems().addAll(new SeparatorMenuItem(), icons);
 
         MenuItem about = new MenuItem("About " + config.name());
-        about.setOnAction(e -> {
-            Alert box = new Alert(Alert.AlertType.INFORMATION);
-            box.initOwner(stage);
-            box.setTitle(about.getText());
-            box.setHeaderText(config.name());
-            box.setContentText("Made with " + DFramework.nameAndVersion() + ".\nJava " + Runtime.version());
-            box.showAndWait();
-        });
+        about.setOnAction(e -> showAbout());
         return new MenuBar(new Menu("File", null, exit), theme, new Menu("Help", null, about));
+    }
+
+    /** Help › About: the App Deck's name, and what it's made with. The right-click menu opens it too. */
+    private void showAbout() {
+        Alert box = new Alert(Alert.AlertType.INFORMATION);
+        box.initOwner(stage);
+        box.setTitle("About " + config.name());
+        box.setHeaderText(config.name());
+        box.setContentText("Made with " + DFramework.nameAndVersion() + ".\nJava " + Runtime.version());
+        box.showAndWait();
     }
 }

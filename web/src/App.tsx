@@ -9,6 +9,7 @@ import { ICON_SETS, NO_ICONS, barIconSize, barIconUrl, flatUrl, loadCatalogue, t
 import { loadPrefs, savePrefs, type Prefs } from './core/prefs';
 import { Breadcrumbs } from './shell/Breadcrumbs';
 import { CommandPalette, newCommandSearch, opensPalette, type Command } from './shell/CommandPalette';
+import { ContextMenu } from './shell/ContextMenu';
 import { OutlookBar } from './shell/OutlookBar';
 import { Switch } from './shell/Switch';
 import { useToast } from './shell/Toasts';
@@ -208,6 +209,8 @@ export function App({ fetchText = fetchFromServer }: AppProps) {
       </footer>
 
       {paletteOpen && <CommandPalette commands={commands} search={search} onClose={() => setPaletteOpen(false)} />}
+      {/* Right-click anywhere. About is the Welcome screen, DFramework Web's About box. */}
+      <ContextMenu onPalette={() => setPaletteOpen(true)} onAbout={() => go(HOME)} />
     </div>
   );
 }
