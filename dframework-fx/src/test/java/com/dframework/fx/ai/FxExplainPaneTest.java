@@ -192,7 +192,7 @@ class FxExplainPaneTest {
 
         onFx(() -> picker.box().setValue(picker.box().getItems().get(1)));
         assertThat(ai.chosen()).isEqualTo("google/gemini-4-neon");
-        assertThat(onFx(pane::getDisclosureText)).startsWith("OpenRouter (google/gemini-4-neon).");
+        assertThat(onFx(pane::getDisclosureText)).endsWith("to OpenRouter, for google/gemini-4-neon.");
 
         onFx(() -> pane.explain("dig example.com", PROMPT));
         awaitAuditEntry();

@@ -37,18 +37,26 @@ public final class ExplainReport {
     }
 
     /**
-     * "Claude (claude-opus-5-5). Explaining sends the command and its output to Anthropic." Through a gateway it
-     * adds where the gateway sends them: "…to OpenRouter, which passes them to the model's company."
+     * "Claude (claude-opus-5-5). Explaining sends the command and its output to Anthropic." Through a gateway, short
+     * enough for one line: "Explaining sends the command and its output to OpenRouter, for anthropic/claude-opus-5.5."
      */
     public static String disclosure(AiAssistant ai) {
-        return ai.name() + " (" + ai.model() + "). Explaining sends the command and its output to " + ai.provider()
-                + (ai.gateway().isPresent() ? ", which passes them to the model's company." : ".");
+        return ai.gateway().isPresent()
+                ? "Explaining sends the command and its output to " + ai.provider() + ", for " + ai.model() + "."
+                : ai.name() + " (" + ai.model() + "). Explaining sends the command and its output to " + ai.provider() + ".";
     }
 
-    /** What the pane shows before anything is explained: how to start, or what to set up first. */
+    /**
+     * What the pane shows before anything is explained: how to start, or what to set up first. Through a gateway it
+     * also says that the gateway passes the prompt on to the model's company.
+     */
     public static String idle(AiAssistant ai) {
-        return ai.setupHint().orElse("Run a command, then press \"Explain with AI\" to have "
-                + ai.name() + " explain the result in plain English.");
+        return ai.setupHint().orElseGet(() -> ai.gateway()
+                .map(gateway -> "Run a command, then press \"Explain with AI\" to have the chosen model explain the"
+                        + " result in plain English. The command and its output go to " + gateway
+                        + ", which passes them to the company that makes the model.")
+                .orElse("Run a command, then press \"Explain with AI\" to have " + ai.name()
+                        + " explain the result in plain English."));
     }
 
     /** The footer while waiting for the answer. */

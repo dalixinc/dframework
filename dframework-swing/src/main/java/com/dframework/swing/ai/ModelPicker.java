@@ -166,6 +166,8 @@ final class ModelPicker extends JPanel {
     private void narrowed() {
         refill();
         if (filter.isFocusOwner() && box.isShowing() && !filter.getText().isBlank()) {
+            // Reopened, so the list is sized to what is left in it.
+            box.hidePopup();
             box.showPopup();
         }
     }

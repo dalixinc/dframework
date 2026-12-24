@@ -206,7 +206,7 @@ class DExplainPaneTest {
 
         SwingUtilities.invokeAndWait(() -> picker.box().setSelectedIndex(1));
         assertThat(ai.chosen()).isEqualTo("google/gemini-4-neon");
-        assertThat(panel[0].disclosureText()).startsWith("OpenRouter (google/gemini-4-neon).");
+        assertThat(panel[0].disclosureText()).endsWith("to OpenRouter, for google/gemini-4-neon.");
         assertThat(picker.filter().getText()).isEmpty();
         assertThat(shownIds(picker)).first().isEqualTo("google/gemini-4-neon");
 

@@ -143,8 +143,10 @@ class ExplainReportTest {
 
     @Test
     void throughAGatewayTheDisclosureFooterAndAuditSaySo() {
-        assertThat(ExplainReport.disclosure(OPENROUTER)).isEqualTo("OpenRouter (anthropic/claude-opus-5.5). Explaining"
-                + " sends the command and its output to OpenRouter, which passes them to the model's company.");
+        assertThat(ExplainReport.disclosure(OPENROUTER)).isEqualTo(
+                "Explaining sends the command and its output to OpenRouter, for anthropic/claude-opus-5.5.");
+        assertThat(ExplainReport.idle(OPENROUTER)).endsWith(
+                "The command and its output go to OpenRouter, which passes them to the company that makes the model.");
         ExplainReport report = new ExplainReport("dig", OPENROUTER, PROMPT);
 
         String footer = report.answered(new AiAnswer("ok", "anthropic/claude-opus-5.5", 10, 5, "end_turn", 1200));
