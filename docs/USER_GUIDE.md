@@ -59,11 +59,12 @@ containing a sortable, searchable table with a live row count.
 29. [The Substack RSS reader plugin](#29-the-substack-rss-reader-plugin)
 30. [The Knowledge Base](#30-the-knowledge-base)
 31. [Cartridge Builder](#31-cartridge-builder)
-32. [Building tool plugins: `CommandRunner`, `DCommandPane`, `DExplainPane`](#32-building-tool-plugins-commandrunner-dcommandpane-dexplainpane)
-33. [Resources: `DResources`](#33-resources-dresources)
-34. [DFramework Web: the dframework look in a browser](#34-dframework-web-the-dframework-look-in-a-browser)
-35. [Putting it together](#35-putting-it-together)
-36. [Tips, rules and FAQ](#36-tips-rules-and-faq)
+32. [Special Relativity](#32-special-relativity)
+33. [Building tool plugins: `CommandRunner`, `DCommandPane`, `DExplainPane`](#33-building-tool-plugins-commandrunner-dcommandpane-dexplainpane)
+34. [Resources: `DResources`](#34-resources-dresources)
+35. [DFramework Web: the dframework look in a browser](#35-dframework-web-the-dframework-look-in-a-browser)
+36. [Putting it together](#36-putting-it-together)
+37. [Tips, rules and FAQ](#37-tips-rules-and-faq)
 
 ---
 
@@ -107,7 +108,7 @@ repositories {
     mavenCentral()
 }
 dependencies {
-    implementation("com.dframework:dframework-swing:4.4.16")
+    implementation("com.dframework:dframework-swing:4.4.18")
 }
 ```
 
@@ -116,7 +117,7 @@ dependencies {
 <dependency>
     <groupId>com.dframework</groupId>
     <artifactId>dframework-swing</artifactId>
-    <version>4.4.16</version>
+    <version>4.4.18</version>
 </dependency>
 ```
 
@@ -186,6 +187,7 @@ Spectrum Jewels ([§33](#icons-dicons-swingicons-fxicons)):
 | | Signature Manager | Check a download's hash, or its GPG signature with the gpg on this computer, and see the keys on your GPG keyring |
 | | Connectors Demo | Try a SQL connector on a sample bookshop database (or a MySQL or PostgreSQL server), read-only unless you allow changes, and a REST API connector on a sample API |
 | | Substack RSS reader | Read the public feeds of the Substack publications you add, with no sign-in: hide and show publications, filter the posts by a subject, and read a post as plain text |
+| **Tutorials** | Special Relativity | A visual tutorial of Einstein's special relativity: type a speed, as a fraction of the speed of light, and see a moving rocket shorten and a moving clock slow down, with the Lorentz factor and graphs against speed (both demos) |
 | **Web** | DFramework Web | The browser version, in the repository's `web/` folder: served on this computer and opened in your browser (both demos) |
 
 Things to try:
@@ -277,6 +279,9 @@ Things to try:
   **Group** to `Bookshop` and pick the `search` **Icon**, then **Save**. A
   *Bookshop* group appears on the Outlook bar with *Book Finder* in it,
   working like any other Cartridge.
+- **Tutorials › Special Relativity**: drag the slider slowly from 0 to the
+  right. Little changes until about 0.5; past 0.9 the moving rocket shrinks
+  fast. Then type `0.9999`, and watch the moving clock barely move.
 - **Web › DFramework Web**, then **Cartridges › Certificate Inspector**: with
   **Local**, inspect `github.com` as the desktop does. Switch to
   **In-browser** and paste a certificate instead. On **Signature Manager**'s
@@ -296,7 +301,7 @@ Things to try:
   opens it in your browser. Closing the demo stops it. Opened this way, its
   Cartridges can choose **Local**, which does the work on this computer
   through the demo. See
-  [chapter 34](#34-dframework-web-the-dframework-look-in-a-browser).
+  [chapter 35](#35-dframework-web-the-dframework-look-in-a-browser).
 - **Help › About DFramework**: the library's version, also at the right of
   the status bar.
 
@@ -1113,7 +1118,7 @@ focused box.
   menu.
 - **An App Deck's** About item is named for it, such as *About Disk Doctor*,
   and opens its own About box.
-- **DFramework Web:** see [Using it](#using-it) in chapter 34.
+- **DFramework Web:** see [Using it](#using-it) in chapter 35.
 
 Install it once, on the window. A screen can then add its own items for the
 place under the pointer. They go above Command palette and About; an inner
@@ -2751,7 +2756,7 @@ Certificate Inspector**, with the same table and details. It has two modes:
 
 A web page can't open a connection to a server and read its certificates,
 which is why inspecting a server needs Local. See
-[chapter 34](#local-and-in-browser).
+[chapter 35](#local-and-in-browser).
 
 ```java
 // The engine, without a user interface:
@@ -3613,7 +3618,58 @@ Decks, and the builder in JavaFX.
 
 ---
 
-## 32. Building tool plugins: `CommandRunner`, `DCommandPane`, `DExplainPane`
+## 32. Special Relativity
+
+**Tutorials** is its own group on the Outlook bar, in both demos. Its first
+entry, **Special Relativity**, is a visual tutorial of Einstein's special
+relativity: choose a speed, and see what it does to length and to time.
+
+**The speed.** Type it beside **Speed, as a fraction of the speed of
+light**: a fraction such as `0.8` (or `.8`, or `0,8`), or a percentage such
+as `80%`. It can be anything from 0 up to, but not including, 1: nothing
+with mass reaches the speed of light. Or drag the slider, which goes from 0
+to 0.999 in thousandths; typing goes closer, such as `0.9999`. Anything
+else says why in red, in place of the speed's line, such as *Nothing with
+mass reaches the speed of light, so the speed must be less than 1, or
+100%*, and the pictures keep the last speed until it's put right.
+
+Under it, in words and numbers:
+- **Lorentz factor**, 1 ÷ √(1 − speed²): 1.6667 at 0.8, 7.0888 at 0.99.
+- **The speed in metres a second**: *0.8 of the speed of light:
+  239,833,966 metres a second*.
+
+**The pictures**, all on one screen with no scrolling at 1000×640:
+
+| Picture | Shows |
+|---|---|
+| **Length** | A 10-metre rocket at rest, and the same rocket moving, shorter along its direction of motion but no lower, with guides from the ends of the one at rest. Under it: *Moving, it measures 6.00 metres: 60.0% of its length at rest.* |
+| **Time** | The clock at rest beside the moving clock, both started together, with what each has counted under it. The moving clock runs slower: at 0.8, it shows 6 seconds for every 10 at rest. **Restart the clocks** starts them both again from 0, and so does a new speed. They run only while the screen is shown |
+| **Length compared with the length at rest** | A graph of length against speed, from 100% at rest towards 0 at the speed of light, with the chosen speed marked, such as *0.8: 60.0%* |
+| **Moving clock's time compared with the time at rest** | The same for the moving clock's time |
+
+The two graphs are the same curve, as the note under them says: each is 1
+divided by the Lorentz factor. They fall slowly at first and steeply near
+the speed of light, so 0.5 changes little (86.6%) and 0.99 a lot (14.1%).
+
+It comes for Swing (`dframework-relativity`) and JavaFX
+(`dframework-relativity-fx`), which share one engine
+(`dframework-relativity-core`). The engine draws the pictures and graphs
+too, so both toolkits show the same thing, in the theme's colours, light or
+dark. Its icon, for now, is Erin's `time-in-java` clock. It works only on
+the desktop: in an App Deck on the web, it shows as a preview. Nothing it
+does is written to the audit log, because it changes nothing.
+
+```java
+// The engine, without a user interface.
+Relativity at = new Relativity(0.8);
+System.out.println(at.lorentzFactor());    // 1.6666…
+System.out.println(at.lengthRatio());      // 0.6, the same as at.timeRatio()
+SpeedInput.read("80%").relativity();       // the same speed, from what's typed
+```
+
+---
+
+## 33. Building tool plugins: `CommandRunner`, `DCommandPane`, `DExplainPane`
 
 DNS Dig and the Git Browser are built from three library components, ready
 for your own command-line tools.
@@ -3675,7 +3731,7 @@ report failures with `DToast.error(body, ...)`.
 
 ---
 
-## 33. Resources: `DResources`
+## 34. Resources: `DResources`
 
 Icons and text load from the **classpath**, so they work the same from an
 IDE, a jar or an installer:
@@ -3693,8 +3749,8 @@ DFramework's own text, such as dialog titles and validation messages, is in
 ### The version: `DFramework.version()`
 
 ```java
-String v = DFramework.version();               // "4.4.16"
-JLabel about = new JLabel(DFramework.nameAndVersion());   // "DFramework 4.4.16"
+String v = DFramework.version();               // "4.4.18"
+JLabel about = new JLabel(DFramework.nameAndVersion());   // "DFramework 4.4.18"
 ```
 
 The build stamps the version from `gradle.properties` into the jar, so it
@@ -3773,7 +3829,7 @@ what each icon is for.
 
 ---
 
-## 34. DFramework Web: the dframework look in a browser
+## 35. DFramework Web: the dframework look in a browser
 
 DFramework Web is a sibling of the two demos that runs in a web browser. It's
 in the repository's `web/` folder, built with React and TypeScript, using
@@ -3820,7 +3876,7 @@ else, it says it can't find a lock file.
   If it was built before the latest changes, after a `git pull` say, the
   screen says so: the page would be the old version. Run `npm run build`
   again. The version on the page's status bar, such as **DFramework Web
-  4.4.16**, shows which build you have.
+  4.4.18**, shows which build you have.
 - **While changing it:** `npm run dev` in `web/`, then open the address Vite
   prints, usually `http://localhost:5173/`. Changes show at once.
 - **Anywhere else:** `web/dist` is plain files, so any static web server
@@ -3924,7 +3980,7 @@ Erin's icons or `applets/`.
 
 More, including how it's put together, is in `web/README.md`.
 
-## 35. Putting it together
+## 36. Putting it together
 
 A small but complete application using most of the framework:
 
@@ -3984,7 +4040,7 @@ public final class Tracker {
 
 ---
 
-## 36. Tips, rules and FAQ
+## 37. Tips, rules and FAQ
 
 **Do I have to use the Swing event thread?**
 Yes, as with all Swing: create and change components on the event dispatch

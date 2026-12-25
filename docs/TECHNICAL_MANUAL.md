@@ -228,6 +228,13 @@ graph LR
     kbfx["dframework-kb-fx<br/><i>Knowledge Base for JavaFX</i>"] --> fx
     kbfx --> kbcore
     fxdemo -. "runtime (ServiceLoader)" .-> kbfx
+    srcore["dframework-relativity-core<br/><i>Special Relativity's engine and drawings</i>"] --> core
+    sr["dframework-relativity<br/><i>Special Relativity for Swing</i>"] --> swing
+    sr --> srcore
+    demo -. "runtime (ServiceLoader)" .-> sr
+    srfx["dframework-relativity-fx<br/><i>Special Relativity for JavaFX</i>"] --> fx
+    srfx --> srcore
+    fxdemo -. "runtime (ServiceLoader)" .-> srfx
     bcore["dframework-builder-core<br/><i>Cartridge Builder's engine</i>"] --> concore
     b["dframework-builder<br/><i>Cartridge Builder for Swing</i>"] --> swing
     b --> bcore
@@ -280,6 +287,9 @@ graph LR
 | `dframework-kb-core` | Knowledge Base's engine, a JPMS module (`com.dframework.kb`) with no user interface: the articles copied from the Image 7 knowledge base, as resources, and a reader for the Markdown they're written in |
 | `dframework-kb` | Knowledge Base for Swing (`com.dframework.kb.swing`): one plugin per entry, Control-M Knowledge, Java Knowledge and Security Knowledge |
 | `dframework-kb-fx` | Knowledge Base for JavaFX (`com.dframework.kb.fx`), a JPMS module that `provides` the three entries as `FxPlugin`s. Same engine, same plugin ids |
+| `dframework-relativity-core` | Special Relativity's engine, a JPMS module (`com.dframework.relativity`) with no user interface: `Relativity` (the Lorentz factor, length and time at a speed), `SpeedInput`, `RelativityText` (every word both screens show), and `Drawings`, which draws the pictures and graphs with a `Pen` |
+| `dframework-relativity` | Special Relativity for Swing (`com.dframework.relativity.swing`): its `Pen` is Graphics2D |
+| `dframework-relativity-fx` | Special Relativity for JavaFX (`com.dframework.relativity.fx`), a JPMS module that `provides` an `FxPlugin`; its `Pen` is a Canvas. Same engine, same plugin id |
 | `dframework-builder-core` | Cartridge Builder's engine, a JPMS module (`com.dframework.builder`) with no user interface: a built Cartridge's design (widgets, connectors, buttons' actions), its JSON file, the checks on it, filling in `{name}`s, and running its connectors through Connectors Demo's engine |
 | `dframework-builder` | Cartridge Builder for Swing (`com.dframework.builder.swing`): the palette, the page with drag and drop, the property sheets, and Try it |
 | `dframework-time-core` | Time in Java's engine, a JPMS module (`com.dframework.time`) with no user interface: the lessons, `SnippetRunner`, `JavaSyntax` (the colouring both views use), the AI prompt, and `TimeReport` (titles, timings, the `javac` command, audit details). It brings Joda-Time with it, for the Joda-Time lessons |
@@ -434,8 +444,9 @@ third-party dependencies, so the Kunststoff problem doesn't arise there.
   right-click menu, 4.4.10 the training deck in `docs/training/`, and
   4.4.11 the Knowledge Base, 4.4.12 Security Knowledge's article,
   4.4.13 Control-M Knowledge, 4.4.14 State of Play brought up to date,
-  4.4.15 Cartridge Builder, and 4.4.16 built Cartridges on the Outlook
-  bar.
+  4.4.15 Cartridge Builder, 4.4.16 built Cartridges on the Outlook
+  bar, and 4.4.18 Special Relativity, the first of the Tutorials (4.4.17,
+  built Cartridges in App Decks, is in PR #71).
   `-SNAPSHOT` isn't used while the library is only built from source.
 
 ---
@@ -3540,11 +3551,82 @@ next, and the builder in JavaFX, which needs a JavaFX source too.
 Containers such as tabs or columns, and connectors that change data, are
 later still.
 
+### 6.39 Special Relativity (`dframework-relativity-core`, `dframework-relativity`, `dframework-relativity-fx`)
+
+From Dale's brief: a group called *Tutorials* on the Outlook bar, in both
+demos, whose first entry, *Special Relativity*, is a visual tutorial of
+Einstein's special relativity. The user enters a speed, as a fraction of the
+speed of light, from 0 up to but not including 1, and sees the change in
+length and in time at that speed, as pictures and numbers, with the Lorentz
+factor, and graphs of each against speed marking the chosen speed. The
+important things stay on screen without scrolling, and labels are plain
+words, never letters alone.
+
+**A group with no framework change**, as for the Knowledge Base: the
+plugin's `category()` is `RelativityInfo.CATEGORY`, "Tutorials", and its id
+`com.dframework.relativity` in both toolkits. It's in `META-INF/services`
+in both jars and in `dframework-relativity-fx`'s `provides`.
+
+**The physics.** `Relativity` is a record of the speed, refusing anything
+outside 0 up to but not including 1 (NaN included). The Lorentz factor is
+1 / √(1 − speed²); the moving object's length and the moving clock's time,
+each compared with at rest, are both 1 / factor. √(1 − speed²) is computed
+as √((1 − speed)(1 + speed)): 1 − speed is exact for a double near 1, so the
+factor stays accurate to the last double below 1, where squaring first
+would lose most of its digits. `curve(n)` gives a graph's points, closer
+together near 1, where it falls steeply.
+
+**What's typed.** `SpeedInput.read` takes a fraction (`0.8`, `.8`, `0,8`)
+or a percentage (`80%`), read as a `BigDecimal` so `99.99%` is exactly
+0.9999, and says in a sentence what's wrong with anything else: blank, not a
+number (`NaN` and `Infinity` too), below 0, or 1 and over, adding *type 80%*
+for a whole number from 2 to 99 typed without its `%`. `validator()` gives
+the same sentence to either toolkit's `DTextField`. While what's typed
+isn't a speed, the sentence takes the place of the speed's line and the
+pictures keep the last speed.
+
+**Drawn once, for both toolkits.** `Drawings` draws the four pictures into
+a box from (0, 0) to (width, height) with a `Pen`: `ink` (one of the
+theme's text, muted, grid, accent and accent fill), lines, polylines,
+polygons, ovals, text and its measurements. The Swing pen is Graphics2D,
+taking the look and feel's `Label.foreground`, `Label.disabledForeground`
+and `Component.accentColor`; the JavaFX one is a Canvas, taking a hidden
+label's text fill and font, which follow the theme's CSS, and
+`FxThemeManager`'s accent, and drawing again when they change. So the two
+screens draw the same thing, and the tests can draw with a pen that records
+what it's given. Headings and captions wrap to the box's width, and
+centred text is moved along to stay inside it.
+- **Length:** a rocket drawn as a body, a nose, two fins and a window,
+  filling the width at rest and `lengthRatio()` of it moving, the same
+  height, with dashed guides from the ends of the one at rest.
+- **Time:** two clock faces whose hands go round once a minute. The clock at
+  rest shows the seconds since the clocks started; the moving clock shows
+  that times `timeRatio()`. A new speed, or *Restart the clocks* (also in
+  the command palette), starts them again; a Swing `Timer`, or a JavaFX
+  `Timeline`, redraws them every 40 ms, only while the screen is shown
+  (`onShow`, `onHide`, `dispose`).
+- **Graphs:** 0 to 1 across, 0% to 100% up, the curve, and a dashed line and
+  dot at the chosen speed, with its words above and to the right of the dot,
+  or below and to the left when there's no room: the clear sides of a
+  falling curve.
+
+**Fitting on one screen.** The pane above already names it, so the screen
+starts with one sentence saying what to do, then the speed row, then the
+numbers; the four pictures share what's left in a two-by-two grid; and the
+note that the graphs are the same curve goes last. In Swing the sentences
+are a small `WrappedText` that asks for the height its lines take at its
+width, read out as a label, since `JLabel` doesn't wrap and a wrapping
+`JTextArea` measures wrongly before it has a width.
+
+The web knows it by name (`web/src/core/plugins.ts`), so in a web App Deck
+it shows as a preview. It writes nothing to the audit log, because it
+changes nothing.
+
 ---
 
 ## 7. Testing strategy
 
-**1207 tests**, all run by `./gradlew build`, at home and on GitHub.
+**1232 tests**, all run by `./gradlew build`, at home and on GitHub.
 DFramework Web has 165 more of its own, run by `npm test` in `web/` with
 Vitest and jsdom.
 
@@ -3747,6 +3829,8 @@ static void requireDisplay() {
 | building Cartridges | `DesignFileTest` (both examples read back as written, only what's set is written, hand-written files with comments, every error in a sentence, saving all at once), `DesignCheckTest` (names, buttons, `{name}`s, quotes, one Under the hood, a key in a header), `TemplateTest` (SQL values bound in order, quoted names found, addresses encoded, `{env:NAME}`), `DesignDraftTest` (adding, moving as a drop does, renaming what uses a name), `CartridgeEngineTest` (Book Finder on a temporary sample, a typed `' OR 1=1 --` finding nothing, SQL only reading, a missing SQLite file not made, REST on the sample API with JSON as rows and the key kept out of the audit log), `DesignStoreTest`, and in Connectors Demo's engine, `DeskAuditTest`'s values sent as values |
 | built Cartridges on the bar | `BuiltCartridgesTest`: each design in a temporary store as a plugin with its id, group, icon and file, an unreadable file skipped with its reason, none before there's a folder; a built Cartridge running Book Finder under its own id, then showing a design saved since; one that isn't finished saying what's left and asking the builder to open its file; the builder opening a file it's asked to; and a save in the store asking the host to look again, but not one saved elsewhere. `DPluginHostTest` finds sources' plugins through a class loader of its own, sorted with the rest, with a bad id, a source's skipped line and a failing source each reported, and a plugin asking the host to find new ones; `InstalledPluginsTest` adds only what's new, opens it only if it's on, and shows a plugin's `source()` |
 | Cartridge Builder's view | `CartridgeBuilderPluginTest` mounts it on a temporary store and sample: its group and icon, the palette, a widget dropped from the palette and one dragged into order, a dropped piece of text refused, Try it running Book Finder (the table, the status line, the audit record, the switch, Clear), a field's check stopping a run, and Save, and asking before changes are thrown away; and, under FlatLaf, each row on the page as tall as its cell needs from the start |
+| Special Relativity's engine | `RelativityTest`: nothing changes at rest; the factor 5/3 at 0.8 and 1.25 at 0.6; accurate within a millionth of the speed of light, and finite at the last double below it; speeds outside 0 up to 1 refused; the curve from rest to the speed of light, closer near the end; fractions, commas and percentages read exactly, and a sentence for each wrong speed; every number named in words. `DrawingsTest` draws every picture with a pen that records what it's given, at five speeds and three sizes, and checks nothing is drawn outside its box; the moving rocket shorter by the factor and no lower; the clocks' names and times; the graphs' words and mark; wrapping |
+| Special Relativity's screens | `RelativityPluginTest` (Swing and JavaFX) mounts it at the size it has in a 1000 × 640 window: listed under Tutorials and found by the host; the four pictures each at least 140 high and inside the screen, and no sentence cut short; typing a speed showing its numbers and moving the slider, `99.99%` included; dragging the slider typing the speed; a speed that isn't one saying why, the field marked, and the pictures kept; the clocks running only while it's shown |
 | exporting Connectors Demo | `AppDeckExportTest` (both demos) makes Swing and JavaFX zips and native app images of it and runs `DriverCheck` with only the export's own jars, on the class path and on the module path; the app images' runtimes must hold `java.sql`, `java.net.http` and `jdk.httpserver` |
 | Port Watch's views | `PortsPluginTest` (Swing and JavaFX) puts Port Watch on an Outlook bar beside a stand-in App Manager with the same id, which records the requests it hears, and hands the view canned scans through `show` |
 | looking at computers we don't have | `TestSystems` describes Zorin, Arch and Windows 11 machines for `FakeComputer`, a `Probe`. `CommanderTest` gives operations sample output and checks the tables; `OperationLibraryTest` checks every bundled file, including that no read-only command contains a word that changes a system |
@@ -3947,6 +4031,19 @@ since a cell measured before it's inside anything on screen measures its
 wrapped text as fewer lines, so new cells are now measured inside the page;
 and the Icon list, 93 names, now shows each icon.
 
+
+Special Relativity was tried in both demos at 1000×640, with throwaway
+settings. At 0.8, the moving rocket was 60% of the one at rest, the moving
+clock showed 6 seconds for every 10, and both graphs were marked *0.8:
+60.0%*; at 0.99, the factor was 7.0888 and the rocket 14.1% long; in
+FlatLaf Dark and Dracula it took the theme's colours. Four things were
+found and fixed: the opening sentence and the note were cut off at the
+right, so they wrap; a second title repeated the pane's own, so it went; the
+graphs' mark sat on the curve, so it moved to the clear side; and a wrong
+speed's sentence was pushed off its row, so it now takes the speed's place,
+on two lines if need be. Also seen, and not new: in a dark theme a
+`DTextField`'s pale yellow focus colour makes its light text hard to read,
+in every DFramework field.
 ---
 
 ## 8. Legacy to modern mapping
@@ -4059,6 +4156,11 @@ and the Icon list, 93 names, now shows each icon.
   saying so, until then. A page is one column, with no tabs or
   columns. SQL connectors only read, and only SQLite (the sample or a file);
   REST sends what's written, one request at a time. There's no undo.
+- **Special Relativity is one tutorial, on the desktop.** It shows length
+  and time at one speed in one direction: no mass, energy, Doppler shift or
+  simultaneity yet, and the clocks don't keep counting across a change of
+  speed. On the web it's a preview. Its icon is Erin's `time-in-java` clock
+  until it has one of its own.
 - **Substack RSS reader reads public feeds only.** No sign-in, so no
   subscriptions, paid posts beyond what their feed gives, or comments.
   A feed holds only a publication's latest posts (20, for Astral Codex Ten),
