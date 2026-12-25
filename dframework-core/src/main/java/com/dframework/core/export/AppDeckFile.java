@@ -32,6 +32,19 @@ public final class AppDeckFile {
     /** The system property a native launcher passes the App Deck's place in. */
     public static final String PROPERTY = "dframework.appdeck";
 
+    /**
+     * The folder beside an App Deck's file that holds the files its Cartridges are made from, such as the designs of
+     * Cartridges built in Cartridge Builder. Export App Deck puts them there.
+     */
+    public static final String CARTRIDGES = "cartridges";
+
+    /**
+     * The system property naming the folder built Cartridges are read from, in place of
+     * {@code ~/.dframework/cartridges}. A runner sets it to the {@value #CARTRIDGES} folder beside its App Deck, if
+     * there's one, so an exported App Deck uses its own copies; the tests set it to a folder of their own.
+     */
+    public static final String CARTRIDGES_PROPERTY = "dframework.cartridges";
+
     private AppDeckFile() {
     }
 
@@ -74,6 +87,29 @@ public final class AppDeckFile {
             }
         }
         throw new IOException("No App Deck file was given, and there isn't one in an applets folder beside this program.");
+    }
+
+    /**
+     * What a runner does first, before it looks for its Cartridges: if its App Deck has a {@value #CARTRIDGES} folder
+     * beside it, built Cartridges are read from there ({@value #CARTRIDGES_PROPERTY}), unless that's set already.
+     * If the App Deck can't be found, nothing changes: opening or checking it says why.
+     */
+    public static void prepare(String[] args, Class<?> runner) {
+        String[] deck = isCheck(args) ? Arrays.copyOfRange(args, 1, args.length) : args;
+        try {
+            useCartridgesBeside(find(deck, runner));
+        } catch (IOException notFound) {
+            // Said when it's opened.
+        }
+    }
+
+    /** Reads built Cartridges from the {@value #CARTRIDGES} folder beside {@code deck}, if there's one and nothing else is set. */
+    public static void useCartridgesBeside(Path deck) {
+        String set = System.getProperty(CARTRIDGES_PROPERTY);
+        Path beside = deck.toAbsolutePath().resolveSibling(CARTRIDGES);
+        if ((set == null || set.isBlank()) && Files.isDirectory(beside)) {
+            System.setProperty(CARTRIDGES_PROPERTY, beside.toString());
+        }
     }
 
     /** Whether a runner's command line asks only to check: {@code --check}, perhaps followed by the file. */

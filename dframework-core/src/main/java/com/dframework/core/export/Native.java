@@ -11,6 +11,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.Consumer;
@@ -66,6 +67,7 @@ final class Native {
         // The App Deck's file goes in through --input, beside the jars for Swing, on its own for JavaFX.
         Path deckFolder = toolkit == Toolkit.SWING ? lib : Files.createDirectories(work.resolve("input").resolve("deck"));
         AppDeckExporter.write(deckFolder.resolve(id + ".json"), deck.json());
+        Map<String, String> madeFrom = AppDeckExporter.copySources(request, deck, deckFolder, progress);
 
         Set<String> modules = modules(chosen.needs());
         Path runtime = work.resolve("runtime");
@@ -92,7 +94,7 @@ final class Native {
 
         String madeFor = NativeTools.systemLabel();
         AppDeckExporter.write(folder.resolve("README.txt"), readme(deck.config().name(), appName, madeFor));
-        List<String> contents = new ArrayList<>(AppDeckExporter.contents(deck, chosen, toolkit, lib, madeFor + ", with its own Java"));
+        List<String> contents = new ArrayList<>(AppDeckExporter.contents(deck, chosen, toolkit, lib, madeFor + ", with its own Java", madeFrom));
         contents.add("Java modules in its own Java: " + String.join(", ", modules));
         AppDeckExporter.write(folder.resolve("CONTENTS.txt"), String.join("\n", contents) + "\n");
         warnings.add("It's for " + madeFor + " only: jpackage makes an app for the system it runs on.");

@@ -22,6 +22,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import com.dframework.core.DFramework;
+import com.dframework.core.plugin.Plugin;
 
 /** The parts of Export App Deck that need no Cartridges: reading class files, choosing jars, and safe zips. */
 class ExportPartsTest {
@@ -225,5 +226,112 @@ class ExportPartsTest {
         }
         assertThat(AppDeckFile.isCheck(new String[] {"--check"})).isTrue();
         assertThat(AppDeckFile.isCheck(new String[] {"deck.json"})).isFalse();
+    }
+
+    @Test
+    void readsBuiltCartridgesFromTheFolderBesideItsAppDeckIfTheresOne(@TempDir Path folder) throws Exception {
+        String was = System.getProperty(AppDeckFile.CARTRIDGES_PROPERTY);
+        try {
+            System.clearProperty(AppDeckFile.CARTRIDGES_PROPERTY);
+            Path applets = Files.createDirectories(folder.resolve("applets"));
+            Path deck = Files.writeString(applets.resolve("shop.json"), "{}");
+            AppDeckFile.prepare(new String[] {deck.toString()}, ExportPartsTest.class);
+            assertThat(System.getProperty(AppDeckFile.CARTRIDGES_PROPERTY)).as("no folder, nothing set").isNull();
+
+            Path beside = Files.createDirectories(applets.resolve(AppDeckFile.CARTRIDGES));
+            AppDeckFile.prepare(new String[] {AppDeckFile.CHECK, deck.toString()}, ExportPartsTest.class);
+            assertThat(System.getProperty(AppDeckFile.CARTRIDGES_PROPERTY)).isEqualTo(beside.toAbsolutePath().toString());
+
+            System.setProperty(AppDeckFile.CARTRIDGES_PROPERTY, "/set/already");
+            AppDeckFile.useCartridgesBeside(deck);
+            assertThat(System.getProperty(AppDeckFile.CARTRIDGES_PROPERTY)).as("what's set stays").isEqualTo("/set/already");
+
+            System.clearProperty(AppDeckFile.CARTRIDGES_PROPERTY);
+            AppDeckFile.prepare(new String[] {folder.resolve("nowhere.json").toString()}, ExportPartsTest.class);
+            assertThat(System.getProperty(AppDeckFile.CARTRIDGES_PROPERTY)).as("a deck that isn't there").isNull();
+        } finally {
+            if (was == null) {
+                System.clearProperty(AppDeckFile.CARTRIDGES_PROPERTY);
+            } else {
+                System.setProperty(AppDeckFile.CARTRIDGES_PROPERTY, was);
+            }
+        }
+    }
+
+    /** A Cartridge made from {@code file}, as a built one is. */
+    private static Plugin madeFrom(String id, String name, Path file) {
+        return new Plugin() {
+            @Override
+            public String id() {
+                return id;
+            }
+
+            @Override
+            public String name() {
+                return name;
+            }
+
+            @Override
+            public java.util.Optional<Path> source() {
+                return java.util.Optional.ofNullable(file);
+            }
+        };
+    }
+
+    private static AppDeckExporter.Checked deckOf(String... plugins) throws Exception {
+        StringBuilder items = new StringBuilder();
+        for (String plugin : plugins) {
+            items.append(items.isEmpty() ? "" : ", ").append("{\"plugin\": \"").append(plugin).append("\"}");
+        }
+        String json = "{\"format\": 1, \"name\": \"Shop\", \"bar\": [{\"group\": \"G\", \"items\": [" + items + "]}]}";
+        return new AppDeckExporter.Checked(json, com.dframework.core.applet.AppletReader.read("the App Deck", json));
+    }
+
+    private static ExportRequest request(ExportKind kind, List<Plugin> installed, Path zip) throws Exception {
+        return new ExportRequest(com.dframework.core.applet.AppletDraft.of(deckOf("x").config()), installed, kind,
+                Toolkit.SWING, false, java.util.Set.of(), java.util.Optional.empty(), zip, false);
+    }
+
+    @Test
+    void copiesTheFilesCartridgesAreMadeFromBesideTheAppDeck(@TempDir Path folder) throws Exception {
+        Path design = Files.writeString(Files.createDirectories(folder.resolve("store")).resolve("book-finder.json"),
+                "{\"format\": 1}");
+        List<Plugin> installed = List.of(madeFrom("built.finder", "Book Finder", design),
+                madeFrom("com.dframework.dig", "DNS Dig", null));
+        Path applets = Files.createDirectories(folder.resolve("out/applets"));
+        List<String> said = new java.util.ArrayList<>();
+
+        Map<String, String> copied = AppDeckExporter.copySources(request(ExportKind.DESKTOP, installed, folder.resolve("z")),
+                deckOf("built.finder", "com.dframework.dig"), applets, said::add);
+
+        assertThat(copied).containsExactly(Map.entry("built.finder", "cartridges/book-finder.json"));
+        assertThat(applets.resolve("cartridges/book-finder.json")).hasSameTextualContentAs(design);
+        assertThat(said).containsExactly("Adding Book Finder's file, book-finder.json");
+
+        Files.delete(design);
+        assertThatThrownBy(() -> AppDeckExporter.copySources(request(ExportKind.DESKTOP, installed, folder.resolve("z")),
+                deckOf("built.finder"), Files.createDirectories(folder.resolve("again")), line -> { }))
+                .isInstanceOf(ExportException.class).hasMessageContaining("Book Finder is made from")
+                .hasMessageContaining("isn't there any more");
+    }
+
+    @Test
+    void refusesTwoCartridgesMadeFromFilesOfTheSameName(@TempDir Path folder) throws Exception {
+        Path one = Files.writeString(Files.createDirectories(folder.resolve("a")).resolve("shop.json"), "{}");
+        Path two = Files.writeString(Files.createDirectories(folder.resolve("b")).resolve("shop.json"), "{}");
+        List<Plugin> installed = List.of(madeFrom("one", "One", one), madeFrom("two", "Two", two));
+        assertThatThrownBy(() -> AppDeckExporter.copySources(request(ExportKind.DESKTOP, installed, folder.resolve("z")),
+                deckOf("one", "two"), Files.createDirectories(folder.resolve("out")), line -> { }))
+                .isInstanceOf(ExportException.class).hasMessageContaining("One and Two").hasMessageContaining("shop.json");
+    }
+
+    @Test
+    void aWebExportSaysWhichCartridgesItCantRun(@TempDir Path folder) throws Exception {
+        List<Plugin> installed = List.of(madeFrom("built.finder", "Book Finder", folder.resolve("f.json")),
+                madeFrom("com.dframework.dig", "DNS Dig", null));
+        assertThat(AppDeckExporter.madeFromFilesOnTheWeb(request(ExportKind.WEB, installed, folder.resolve("z")),
+                deckOf("built.finder", "com.dframework.dig")))
+                .containsExactly("Book Finder was built in Cartridge Builder, and DFramework Web can't run built "
+                        + "Cartridges yet, so its place on the bar says so.");
     }
 }

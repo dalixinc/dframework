@@ -58,4 +58,6 @@ tasks.jar {
 
 tasks.test {
     useJUnitPlatform()
+    // Built Cartridges are read from here, not ~/.dframework/cartridges, so no test sees what's saved on this computer.
+    systemProperty("dframework.cartridges", layout.buildDirectory.dir("test-cartridges").get().asFile.absolutePath)
 }
