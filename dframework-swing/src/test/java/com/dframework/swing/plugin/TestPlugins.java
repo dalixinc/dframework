@@ -72,4 +72,54 @@ final class TestPlugins {
             throw new IllegalStateException("database driver missing");
         }
     }
+
+    /** A plugin a {@link Source} makes, keeping the context it's given. */
+    static final class Made implements DPlugin {
+        static PluginContext context;
+        private final String id;
+
+        Made(String id) {
+            this.id = id;
+        }
+
+        @Override
+        public String id() {
+            return id;
+        }
+
+        @Override
+        public String name() {
+            return "Made " + id;
+        }
+
+        @Override
+        public String category() {
+            return "Made";
+        }
+
+        @Override
+        public JComponent createView(PluginContext given) {
+            context = given;
+            return new JLabel(id);
+        }
+    }
+
+    /** Gives a {@link Made} plugin for each id in {@link #ids}, and says it skipped "half.json". */
+    public static final class Source implements DPluginSource {
+        static final java.util.List<String> ids = new java.util.ArrayList<>();
+
+        @Override
+        public java.util.List<DPlugin> plugins(java.util.function.Consumer<String> skipped) {
+            skipped.accept("half.json: it isn't finished");
+            return ids.stream().<DPlugin>map(Made::new).toList();
+        }
+    }
+
+    /** Fails, as a broken source might. */
+    public static final class FailingSource implements DPluginSource {
+        @Override
+        public java.util.List<DPlugin> plugins(java.util.function.Consumer<String> skipped) {
+            throw new IllegalStateException("can't read its folder");
+        }
+    }
 }

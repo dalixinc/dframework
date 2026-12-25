@@ -22,6 +22,15 @@ class DesignCheckTest {
     }
 
     @Test
+    void theIconIsOneOfDFrameworks() {
+        assertThat(CartridgeDesign.ICONS).first().isEqualTo(CartridgeDesign.DEFAULT_ICON);
+        assertThat(CartridgeDesign.ICONS).contains("search", "database", "network").doesNotHaveDuplicates();
+        assertThat(DesignCheck.problems(CartridgeDesign.blank().with("icon", "search"))).isEmpty();
+        assertThat(DesignCheck.problems(CartridgeDesign.blank().with("icon", "unicorn"))).containsExactly(
+                "The Cartridge's icon, unicorn, isn't one of DFramework's. Pick one under Cartridge.");
+    }
+
+    @Test
     void namesMustBeUsableAndTheirOwn() {
         assertThat(DesignCheck.problems(CartridgeDesign.blank().with("id", "Book Finder").with("name", " ")))
                 .containsExactly("The Cartridge's id should be small letters, digits and hyphens, starting with a "

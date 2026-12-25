@@ -24,6 +24,18 @@ class DesignFileTest {
     }
 
     @Test
+    void anIconIsWrittenOnlyWhenItIsntTheDefault() throws Exception {
+        assertThat(DesignFile.write(CartridgeDesign.blank())).doesNotContain("\"icon\"");
+        CartridgeDesign searching = CartridgeDesign.blank().with("icon", "search");
+        String written = DesignFile.write(searching);
+        assertThat(written).contains("  \"icon\": \"search\",\n");
+        assertThat(DesignFile.read(written)).isEqualTo(searching);
+        assertThat(DesignFile.read(written).icon()).isEqualTo("search");
+        assertThat(DesignFile.read(DesignFile.write(CartridgeDesign.blank())).icon())
+                .isEqualTo(CartridgeDesign.DEFAULT_ICON);
+    }
+
+    @Test
     void writesOnlyWhatsSetAndAWidgetALine() {
         CartridgeDesign d = CartridgeDesign.blank().withWidgets(java.util.List.of(
                 new Widget("title", WidgetKind.FIELD).with("label", "Title").with("check", "none"),

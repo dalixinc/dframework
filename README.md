@@ -73,7 +73,7 @@ build (`UserGuideExamplesTest`), so they can't drift from the API.
 | `dframework-kb` | **Knowledge Base** for Swing: *Control-M Knowledge*, *Java Knowledge* and *Security Knowledge*, in their own group on the Outlook bar, each opening its article |
 | `dframework-kb-fx` | **Knowledge Base** for JavaFX: the same entries and articles |
 | `dframework-builder-core` | Cartridge Builder's engine, with no user interface: a built Cartridge's design, its JSON file, the checks on it, and running its SQL and REST connectors through Connectors Demo's engine |
-| `dframework-builder` | **Cartridge Builder** for Swing: drag DFramework's widgets onto a page, wire them to a SQL query or a REST request, try it, and save it as a file, in its own group, *Build*, on the Outlook bar |
+| `dframework-builder` | **Cartridge Builder** for Swing: drag DFramework's widgets onto a page, wire them to a SQL query or a REST request, try it, and save it as a file, in its own group, *Build*, on the Outlook bar; each Cartridge saved is on the bar too |
 | `dframework-time-core` | Time in Java's engine, with no user interface: the lessons, the snippet runner (`javax.tools`, in memory), Java syntax colouring and what it reports |
 | `dframework-time` | **Time in Java**, a plugin for talks: Java's date and time APIs from 1996 to today, then GPS and Einstein, every example compiled and run live |
 | `dframework-time-fx` | **Time in Java** for JavaFX: the same lessons, settings and audit history as the Swing plugin |
@@ -303,9 +303,10 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   DFramework's widgets with no code: drag fields, choices, switches,
   buttons, tables, outputs and Under the hood onto a page, wire the buttons
   to a SQL query or a REST request, try it straight away, and save it as a
-  JSON file. What's typed is sent to the database as a value, never written
-  into the SQL, and a key is read from an environment variable, never kept in
-  the file. Swing only, for now.
+  JSON file, which puts it on the Outlook bar beside the others, in the group
+  and with the icon it names. What's typed is sent to the database as a
+  value, never written into the SQL, and a key is read from an environment
+  variable, never kept in the file. Swing only, for now.
   **The Plugin Manager** (`DPluginManager`, `FxPluginManager`) lists what's
   installed, with versions, turns plugins on and off while the application
   runs, and changes the settings of those that describe them.
@@ -361,7 +362,7 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   and plugins name theirs with `iconId()`. Both demos have it under
   *Theme › Icon Set*.
 - **`DFramework.version()`**: the library's version, stamped by the build
-  from `gradle.properties` (now 4.4.15). Both demos show it at the right of
+  from `gradle.properties` (now 4.4.16). Both demos show it at the right of
   the status bar, and so does DFramework Web's and in *Help › About DFramework*.
 
 ## DFramework Web

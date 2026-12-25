@@ -156,6 +156,57 @@ class InstalledPluginsTest {
     }
 
     @Test
+    void findsNewOnesAndLeavesTheRestAlone() {
+        InstalledPlugins<Sample, View> plugins = installed();
+        Sample before = plugins.views().get(0).plugin;
+        calls.clear();
+        assertThat(plugins.findNew()).as("nothing new").isEmpty();
+        assertThat(calls).isEmpty();
+
+        jars.add("c");
+        assertThat(plugins.findNew()).containsExactly("c");
+        assertThat(calls).containsExactly("add c", "open c");
+        assertThat(plugins.list()).extracting(PluginInfo::id).containsExactly("a", "b", "c");
+        assertThat(plugins.views().get(0).plugin).as("kept, not replaced").isSameAs(before);
+        assertThat(plugins.skipped()).as("told once, not again").containsExactly("broken.Plugin: no good");
+    }
+
+    @Test
+    void aNewOneThatsOffGetsItsPlaceButIsntOpened() {
+        new PluginEnvironment(audit, node).setOn("c", false);
+        InstalledPlugins<Sample, View> plugins = installed();
+        calls.clear();
+        jars.add("c");
+        plugins.findNew();
+        assertThat(calls).containsExactly("add c");
+        assertThat(plugins.list().get(2).isOn()).isFalse();
+    }
+
+    @Test
+    void showsTheFileAPluginWasMadeFromInPlaceOfItsJar(@TempDir Path folder) {
+        Path design = folder.resolve("book-finder.json");
+        Plugin made = new Plugin() {
+            @Override
+            public String id() {
+                return "made";
+            }
+
+            @Override
+            public String name() {
+                return "Made";
+            }
+
+            @Override
+            public Optional<Path> source() {
+                return Optional.of(design);
+            }
+        };
+        assertThat(PluginInfo.fileOf(made)).contains(design);
+        assertThat(PluginInfo.fileOf(new Sample("a"))).as("a class's own jar or folder").isPresent().get()
+                .isNotEqualTo(design);
+    }
+
+    @Test
     void skipsASecondPluginWithTheSameId() {
         jars.add("a");
         assertThat(installed().list()).hasSize(2);

@@ -434,7 +434,8 @@ third-party dependencies, so the Kunststoff problem doesn't arise there.
   right-click menu, 4.4.10 the training deck in `docs/training/`, and
   4.4.11 the Knowledge Base, 4.4.12 Security Knowledge's article,
   4.4.13 Control-M Knowledge, 4.4.14 State of Play brought up to date,
-  and 4.4.15 Cartridge Builder.
+  4.4.15 Cartridge Builder, and 4.4.16 built Cartridges on the Outlook
+  bar.
   `-SNAPSHOT` isn't used while the library is only built from source.
 
 ---
@@ -1382,6 +1383,12 @@ equivalent of registering an ActiveX control.
   `try`, so one broken jar (`ServiceConfigurationError`, a missing class,
   an exception in a constructor) is logged and skipped.
 - **Ordering:** the results are sorted by category, then name.
+- **Plugins from files.** A `DPluginSource`, found the same way in
+  `META-INF/services/com.dframework.swing.plugin.DPluginSource`, gives
+  plugins it makes, such as Cartridge Builder's built Cartridges
+  ([§6.38](#638-cartridge-builder-dframework-builder-core-dframework-builder)).
+  They're sorted in with the rest, and a source that fails is skipped as a
+  plugin is. Swing only, for now.
 
 **Lazy start-up.**
 - **When:** `DPluginPane` creates the plugin's view on the first
@@ -3499,17 +3506,45 @@ outputs share the height left, Under the hood goes below in
 `DCollapsiblePane.splitBelow`, and a button runs its connector on a
 `SwingWorker` after the fields it uses pass their checks.
 
-**Not yet.** Built Cartridges run inside the builder; the next steps are
-putting them on the Outlook bar and in App Decks (a host needs to find
-plugins from files as well as from `ServiceLoader`), and the builder in
-JavaFX. Containers such as tabs or columns, and connectors that change data,
-are later still.
+**On the Outlook bar (4.4.16).** A host found plugins only as classes,
+through `ServiceLoader`; a built Cartridge is a file. So the Swing host now
+also finds `DPluginSource`s the same way, each giving plugins it makes,
+afresh each time it's asked. `DPluginHost.discover` and `addInstalled` ask
+every source, sort what they give with the other plugins, check each id, and
+pass on what a source skipped, so the Plugin Manager lists it; a source that
+throws is skipped as a broken plugin is. `BuiltCartridges` is the builder's
+source: a `BuiltCartridgePlugin` for each readable design in the store, with
+the id `com.dframework.built.` and the design's id
+(`BuilderInfo.builtId`), so its settings and audit records are its own and
+can't clash with a plugin's. Its category is the design's group, its icon
+the design's (`icon`, one of `DIcons.spectrumIds()`, written to the file
+only when it isn't `controls`), and `Plugin.source()`, new and empty by
+default, names its file, which `PluginInfo` shows where it would show a
+jar. Its view, `BuiltCartridgeView`, runs a `CartridgeView`, and each time
+it's shown it looks at its file's modification time: if it's been saved
+since, it shows the new design, unless a run is going. A design with
+problems, or a file that can't be read or has gone, shows a message, with
+Edit in Cartridge Builder, which sends the builder `{"file": path}`
+(`CartridgeBuilderPlugin.OPEN_FILE`) through `PluginContext.open`.
+
+A save in the store asks the host to look again:
+`PluginServices.findNewPlugins()`, new, does nothing by default; the Swing
+host's context calls `InstalledPlugins.findNew()`, which adds what has a new
+id, after the others, and leaves the rest as they are. So a new Cartridge
+appears at once, but a changed name, group or icon of one already on the bar
+shows only after a restart, and the save's message says so. A button's
+`open` tries a built Cartridge's own id after a plugin's.
+
+**Not yet.** Built Cartridges are on the Swing demo's bar; in App Decks
+next, and the builder in JavaFX, which needs a JavaFX source too.
+Containers such as tabs or columns, and connectors that change data, are
+later still.
 
 ---
 
 ## 7. Testing strategy
 
-**1193 tests**, all run by `./gradlew build`, at home and on GitHub.
+**1207 tests**, all run by `./gradlew build`, at home and on GitHub.
 DFramework Web has 165 more of its own, run by `npm test` in `web/` with
 Vitest and jsdom.
 
@@ -3710,7 +3745,8 @@ static void requireDisplay() {
 | reading the knowledge base's Markdown | `MarkdownReaderTest`: GitHub's anchors (dashes, punctuation, code, repeats), the title, joined lines and line breaks, bold with italic inside, code, links, stars that aren't italic, HTML kept as text, nested and numbered lists, fenced code, tables with `|` inside code and short rows, dividing lines, Windows line endings; then the Java article itself: its title, contents, 4 tables and 2 diagrams, and that every link in it finds its heading; the same for the security article (6 tables, 9 diagrams, one Java excerpt) and the Control-M article (12 tables, 11 diagrams, 7 JSON blocks, its `<jobId>` placeholders kept in code and tables); and an entry with no article reading empty |
 | the Knowledge Base's views | `KnowledgePluginTest` (Swing and JavaFX): the three entries under *Knowledge Base* with their ids and icons, the Java article shown (its code with `<` intact), Go to Contents and Back to Top in the palette (JavaFX), choosing a heading scrolling to it and Back to Top returning, the security and Control-M articles shown with their commands, an entry with no article showing its note with no commands, a Copy button for every code block (JavaFX), and in Swing an article's `<script>`, `<img>` and `<iframe>` kept as text, and an address not made a link. The Swing screen is laid out with no window |
 | building Cartridges | `DesignFileTest` (both examples read back as written, only what's set is written, hand-written files with comments, every error in a sentence, saving all at once), `DesignCheckTest` (names, buttons, `{name}`s, quotes, one Under the hood, a key in a header), `TemplateTest` (SQL values bound in order, quoted names found, addresses encoded, `{env:NAME}`), `DesignDraftTest` (adding, moving as a drop does, renaming what uses a name), `CartridgeEngineTest` (Book Finder on a temporary sample, a typed `' OR 1=1 --` finding nothing, SQL only reading, a missing SQLite file not made, REST on the sample API with JSON as rows and the key kept out of the audit log), `DesignStoreTest`, and in Connectors Demo's engine, `DeskAuditTest`'s values sent as values |
-| Cartridge Builder's view | `CartridgeBuilderPluginTest` mounts it on a temporary store and sample: its group and icon, the palette, a widget dropped from the palette and one dragged into order, a dropped piece of text refused, Try it running Book Finder (the table, the status line, the audit record, the switch, Clear), a field's check stopping a run, and Save, and asking before changes are thrown away |
+| built Cartridges on the bar | `BuiltCartridgesTest`: each design in a temporary store as a plugin with its id, group, icon and file, an unreadable file skipped with its reason, none before there's a folder; a built Cartridge running Book Finder under its own id, then showing a design saved since; one that isn't finished saying what's left and asking the builder to open its file; the builder opening a file it's asked to; and a save in the store asking the host to look again, but not one saved elsewhere. `DPluginHostTest` finds sources' plugins through a class loader of its own, sorted with the rest, with a bad id, a source's skipped line and a failing source each reported, and a plugin asking the host to find new ones; `InstalledPluginsTest` adds only what's new, opens it only if it's on, and shows a plugin's `source()` |
+| Cartridge Builder's view | `CartridgeBuilderPluginTest` mounts it on a temporary store and sample: its group and icon, the palette, a widget dropped from the palette and one dragged into order, a dropped piece of text refused, Try it running Book Finder (the table, the status line, the audit record, the switch, Clear), a field's check stopping a run, and Save, and asking before changes are thrown away; and, under FlatLaf, each row on the page as tall as its cell needs from the start |
 | exporting Connectors Demo | `AppDeckExportTest` (both demos) makes Swing and JavaFX zips and native app images of it and runs `DriverCheck` with only the export's own jars, on the class path and on the module path; the app images' runtimes must hold `java.sql`, `java.net.http` and `jdk.httpserver` |
 | Port Watch's views | `PortsPluginTest` (Swing and JavaFX) puts Port Watch on an Outlook bar beside a stand-in App Manager with the same id, which records the requests it hears, and hands the view canned scans through `show` |
 | looking at computers we don't have | `TestSystems` describes Zorin, Arch and Windows 11 machines for `FakeComputer`, a `Probe`. `CommanderTest` gives operations sample output and checks the tables; `OperationLibraryTest` checks every bundled file, including that no read-only command contains a word that changes a system |
@@ -3900,6 +3936,17 @@ short; and opening Under the hood left the table one row tall, so it now
 goes below the page in a split, as in every Cartridge. A REST answer came
 as one long line of JSON, so an output now shows it indented.
 
+Built Cartridges on the bar were tried the same way: Book Finder saved with
+the `search` icon appeared at once in a new *Built* group, found 8 books for
+*the* recorded under `com.dframework.built.book-finder`, was there again
+after a restart, and the Plugin Manager showed its file. Edit in Cartridge
+Builder opened it; with Clear removed and saved, its page showed the change
+when opened again. Two things were found and fixed: the Text widget's
+paragraph was still cut short on the page when the builder first opened,
+since a cell measured before it's inside anything on screen measures its
+wrapped text as fewer lines, so new cells are now measured inside the page;
+and the Icon list, 93 names, now shows each icon.
+
 ---
 
 ## 8. Legacy to modern mapping
@@ -4005,9 +4052,11 @@ as one long line of JSON, so an output now shows it indented.
   show as their source. Addresses in an article aren't followed. JavaFX
   can't select an article's text (each code block has Copy), and there's
   no search within an article.
-- **Cartridge Builder builds one page, in Swing.** Built Cartridges run
-  inside the builder, not yet on the Outlook bar or in App Decks, and
-  there's no JavaFX builder yet. A page is one column, with no tabs or
+- **Cartridge Builder builds one page, in Swing.** Built Cartridges are on
+  the Swing demo's Outlook bar, not yet in App Decks or in JavaFX, and
+  there's no JavaFX builder yet. A changed name, group or icon of one on the
+  bar shows after a restart, and one whose file is deleted stays on the bar,
+  saying so, until then. A page is one column, with no tabs or
   columns. SQL connectors only read, and only SQLite (the sample or a file);
   REST sends what's written, one request at a time. There's no undo.
 - **Substack RSS reader reads public feeds only.** No sign-in, so no

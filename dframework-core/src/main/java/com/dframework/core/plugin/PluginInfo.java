@@ -60,8 +60,12 @@ public record PluginInfo(String id, String name, String description, String grou
         return settings.stream().filter(setting -> !setting.fileOnly()).toList();
     }
 
-    /** The jar, or folder of classes, that {@code plugin} came from. */
+    /** The file {@code plugin} was made from ({@link Plugin#source()}), or else the jar or folder of classes it came from. */
     static Optional<Path> fileOf(Plugin plugin) {
+        Optional<Path> made = plugin.source();
+        if (made.isPresent()) {
+            return made;
+        }
         try {
             CodeSource source = plugin.getClass().getProtectionDomain().getCodeSource();
             return source == null || source.getLocation() == null ? Optional.empty()

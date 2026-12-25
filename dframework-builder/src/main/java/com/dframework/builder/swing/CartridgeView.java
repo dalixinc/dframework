@@ -32,6 +32,7 @@ import com.dframework.builder.CartridgeDesign;
 import com.dframework.builder.CartridgeEngine;
 import com.dframework.builder.Connector;
 import com.dframework.builder.ConnectorKind;
+import com.dframework.builder.DesignCheck;
 import com.dframework.builder.Template;
 import com.dframework.builder.Widget;
 import com.dframework.builder.WidgetKind;
@@ -177,7 +178,8 @@ final class CartridgeView extends JPanel {
             case "clear" -> clear();
             case "open" -> {
                 String id = button.value("cartridge").strip();
-                if (!context.open(id, Map.of())) {
+                if (!context.open(id, Map.of()) && !(id.matches(DesignCheck.ID_PATTERN)
+                        && context.open(BuilderInfo.builtId(id), Map.of()))) {
                     DToast.warning(this, "There's no Cartridge called " + id + " here to open.");
                 }
             }

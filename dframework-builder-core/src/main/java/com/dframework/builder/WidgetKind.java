@@ -38,8 +38,8 @@ public enum WidgetKind {
                     Property.widget("show", "Show in", List.of("table", "output"),
                             "For run: the table or output that shows what comes back."),
                     Property.text("message", "Message", "", "For message: the words to show."),
-                    Property.text("cartridge", "Cartridge", "", "For open: the id of the Cartridge to open, such "
-                            + "as com.dframework.dig."))),
+                    Property.text("cartridge", "Cartridge", "", "For open: the Cartridge to open: a built one's id, "
+                            + "such as book-api, or any other's, such as com.dframework.dig."))),
 
     TABLE("Table", "table", "Rows and columns that a connector fills, with a search box above.",
             List.of(Property.text("label", "Label", "", "Words above the table, if any."),

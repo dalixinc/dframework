@@ -1,5 +1,10 @@
 package com.dframework.builder.swing;
 
+import java.nio.file.InvalidPathException;
+import java.util.Map;
+import com.dframework.builder.DesignException;
+import com.dframework.builder.DesignFile;
+import com.dframework.swing.notify.DToast;
 import java.net.URL;
 import java.nio.file.Path;
 import java.util.Objects;
@@ -18,6 +23,12 @@ import com.dframework.swing.plugin.PluginContext;
  * try it, then save it as a file. It has its own group, Build, on the Outlook bar.
  */
 public final class CartridgeBuilderPlugin implements DPlugin {
+
+    /**
+     * The request that opens a design in the builder: {@code Map.of(OPEN_FILE, "/path/to/book-finder.json")}. A built
+     * Cartridge's "Edit in Cartridge Builder" sends it.
+     */
+    public static final String OPEN_FILE = "file";
 
     private final DesignStore store;
     private final Path sampleFile;
@@ -71,6 +82,22 @@ public final class CartridgeBuilderPlugin implements DPlugin {
         context.addCommand(BuilderInfo.NAME, "Try it", view::showTryIt);
         context.addCommand(BuilderInfo.NAME, "Design", view::showDesign);
         return view;
+    }
+
+    /** Understands {@link #OPEN_FILE}: opens that design, asking first if there are changes that aren't saved. */
+    @Override
+    public boolean onRequest(Map<String, String> request) {
+        String path = request.get(OPEN_FILE);
+        if (view == null || path == null) {
+            return false;
+        }
+        try {
+            Path from = Path.of(path);
+            view.open(DesignFile.read(from), from);
+        } catch (DesignException | InvalidPathException e) {
+            DToast.error(view, e.getMessage());
+        }
+        return true;
     }
 
     @Override

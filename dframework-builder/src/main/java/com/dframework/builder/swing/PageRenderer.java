@@ -2,12 +2,14 @@ package com.dframework.builder.swing;
 
 import java.awt.BorderLayout;
 import java.awt.Component;
+import java.awt.Container;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.util.HashMap;
 import java.util.Map;
 
 import javax.swing.BorderFactory;
+import javax.swing.CellRendererPane;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JList;
@@ -28,6 +30,11 @@ final class PageRenderer implements ListCellRenderer<Widget> {
     private static final int SHORT = 84;
 
     private final Map<Widget, JPanel> drawn = new HashMap<>();
+    /**
+     * Where a cell is measured the first time, inside the page. Wrapped text that isn't inside anything on screen
+     * measures as if it had fewer lines, and the page would keep that height.
+     */
+    private final CellRendererPane measuring = new CellRendererPane();
     private int labelWidth = 60;
 
     /** Forgets what's drawn, since the labels' width has changed. */
@@ -54,14 +61,34 @@ final class PageRenderer implements ListCellRenderer<Widget> {
                         BorderFactory.createEmptyBorder(4, 8, 6, 8))));
         cell.setBackground(list.getBackground());
         int width = list.getFixedCellWidth();
+        if (cell.getParent() == null) {
+            if (measuring.getParent() != list) {
+                list.add(measuring);
+            }
+            measuring.add(cell);
+        }
         if (width > 0) {
-            // Laid out at the page's width first, so wrapped text knows how many lines it needs.
+            // Laid out at the page's width first, so wrapped text knows how many lines it needs. A cell drawn
+            // before at another width remembers the sizes it had then, so they're forgotten first.
+            forget(cell);
             cell.setSize(width, Short.MAX_VALUE);
             cell.validate();
+            forget(cell);
             cell.setSize(width, cell.getPreferredSize().height);
             cell.validate();
         }
         return cell;
+    }
+
+    private static void forget(Container c) {
+        c.invalidate();
+        for (Component child : c.getComponents()) {
+            if (child instanceof Container inner) {
+                forget(inner);
+            } else {
+                child.invalidate();
+            }
+        }
     }
 
     private JPanel draw(Widget w) {
