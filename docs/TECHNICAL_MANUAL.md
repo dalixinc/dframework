@@ -426,8 +426,8 @@ third-party dependencies, so the Kunststoff problem doesn't arise there.
   4.4.7 Explain with AI through OpenRouter, with a Model dropdown, and
   4.4.8 the REST API tab's Clear request and Clear all, 4.4.9 the
   right-click menu, 4.4.10 the training deck in `docs/training/`, and
-  4.4.11 the Knowledge Base, 4.4.12 Security Knowledge's article, and
-  4.4.13 Control-M Knowledge.
+  4.4.11 the Knowledge Base, 4.4.12 Security Knowledge's article,
+  4.4.13 Control-M Knowledge, and 4.4.14 State of Play brought up to date.
   `-SNAPSHOT` isn't used while the library is only built from source.
 
 ---
