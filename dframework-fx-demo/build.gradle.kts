@@ -46,6 +46,11 @@ dependencies {
     runtimeOnly(project(":dframework-builder"))
 }
 
+dependencies {
+    // The JavaFX export test saves a built Cartridge, as Cartridge Builder does.
+    testImplementation(project(":dframework-builder-core"))
+}
+
 tasks.withType<JavaCompile>().configureEach {
     options.compilerArgs.add("-Xlint:-requires-automatic,-requires-transitive-automatic")
 }
