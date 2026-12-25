@@ -72,6 +72,9 @@ build (`UserGuideExamplesTest`), so they can't drift from the API.
 | `dframework-kb-core` | Knowledge Base's engine, with no user interface: the articles copied from the Image 7 knowledge base, and a reader for the Markdown they're written in |
 | `dframework-kb` | **Knowledge Base** for Swing: *Control-M Knowledge*, *Java Knowledge* and *Security Knowledge*, in their own group on the Outlook bar, each opening its article |
 | `dframework-kb-fx` | **Knowledge Base** for JavaFX: the same entries and articles |
+| `dframework-relativity-core` | Special Relativity's engine, with no user interface: the Lorentz factor, length and time at a speed, the speed read from what's typed, and the pictures and graphs, drawn once for both toolkits |
+| `dframework-relativity` | **Special Relativity** for Swing, in its own group, *Tutorials*: a visual tutorial of length contraction and time dilation at a speed you choose |
+| `dframework-relativity-fx` | **Special Relativity** for JavaFX: the same screen |
 | `dframework-builder-core` | Cartridge Builder's engine, with no user interface: a built Cartridge's design, its JSON file, the checks on it, and running its SQL and REST connectors through Connectors Demo's engine |
 | `dframework-builder` | **Cartridge Builder** for Swing: drag DFramework's widgets onto a page, wire them to a SQL query or a REST request, try it, and save it as a file, in its own group, *Build*, on the Outlook bar; each Cartridge saved is on the bar too |
 | `dframework-time-core` | Time in Java's engine, with no user interface: the lessons, the snippet runner (`javax.tools`, in memory), Java syntax colouring and what it reports |
@@ -85,7 +88,7 @@ validation and packaging on JavaFX 21 LTS, and the shared logic now lives in
 `dframework-core`, which uses neither toolkit. All three plugins have been
 ported: DNS Dig, the Git Browser and Time in Java run in the JavaFX showcase,
 each sharing its engine, settings and audit history with its Swing version.
-App Manager, the D Server, Port Watch, the Certificate Inspector, OS Commander, Signature Manager, Connectors Demo and Substack RSS reader, the fourth to eleventh, were built for both toolkits from the start, and so was the Knowledge Base. JavaFX also has its own searchable
+App Manager, the D Server, Port Watch, the Certificate Inspector, OS Commander, Signature Manager, Connectors Demo and Substack RSS reader, the fourth to eleventh, were built for both toolkits from the start, and so were the Knowledge Base and Special Relativity. JavaFX also has its own searchable
 table, `DTableView`, filtering with the same syntax as `DTable`. The plan and
 findings are in the Technical Manual's roadmap.
 
@@ -307,6 +310,15 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   and with the icon it names. What's typed is sent to the database as a
   value, never written into the SQL, and a key is read from an environment
   variable, never kept in the file. Swing only, for now.
+  **Special Relativity**, in its own group, *Tutorials*, is a visual
+  tutorial of Einstein's special relativity. Type a speed, as a fraction of
+  the speed of light, or drag the slider: a rocket at rest sits beside the
+  same rocket moving, shorter along its direction of motion, and a clock at
+  rest beside a moving clock that runs slower, with the Lorentz factor, and
+  graphs of length and time against speed marking the speed chosen.
+  **How it works** opens the background: special relativity's two ideas,
+  the Lorentz factor and its equations, said in words, and the equations
+  worked at the speed chosen. It's in DFramework Web too.
   **The Plugin Manager** (`DPluginManager`, `FxPluginManager`) lists what's
   installed, with versions, turns plugins on and off while the application
   runs, and changes the settings of those that describe them.
@@ -362,7 +374,7 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   and plugins name theirs with `iconId()`. Both demos have it under
   *Theme › Icon Set*.
 - **`DFramework.version()`**: the library's version, stamped by the build
-  from `gradle.properties` (now 4.4.17). Both demos show it at the right of
+  from `gradle.properties` (now 4.4.18). Both demos show it at the right of
   the status bar, and so does DFramework Web's and in *Help › About DFramework*.
 
 ## DFramework Web
@@ -382,7 +394,7 @@ It needs [Node.js](https://nodejs.org/) 24 or 26 (long-term support; not 25). Fr
 ```sh
 cd web
 npm ci            # installs what package-lock.json lists
-npm test          # 165 tests
+npm test          # 183 tests
 npm run build     # makes web/dist, plain files any web server can serve
 ```
 

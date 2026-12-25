@@ -44,6 +44,9 @@ export const KNOWN_PLUGINS: KnownPlugin[] = [
   { id: 'com.dframework.kb.security', name: 'Security Knowledge', iconId: 'notes',
     description: "Computer security's history from SSL to post-quantum TLS: ciphers, public keys, hashes, cipher "
       + 'suites and where security is heading, with worked examples.' },
+  { id: 'com.dframework.relativity', name: 'Special Relativity', iconId: 'time-in-java',
+    description: "A visual tutorial of Einstein's special relativity: choose a speed, and see a moving object "
+      + 'shorten and a moving clock slow down, with the numbers and graphs.' },
 ];
 
 export function knownPlugin(id: string): KnownPlugin | undefined {

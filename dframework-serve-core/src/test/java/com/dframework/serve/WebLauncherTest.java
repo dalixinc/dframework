@@ -75,6 +75,19 @@ class WebLauncherTest {
     }
 
     @Test
+    void specialRelativitysBackgroundChangedSinceTheBuildNeedsABuildToo() throws IOException {
+        Path start = demoFolder(true);
+        assertThat(((WebLauncher.Built) WebLauncher.find(List.of(start))).changed()).isEmpty();
+        // The web's How it works is read from the desktop's file when it's built.
+        Path background = repo.resolve(
+                "dframework-relativity-core/src/main/resources/com/dframework/relativity/background.txt");
+        Files.createDirectories(background.getParent());
+        Files.writeString(background, "# What special relativity says\nNew words.\n");
+        Files.setLastModifiedTime(background, FileTime.from(Instant.now().plusSeconds(10)));
+        assertThat(((WebLauncher.Built) WebLauncher.find(List.of(start))).changed()).contains(background);
+    }
+
+    @Test
     void saysHowToBuildItIfItIsNotBuilt() throws IOException {
         Path start = demoFolder(false);
         WebLauncher.Found found = WebLauncher.find(List.of(start));

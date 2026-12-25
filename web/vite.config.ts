@@ -15,6 +15,12 @@ function dframeworkVersion(): string {
   }
 }
 
+// Special Relativity's background, read from the desktop's own file, so both say the same.
+function relativityBackground(): string {
+  return readFileSync(new URL(
+    '../dframework-relativity-core/src/main/resources/com/dframework/relativity/background.txt', import.meta.url), 'utf8');
+}
+
 export default defineConfig({
   plugins: [react()],
   // Relative paths, so dist/ works at the root of a site or in any folder under it.
@@ -22,6 +28,7 @@ export default defineConfig({
   // Written into the code where it says __DFRAMEWORK_VERSION__ (declared in src/version.d.ts).
   define: {
     __DFRAMEWORK_VERSION__: JSON.stringify(dframeworkVersion()),
+    __RELATIVITY_BACKGROUND__: JSON.stringify(relativityBackground()),
   },
   build: {
     outDir: 'dist',

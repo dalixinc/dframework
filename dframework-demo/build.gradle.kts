@@ -26,6 +26,7 @@ dependencies {
     runtimeOnly(project(":dframework-connectors"))
     runtimeOnly(project(":dframework-substack"))
     runtimeOnly(project(":dframework-kb"))
+    runtimeOnly(project(":dframework-relativity"))
     runtimeOnly(project(":dframework-builder"))
     // The Claude-backed AI assistant, also found at runtime (needs ANTHROPIC_API_KEY to answer).
     runtimeOnly(project(":dframework-ai"))
@@ -40,6 +41,7 @@ dependencies {
     testImplementation(project(":dframework-connectors-core"))
     testImplementation(project(":dframework-substack-core"))
     testImplementation(project(":dframework-kb-core"))
+    testImplementation(project(":dframework-relativity-core"))
     testImplementation(project(":dframework-builder-core"))
 }
 

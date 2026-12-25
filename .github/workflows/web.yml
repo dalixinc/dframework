@@ -3,13 +3,16 @@
 name: web
 
 # Only when something the web app uses changes: its own folder, Erin's icons
-# and the applet file it copies in (see web/scripts/sync-assets.mjs), or this file.
+# and the applet file it copies in (see web/scripts/sync-assets.mjs), Special
+# Relativity's background and words, which it reads from the desktop's engine,
+# or this file.
 on:
   pull_request:
     paths:
       - web/**
       - artwork/spectrum-v2/**
       - applets/**
+      - dframework-relativity-core/src/main/**
       - .github/workflows/web.yml
   push:
     branches: [main]
@@ -17,6 +20,7 @@ on:
       - web/**
       - artwork/spectrum-v2/**
       - applets/**
+      - dframework-relativity-core/src/main/**
       - .github/workflows/web.yml
 
 # The check only needs to read the code.

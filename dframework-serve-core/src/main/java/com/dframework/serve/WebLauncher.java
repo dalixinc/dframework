@@ -180,10 +180,14 @@ public final class WebLauncher implements AutoCloseable {
         return notBuilt != null ? new NotBuilt(notBuilt) : new Missing(List.copyOf(starts));
     }
 
-    /** What the build is made from, in {@code web}: the app's own files, and the version beside it. */
+    /**
+     * What the build is made from, in {@code web}: the app's own files, the version beside it, and Special
+     * Relativity's background, which the build reads from the desktop's engine.
+     */
     private static final List<String> SOURCES = List.of(
             "src", "scripts", "index.html", "package.json", "package-lock.json", "vite.config.ts", "tsconfig.json",
-            "../gradle.properties");
+            "../gradle.properties",
+            "../dframework-relativity-core/src/main/resources/com/dframework/relativity/background.txt");
 
     /**
      * A source of the build in {@code web} that changed after {@code web/dist/index.html} was written, or empty.
