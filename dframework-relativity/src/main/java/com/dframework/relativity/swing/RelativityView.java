@@ -3,9 +3,12 @@ package com.dframework.relativity.swing;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
+import java.awt.Container;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridLayout;
+import java.util.ArrayList;
+import java.util.List;
 
 import javax.swing.BorderFactory;
 import javax.swing.Box;
@@ -23,6 +26,7 @@ import javax.swing.event.DocumentListener;
 import com.dframework.relativity.Drawings;
 import com.dframework.relativity.Pen;
 import com.dframework.relativity.Relativity;
+import com.dframework.relativity.RelativityBackground;
 import com.dframework.relativity.RelativityText;
 import com.dframework.relativity.SpeedInput;
 import com.dframework.swing.field.DTextField;
@@ -44,6 +48,7 @@ final class RelativityView extends JPanel {
     private final JLabel factor = new JLabel();
     private final WrappedText speed = new WrappedText(" ", Pen.Ink.TEXT);
     private final JButton restart = new JButton(RelativityText.RESTART_CLOCKS);
+    private final JButton howItWorks = new JButton(RelativityBackground.BUTTON);
     private final Drawing length;
     private final Drawing clocks;
     private final Drawing lengthGraph;
@@ -54,6 +59,7 @@ final class RelativityView extends JPanel {
     private long clocksStarted = System.nanoTime();
     private double restSecondsWhenStopped;
     private boolean updating;
+    private transient BackgroundWindow background;
     /** The speed typed, or null while what's typed isn't one. */
     private transient Relativity showing = at;
 
@@ -80,7 +86,11 @@ final class RelativityView extends JPanel {
         field.add(Box.createHorizontalStrut(6));
         speedRow.add(field, BorderLayout.WEST);
         speedRow.add(slider, BorderLayout.CENTER);
-        speedRow.add(restart, BorderLayout.EAST);
+        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
+        buttons.add(restart);
+        buttons.add(howItWorks);
+        howItWorks.setToolTipText(RelativityBackground.TITLE + ", with the equations and the Lorentz factor");
+        speedRow.add(buttons, BorderLayout.EAST);
 
         factor.setFont(factor.getFont().deriveFont(Font.BOLD, factor.getFont().getSize2D() + 2));
         // The speed, or, while what's typed isn't one, why, on as many lines as it takes: the pictures keep the
@@ -131,6 +141,7 @@ final class RelativityView extends JPanel {
         });
         slider.addChangeListener(e -> dragged());
         restart.addActionListener(e -> restartClocks());
+        howItWorks.addActionListener(e -> showBackground());
         tick = new Timer(40, e -> clocks.repaint());
         show(at);
     }
@@ -181,9 +192,79 @@ final class RelativityView extends JPanel {
         factor.setText(RelativityText.lorentzFactor(at));
         speed.show(RelativityText.speed(at), null);
         restartClocks();
+        if (background != null && background.isVisible()) {
+            background.show(at);
+        }
         length.repaint();
         lengthGraph.repaint();
         timeGraph.repaint();
+    }
+
+    /**
+     * Lays out, then again if a wrapped sentence's new width gave it more lines than its height holds, so no
+     * sentence is ever cut short, whatever the font: the heights depend on the widths the first pass gave.
+     */
+    @Override
+    public void doLayout() {
+        for (int pass = 0; pass < 3; pass++) {
+            super.doLayout();
+            for (Component child : getComponents()) {
+                layOutAll(child);
+            }
+            List<WrappedText> cut = wrapped(this).stream().filter(WrappedText::cutShort).toList();
+            if (cut.isEmpty()) {
+                return;
+            }
+            cut.forEach(WrappedText::invalidateUpwards);
+        }
+    }
+
+    private static void layOutAll(Component c) {
+        if (c instanceof Container container) {
+            container.doLayout();
+            for (Component child : container.getComponents()) {
+                layOutAll(child);
+            }
+        }
+    }
+
+    private static List<WrappedText> wrapped(Component c) {
+        List<WrappedText> found = new ArrayList<>();
+        if (c instanceof WrappedText text) {
+            found.add(text);
+        } else if (c instanceof Container container) {
+            for (Component child : container.getComponents()) {
+                found.addAll(wrapped(child));
+            }
+        }
+        return found;
+    }
+
+    /** Opens How it works, or brings it to the front, at the speed shown. */
+    void showBackground() {
+        if (background == null) {
+            background = new BackgroundWindow(javax.swing.SwingUtilities.getWindowAncestor(this));
+        }
+        background.show(at);
+        background.setVisible(true);
+        background.toFront();
+    }
+
+    /** The How it works window, once opened. */
+    BackgroundWindow background() {
+        return background;
+    }
+
+    JButton howItWorksButton() {
+        return howItWorks;
+    }
+
+    /** Closes How it works, if it's open, when the screen goes. */
+    void closeBackground() {
+        if (background != null) {
+            background.dispose();
+            background = null;
+        }
     }
 
     void restartClocks() {

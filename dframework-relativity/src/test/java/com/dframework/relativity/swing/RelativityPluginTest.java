@@ -12,6 +12,7 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.prefs.Preferences;
 
+import javax.swing.JButton;
 import javax.swing.SwingUtilities;
 
 import org.junit.jupiter.api.AfterEach;
@@ -46,8 +47,7 @@ class RelativityPluginTest {
             assertThat(pane.isFailed()).as("view built").isFalse();
             RelativityView view = (RelativityView) pane.getView().orElseThrow();
             view.setSize(830, 500);
-            layOut(view);
-            layOut(view);   // twice: the wrapped sentences' heights depend on the width they were given
+            layOut(view);   // once: the view's own layout gives each wrapped sentence the height its width needs
             return view;
         });
     }
@@ -103,23 +103,30 @@ class RelativityPluginTest {
     @Test
     void everythingFitsOnTheScreenWithoutScrolling() throws Exception {
         RelativityView view = view();
-        onEdt(() -> {
-            List<Component> drawings = all(view, Drawing.class);
-            assertThat(drawings).hasSize(4);
-            for (Component drawing : drawings) {
-                Rectangle at = SwingUtilities.convertRectangle(drawing.getParent(), drawing.getBounds(), view);
-                assertThat(at.height).as("each picture is tall enough to read").isGreaterThanOrEqualTo(140);
-                assertThat(at.y + at.height).as("and inside the screen").isLessThanOrEqualTo(view.getHeight());
-                assertThat(at.x + at.width).isLessThanOrEqualTo(view.getWidth());
-            }
-            for (Component text : all(view, WrappedText.class)) {
-                Rectangle at = SwingUtilities.convertRectangle(text.getParent(), text.getBounds(), view);
-                assertThat(at.y + at.height).as(((WrappedText) text).text()).isLessThanOrEqualTo(view.getHeight());
-                assertThat(text.getHeight()).as("never cut short: " + ((WrappedText) text).text())
-                        .isGreaterThanOrEqualTo(text.getPreferredSize().height);
-            }
-            return null;
-        });
+        // At the size it has in a 1000 × 640 window, then narrower and wider, as fonts differ between systems: a
+        // sentence that wraps onto another line at a new width must get the height for it in the same layout.
+        for (int width : new int[] {830, 520, 640, 760, 900, 1100, 830}) {
+            onEdt(() -> {
+                view.setSize(width, 500);
+                layOut(view);
+                List<Component> drawings = all(view, Drawing.class);
+                assertThat(drawings).hasSize(4);
+                for (Component drawing : drawings) {
+                    Rectangle at = SwingUtilities.convertRectangle(drawing.getParent(), drawing.getBounds(), view);
+                    assertThat(at.height).as("each picture is tall enough to read at " + width)
+                            .isGreaterThanOrEqualTo(width < 700 ? 100 : 140);
+                    assertThat(at.y + at.height).as("and inside the screen").isLessThanOrEqualTo(view.getHeight());
+                    assertThat(at.x + at.width).isLessThanOrEqualTo(view.getWidth());
+                }
+                for (Component text : all(view, WrappedText.class)) {
+                    Rectangle at = SwingUtilities.convertRectangle(text.getParent(), text.getBounds(), view);
+                    assertThat(at.y + at.height).as(((WrappedText) text).text()).isLessThanOrEqualTo(view.getHeight());
+                    assertThat(text.getHeight()).as("never cut short at " + width + ": " + ((WrappedText) text).text())
+                            .isGreaterThanOrEqualTo(((WrappedText) text).heightAt(text.getWidth()));
+                }
+                return null;
+            });
+        }
     }
 
     @Test
@@ -185,6 +192,41 @@ class RelativityPluginTest {
             assertThat(view.clocksRunning()).isTrue();
             plugin.dispose();
             assertThat(view.clocksRunning()).isFalse();
+            return null;
+        });
+    }
+
+    @Test
+    void howItWorksOpensTheBackgroundAtTheSpeedChosenAndClosesAgain() throws Exception {
+        RelativityView view = view();
+        onEdt(() -> {
+            JButton button = view.howItWorksButton();
+            assertThat(button.getText()).isEqualTo("How it works");
+            Rectangle at = SwingUtilities.convertRectangle(button.getParent(), button.getBounds(), view);
+            assertThat(at.x + at.width).as("on the screen").isLessThanOrEqualTo(view.getWidth());
+            assertThat(at.width).isGreaterThanOrEqualTo(button.getPreferredSize().width);
+
+            button.doClick();
+            BackgroundWindow window = view.background();
+            assertThat(window.isVisible()).isTrue();
+            assertThat(window.getTitle()).isEqualTo("How special relativity works");
+            assertThat(window.isModal()).as("the speed can change while it's open").isFalse();
+            assertThat(window.text()).contains("What special relativity says", "The Lorentz factor",
+                    "γ = 1 ÷ √(1 − v² ÷ c²)", "c is the speed of light", "time on the moving clock = time at rest ÷ γ",
+                    "length moving = length at rest ÷ γ", "At the speed you chose", "γ = 1 ÷ 0.6 = 1.6667");
+
+            view.speedField().setText("0.6");
+            assertThat(window.text()).contains("γ = 1 ÷ 0.8 = 1.2500").doesNotContain("γ = 1 ÷ 0.6 = 1.6667");
+
+            JButton close = all(window.getContentPane(), JButton.class).stream().map(JButton.class::cast)
+                    .filter(b -> b.getText().equals("Close")).findFirst().orElseThrow();
+            close.doClick();
+            assertThat(window.isVisible()).isFalse();
+            button.doClick();
+            assertThat(view.background()).as("the same window, opened again").isSameAs(window);
+            assertThat(window.isVisible()).isTrue();
+            plugin.dispose();
+            assertThat(window.isDisplayable()).as("gone with the screen").isFalse();
             return null;
         });
     }

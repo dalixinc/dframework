@@ -6,8 +6,6 @@ import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
-import java.awt.event.ComponentAdapter;
-import java.awt.event.ComponentEvent;
 import java.awt.image.BufferedImage;
 import java.util.List;
 
@@ -36,16 +34,6 @@ final class WrappedText extends JComponent {
     WrappedText(String text, Pen.Ink ink) {
         this.text = text;
         this.ink = ink;
-        addComponentListener(new ComponentAdapter() {
-            @Override
-            public void componentResized(ComponentEvent e) {
-                int now = lines(getWidth());
-                if (now != lines) {
-                    lines = now;
-                    revalidate();
-                }
-            }
-        });
     }
 
     String text() {
@@ -57,6 +45,7 @@ final class WrappedText extends JComponent {
         text = newText;
         colour = newColour;
         lines = lines(getWidth());
+        invalidateUpwards();
         revalidate();
         repaint();
     }
@@ -100,6 +89,47 @@ final class WrappedText extends JComponent {
 
     private int lines(int width) {
         return width <= 0 ? lines : wrapped(width).size();
+    }
+
+    /**
+     * A new width can wrap the sentence onto more lines, or fewer. Then its parents' sizes are out of date at once,
+     * not at the next layout, so the layout under way can give it the height it now needs.
+     */
+    @Override
+    @SuppressWarnings("deprecation")
+    public void reshape(int x, int y, int width, int height) {
+        boolean newWidth = width != getWidth();
+        super.reshape(x, y, width, height);
+        if (newWidth && width > 0) {
+            int now = lines(width);
+            if (now != lines) {
+                lines = now;
+                invalidateUpwards();
+            }
+        }
+    }
+
+    /**
+     * Marks it and every parent out of date, as far as the window. Swing's own invalidate() stops at a parent
+     * that is already out of date, which can leave a layout's remembered sizes, such as BoxLayout's, in place.
+     */
+    void invalidateUpwards() {
+        for (java.awt.Container c = this; c != null; c = c.getParent()) {
+            c.invalidate();
+            if (c instanceof java.awt.Window) {
+                break;
+            }
+        }
+    }
+
+    /** Whether it has less height than its sentence takes at its width. */
+    boolean cutShort() {
+        return getWidth() > 0 && getHeight() < heightAt(getWidth());
+    }
+
+    /** The height the sentence takes at {@code width}. */
+    int heightAt(int width) {
+        return (int) Math.ceil(lines(width) * measuring().lineHeight());
     }
 
     @Override
