@@ -1,5 +1,6 @@
 package com.dframework.connectors;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 import java.util.TreeMap;
@@ -28,6 +29,36 @@ public final class ConnectorsReport {
     }
 
     /** A statement on one line, for the command line and the history. */
+    /**
+     * {@code sql} with each {@code ?} outside quotes replaced by its value as a quoted SQL literal, for showing what
+     * ran. It's only for people to read: the values themselves are sent to the database separately.
+     */
+    public static String withValues(String sql, List<String> values) {
+        if (values.isEmpty()) {
+            return sql;
+        }
+        StringBuilder out = new StringBuilder();
+        int next = 0;
+        char quote = 0;
+        for (int i = 0; i < sql.length(); i++) {
+            char c = sql.charAt(i);
+            if (quote != 0) {
+                if (c == quote) {
+                    quote = 0;
+                }
+                out.append(c);
+            } else if (c == '\'' || c == '"') {
+                quote = c;
+                out.append(c);
+            } else if (c == '?' && next < values.size()) {
+                out.append('\'').append(values.get(next++).replace("'", "''")).append('\'');
+            } else {
+                out.append(c);
+            }
+        }
+        return out.toString();
+    }
+
     public static String oneLine(String sql) {
         return sql.strip().replaceAll("\\s+", " ");
     }

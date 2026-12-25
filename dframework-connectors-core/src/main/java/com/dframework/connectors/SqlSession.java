@@ -3,6 +3,7 @@ package com.dframework.connectors;
 import java.io.IOException;
 import java.sql.Connection;
 import java.sql.DriverManager;
+import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.ResultSetMetaData;
 import java.sql.SQLException;
@@ -91,17 +92,27 @@ public final class SqlSession implements AutoCloseable {
      * @throws SqlProblem if it's refused, fails or is stopped
      */
     public QueryResult run(String sql) throws SqlProblem {
+        return run(sql, List.of());
+    }
+
+    /**
+     * Runs one statement with a value for each {@code ?} in it, in order. The values are sent to the database as
+     * values, never written into the statement, so nothing typed into them can change what it does.
+     *
+     * @throws SqlProblem if it's refused, fails or is stopped
+     */
+    public QueryResult run(String sql, List<String> values) throws SqlProblem {
         Optional<String> refused = refusal(sql);
         if (refused.isPresent()) {
             throw new SqlProblem(SqlProblem.Kind.REFUSED, refused.get());
         }
         stopped = false;
         long start = System.nanoTime();
-        try (Statement s = connection.createStatement()) {
+        try (Statement s = values.isEmpty() ? connection.createStatement() : prepare(sql, values)) {
             running = s;
             s.setMaxRows(ROW_LIMIT + 1);
             s.setQueryTimeout(QUERY_SECONDS);
-            boolean hasRows = s.execute(sql);
+            boolean hasRows = s instanceof PreparedStatement p ? p.execute() : s.execute(sql);
             if (!hasRows) {
                 long changed = s.getUpdateCount();
                 return new QueryResult(List.of(), List.of(), false, Math.max(changed, 0), millis(start));
@@ -136,6 +147,19 @@ public final class SqlSession implements AutoCloseable {
             throw SqlProblem.query(target, e, password);
         } finally {
             running = null;
+        }
+    }
+
+    private PreparedStatement prepare(String sql, List<String> values) throws SQLException {
+        PreparedStatement p = connection.prepareStatement(sql);
+        try {
+            for (int i = 0; i < values.size(); i++) {
+                p.setString(i + 1, values.get(i));
+            }
+            return p;
+        } catch (SQLException | RuntimeException e) {
+            p.close();
+            throw e;
         }
     }
 

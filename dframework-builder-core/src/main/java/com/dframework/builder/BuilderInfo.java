@@ -1,0 +1,40 @@
+package com.dframework.builder;
+
+import java.net.URL;
+import java.nio.file.Path;
+
+import com.dframework.core.icon.DIcons;
+
+/** Cartridge Builder's names, shared by its toolkits. */
+public final class BuilderInfo {
+
+    /** The builder's plugin id. */
+    public static final String ID = "com.dframework.builder";
+
+    public static final String NAME = "Cartridge Builder";
+
+    public static final String DESCRIPTION = "Build a Cartridge from DFramework's widgets: drag them onto a page, "
+            + "wire them to a SQL query or a REST request, and try it straight away.";
+
+    /** Its own group on the Outlook bar. */
+    public static final String CATEGORY = "Build";
+
+    /** Erin's icon for it, in both icon sets. */
+    public static final String ICON_ID = "applet-builder";
+
+    /** The audit actions a built Cartridge's connectors record, as Connectors Demo does: a query and a request. */
+    public static final String[] RUN_ACTIONS = {"query", "request"};
+
+    private BuilderInfo() {
+    }
+
+    /** A 32-pixel icon either toolkit can load, for the Classic icon set: its flat icon. */
+    public static URL iconUrl() {
+        return DIcons.spectrum(ICON_ID, 32, false).orElseThrow();
+    }
+
+    /** Where designs are saved: {@code ~/.dframework/cartridges}, beside the audit log. */
+    public static Path defaultFolder() {
+        return Path.of(System.getProperty("user.home"), ".dframework", "cartridges");
+    }
+}

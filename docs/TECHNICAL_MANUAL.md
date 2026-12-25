@@ -228,6 +228,10 @@ graph LR
     kbfx["dframework-kb-fx<br/><i>Knowledge Base for JavaFX</i>"] --> fx
     kbfx --> kbcore
     fxdemo -. "runtime (ServiceLoader)" .-> kbfx
+    bcore["dframework-builder-core<br/><i>Cartridge Builder's engine</i>"] --> concore
+    b["dframework-builder<br/><i>Cartridge Builder for Swing</i>"] --> swing
+    b --> bcore
+    demo -. "runtime (ServiceLoader)" .-> b
     ai["dframework-ai<br/><i>Claude and OpenRouter assistants</i>"] --> core
     ai --> sdk["Anthropic Java SDK 3.18.0"]
     demo -. "runtime (ServiceLoader)" .-> ai
@@ -276,6 +280,8 @@ graph LR
 | `dframework-kb-core` | Knowledge Base's engine, a JPMS module (`com.dframework.kb`) with no user interface: the articles copied from the Image 7 knowledge base, as resources, and a reader for the Markdown they're written in |
 | `dframework-kb` | Knowledge Base for Swing (`com.dframework.kb.swing`): one plugin per entry, Control-M Knowledge, Java Knowledge and Security Knowledge |
 | `dframework-kb-fx` | Knowledge Base for JavaFX (`com.dframework.kb.fx`), a JPMS module that `provides` the three entries as `FxPlugin`s. Same engine, same plugin ids |
+| `dframework-builder-core` | Cartridge Builder's engine, a JPMS module (`com.dframework.builder`) with no user interface: a built Cartridge's design (widgets, connectors, buttons' actions), its JSON file, the checks on it, filling in `{name}`s, and running its connectors through Connectors Demo's engine |
+| `dframework-builder` | Cartridge Builder for Swing (`com.dframework.builder.swing`): the palette, the page with drag and drop, the property sheets, and Try it |
 | `dframework-time-core` | Time in Java's engine, a JPMS module (`com.dframework.time`) with no user interface: the lessons, `SnippetRunner`, `JavaSyntax` (the colouring both views use), the AI prompt, and `TimeReport` (titles, timings, the `javac` command, audit details). It brings Joda-Time with it, for the Joda-Time lessons |
 | `dframework-time` | Time in Java for Swing (`com.dframework.time.swing`), a talk about date and time APIs whose examples are compiled and run live |
 | `dframework-time-fx` | Time in Java for JavaFX (`com.dframework.time.fx`), a JPMS module that `provides` an `FxPlugin`. Same engine, same plugin id |
@@ -427,7 +433,8 @@ third-party dependencies, so the Kunststoff problem doesn't arise there.
   4.4.8 the REST API tab's Clear request and Clear all, 4.4.9 the
   right-click menu, 4.4.10 the training deck in `docs/training/`, and
   4.4.11 the Knowledge Base, 4.4.12 Security Knowledge's article,
-  4.4.13 Control-M Knowledge, and 4.4.14 State of Play brought up to date.
+  4.4.13 Control-M Knowledge, 4.4.14 State of Play brought up to date,
+  and 4.4.15 Cartridge Builder.
   `-SNAPSHOT` isn't used while the library is only built from source.
 
 ---
@@ -3320,7 +3327,7 @@ renders the same blocks in its own toolkit.
   the entries' names and icons (`web/src/core/plugins.ts`) for App Deck
   previews. Their icon for now is Erin's `notes`.
 
-### 6.36 The right-click menu (`DContextMenu`, `ContextMenu.tsx`)
+### 6.37 The right-click menu (`DContextMenu`, `ContextMenu.tsx`)
 
 One menu for a whole window, in three places that work alike:
 `com.dframework.swing.menu.DContextMenu`, `com.dframework.fx.menu.DContextMenu`
@@ -3422,11 +3429,87 @@ function `addContextItems` returns) takes them back. A Cartridge reaches
 this through the components it already builds, so the plugin API is
 unchanged. The tests cover the order, the empty groups and the taking back.
 
+### 6.38 Cartridge Builder (`dframework-builder-core`, `dframework-builder`)
+
+Dale's idea: a builder for Cartridges, where DFramework's widgets are
+dragged onto a page and wired to connectors, with no code. Built
+Cartridges are files that DFramework runs, as App Decks are, rather than
+generated Java: nothing to compile, and a file can be read and changed by
+hand. The first version builds screens from widgets, wired to SQL and REST
+connectors and to button actions, in Swing. Dale's guidance: start small and
+make each piece sound, the way Unix grew where Multics didn't.
+
+**The design is data.** `CartridgeDesign` is a record: an id, a name, a
+description, a group, its `Widget`s from top to bottom and its
+`Connector`s. A widget is an id, a `WidgetKind` and a map of property
+values; each kind lists its `Property`s (name, label, type, default,
+choices, tip), and the builder's property sheet is made from that list, so
+a new property needs no new screen code. A value equal to its default isn't
+kept, so two designs that look the same are equal, and the file holds only
+what's been set. `DesignDraft` is the design being edited: add, move (as a
+drop between two widgets does), remove, set and rename, each a new record,
+with listeners and an unsaved-changes flag. Renaming a widget renames the
+buttons that show in it and the `{name}`s that use it.
+
+**The file.** `DesignFile` reads and writes JSON with DFramework's own
+`Json` (comments and trailing commas allowed), `"format": 1`, a widget or
+connector a line. It's strict about what it reads: an unknown name, kind or
+property is an error in a sentence, as App Decks are. `DesignStore` keeps
+designs in `~/.dframework/cartridges`, one per id; an id must be small
+letters, digits and hyphens, so it can't name a file outside the folder.
+Saving writes a temporary file beside it and moves it into place.
+
+**The checks.** `DesignCheck.problems` returns sentences, shown live under
+the page: names that clash or can't be used, a button that doesn't say what
+it runs or where it shows it, a `{name}` with no widget or one with no
+value, a name inside SQL quotes, more than one Under the hood, and a key
+written into a secret header. A design with problems can still be saved and
+tried.
+
+**Values, safely.** `Template` fills a connector's text. In SQL, each
+`{name}` becomes a `?` and its value is bound: `SqlSession.run(sql,
+values)` and `SqlDesk.run(..., values)` were added to Connectors Demo's
+engine for this, with a `PreparedStatement`, and the audit log shows the
+statement with the values quoted in their places
+(`ConnectorsReport.withValues`), for reading only. That's why a name inside
+quotes is refused: it couldn't be bound there. In an address, values are
+URL-encoded; in headers and a body, they go in as written. `{env:NAME}` in
+headers reads an environment variable when it runs, so a key is never in
+the file, and secret headers are hidden in the audit log as Connectors
+Demo's are.
+
+**Running.** `CartridgeEngine` runs a connector through Connectors Demo's
+`SqlDesk` (always read-only, and refusing a SQLite path that isn't there,
+where Connectors Demo would make its sample) and `ApiDesk`. It returns rows
+and text: SQL rows as they are, and a JSON answer that's a list of objects,
+or one, as rows with a column for each name, and indented as text. Each run
+is audited under the Cartridge's id with Connectors Demo's actions,
+`query` and `request`, so `DCommandPane` shows it.
+
+**The Swing builder.** `BuilderView` has the palette, the page and three
+property sheets (widget, connectors, Cartridge) on a Design tab, and Try it.
+The page is a `JList` of widgets drawn by `PageRenderer` with the same
+components `Parts` makes for Try it, so what's built is what runs. Drag and
+drop uses one `TransferHandler` per list and a JVM-local data flavour, so
+only a widget can be dropped on the page and a dragged widget can't land in
+another program. While someone types in a sheet, that sheet isn't rebuilt,
+so the caret stays; the page and the other sheets follow each change.
+`CartridgeView` runs the design: consecutive buttons share a row, tables and
+outputs share the height left, Under the hood goes below in
+`DCollapsiblePane.splitBelow`, and a button runs its connector on a
+`SwingWorker` after the fields it uses pass their checks.
+
+**Not yet.** Built Cartridges run inside the builder; the next steps are
+putting them on the Outlook bar and in App Decks (a host needs to find
+plugins from files as well as from `ServiceLoader`), and the builder in
+JavaFX. Containers such as tabs or columns, and connectors that change data,
+are later still.
+
 ---
 
 ## 7. Testing strategy
 
-**1156 tests**, all run by `./gradlew build`, at home and on GitHub.
+**1193 tests**, all run by `./gradlew build`, at home and on GitHub.
 DFramework Web has 165 more of its own, run by `npm test` in `web/` with
 Vitest and jsdom.
 
@@ -3626,6 +3709,8 @@ static void requireDisplay() {
 | Substack RSS reader's views | `SubstackReaderPluginTest` (Swing and JavaFX) mounts the plugin on the engine's sample feeds: adding and refusing (with the reason), the subject filter and Clear, hide and show, Remove, opening it again, a post as text with no tags or scripts, a part post's note, comments' note, and Refresh. No internet |
 | reading the knowledge base's Markdown | `MarkdownReaderTest`: GitHub's anchors (dashes, punctuation, code, repeats), the title, joined lines and line breaks, bold with italic inside, code, links, stars that aren't italic, HTML kept as text, nested and numbered lists, fenced code, tables with `|` inside code and short rows, dividing lines, Windows line endings; then the Java article itself: its title, contents, 4 tables and 2 diagrams, and that every link in it finds its heading; the same for the security article (6 tables, 9 diagrams, one Java excerpt) and the Control-M article (12 tables, 11 diagrams, 7 JSON blocks, its `<jobId>` placeholders kept in code and tables); and an entry with no article reading empty |
 | the Knowledge Base's views | `KnowledgePluginTest` (Swing and JavaFX): the three entries under *Knowledge Base* with their ids and icons, the Java article shown (its code with `<` intact), Go to Contents and Back to Top in the palette (JavaFX), choosing a heading scrolling to it and Back to Top returning, the security and Control-M articles shown with their commands, an entry with no article showing its note with no commands, a Copy button for every code block (JavaFX), and in Swing an article's `<script>`, `<img>` and `<iframe>` kept as text, and an address not made a link. The Swing screen is laid out with no window |
+| building Cartridges | `DesignFileTest` (both examples read back as written, only what's set is written, hand-written files with comments, every error in a sentence, saving all at once), `DesignCheckTest` (names, buttons, `{name}`s, quotes, one Under the hood, a key in a header), `TemplateTest` (SQL values bound in order, quoted names found, addresses encoded, `{env:NAME}`), `DesignDraftTest` (adding, moving as a drop does, renaming what uses a name), `CartridgeEngineTest` (Book Finder on a temporary sample, a typed `' OR 1=1 --` finding nothing, SQL only reading, a missing SQLite file not made, REST on the sample API with JSON as rows and the key kept out of the audit log), `DesignStoreTest`, and in Connectors Demo's engine, `DeskAuditTest`'s values sent as values |
+| Cartridge Builder's view | `CartridgeBuilderPluginTest` mounts it on a temporary store and sample: its group and icon, the palette, a widget dropped from the palette and one dragged into order, a dropped piece of text refused, Try it running Book Finder (the table, the status line, the audit record, the switch, Clear), a field's check stopping a run, and Save, and asking before changes are thrown away |
 | exporting Connectors Demo | `AppDeckExportTest` (both demos) makes Swing and JavaFX zips and native app images of it and runs `DriverCheck` with only the export's own jars, on the class path and on the module path; the app images' runtimes must hold `java.sql`, `java.net.http` and `jdk.httpserver` |
 | Port Watch's views | `PortsPluginTest` (Swing and JavaFX) puts Port Watch on an Outlook bar beside a stand-in App Manager with the same id, which records the requests it hears, and hands the view canned scans through `show` |
 | looking at computers we don't have | `TestSystems` describes Zorin, Arch and Windows 11 machines for `FakeComputer`, a `Probe`. `CommanderTest` gives operations sample output and checks the tables; `OperationLibraryTest` checks every bundled file, including that no read-only command contains a word that changes a system |
@@ -3805,6 +3890,16 @@ is now 140 pixels wide with a tooltip on each header; the contents rows
 were twice the height they needed, and a code block's Copy button covered
 the end of its first line.
 
+Cartridge Builder was tried in the Swing demo at 1000×640, with throwaway
+settings: a Table dragged from the palette into the page, Book Finder found
+8 books for *the*, and Book API asked the sample API for a book and for all
+21. The three property tabs wrapped onto two rows, so they scroll in one
+and the sheets start wider; a button was as wide as the page; a wrapped
+paragraph on the page was measured before its width was known and cut
+short; and opening Under the hood left the table one row tall, so it now
+goes below the page in a split, as in every Cartridge. A REST answer came
+as one long line of JSON, so an output now shows it indented.
+
 ---
 
 ## 8. Legacy to modern mapping
@@ -3850,7 +3945,7 @@ the end of its first line.
   says to press Ctrl+V. It was tried in jsdom only, not in a real browser
   on this machine, which has none.
 - **The JavaFX right-click menu shows no shortcuts** beside its items (see
-  [§6.36](#636-the-right-click-menu-dcontextmenu-contextmenutsx)), and Cut
+  [§6.37](#637-the-right-click-menu-dcontextmenu-contextmenutsx)), and Cut
   has no icon yet: Erin's set has none.
 - **Table highlighting uses HTML**, which is slower than plain text
   rendering. It's fine for thousands of rows, but very large tables may
@@ -3910,6 +4005,11 @@ the end of its first line.
   show as their source. Addresses in an article aren't followed. JavaFX
   can't select an article's text (each code block has Copy), and there's
   no search within an article.
+- **Cartridge Builder builds one page, in Swing.** Built Cartridges run
+  inside the builder, not yet on the Outlook bar or in App Decks, and
+  there's no JavaFX builder yet. A page is one column, with no tabs or
+  columns. SQL connectors only read, and only SQLite (the sample or a file);
+  REST sends what's written, one request at a time. There's no undo.
 - **Substack RSS reader reads public feeds only.** No sign-in, so no
   subscriptions, paid posts beyond what their feed gives, or comments.
   A feed holds only a publication's latest posts (20, for Astral Codex Ten),

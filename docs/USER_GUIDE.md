@@ -58,11 +58,12 @@ containing a sortable, searchable table with a live row count.
 28. [The Connectors Demo plugin](#28-the-connectors-demo-plugin)
 29. [The Substack RSS reader plugin](#29-the-substack-rss-reader-plugin)
 30. [The Knowledge Base](#30-the-knowledge-base)
-31. [Building tool plugins: `CommandRunner`, `DCommandPane`, `DExplainPane`](#31-building-tool-plugins-commandrunner-dcommandpane-dexplainpane)
-32. [Resources: `DResources`](#32-resources-dresources)
-33. [DFramework Web: the dframework look in a browser](#33-dframework-web-the-dframework-look-in-a-browser)
-34. [Putting it together](#34-putting-it-together)
-35. [Tips, rules and FAQ](#35-tips-rules-and-faq)
+31. [Cartridge Builder](#31-cartridge-builder)
+32. [Building tool plugins: `CommandRunner`, `DCommandPane`, `DExplainPane`](#32-building-tool-plugins-commandrunner-dcommandpane-dexplainpane)
+33. [Resources: `DResources`](#33-resources-dresources)
+34. [DFramework Web: the dframework look in a browser](#34-dframework-web-the-dframework-look-in-a-browser)
+35. [Putting it together](#35-putting-it-together)
+36. [Tips, rules and FAQ](#36-tips-rules-and-faq)
 
 ---
 
@@ -106,7 +107,7 @@ repositories {
     mavenCentral()
 }
 dependencies {
-    implementation("com.dframework:dframework-swing:4.4.14")
+    implementation("com.dframework:dframework-swing:4.4.15")
 }
 ```
 
@@ -115,7 +116,7 @@ dependencies {
 <dependency>
     <groupId>com.dframework</groupId>
     <artifactId>dframework-swing</artifactId>
-    <version>4.4.14</version>
+    <version>4.4.15</version>
 </dependency>
 ```
 
@@ -154,7 +155,7 @@ Run it and try closing the window. You'll be asked first.
 
 `./gradlew :dframework-demo:run` opens a tour of the whole framework. The
 **Outlook bar** on the left switches between screens, each with one of Erin's
-Spectrum Jewels ([§32](#icons-dicons-swingicons-fxicons)):
+Spectrum Jewels ([§33](#icons-dicons-swingicons-fxicons)):
 
 | Group | Screen | Shows |
 |---|---|---|
@@ -169,6 +170,7 @@ Spectrum Jewels ([§32](#icons-dicons-swingicons-fxicons)):
 | **Admin** | Users, Settings, Backup, About | Placeholders, and an About box with the DFramework version, the Java version and the theme (also under *Help › About DFramework*) |
 | | Plugin Manager | Every installed plugin: turn one off or on while the demo runs, see its version and where it came from, and change its settings |
 | | Meta Creator | Build an applet like Disk Doctor without writing its file by hand: choose the plugins, set them up, check, save and run it. **Export App Deck…** makes it into a zip that runs on its own |
+| **Build** | Cartridge Builder | Build a Cartridge from DFramework's widgets with no code: drag them onto a page, wire them to a SQL query or a REST request, try it, and save it (Swing demo) |
 | **Knowledge Base** | Java Knowledge | Una's article on Java's history from Java 1.0 to Java 27, release by release, with a contents list to go to any heading |
 | | Security Knowledge | Una's article on computer security's history, from SSL to post-quantum TLS, with worked examples |
 | | Control-M Knowledge | Una's deep dive into BMC's Control-M workload orchestration: its parts, scheduling, dependencies, monitoring, jobs as code, reading results and logs, and SFTP file transfer |
@@ -265,6 +267,11 @@ Things to try:
   `TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384` piece by piece.
 - **Knowledge Base › Control-M Knowledge**: choose *11.3 A Worked Failure*
   in **Contents** to read a failed job's log and output side by side.
+- **Build › Cartridge Builder** (Swing demo): drag a **Choice** from the
+  palette to just under *Title*, and set its **Options** to
+  `Romance, Mystery, Classic`. On the **Connectors** tab, add
+  `AND b.genre = {choice1}` to the query's `WHERE`. Then **Try it**, pick
+  *Mystery* and press **Find**.
 - **Web › DFramework Web**, then **Cartridges › Certificate Inspector**: with
   **Local**, inspect `github.com` as the desktop does. Switch to
   **In-browser** and paste a certificate instead. On **Signature Manager**'s
@@ -284,7 +291,7 @@ Things to try:
   opens it in your browser. Closing the demo stops it. Opened this way, its
   Cartridges can choose **Local**, which does the work on this computer
   through the demo. See
-  [chapter 33](#33-dframework-web-the-dframework-look-in-a-browser).
+  [chapter 34](#34-dframework-web-the-dframework-look-in-a-browser).
 - **Help › About DFramework**: the library's version, also at the right of
   the status bar.
 
@@ -1101,7 +1108,7 @@ focused box.
   menu.
 - **An App Deck's** About item is named for it, such as *About Disk Doctor*,
   and opens its own About box.
-- **DFramework Web:** see [Using it](#using-it) in chapter 32.
+- **DFramework Web:** see [Using it](#using-it) in chapter 34.
 
 Install it once, on the window. A screen can then add its own items for the
 place under the pointer. They go above Command palette and About; an inner
@@ -1427,7 +1434,7 @@ META-INF/services/com.dframework.swing.plugin.DPlugin
 containing the class name, `com.example.hello.HelloPlugin`.
 
 Optional extras: `iconId()`, the id of one of DFramework's own icons
-([§32](#icons-dicons-swingicons-fxicons)), such as `"dns-dig"`, so the
+([§33](#icons-dicons-swingicons-fxicons)), such as `"dns-dig"`, so the
 plugin shows that jewel or flat icon to suit the application's icon set;
 `iconUrl()`, an image ideally 32×32, such as
 `getClass().getResource("hello.png")` (or override `icon()` to draw one in
@@ -2719,7 +2726,7 @@ Certificate Inspector**, with the same table and details. It has two modes:
 
 A web page can't open a connection to a server and read its certificates,
 which is why inspecting a server needs Local. See
-[chapter 33](#local-and-in-browser).
+[chapter 34](#local-and-in-browser).
 
 ```java
 // The engine, without a user interface:
@@ -3437,7 +3444,126 @@ java.contents().forEach(h -> System.out.println("  ".repeat(h.level() - 2) + h.p
 
 ---
 
-## 31. Building tool plugins: `CommandRunner`, `DCommandPane`, `DExplainPane`
+## 31. Cartridge Builder
+
+**Cartridge Builder** builds a Cartridge from DFramework's own widgets, with
+no code: drag widgets onto a page, wire them to a SQL query or a REST
+request, and try it straight away. It's in its own group, **Build**, on the
+Swing demo's Outlook bar. It comes for Swing (`dframework-builder`) on an
+engine with no user interface (`dframework-builder-core`), which runs the
+connectors through Connectors Demo's own ([chapter 28](#28-the-connectors-demo-plugin)).
+
+It opens on **Book Finder**, an example that's ready to try. **Examples**
+has two, both built on Connectors Demo's samples:
+
+| Example | What it does |
+|---|---|
+| **Book Finder** | Finds books in the sample bookshop by part of the title, with a switch for only those in stock. A SQL query fills a table |
+| **Book API** | Asks the sample API for a book by its number, or for every book. Start the sample API first, in Connectors Demo's REST API tab |
+
+### The Design tab
+
+On the left, the **palette** of widgets; in the middle, the **page**; on the
+right, what can be set on the selected widget, on the **Connectors**, and on
+the **Cartridge** itself.
+
+- **Drag** a widget from the palette onto the page, between the widgets
+  where it should go; a line shows where it will land. Double-click one, or
+  press <kbd>Enter</kbd>, to put it below the selected widget.
+- **Drag** a widget on the page to move it. **Up** and **Down**
+  (<kbd>Alt+Up</kbd>, <kbd>Alt+Down</kbd>) move it too, and **Remove**
+  (<kbd>Delete</kbd>) takes it off.
+- The page shows each widget as it will look, with its kind and name above it.
+- Under the page, a box says what's left to finish, in sentences, such as
+  *The button find doesn't say where to show what comes back*. When nothing
+  is left, it says *Ready*.
+
+| Widget | What it is |
+|---|---|
+| **Heading**, **Text** | A title, and a paragraph of words |
+| **Field** | A `DTextField` to type into, with a hint and a check: anything, something, a number, or an email address |
+| **Choice** | A drop-down list to pick from, its options written with commas between |
+| **Switch** | A `DToggleSwitch`, on or off |
+| **Button** | Runs a connector, shows a message, clears the page, or opens another Cartridge by its id |
+| **Table** | A `DTablePanel` that a connector fills, with its search box |
+| **Output** | Text that a connector fills, such as a REST answer, indented when it's JSON |
+| **Under the hood** | What the buttons ran, as every Cartridge shows it: the exact statement or request, with **Copy**, and this session's history. It always sits below the page, in a split that can be dragged |
+
+Each widget has a **name**, such as `title`. Renaming one, with
+<kbd>Enter</kbd>, renames what uses it: the buttons that show in it and the
+connectors that use its value.
+
+### Connectors
+
+On the **Connectors** tab, **Add SQL** or **Add REST**. A connector uses
+what's in a field, choice or switch by its name in braces: `{title}`.
+
+- **SQL** runs on the sample bookshop (Database: `sample`) or a SQLite file
+  by its path. A value is sent to the database as a value, never written
+  into the statement, so nothing typed into a field can change what it does.
+  That's why a name can't go inside quotes; write `'%' || {title} || '%'`
+  for "contains". A built Cartridge only reads: nothing it runs can change
+  the database, and a file that isn't there isn't made.
+- **REST** sends a GET, POST, PUT or DELETE to an address, with headers and a
+  body. A value in the address is made safe for an address. An answer that's
+  a list of JSON objects, or one, fills a table, a column for each name in
+  them.
+- **Keys** don't go in the file. For a header such as `Authorization`,
+  write `Bearer {env:SHOP_TOKEN}`, and set the environment variable
+  `SHOP_TOKEN` before DFramework starts. A key written into a secret
+  header is one of the things left to finish.
+
+A button with **When pressed** set to `run` names the connector to run and
+the table or output to **Show in**. A field's check is applied first: if
+what's typed doesn't pass, nothing runs.
+
+### Try it, and save
+
+**Try it** shows the Cartridge working, as it is now, from the same widgets.
+If something's left to finish, a line says so, and what's done works. The
+line under the page says how the last run went, such as *8 rows, in 2 ms*.
+Every run is recorded in the audit log, as Connectors Demo's are, with keys
+and passwords hidden.
+
+**Save** writes the Cartridge to `~/.dframework/cartridges`, named by its
+id, such as `book-finder.json`, all at once so a file is never left half
+written. **Open** lists what's saved there, and opens another file too.
+**New** starts an empty page. Either asks first if there are changes that
+aren't saved. A Cartridge can be saved before it's finished.
+
+The file is JSON, like an App Deck's, so it can be read and changed by hand.
+Only what's been set is written:
+
+```json
+{
+  "format": 1,
+  "cartridge": "book-finder",
+  "name": "Book Finder",
+  "group": "Built",
+  "widgets": [
+    {"id":"title","kind":"field","label":"Title"},
+    {"id":"find","kind":"button","label":"Find","connector":"books","show":"results"},
+    {"id":"results","kind":"table"}
+  ],
+  "connectors": [
+    {"id":"books","kind":"sql","sql":"SELECT title, year FROM books WHERE title LIKE '%' || {title} || '%'"}
+  ]
+}
+```
+
+```java
+// The engine, without a user interface: read a saved Cartridge and say what's left to finish.
+CartridgeDesign finder = DesignFile.read(Path.of("book-finder.json"));
+DesignCheck.problems(finder).forEach(System.out::println);
+```
+
+Built Cartridges run inside Cartridge Builder for now. Next: putting them on
+the Outlook bar beside the others and in App Decks, and the builder in
+JavaFX.
+
+---
+
+## 32. Building tool plugins: `CommandRunner`, `DCommandPane`, `DExplainPane`
 
 DNS Dig and the Git Browser are built from three library components, ready
 for your own command-line tools.
@@ -3499,7 +3625,7 @@ report failures with `DToast.error(body, ...)`.
 
 ---
 
-## 32. Resources: `DResources`
+## 33. Resources: `DResources`
 
 Icons and text load from the **classpath**, so they work the same from an
 IDE, a jar or an installer:
@@ -3517,8 +3643,8 @@ DFramework's own text, such as dialog titles and validation messages, is in
 ### The version: `DFramework.version()`
 
 ```java
-String v = DFramework.version();               // "4.4.14"
-JLabel about = new JLabel(DFramework.nameAndVersion());   // "DFramework 4.4.14"
+String v = DFramework.version();               // "4.4.15"
+JLabel about = new JLabel(DFramework.nameAndVersion());   // "DFramework 4.4.15"
 ```
 
 The build stamps the version from `gradle.properties` into the jar, so it
@@ -3597,7 +3723,7 @@ what each icon is for.
 
 ---
 
-## 33. DFramework Web: the dframework look in a browser
+## 34. DFramework Web: the dframework look in a browser
 
 DFramework Web is a sibling of the two demos that runs in a web browser. It's
 in the repository's `web/` folder, built with React and TypeScript, using
@@ -3644,7 +3770,7 @@ else, it says it can't find a lock file.
   If it was built before the latest changes, after a `git pull` say, the
   screen says so: the page would be the old version. Run `npm run build`
   again. The version on the page's status bar, such as **DFramework Web
-  4.4.14**, shows which build you have.
+  4.4.15**, shows which build you have.
 - **While changing it:** `npm run dev` in `web/`, then open the address Vite
   prints, usually `http://localhost:5173/`. Changes show at once.
 - **Anywhere else:** `web/dist` is plain files, so any static web server
@@ -3748,7 +3874,7 @@ Erin's icons or `applets/`.
 
 More, including how it's put together, is in `web/README.md`.
 
-## 34. Putting it together
+## 35. Putting it together
 
 A small but complete application using most of the framework:
 
@@ -3808,7 +3934,7 @@ public final class Tracker {
 
 ---
 
-## 35. Tips, rules and FAQ
+## 36. Tips, rules and FAQ
 
 **Do I have to use the Swing event thread?**
 Yes, as with all Swing: create and change components on the event dispatch
