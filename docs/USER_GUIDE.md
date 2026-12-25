@@ -3928,8 +3928,9 @@ else, it says it can't find a lock file.
   while it's served, and closing the demo stops it. If the screen says the
   app isn't built yet, run the two commands above and press **Look again**.
   If it was built before the latest changes, after a `git pull` say, the
-  screen says so: the page would be the old version. Run `npm run build`
-  again. The version on the page's status bar, such as **DFramework Web
+  screen says so: the page would be the old version. That includes a change
+  to Special Relativity's background, which the build reads from the
+  desktop's engine. Run `npm run build` again. The version on the page's status bar, such as **DFramework Web
   4.4.18**, shows which build you have.
 - **While changing it:** `npm run dev` in `web/`, then open the address Vite
   prints, usually `http://localhost:5173/`. Changes show at once.
