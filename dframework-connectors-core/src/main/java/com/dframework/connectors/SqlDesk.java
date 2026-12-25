@@ -2,6 +2,7 @@ package com.dframework.connectors;
 
 import java.util.Arrays;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -28,8 +29,17 @@ public final class SqlDesk implements AutoCloseable {
      * @throws SqlProblem saying why it was refused, couldn't connect, failed or was stopped
      */
     public QueryResult run(DbTarget target, char[] password, boolean allowChanges, String sql) throws SqlProblem {
+        return run(target, password, allowChanges, sql, List.of());
+    }
+
+    /**
+     * The same, with a value for each {@code ?} in {@code sql}, sent to the database as values. The audit log shows
+     * the statement with the values in their places, as {@link ConnectorsReport#withValues} writes it.
+     */
+    public QueryResult run(DbTarget target, char[] password, boolean allowChanges, String sql, List<String> values)
+            throws SqlProblem {
         char[] pw = password == null ? new char[0] : password;
-        String oneLine = ConnectorsReport.oneLine(sql);
+        String oneLine = ConnectorsReport.oneLine(ConnectorsReport.withValues(sql, values));
         Optional<String> refused = StatementGuard.refusal(sql, allowChanges);
         if (refused.isPresent()) {
             audit(ConnectorsDemoInfo.QUERY_ACTION, query(target, allowChanges, Secrets.scrub(oneLine, pw), "refused",
@@ -38,7 +48,7 @@ public final class SqlDesk implements AutoCloseable {
         }
         SqlSession s = sessionFor(target, pw, allowChanges);
         try {
-            QueryResult r = s.run(sql);
+            QueryResult r = s.run(sql, values);
             audit(ConnectorsDemoInfo.QUERY_ACTION, query(target, allowChanges, s.scrub(oneLine), "ok",
                     r.durationMs(), r.updateCount() >= 0 ? r.updateCount() : r.rows().size(), null));
             return r;

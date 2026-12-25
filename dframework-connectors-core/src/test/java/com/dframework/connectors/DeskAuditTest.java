@@ -61,6 +61,29 @@ class DeskAuditTest {
     }
 
     @Test
+    void valuesAreSentAsValuesAndShownInTheirPlaces() throws Exception {
+        DbTarget sample = DbTarget.sqlite(temp.resolve("sample.db"));
+        try (SqlDesk desk = new SqlDesk(services)) {
+            String sql = "SELECT title FROM books WHERE title LIKE '%' || ? || '%' ORDER BY title";
+            assertThat(desk.run(sample, null, false, sql, List.of("Emma")).rows()).containsExactly(List.of("Emma"));
+            // A value that would change the statement, if it were written into it, is only a value.
+            assertThat(desk.run(sample, null, false, sql, List.of("x' OR '1'='1")).rows()).isEmpty();
+            assertThat(desk.run(sample, null, false, "SELECT ? AS a, '?' AS b", List.of("it's")).rows())
+                    .containsExactly(List.of("it's", "?"));
+        }
+        assertThat(everything()).contains("LIKE '%' || 'Emma' || '%'")
+                .contains("'x'' OR ''1''=''1'")
+                .contains("SELECT 'it''s' AS a, '?' AS b");
+    }
+
+    @Test
+    void withValuesLeavesQuotedQuestionMarksAlone() {
+        assertThat(ConnectorsReport.withValues("SELECT ?, '?', \"?\", ?", List.of("a", "b")))
+                .isEqualTo("SELECT 'a', '?', \"?\", 'b'");
+        assertThat(ConnectorsReport.withValues("SELECT 1", List.of())).isEqualTo("SELECT 1");
+    }
+
+    @Test
     void recordsConnectionsAndQueriesWithoutThePassword() throws Exception {
         DbTarget sample = DbTarget.sqlite(temp.resolve("sample.db"));
         int port;
