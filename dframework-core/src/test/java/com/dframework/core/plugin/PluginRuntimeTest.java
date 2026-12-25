@@ -120,5 +120,14 @@ class PluginRuntimeTest {
         sorted.sort(PluginEnvironment.ORDER);
 
         assertThat(sorted).containsExactly(c, b, a);
+
+        // A plugin's order comes before its name, within its group.
+        Plugin second = new Recording("e") {
+            public String name() { return "Aardvark"; }
+            public int order() { return 1; }
+        };
+        sorted = new ArrayList<>(List.of(second, a, b, c));
+        sorted.sort(PluginEnvironment.ORDER);
+        assertThat(sorted).containsExactly(c, b, second, a);
     }
 }
