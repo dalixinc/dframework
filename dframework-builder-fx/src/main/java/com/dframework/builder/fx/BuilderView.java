@@ -32,7 +32,6 @@ import javafx.scene.control.TabPane;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.ToolBar;
 import javafx.scene.control.Tooltip;
-import javafx.scene.image.ImageView;
 import javafx.scene.input.ClipboardContent;
 import javafx.scene.input.DataFormat;
 import javafx.scene.input.DragEvent;
@@ -116,6 +115,8 @@ final class BuilderView extends BorderPane {
     private double labelWidth = 60;
     private CartridgeView running;
     private boolean syncing;
+    /** The toolbar's buttons, each with its icon's id, so the icons can follow the theme. */
+    private final List<Button> iconButtons = new ArrayList<>();
 
     BuilderView(FxPluginContext context, DesignStore store, CartridgeEngine engine) {
         this.context = context;
@@ -227,6 +228,7 @@ final class BuilderView extends BorderPane {
         });
         setCenter(modes);
 
+        FxIcons.onChange(this::applyIcons);
         draft.onChange(this::sync);
         sync();
         showConnector();
@@ -393,15 +395,25 @@ final class BuilderView extends BorderPane {
                 gap, saved);
     }
 
-    private static Button button(String text, String iconId, String tip, Runnable action) {
+    private Button button(String text, String iconId, String tip, Runnable action) {
         Button b = new Button(text);
-        FxIcons.small(iconId, 16).ifPresent(i -> b.setGraphic(new ImageView(i)));
+        b.setUserData(iconId);
+        b.setGraphic(FxIcons.view(FxIcons.small(iconId, 16), 16));
+        iconButtons.add(b);
         b.setTooltip(new Tooltip(tip));
         b.setFocusTraversable(false);
         if (action != null) {
             b.setOnAction(e -> action.run());
         }
         return b;
+    }
+
+    /** Draws the icons again, light or dark, after the theme or the icon set changes. */
+    private void applyIcons() {
+        iconButtons.forEach(b -> b.setGraphic(FxIcons.view(FxIcons.small((String) b.getUserData(), 16), 16)));
+        palette.refresh();
+        connectors.refresh();
+        showCartridge();
     }
 
     private void openMenu(Button under) {
@@ -449,8 +461,7 @@ final class BuilderView extends BorderPane {
             protected void updateItem(Connector c, boolean empty) {
                 super.updateItem(c, empty);
                 setText(empty || c == null ? null : c.id() + " · " + c.kind().label());
-                setGraphic(empty || c == null ? null : FxIcons.small(c.kind().iconId(), 16).map(ImageView::new)
-                        .orElse(null));
+                setGraphic(empty || c == null ? null : FxIcons.view(FxIcons.small(c.kind().iconId(), 16), 16));
             }
         });
         connectors.setAccessibleText("Connectors");
@@ -726,7 +737,7 @@ final class BuilderView extends BorderPane {
         } else {
             Label note = new Label((left.size() == 1 ? "One thing" : left.size() + " things")
                     + " still to finish, on the Design tab. What's done works.");
-            FxIcons.small("warning", 16).ifPresent(i -> note.setGraphic(new ImageView(i)));
+            note.setGraphic(FxIcons.view(FxIcons.small("warning", 16), 16));
             note.setPadding(new Insets(8, 14, 0, 14));
             tryIt.setTop(note);
         }
@@ -763,6 +774,10 @@ final class BuilderView extends BorderPane {
         }
         row.setMouseTransparent(true);
         row.setFocusTraversable(false);
+        // A list cell draws the text boxes in it flat, as if they were being edited in place; on the page they
+        // should look as they will when the Cartridge runs.
+        row.lookupAll(".text-input").forEach(n -> n.setStyle("-fx-background-color: -color-border-default, "
+                + "-color-bg-default; -fx-background-insets: 0, 1; -fx-background-radius: 4, 3; -fx-padding: 0.5em 0.75em;"));
         VBox cell = new VBox(3, tag, row);
         cell.setPadding(new Insets(4, 8, 6, 8));
         cell.getStyleClass().add("d-builder-widget");
@@ -775,8 +790,7 @@ final class BuilderView extends BorderPane {
         protected void updateItem(WidgetKind kind, boolean empty) {
             super.updateItem(kind, empty);
             setText(empty || kind == null ? null : kind.label());
-            setGraphic(empty || kind == null ? null : FxIcons.small(kind.iconId(), 20).map(ImageView::new)
-                    .orElse(null));
+            setGraphic(empty || kind == null ? null : FxIcons.view(FxIcons.small(kind.iconId(), 20), 20));
             setTooltip(empty || kind == null ? null : new Tooltip(kind.description()));
         }
     }

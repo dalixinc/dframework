@@ -15,7 +15,6 @@ import javafx.scene.control.ListCell;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.control.Tooltip;
-import javafx.scene.image.ImageView;
 import javafx.scene.layout.VBox;
 import javafx.scene.text.Font;
 
@@ -149,7 +148,7 @@ final class PropertySheet extends VBox {
         protected void updateItem(String id, boolean empty) {
             super.updateItem(id, empty);
             setText(empty || id == null ? null : id);
-            setGraphic(empty || id == null ? null : FxIcons.small(id, 16).map(ImageView::new).orElse(null));
+            setGraphic(empty || id == null ? null : FxIcons.view(FxIcons.small(id, 16), 16));
             setGraphicTextGap(8);
         }
     }

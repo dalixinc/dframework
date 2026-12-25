@@ -219,10 +219,10 @@ final class CartridgeView extends BorderPane {
                 TableColumn<List<String>, String> column = new TableColumn<>(r.columns().get(c));
                 column.setCellValueFactory(cell -> new ReadOnlyStringWrapper(
                         i < cell.getValue().size() ? cell.getValue().get(i) : ""));
-                column.setPrefWidth(Math.min(320, Math.max(80, r.columns().get(c).length() * 9 + 30)));
                 table.getColumns().add(column);
             }
             table.setSourceItems(FXCollections.observableArrayList(r.rows()));
+            table.packColumns(320);
             table.setEmptyText(r.hasRows() ? Parts.TABLE_EMPTY : "What came back isn't rows, so there's nothing to "
                     + "show here. An output shows it as text.");
         } else if (target instanceof TextArea text) {
