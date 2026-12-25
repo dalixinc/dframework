@@ -31,6 +31,7 @@ public final class FxAppletRunner extends Application {
     }
 
     public static void main(String[] args) {
+        AppDeckFile.prepare(args, FxAppletRunner.class);
         if (AppDeckFile.isCheck(args)) {
             System.exit(AppDeckFile.check(args, FxAppletRunner.class, FxPluginHost.discover(), System.out));
         }

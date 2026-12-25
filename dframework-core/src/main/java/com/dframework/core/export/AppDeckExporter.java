@@ -84,6 +84,9 @@ public final class AppDeckExporter {
         try {
             progress.accept(WORKING_IN + work);
             List<String> warnings = new ArrayList<>();
+            if (request.kind() == ExportKind.WEB) {
+                warnings.addAll(madeFromFilesOnTheWeb(request, deck));
+            }
             Path zip = work.resolve("export.zip");
             List<String> contents = switch (request.kind()) {
                 case DESKTOP -> Desktop.make(request, deck, work, zip, progress, warnings);
@@ -241,8 +244,68 @@ public final class AppDeckExporter {
         return os.contains("win") ? "win" : os.contains("mac") ? (arm ? "mac-aarch64" : "mac") : (arm ? "linux-aarch64" : "linux");
     }
 
+    /**
+     * Copies the file each Cartridge on the bar is made from ({@link Plugin#source()}), such as a built Cartridge's
+     * design, into the {@value AppDeckFile#CARTRIDGES} folder beside the App Deck's file, where its runner reads them.
+     *
+     * @param deckFolder the folder the App Deck's file is in
+     * @return each such Cartridge's id, and where its file went, from the App Deck's folder
+     * @throws ExportException if a file isn't there, or two would have the same name
+     */
+    static Map<String, String> copySources(ExportRequest request, Checked deck, Path deckFolder, Consumer<String> progress)
+            throws ExportException, IOException {
+        Map<String, String> copied = new LinkedHashMap<>();
+        Map<String, String> byName = new LinkedHashMap<>();
+        for (AppletConfig.Item item : deck.config().items()) {
+            if (copied.containsKey(item.plugin())) {
+                continue;
+            }
+            Optional<? extends Plugin> plugin = request.installed().stream().filter(p -> p.id().equals(item.plugin())).findFirst();
+            Optional<Path> source = plugin.flatMap(Plugin::source);
+            if (source.isEmpty()) {
+                continue;
+            }
+            Path from = source.get();
+            String name = from.getFileName().toString();
+            if (!Files.isRegularFile(from)) {
+                throw new ExportException("The Cartridge " + plugin.get().name() + " is made from " + from
+                        + ", which isn't there any more, so it can't go in the export.");
+            }
+            String other = byName.putIfAbsent(name, plugin.get().name());
+            if (other != null) {
+                throw new ExportException("The Cartridges " + other + " and " + plugin.get().name()
+                        + " are made from files with the same name, " + name + ", so they can't both go in.");
+            }
+            progress.accept("Adding " + plugin.get().name() + "'s file, " + name);
+            Path to = deckFolder.resolve(AppDeckFile.CARTRIDGES).resolve(name);
+            Files.createDirectories(to.getParent());
+            Files.copy(from, to);
+            copied.put(item.plugin(), AppDeckFile.CARTRIDGES + "/" + name);
+        }
+        return copied;
+    }
+
+    /** What to say when a web export has Cartridges made from files, which DFramework Web can't run. */
+    static List<String> madeFromFilesOnTheWeb(ExportRequest request, Checked deck) {
+        List<String> said = new ArrayList<>();
+        Set<String> seen = new LinkedHashSet<>();
+        for (AppletConfig.Item item : deck.config().items()) {
+            request.installed().stream().filter(p -> p.id().equals(item.plugin()) && p.source().isPresent())
+                    .findFirst().filter(p -> seen.add(p.id()))
+                    .ifPresent(p -> said.add(p.name() + " was built in Cartridge Builder, and DFramework Web can't run "
+                            + "built Cartridges yet, so its place on the bar says so."));
+        }
+        return said;
+    }
+
     /** Lines for CONTENTS.txt: the App Deck, its Cartridges, and every jar, with its size. */
     static List<String> contents(Checked deck, Chosen chosen, Toolkit toolkit, Path lib, String madeFor) throws IOException {
+        return contents(deck, chosen, toolkit, lib, madeFor, Map.of());
+    }
+
+    /** The same, saying which file each Cartridge in {@code madeFrom} is made from. */
+    static List<String> contents(Checked deck, Chosen chosen, Toolkit toolkit, Path lib, String madeFor,
+            Map<String, String> madeFrom) throws IOException {
         List<String> lines = new ArrayList<>();
         lines.add("App Deck: " + deck.config().name() + " (applets/" + deck.config().id() + ".json)");
         lines.add("Toolkit: " + toolkit.label() + ", for " + madeFor);
@@ -250,7 +313,8 @@ public final class AppDeckExporter {
         lines.add("");
         lines.add("Cartridges:");
         for (Cartridges.Found found : chosen.cartridges().values()) {
-            lines.add("  " + found.name() + " (" + found.id() + "), in " + found.unit().name());
+            lines.add("  " + found.name() + " (" + found.id() + "), in " + found.unit().name()
+                    + (madeFrom.containsKey(found.id()) ? ", made from " + madeFrom.get(found.id()) : ""));
         }
         lines.add("Assistant behind Explain: " + chosen.assistant().map(unit -> "included, in " + unit.name()
                 + " (it answers if ANTHROPIC_API_KEY is set)").orElse("not included"));

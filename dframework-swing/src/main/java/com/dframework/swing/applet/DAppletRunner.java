@@ -14,7 +14,8 @@ import javax.swing.SwingUtilities;
  *
  * <pre>java -cp "lib/*" com.dframework.swing.applet.DAppletRunner applets/disk-doctor.json</pre>
  *
- * Without one it looks where {@link AppDeckFile#find} does. Its Cartridges are the ones on the class path. Given
+ * Without one it looks where {@link AppDeckFile#find} does. Its Cartridges are the ones on the class path, and built
+ * ones from the {@code cartridges} folder beside its file if there's one ({@link AppDeckFile#prepare}). Given
  * {@code --check} first, it only says whether they're all there.
  */
 public final class DAppletRunner {
@@ -23,6 +24,7 @@ public final class DAppletRunner {
     }
 
     public static void main(String[] args) {
+        AppDeckFile.prepare(args, DAppletRunner.class);
         if (AppDeckFile.isCheck(args)) {
             System.exit(AppDeckFile.check(args, DAppletRunner.class, DPluginHost.discover(), System.out));
         }
