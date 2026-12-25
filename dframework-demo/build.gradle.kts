@@ -26,6 +26,7 @@ dependencies {
     runtimeOnly(project(":dframework-connectors"))
     runtimeOnly(project(":dframework-substack"))
     runtimeOnly(project(":dframework-kb"))
+    runtimeOnly(project(":dframework-builder"))
     // The Claude-backed AI assistant, also found at runtime (needs ANTHROPIC_API_KEY to answer).
     runtimeOnly(project(":dframework-ai"))
     // Only so the User Guide's JavaFX examples can be compiled by the test.
@@ -39,6 +40,7 @@ dependencies {
     testImplementation(project(":dframework-connectors-core"))
     testImplementation(project(":dframework-substack-core"))
     testImplementation(project(":dframework-kb-core"))
+    testImplementation(project(":dframework-builder-core"))
 }
 
 // The User Guide's examples are compiled by a test, so it must re-run when the guide changes.

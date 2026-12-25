@@ -48,6 +48,7 @@ class UserGuideExamplesTest {
             import com.dframework.connectors.*;
             import com.dframework.substack.*;
             import com.dframework.kb.*;
+            import com.dframework.builder.*;
             import com.dframework.core.applet.*;
             import com.dframework.core.plugin.*;
             import com.dframework.swing.*;
