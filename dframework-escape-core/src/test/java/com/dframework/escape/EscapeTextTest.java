@@ -16,24 +16,24 @@ class EscapeTextTest {
 
     @Test
     void readsSpeedsInKilometresASecond() {
-        assertThat(SpeedInput.read("8").metresPerSecond()).contains(8_000.0);
-        assertThat(SpeedInput.read(" 11.2 ").metresPerSecond()).contains(11_200.0);
-        assertThat(SpeedInput.read("11,19").metresPerSecond()).contains(11_190.0);
-        assertThat(SpeedInput.read("2.4 km/s").metresPerSecond()).contains(2_400.0);
-        assertThat(SpeedInput.read("5 kilometres a second").metresPerSecond()).contains(5_000.0);
-        assertThat(SpeedInput.read(".5").metresPerSecond()).contains(500.0);
-        assertThat(SpeedInput.read("0").metresPerSecond()).contains(0.0);
-        assertThat(SpeedInput.read("100").metresPerSecond()).contains(100_000.0);
+        assertThat(EscapeSpeedInput.read("8").metresPerSecond()).contains(8_000.0);
+        assertThat(EscapeSpeedInput.read(" 11.2 ").metresPerSecond()).contains(11_200.0);
+        assertThat(EscapeSpeedInput.read("11,19").metresPerSecond()).contains(11_190.0);
+        assertThat(EscapeSpeedInput.read("2.4 km/s").metresPerSecond()).contains(2_400.0);
+        assertThat(EscapeSpeedInput.read("5 kilometres a second").metresPerSecond()).contains(5_000.0);
+        assertThat(EscapeSpeedInput.read(".5").metresPerSecond()).contains(500.0);
+        assertThat(EscapeSpeedInput.read("0").metresPerSecond()).contains(0.0);
+        assertThat(EscapeSpeedInput.read("100").metresPerSecond()).contains(100_000.0);
     }
 
     @Test
     void saysWhatToTypeInstead() {
-        assertThat(SpeedInput.read("").problem()).isEqualTo("Type a speed, such as 8.");
-        assertThat(SpeedInput.read("fast").problem()).startsWith("\"fast\" isn't a speed.");
-        assertThat(SpeedInput.read("-3").problem()).isEqualTo("A speed can't be less than 0.");
-        assertThat(SpeedInput.read("100.1").problem()).contains("up to 100 kilometres a second");
-        assertThat(SpeedInput.validator().validate("8")).isEmpty();
-        assertThat(SpeedInput.validator().validate("x")).isPresent();
+        assertThat(EscapeSpeedInput.read("").problem()).isEqualTo("Type a speed, such as 8.");
+        assertThat(EscapeSpeedInput.read("fast").problem()).startsWith("\"fast\" isn't a speed.");
+        assertThat(EscapeSpeedInput.read("-3").problem()).isEqualTo("A speed can't be less than 0.");
+        assertThat(EscapeSpeedInput.read("100.1").problem()).contains("up to 100 kilometres a second");
+        assertThat(EscapeSpeedInput.validator().validate("8")).isEmpty();
+        assertThat(EscapeSpeedInput.validator().validate("x")).isPresent();
     }
 
     @Test

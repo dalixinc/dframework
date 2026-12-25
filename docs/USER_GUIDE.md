@@ -60,11 +60,12 @@ containing a sortable, searchable table with a live row count.
 30. [The Knowledge Base](#30-the-knowledge-base)
 31. [Cartridge Builder](#31-cartridge-builder)
 32. [Special Relativity](#32-special-relativity)
-33. [Building tool plugins: `CommandRunner`, `DCommandPane`, `DExplainPane`](#33-building-tool-plugins-commandrunner-dcommandpane-dexplainpane)
-34. [Resources: `DResources`](#34-resources-dresources)
-35. [DFramework Web: the dframework look in a browser](#35-dframework-web-the-dframework-look-in-a-browser)
-36. [Putting it together](#36-putting-it-together)
-37. [Tips, rules and FAQ](#37-tips-rules-and-faq)
+33. [Escape Velocity](#33-escape-velocity)
+34. [Building tool plugins: `CommandRunner`, `DCommandPane`, `DExplainPane`](#34-building-tool-plugins-commandrunner-dcommandpane-dexplainpane)
+35. [Resources: `DResources`](#35-resources-dresources)
+36. [DFramework Web: the dframework look in a browser](#36-dframework-web-the-dframework-look-in-a-browser)
+37. [Putting it together](#37-putting-it-together)
+38. [Tips, rules and FAQ](#38-tips-rules-and-faq)
 
 ---
 
@@ -108,7 +109,7 @@ repositories {
     mavenCentral()
 }
 dependencies {
-    implementation("com.dframework:dframework-swing:4.4.18")
+    implementation("com.dframework:dframework-swing:4.4.20")
 }
 ```
 
@@ -117,7 +118,7 @@ dependencies {
 <dependency>
     <groupId>com.dframework</groupId>
     <artifactId>dframework-swing</artifactId>
-    <version>4.4.18</version>
+    <version>4.4.20</version>
 </dependency>
 ```
 
@@ -156,7 +157,7 @@ Run it and try closing the window. You'll be asked first.
 
 `./gradlew :dframework-demo:run` opens a tour of the whole framework. The
 **Outlook bar** on the left switches between screens, each with one of Erin's
-Spectrum Jewels ([§33](#icons-dicons-swingicons-fxicons)):
+Spectrum Jewels ([§35](#icons-dicons-swingicons-fxicons)):
 
 | Group | Screen | Shows |
 |---|---|---|
@@ -188,6 +189,7 @@ Spectrum Jewels ([§33](#icons-dicons-swingicons-fxicons)):
 | | Connectors Demo | Try a SQL connector on a sample bookshop database (or a MySQL or PostgreSQL server), read-only unless you allow changes, and a REST API connector on a sample API |
 | | Substack RSS reader | Read the public feeds of the Substack publications you add, with no sign-in: hide and show publications, filter the posts by a subject, and read a post as plain text |
 | **Tutorials** | Special Relativity | A visual tutorial of Einstein's special relativity: type a speed, as a fraction of the speed of light, and see a moving rocket shorten and a moving clock slow down, with the Lorentz factor and graphs against speed (both demos) |
+| | Escape Velocity | A visual tutorial of escape velocity: choose Earth, the Moon or Mars and the speed a rocket has when its engines stop, and see whether it falls back or keeps going away, with its path and a graph of its height against time (both demos) |
 | **Web** | DFramework Web | The browser version, in the repository's `web/` folder: served on this computer and opened in your browser (both demos) |
 
 Things to try:
@@ -288,6 +290,11 @@ Things to try:
   fast. Then type `0.9999`, and watch the moving clock barely move. Open
   **How it works**, scroll to the end, and change the speed: the equations
   follow.
+- **Tutorials › Escape Velocity**: with Earth at 8 kilometres a second the
+  rocket falls back. Choose **The Moon** and it escapes, at the same speed.
+  Back on Earth, drag the slider up past 11.19 and watch the path stop
+  coming back, then press **Set to escape velocity**: the solid line on the
+  graph lies on the dashed one.
 - **Web › DFramework Web**, then **Cartridges › Certificate Inspector**: with
   **Local**, inspect `github.com` as the desktop does. Switch to
   **In-browser** and paste a certificate instead. On **Signature Manager**'s
@@ -307,7 +314,7 @@ Things to try:
   opens it in your browser. Closing the demo stops it. Opened this way, its
   Cartridges can choose **Local**, which does the work on this computer
   through the demo. See
-  [chapter 35](#35-dframework-web-the-dframework-look-in-a-browser).
+  [chapter 36](#36-dframework-web-the-dframework-look-in-a-browser).
 - **Help › About DFramework**: the library's version, also at the right of
   the status bar.
 
@@ -1124,7 +1131,7 @@ focused box.
   menu.
 - **An App Deck's** About item is named for it, such as *About Disk Doctor*,
   and opens its own About box.
-- **DFramework Web:** see [Using it](#using-it) in chapter 35.
+- **DFramework Web:** see [Using it](#using-it) in chapter 36.
 
 Install it once, on the window. A screen can then add its own items for the
 place under the pointer. They go above Command palette and About; an inner
@@ -1450,7 +1457,7 @@ META-INF/services/com.dframework.swing.plugin.DPlugin
 containing the class name, `com.example.hello.HelloPlugin`.
 
 Optional extras: `iconId()`, the id of one of DFramework's own icons
-([§33](#icons-dicons-swingicons-fxicons)), such as `"dns-dig"`, so the
+([§35](#icons-dicons-swingicons-fxicons)), such as `"dns-dig"`, so the
 plugin shows that jewel or flat icon to suit the application's icon set;
 `iconUrl()`, an image ideally 32×32, such as
 `getClass().getResource("hello.png")` (or override `icon()` to draw one in
@@ -2765,7 +2772,7 @@ Certificate Inspector**, with the same table and details. It has two modes:
 
 A web page can't open a connection to a server and read its certificates,
 which is why inspecting a server needs Local. See
-[chapter 35](#local-and-in-browser).
+[chapter 36](#local-and-in-browser).
 
 ```java
 // The engine, without a user interface:
@@ -3723,7 +3730,93 @@ SpeedInput.read("80%").relativity();       // the same speed, from what's typed
 
 ---
 
-## 33. Building tool plugins: `CommandRunner`, `DCommandPane`, `DExplainPane`
+## 33. Escape Velocity
+
+**Escape Velocity** is the second entry under **Tutorials**, after Special
+Relativity, in both demos and in DFramework Web. It shows that leaving a
+planet is about the speed a rocket reaches, not about keeping its engines
+running. Once the engines stop, only gravity acts on the rocket. If it has
+reached escape velocity, it keeps going away and never falls back; if it's
+slower, gravity brings it back.
+
+**The choices.** Pick **Earth**, **The Moon** or **Mars** under **Planet**.
+Type the speed beside **Speed when the engines stop, in kilometres a
+second**: `8`, `11.2`, `11,2`, `8 km/s` or `8 kilometres a second`, from 0
+to 100. Or drag the slider, which goes from 0 to twice the planet's escape
+velocity in steps of 10 metres a second. A new planet keeps the speed, so
+you can try the same speed against each. **Set to escape velocity** makes
+the speed exactly the planet's escape velocity. Anything that isn't a speed
+says why in red, such as *"fast" isn't a speed. Type a number of kilometres
+a second, such as 8 or 11.2.*, and the pictures keep the last speed.
+
+Under them, in words:
+- **The planet's escape velocity**: *Escape velocity from Earth: 11.19
+  kilometres a second*. From the Moon it's 2.38, and from Mars 5.03.
+- **Whether the speed is below, at or above it**, and what that means: *8.00
+  kilometres a second is below escape velocity, so gravity brings the rocket
+  back.* Within 5 metres a second of escape velocity counts as at it, so
+  typing the escape velocity as shown says *is escape velocity*.
+
+**The pictures**, side by side, on one screen with no scrolling at
+1000×640:
+
+| Picture | Shows |
+|---|---|
+| **The rocket's path after its engines stop** | The top of the planet, with heights above it marked in kilometres at one, two and three times its radius. Below escape velocity the path rises, turns at its highest point, marked *Highest: 6,670 kilometres*, and comes back down; higher than the picture, it says *Goes higher, then back*. At or above escape velocity it goes straight up off the picture: *Keeps going away*. Under it: how high it rises and when it lands, such as *landing 72 minutes after its engines stopped*, or the speed it still has far away |
+| **Height against time, after the engines stop** | The rocket's height above the surface against time, for the speed chosen, as a solid line, and the height at exactly escape velocity as a dashed line, both named in a key. Below escape velocity the solid line rises and falls back to 0 under the dashed one, with its highest point marked; above it, it stays above the dashed one. The time is in seconds, minutes or hours, whichever suits |
+
+Under the pictures, the formula, with every letter said in words:
+*Escape velocity = √(2 × G × M ÷ r), where G is the gravitational constant,
+M is the planet's mass, and r is the distance from the planet's centre:
+from the surface, its radius. This ignores air resistance.*
+
+**How it works**, beside **Set to escape velocity**, opens a short
+background in a window of its own, and **Close** or Escape closes it again.
+It covers:
+- **speed, not engines:** once the engines stop, only the speed reached and
+  the height matter;
+- **what escape velocity is:** the speed whose energy of motion just matches
+  what gravity takes on the whole way out, with the formula and every letter
+  in it said in words, and about 11.2 kilometres a second from Earth;
+- **why a slower rocket falls back:** gravity turns its speed into height
+  until the speed runs out;
+- **why it's lower from the Moon:** about one eightieth of Earth's mass, and
+  a quarter of its radius;
+- **what the tutorial leaves out:** air, the planet's spin, and engines that
+  stop high above the ground;
+- **for the planet and speed you chose:** the formula with the planet's own
+  mass and radius in it, worked through, such as √(2 × 6.674 × 10⁻¹¹ ×
+  7.342 × 10²² ÷ 1,737,400) = 2,375 metres a second for the Moon.
+
+The window doesn't block the screen behind it, so you can change the planet
+or the speed while it's open, and its last section follows. It's also in the
+command palette, as **How Escape Velocity Works**, beside **Set to Escape
+Velocity**.
+
+It comes for Swing (`dframework-escape`) and JavaFX (`dframework-escape-fx`),
+which share one engine (`dframework-escape-core`). It draws with Special
+Relativity's pen and uses its drawing panel and How it works window, so the
+two tutorials look alike, in the theme's colours, light or dark. Its icon,
+for now, is the `upload` arrow, until Erin draws a rocket.
+
+It works in **DFramework Web** too, under *Tutorials*, and live in a web App
+Deck. Its background is read from the desktop's own file, so all three say
+the same. Nothing it does is written to the audit log, because it changes
+nothing.
+
+```java
+// The engine, without a user interface.
+Launch launch = new Launch(Planet.EARTH, 8_000);   // 8 kilometres a second
+System.out.println(Planet.EARTH.escapeVelocity()); // 11,186 metres a second
+System.out.println(launch.verdict());              // BELOW
+System.out.println(launch.highestPoint());         // about 6,670,000 metres
+System.out.println(launch.heightAt(600));          // its height 10 minutes on
+EscapeSpeedInput.read("11.2 km/s").launch(Planet.MOON);   // from what's typed
+```
+
+---
+
+## 34. Building tool plugins: `CommandRunner`, `DCommandPane`, `DExplainPane`
 
 DNS Dig and the Git Browser are built from three library components, ready
 for your own command-line tools.
@@ -3785,7 +3878,7 @@ report failures with `DToast.error(body, ...)`.
 
 ---
 
-## 34. Resources: `DResources`
+## 35. Resources: `DResources`
 
 Icons and text load from the **classpath**, so they work the same from an
 IDE, a jar or an installer:
@@ -3803,8 +3896,8 @@ DFramework's own text, such as dialog titles and validation messages, is in
 ### The version: `DFramework.version()`
 
 ```java
-String v = DFramework.version();               // "4.4.18"
-JLabel about = new JLabel(DFramework.nameAndVersion());   // "DFramework 4.4.18"
+String v = DFramework.version();               // "4.4.20"
+JLabel about = new JLabel(DFramework.nameAndVersion());   // "DFramework 4.4.20"
 ```
 
 The build stamps the version from `gradle.properties` into the jar, so it
@@ -3883,7 +3976,7 @@ what each icon is for.
 
 ---
 
-## 35. DFramework Web: the dframework look in a browser
+## 36. DFramework Web: the dframework look in a browser
 
 DFramework Web is a sibling of the two demos that runs in a web browser. It's
 in the repository's `web/` folder, built with React and TypeScript, using
@@ -3891,7 +3984,8 @@ Vite. It has the same Outlook bar, breadcrumbs, command palette, light and
 dark themes and toasts, with Erin's Spectrum icons.
 
 Its working Cartridges (plugins) are DNS Dig, Signature Manager and
-Certificate Inspector. Each works in the browser on any web server, and
+Certificate Inspector, and the two tutorials, Special Relativity and Escape
+Velocity, work in full. Each works in the browser on any web server, and
 some can do more on this computer when a demo serves the page: see
 [Local and In-browser](#local-and-in-browser).
 
@@ -3903,6 +3997,8 @@ some can do more on this computer when a demo serves the page: see
 | Cartridges | DNS Dig | Live DNS lookups, with the desktop's form and results: Online dig or Local dig |
 | | Signature Manager | Hash checks and GPG signature checks in the browser, nothing uploaded; with Local, your GPG keyring's keys |
 | | Certificate Inspector | Certificates you paste or choose, read in the browser; with Local, a server's chain, checked as the desktop does |
+| Tutorials | Special Relativity | The desktop's tutorial: the speed, the Lorentz factor, the rocket and clocks, the two graphs and How it works |
+| | Escape Velocity | The desktop's tutorial: the planet, the speed when the engines stop, the path, the height graph and How it works |
 | App Decks | Disk Doctor | `applets/disk-doctor.json`, the same file the demos run, read-only, with sample data |
 
 ### Build it
@@ -3929,9 +4025,9 @@ else, it says it can't find a lock file.
   app isn't built yet, run the two commands above and press **Look again**.
   If it was built before the latest changes, after a `git pull` say, the
   screen says so: the page would be the old version. That includes a change
-  to Special Relativity's background, which the build reads from the
-  desktop's engine. Run `npm run build` again. The version on the page's status bar, such as **DFramework Web
-  4.4.18**, shows which build you have.
+  to Special Relativity's or Escape Velocity's background, which the build
+  reads from the desktop's engines. Run `npm run build` again. The version on the page's status bar, such as **DFramework Web
+  4.4.20**, shows which build you have.
 - **While changing it:** `npm run dev` in `web/`, then open the address Vite
   prints, usually `http://localhost:5173/`. Changes show at once.
 - **Anywhere else:** `web/dist` is plain files, so any static web server
@@ -4029,13 +4125,13 @@ Local as well.
 
 ### Tests
 
-`npm test` in `web/` runs its 183 tests. GitHub runs `npm ci`, `npm test` and
+`npm test` in `web/` runs its 201 tests. GitHub runs `npm ci`, `npm test` and
 `npm run build` too, as the **web** check, when a pull request changes `web/`,
 Erin's icons or `applets/`.
 
 More, including how it's put together, is in `web/README.md`.
 
-## 36. Putting it together
+## 37. Putting it together
 
 A small but complete application using most of the framework:
 
@@ -4095,7 +4191,7 @@ public final class Tracker {
 
 ---
 
-## 37. Tips, rules and FAQ
+## 38. Tips, rules and FAQ
 
 **Do I have to use the Swing event thread?**
 Yes, as with all Swing: create and change components on the event dispatch

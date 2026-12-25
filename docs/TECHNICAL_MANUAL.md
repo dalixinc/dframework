@@ -235,6 +235,13 @@ graph LR
     srfx["dframework-relativity-fx<br/><i>Special Relativity for JavaFX</i>"] --> fx
     srfx --> srcore
     fxdemo -. "runtime (ServiceLoader)" .-> srfx
+    evcore["dframework-escape-core<br/><i>Escape Velocity's engine and drawings</i>"] --> srcore
+    ev["dframework-escape<br/><i>Escape Velocity for Swing</i>"] --> evcore
+    ev --> sr
+    demo -. "runtime (ServiceLoader)" .-> ev
+    evfx["dframework-escape-fx<br/><i>Escape Velocity for JavaFX</i>"] --> evcore
+    evfx --> srfx
+    fxdemo -. "runtime (ServiceLoader)" .-> evfx
     bcore["dframework-builder-core<br/><i>Cartridge Builder's engine</i>"] --> concore
     b["dframework-builder<br/><i>Cartridge Builder for Swing</i>"] --> swing
     b --> bcore
@@ -289,7 +296,10 @@ graph LR
 | `dframework-kb-fx` | Knowledge Base for JavaFX (`com.dframework.kb.fx`), a JPMS module that `provides` the three entries as `FxPlugin`s. Same engine, same plugin ids |
 | `dframework-relativity-core` | Special Relativity's engine, a JPMS module (`com.dframework.relativity`) with no user interface: `Relativity` (the Lorentz factor, length and time at a speed), `SpeedInput`, `RelativityText` (every word both screens show), and `Drawings`, which draws the pictures and graphs with a `Pen` |
 | `dframework-relativity` | Special Relativity for Swing (`com.dframework.relativity.swing`): its `Pen` is Graphics2D |
-| `dframework-relativity-fx` | Special Relativity for JavaFX (`com.dframework.relativity.fx`), a JPMS module that `provides` an `FxPlugin`; its `Pen` is a Canvas. Same engine, same plugin id |
+| `dframework-relativity-fx` | Special Relativity for JavaFX (`com.dframework.relativity.fx`), a JPMS module that `provides` an `FxPlugin`; its `Pen` is a Canvas. Same engine, same plugin id. It exports its package, for `FxDrawing` and `BackgroundWindow` |
+| `dframework-escape-core` | Escape Velocity's engine, a JPMS module (`com.dframework.escape`) with no user interface, requiring `com.dframework.relativity` for its `Pen` and background format: `Planet`, `Launch` (escape velocity, below, at or above, and the rocket's path worked out exactly), `EscapeSpeedInput`, `EscapeText`, `EscapeBackground` and `EscapeDrawings` |
+| `dframework-escape` | Escape Velocity for Swing (`com.dframework.escape.swing`), using Special Relativity's `Drawing`, `WrappedText` and `BackgroundWindow` |
+| `dframework-escape-fx` | Escape Velocity for JavaFX (`com.dframework.escape.fx`), a JPMS module that `provides` an `FxPlugin`, using Special Relativity's `FxDrawing` and `BackgroundWindow`. Same engine, same plugin id |
 | `dframework-builder-core` | Cartridge Builder's engine, a JPMS module (`com.dframework.builder`) with no user interface: a built Cartridge's design (widgets, connectors, buttons' actions), its JSON file, the checks on it, filling in `{name}`s, and running its connectors through Connectors Demo's engine |
 | `dframework-builder` | Cartridge Builder for Swing (`com.dframework.builder.swing`): the palette, the page with drag and drop, the property sheets, and Try it |
 | `dframework-time-core` | Time in Java's engine, a JPMS module (`com.dframework.time`) with no user interface: the lessons, `SnippetRunner`, `JavaSyntax` (the colouring both views use), the AI prompt, and `TimeReport` (titles, timings, the `javac` command, audit details). It brings Joda-Time with it, for the Joda-Time lessons |
@@ -445,8 +455,9 @@ third-party dependencies, so the Kunststoff problem doesn't arise there.
   4.4.11 the Knowledge Base, 4.4.12 Security Knowledge's article,
   4.4.13 Control-M Knowledge, 4.4.14 State of Play brought up to date,
   4.4.15 Cartridge Builder, 4.4.16 built Cartridges on the Outlook
-  bar, 4.4.17 built Cartridges in App Decks, and 4.4.18 Special
-  Relativity, the first of the Tutorials.
+  bar, 4.4.17 built Cartridges in App Decks, 4.4.18 Special
+  Relativity, the first of the Tutorials, 4.4.19 Cartridge Builder for
+  JavaFX, and 4.4.20 Escape Velocity, the second.
   `-SNAPSHOT` isn't used while the library is only built from source.
 
 ---
@@ -3639,8 +3650,10 @@ the width the layout gives it, so a sentence that wraps onto another line
 needs a second pass. `WrappedText` marks itself and every parent out of
 date as soon as its new width changes its line count (Swing's own
 `invalidate()` stops at a parent already out of date, leaving `BoxLayout`'s
-remembered sizes in place), and `RelativityView.doLayout()` lays out again,
-at most three times, until no sentence is shorter than its lines. Without
+remembered sizes in place), and `WrappedText.layOut`, which
+`RelativityView.doLayout()` calls, lays out again, at most three times,
+until no sentence is shorter than its lines. Escape Velocity's screen calls
+it too. Without
 that, on Linux on GitHub, whose fonts are wider, the opening sentence wrapped
 onto two lines and was given one.
 
@@ -3653,7 +3666,8 @@ it. Every letter in an equation is said in words underneath. In Swing,
 `BackgroundWindow` is a modeless `JDialog` showing them as HTML in a
 `JEditorPane`, in the look and feel's font and accent, with the same title
 bar as the window it opens from; in JavaFX, a `Stage` with no modality and
-the owner's stylesheets. Either is opened by the screen's *How it works*
+the owner's stylesheets. Both take a title and the sections to show, so
+Escape Velocity uses them too. Either is opened by the screen's *How it works*
 button or the palette's *How Special Relativity Works*, comes back where it
 was scrolled to, follows the speed while it's open, and closes with
 *Close*, Escape, or the screen.
@@ -3673,10 +3687,104 @@ because it changes nothing.
 
 ---
 
+### 6.40 Escape Velocity (`dframework-escape-core`, `dframework-escape`, `dframework-escape-fx`)
+
+From Quartus's brief: a second entry under *Tutorials*, after Special
+Relativity, in both demos and DFramework Web, web App Decks included. Its
+point is that leaving a planet is about the speed a rocket reaches, not
+about keeping its engines running. The user chooses a planet, Earth, the
+Moon or Mars, and the speed the rocket has when its engines stop, and sees
+the planet's escape velocity, whether the speed is below, at or above it,
+the rocket's path after the engines stop, and a graph of its height against
+time with escape velocity marked. The formula is said letter by letter, and
+the screen notes that it ignores air resistance.
+
+**Second in its group.** Plugins in a group were listed by name, which
+would put Escape Velocity first. `Plugin.order()`, 0 by default, now comes
+between `category()` and `name()` in `PluginEnvironment.ORDER`, which both
+hosts sort by; Escape Velocity says 1. The web's bar is a list in
+`App.tsx`, so it's simply second there.
+
+**The physics.** `Planet` holds each one's mass and radius, from NASA's
+fact sheets, and its escape velocity, √(2 × G × M ÷ r), with G =
+6.6743 × 10⁻¹¹: 11.19 kilometres a second from Earth, 2.38 from the Moon
+and 5.03 from Mars. `Launch` is a record of the planet and the speed, 0 to
+100 kilometres a second. Within 5 metres a second of escape velocity, half
+the last figure shown, counts as *at* it, so typing the escape velocity as
+shown gives that. The rocket goes straight up with only gravity acting, and
+its path is worked out exactly, not step by step:
+- **Below escape velocity**, a radial ellipse. It stops at
+  r × v² ÷ (v_e² − v²) above the surface, where energy runs out; with the
+  eccentric anomaly η, the distance from the centre is a(1 − cos η) and the
+  time √(a³ ÷ GM) × (η − sin η), a being half the greatest distance. It
+  lands at twice the time to the top.
+- **At escape velocity**, r^(3/2) grows evenly with time.
+- **Above it**, a radial hyperbola: a(cosh H − 1) and √(a³ ÷ GM) ×
+  (sinh H − H), with a = GM ÷ (the speed far away)², and the speed far away
+  √(v² − v_e²).
+
+Each is solved for the time by halving, 100 times, the same way in Java and
+TypeScript, so the desktop and the web draw the same curve. The tests check
+it against energy, the school formula h = vt − ½gt² for a slow rocket, its
+starting speed, and its speed far away.
+
+**What's typed.** `EscapeSpeedInput.read` takes kilometres a second, `8`,
+`11.2` or `11,2`, with or without *km/s* or *kilometres a second* after it,
+read as a `BigDecimal` so 11.19 is 11,190 metres a second exactly, and says
+in a sentence what's wrong with anything else. The slider goes from 0 to
+twice the planet's escape velocity in steps of 10 metres a second; a new
+planet keeps the speed, and *Set to escape velocity* (also in the palette)
+makes it exact.
+
+**Drawn once, with Special Relativity's pen.** `EscapeDrawings` draws with
+`com.dframework.relativity.Pen`, and wraps with its `Drawings.wrap`:
+- **The path:** the top of the planet as a dome on the bottom edge, with
+  dashed heights at one, two and three of its radii, labelled in
+  kilometres. Below escape velocity, a line up, a turn at the top and a
+  line down, with arrows, the rocket beside its highest point and *Highest:*
+  marked; if that's above the picture, *Goes higher, then back*. At or above,
+  a line off the top with *Keeps going away*.
+- **The graph:** height above the surface in kilometres against time since
+  the engines stopped, in seconds, minutes, hours, days or years, whichever
+  keeps the numbers under about 200; ticks at 1, 2 or 5 times a power of
+  ten. It runs until the rocket lands, or, at or above escape velocity,
+  until a rocket at escape velocity is 10 radii up. The speed chosen is a
+  solid line; exactly escape velocity, dashed, cut where it leaves the top;
+  a key names both, in shorter words when the graph is narrow.
+
+**Sharing Special Relativity's screens' pieces.** Rather than copy them,
+Special Relativity's Swing `Drawing`, `WrappedText` and `BackgroundWindow`
+are now public, and so are its JavaFX `FxDrawing` and `BackgroundWindow`,
+whose package `dframework-relativity-fx` now exports, with `requires
+transitive` for the modules their public methods name. Each window takes a
+title and the sections to show. `dframework-escape` and `dframework-escape-fx`
+depend on them; their own code is the screen and the plugin. Both screens
+are a row for the planet and speed, a row for the slider and the two
+buttons, the escape velocity in bold and the verdict, then the path and
+graph side by side, and the formula at the foot.
+
+**How it works.** `EscapeBackground` reads `background.txt` beside it, in
+Special Relativity's format (`RelativityBackground.parse`), and adds a last
+section, *For the planet and speed you chose*: the formula with that
+planet's mass and radius in it, √(2GM ÷ r) worked out, and what happens at
+the speed chosen. It follows the planet and speed while it's open.
+
+**DFramework Web** has it as `EscapeScreen`, with
+`web/src/cartridges/escape`: the engine, words and drawings ported line for
+line, under *Tutorials* and live in web App Decks. Special Relativity's
+canvas and How it works dialog moved into `screens/tutorial.tsx`, which both
+use. Vite writes the background in as `__ESCAPE_BACKGROUND__`; a test reads
+`EscapeText.java`, `EscapeBackground.java` and `Planet.java` and checks every
+word and every planet's numbers are the desktop's. The Web screen's
+stale-build warning and the web check on GitHub watch the new
+`background.txt` too. Nothing is written to the audit log.
+
+---
+
 ## 7. Testing strategy
 
-**1246 tests**, all run by `./gradlew build`, at home and on GitHub.
-DFramework Web has 183 more of its own, run by `npm test` in `web/` with
+**1278 tests**, all run by `./gradlew build`, at home and on GitHub.
+DFramework Web has 201 more of its own, run by `npm test` in `web/` with
 Vitest and jsdom.
 
 ### Checks on GitHub
@@ -3883,6 +3991,9 @@ static void requireDisplay() {
 | Special Relativity's screens | `RelativityPluginTest` (Swing and JavaFX) mounts it at the size it has in a 1000 × 640 window, and the Swing one at six other widths, from 520 to 1100: listed under Tutorials and found by the host; the four pictures each at least 140 high and inside the screen, and no sentence cut short; typing a speed showing its numbers and moving the slider, `99.99%` included; dragging the slider typing the speed; a speed that isn't one saying why, the field marked, and the pictures kept; the clocks running only while it's shown; How it works opening at the speed chosen, following a new speed, closing, opening the same window again, and going with the screen |
 | Special Relativity's background | `RelativityBackgroundTest`: the sections in order, ending at the speed chosen; the equations there, and every letter in them said in words; the numbers in the words, such as 1.6667 at 0.8, the engine's own; the equations worked at 0.8, 0, and 0.999999; numbers to 4 figures; the file read line by line |
 | Special Relativity on the web | `relativity.test.ts`: the numbers and words as the desktop's, every word checked against `RelativityText.java` and `RelativityBackground.java`, and the background from the desktop's own file; `drawings.test.ts`: every picture inside its box at five speeds and three sizes, the rocket, the clocks and the graphs' words; `RelativityScreen.test.tsx`: the speed and its numbers, plain labels, the slider, a wrong speed's sentence, and How it works opening, following the speed and closing |
+| Escape Velocity's engine | `LaunchTest`: each planet's escape velocity, 11.19, 2.38 and 5.03 kilometres a second; below, at and above, within 5 metres a second; the highest point where energy runs out, the same height either side of the top, landing at 0; a slow rocket following h = vt − ½gt²; every path starting at the speed chosen; above escape velocity, rising for ever and keeping √(v² − v_e²); the graph's span; and refusing a missing planet or a speed out of range. `EscapeTextTest`: what's typed, and why not; the sentences and numbers in plain words; the background's sections and the formula worked for the Moon and Earth. `EscapeDrawingsTest`: both pictures inside their boxes for every planet at eight speeds and four sizes, and their words |
+| Escape Velocity's screens | `EscapePluginTest` (Swing and JavaFX): under *Tutorials* after Special Relativity, found by the host; at 1000 × 640, and in Swing at six other widths, both pictures tall enough and inside the screen, no sentence cut short and no button off the edge; typing and the slider; the same speed escaping the Moon but not Earth; *Set to escape velocity*; a wrong speed's sentence; and How it works opening, following the planet, closing and going with the screen. `PluginRuntimeTest`: a plugin's order comes before its name. `WebLauncherTest`: a changed `background.txt` needs a new web build |
+| Escape Velocity on the web | `escape.test.ts`: the desktop's planets, numbers and words, every word checked against `EscapeText.java` and `EscapeBackground.java`, and the background from the desktop's own file; `drawings.test.ts`: both pictures inside their boxes, as the desktop's test does; `EscapeScreen.test.tsx`: the planet, speed and verdict, plain labels, the slider, *Set to escape velocity*, a wrong speed, and How it works; `DeckApp.test.tsx`: live in a web App Deck |
 | exporting Connectors Demo | `AppDeckExportTest` (both demos) makes Swing and JavaFX zips and native app images of it and runs `DriverCheck` with only the export's own jars, on the class path and on the module path; the app images' runtimes must hold `java.sql`, `java.net.http` and `jdk.httpserver` |
 | Port Watch's views | `PortsPluginTest` (Swing and JavaFX) puts Port Watch on an Outlook bar beside a stand-in App Manager with the same id, which records the requests it hears, and hands the view canned scans through `show` |
 | looking at computers we don't have | `TestSystems` describes Zorin, Arch and Windows 11 machines for `FakeComputer`, a `Probe`. `CommanderTest` gives operations sample output and checks the tables; `OperationLibraryTest` checks every bundled file, including that no read-only command contains a word that changes a system |
@@ -4113,6 +4224,18 @@ look and feel's, like the demo. DFramework Web was tried in a browser at
 *γ = 1 ÷ 0.1411 = 7.0888*. Its note was first pushed just below the screen,
 because the screen was as tall as the area the breadcrumbs share, so it now
 takes what they leave.
+
+Escape Velocity was tried the same way, in the Swing demo (FlatLaf Light)
+and the JavaFX demo (Primer Dark) at 1000×640, and in DFramework Web in a
+browser at 1000×640, light and dark, with no scrolling. It sat second under
+*Tutorials*. From Earth at 8 kilometres a second the path rose 6,670
+kilometres and fell back after 72 minutes; at 12 it kept going away at 4.34
+far off; at 3, choosing the Moon kept the speed and it escaped, keeping
+1.83; *Set to escape velocity* on Mars gave 5.03 with the two graph lines
+together; and How it works ended with the Moon's formula worked to 2,375
+metres a second. Two things were fixed: at a low speed the rocket beside the
+path dipped into the planet, and the graph's top number touched its axis
+title.
 ---
 
 ## 8. Legacy to modern mapping
@@ -4234,6 +4357,11 @@ takes what they leave.
   works rounds the steps it shows to 4 figures, so 1 ÷ 0.1411 shows the
   factor worked from the speed itself, 7.0888, not 7.0872. Its icon is
   Erin's `time-in-java` clock until it has one of its own.
+- **Escape Velocity goes straight up.** No air, spin, other planets'
+  pull, or engines that keep running, and only from the surface, of Earth,
+  the Moon and Mars. The path picture is in the planet's own radii, so every
+  planet is drawn the same size, with the heights in kilometres beside it.
+  Its icon is the `upload` arrow until Erin draws a rocket.
 - **Substack RSS reader reads public feeds only.** No sign-in, so no
   subscriptions, paid posts beyond what their feed gives, or comments.
   A feed holds only a publication's latest posts (20, for Astral Codex Ten),

@@ -75,6 +75,9 @@ build (`UserGuideExamplesTest`), so they can't drift from the API.
 | `dframework-relativity-core` | Special Relativity's engine, with no user interface: the Lorentz factor, length and time at a speed, the speed read from what's typed, and the pictures and graphs, drawn once for both toolkits |
 | `dframework-relativity` | **Special Relativity** for Swing, in its own group, *Tutorials*: a visual tutorial of length contraction and time dilation at a speed you choose |
 | `dframework-relativity-fx` | **Special Relativity** for JavaFX: the same screen |
+| `dframework-escape-core` | Escape Velocity's engine, with no user interface: the planets, escape velocity, the rocket's path after its engines stop, the speed read from what's typed, and the picture and graph, drawn once for both toolkits with Special Relativity's pen |
+| `dframework-escape` | **Escape Velocity** for Swing, under *Tutorials* after Special Relativity: choose a planet and the speed a rocket has when its engines stop, and see whether it falls back or keeps going away |
+| `dframework-escape-fx` | **Escape Velocity** for JavaFX: the same screen |
 | `dframework-builder-core` | Cartridge Builder's engine, with no user interface: a built Cartridge's design, its JSON file, the checks on it, and running its SQL and REST connectors through Connectors Demo's engine |
 | `dframework-builder` | **Cartridge Builder** for Swing: drag DFramework's widgets onto a page, wire them to a SQL query or a REST request, try it, and save it as a file, in its own group, *Build*, on the Outlook bar; each Cartridge saved is on the bar too |
 | `dframework-time-core` | Time in Java's engine, with no user interface: the lessons, the snippet runner (`javax.tools`, in memory), Java syntax colouring and what it reports |
@@ -88,7 +91,7 @@ validation and packaging on JavaFX 21 LTS, and the shared logic now lives in
 `dframework-core`, which uses neither toolkit. All three plugins have been
 ported: DNS Dig, the Git Browser and Time in Java run in the JavaFX showcase,
 each sharing its engine, settings and audit history with its Swing version.
-App Manager, the D Server, Port Watch, the Certificate Inspector, OS Commander, Signature Manager, Connectors Demo and Substack RSS reader, the fourth to eleventh, were built for both toolkits from the start, and so were the Knowledge Base and Special Relativity. JavaFX also has its own searchable
+App Manager, the D Server, Port Watch, the Certificate Inspector, OS Commander, Signature Manager, Connectors Demo and Substack RSS reader, the fourth to eleventh, were built for both toolkits from the start, and so were the Knowledge Base, Special Relativity and Escape Velocity. JavaFX also has its own searchable
 table, `DTableView`, filtering with the same syntax as `DTable`. The plan and
 findings are in the Technical Manual's roadmap.
 
@@ -319,6 +322,15 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   **How it works** opens the background: special relativity's two ideas,
   the Lorentz factor and its equations, said in words, and the equations
   worked at the speed chosen. It's in DFramework Web too.
+  **Escape Velocity**, the second of the *Tutorials*, shows that leaving a
+  planet is about the speed a rocket reaches, not about keeping its engines
+  running. Choose Earth, the Moon or Mars, and type or drag the speed the
+  rocket has when its engines stop: the screen shows the planet's escape
+  velocity, whether the speed is below, at or above it, the rocket's path
+  rising and falling back or going away for ever, and a graph of its height
+  against time with escape velocity marked. **How it works** explains why,
+  and works the formula through for the planet chosen. It's in DFramework
+  Web too.
   **The Plugin Manager** (`DPluginManager`, `FxPluginManager`) lists what's
   installed, with versions, turns plugins on and off while the application
   runs, and changes the settings of those that describe them.
@@ -374,7 +386,7 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   and plugins name theirs with `iconId()`. Both demos have it under
   *Theme › Icon Set*.
 - **`DFramework.version()`**: the library's version, stamped by the build
-  from `gradle.properties` (now 4.4.18). Both demos show it at the right of
+  from `gradle.properties` (now 4.4.20). Both demos show it at the right of
   the status bar, and so does DFramework Web's and in *Help › About DFramework*.
 
 ## DFramework Web
@@ -401,7 +413,7 @@ npm run build     # makes web/dist, plain files any web server can serve
 Then, in either demo, **Web › DFramework Web › Open DFramework Web** serves
 `web/dist` on this computer and opens your browser. `npm run dev` is the
 quick way while changing it. See [`web/README.md`](web/README.md) and the
-User Guide's [chapter 34](docs/USER_GUIDE.md#34-dframework-web-the-dframework-look-in-a-browser).
+User Guide's [chapter 36](docs/USER_GUIDE.md#36-dframework-web-the-dframework-look-in-a-browser).
 
 ## Building
 

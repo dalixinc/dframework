@@ -23,7 +23,7 @@ import com.dframework.escape.EscapeDrawings;
 import com.dframework.escape.EscapeText;
 import com.dframework.escape.Launch;
 import com.dframework.escape.Planet;
-import com.dframework.escape.SpeedInput;
+import com.dframework.escape.EscapeSpeedInput;
 import com.dframework.fx.field.DTextField;
 import com.dframework.fx.theme.FxTheme;
 import com.dframework.fx.theme.FxThemeManager;
@@ -74,7 +74,7 @@ final class EscapeView extends BorderPane {
         Label speedLabel = new Label(EscapeText.SPEED_LABEL + ":");
         speedLabel.setLabelFor(speedField);
         speedLabel.setMinWidth(Label.USE_PREF_SIZE);
-        speedField.setValidator(SpeedInput.validator());
+        speedField.setValidator(EscapeSpeedInput.validator());
         speedField.setPromptText(EscapeText.SPEED_PROMPT);
         speedField.setPrefColumnCount(6);
         speedField.setAccessibleText(EscapeText.SPEED_LABEL);
@@ -149,7 +149,7 @@ final class EscapeView extends BorderPane {
         if (updating) {
             return;
         }
-        SpeedInput.Result result = SpeedInput.read(speedField.getText());
+        EscapeSpeedInput.Result result = EscapeSpeedInput.read(speedField.getText());
         if (result.isOk()) {
             Launch typed = result.launch(planet.getValue());
             moveSlider(typed.speed());

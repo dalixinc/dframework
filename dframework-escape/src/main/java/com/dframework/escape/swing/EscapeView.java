@@ -26,7 +26,7 @@ import com.dframework.escape.EscapeDrawings;
 import com.dframework.escape.EscapeText;
 import com.dframework.escape.Launch;
 import com.dframework.escape.Planet;
-import com.dframework.escape.SpeedInput;
+import com.dframework.escape.EscapeSpeedInput;
 import com.dframework.relativity.Pen;
 import com.dframework.relativity.swing.BackgroundWindow;
 import com.dframework.relativity.swing.Drawing;
@@ -72,7 +72,7 @@ final class EscapeView extends JPanel {
         planet.getAccessibleContext().setAccessibleName(EscapeText.PLANET_LABEL);
         JLabel speedLabel = new JLabel(EscapeText.SPEED_LABEL + ":");
         speedLabel.setLabelFor(speedField);
-        speedField.setValidator(SpeedInput.validator());
+        speedField.setValidator(EscapeSpeedInput.validator());
         speedField.setToolTipText(EscapeText.SPEED_HELP);
         speedField.putClientProperty("JTextField.placeholderText", EscapeText.SPEED_PROMPT);
         speedField.getAccessibleContext().setAccessibleName(EscapeText.SPEED_LABEL);
@@ -160,7 +160,7 @@ final class EscapeView extends JPanel {
         if (updating) {
             return;
         }
-        SpeedInput.Result result = SpeedInput.read(speedField.getText());
+        EscapeSpeedInput.Result result = EscapeSpeedInput.read(speedField.getText());
         if (result.isOk()) {
             Launch typed = result.launch(planet());
             moveSlider(typed.speed());

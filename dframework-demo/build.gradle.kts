@@ -43,6 +43,7 @@ dependencies {
     testImplementation(project(":dframework-substack-core"))
     testImplementation(project(":dframework-kb-core"))
     testImplementation(project(":dframework-relativity-core"))
+    testImplementation(project(":dframework-escape-core"))
     testImplementation(project(":dframework-builder-core"))
 }
 

@@ -11,9 +11,9 @@ import com.dframework.core.field.Validator;
  * decimal mark, or with the words after it, {@code 8 km/s} or {@code 8 kilometres a second}. Anything else, or a
  * speed outside 0 to 100, gets a sentence saying what to type instead.
  */
-public final class SpeedInput {
+public final class EscapeSpeedInput {
 
-    private SpeedInput() {
+    private EscapeSpeedInput() {
     }
 
     /** What was typed: a speed in metres a second, or why it isn't one. */
