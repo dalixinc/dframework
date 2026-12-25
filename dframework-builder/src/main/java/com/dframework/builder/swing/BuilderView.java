@@ -80,6 +80,8 @@ final class BuilderView extends JPanel {
     }
 
     private final transient PluginContext context;
+    /** The design as it was last opened from or saved to its file, or {@code null} if it hasn't been. */
+    private transient CartridgeDesign lastSaved;
     private final transient DesignStore store;
     private final transient CartridgeEngine engine;
     private final transient DesignDraft draft = new DesignDraft(Examples.bookFinder());
@@ -255,6 +257,7 @@ final class BuilderView extends JPanel {
     void newDesign() {
         if (mayDiscard()) {
             file = null;
+            lastSaved = null;
             draft.replace(CartridgeDesign.blank());
             modes.setSelectedIndex(0);
             sheets.setSelectedIndex(2);
@@ -265,6 +268,7 @@ final class BuilderView extends JPanel {
     void open(CartridgeDesign design, Path from) {
         if (mayDiscard()) {
             file = from;
+            lastSaved = from == null ? null : design;
             draft.replace(design);
             select(-1);
             modes.setSelectedIndex(0);
@@ -279,12 +283,25 @@ final class BuilderView extends JPanel {
             if (file != null && !file.toAbsolutePath().getParent().equals(store.folder().toAbsolutePath())) {
                 DesignFile.save(d, file);
                 where = file;
+                DToast.success(this, "Saved " + d.name() + " to " + where + ". Only Cartridges saved in "
+                        + store.folder() + " go on the Outlook bar.");
             } else {
+                boolean wasOnBar = context.canOpen(BuilderInfo.builtId(d.id()));
                 where = store.save(d);
                 file = where;
+                context.findNewPlugins();
+                if (!wasOnBar) {
+                    DToast.success(this, "Saved " + d.name() + ". It's on the Outlook bar, in " + d.group() + ".");
+                } else if (lastSaved != null && lastSaved.id().equals(d.id()) && (!lastSaved.name().equals(d.name())
+                        || !lastSaved.group().equals(d.group()) || !lastSaved.icon().equals(d.icon()))) {
+                    DToast.success(this, "Saved " + d.name() + ". Its page on the Outlook bar is up to date; its new "
+                            + "name, group or icon shows there when DFramework next starts.");
+                } else {
+                    DToast.success(this, "Saved " + d.name() + ". Its page on the Outlook bar is up to date.");
+                }
             }
+            lastSaved = d;
             draft.saved();
-            DToast.success(this, "Saved " + d.name() + " to " + where);
             return Optional.of(where);
         } catch (DesignException e) {
             DToast.error(this, e.getMessage());
