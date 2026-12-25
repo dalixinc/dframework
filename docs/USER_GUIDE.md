@@ -107,7 +107,7 @@ repositories {
     mavenCentral()
 }
 dependencies {
-    implementation("com.dframework:dframework-swing:4.4.15")
+    implementation("com.dframework:dframework-swing:4.4.16")
 }
 ```
 
@@ -116,7 +116,7 @@ dependencies {
 <dependency>
     <groupId>com.dframework</groupId>
     <artifactId>dframework-swing</artifactId>
-    <version>4.4.15</version>
+    <version>4.4.16</version>
 </dependency>
 ```
 
@@ -170,7 +170,8 @@ Spectrum Jewels ([§33](#icons-dicons-swingicons-fxicons)):
 | **Admin** | Users, Settings, Backup, About | Placeholders, and an About box with the DFramework version, the Java version and the theme (also under *Help › About DFramework*) |
 | | Plugin Manager | Every installed plugin: turn one off or on while the demo runs, see its version and where it came from, and change its settings |
 | | Meta Creator | Build an applet like Disk Doctor without writing its file by hand: choose the plugins, set them up, check, save and run it. **Export App Deck…** makes it into a zip that runs on its own |
-| **Build** | Cartridge Builder | Build a Cartridge from DFramework's widgets with no code: drag them onto a page, wire them to a SQL query or a REST request, try it, and save it (Swing demo) |
+| **Build** | Cartridge Builder | Build a Cartridge from DFramework's widgets with no code: drag them onto a page, wire them to a SQL query or a REST request, try it, and save it, which puts it on the Outlook bar (Swing demo) |
+| **Built** | What you've built | Each Cartridge saved in Cartridge Builder, in the group it names, *Built* unless it says otherwise. Not there until one is saved |
 | **Knowledge Base** | Java Knowledge | Una's article on Java's history from Java 1.0 to Java 27, release by release, with a contents list to go to any heading |
 | | Security Knowledge | Una's article on computer security's history, from SSL to post-quantum TLS, with worked examples |
 | | Control-M Knowledge | Una's deep dive into BMC's Control-M workload orchestration: its parts, scheduling, dependencies, monitoring, jobs as code, reading results and logs, and SFTP file transfer |
@@ -272,6 +273,10 @@ Things to try:
   `Romance, Mystery, Classic`. On the **Connectors** tab, add
   `AND b.genre = {choice1}` to the query's `WHERE`. Then **Try it**, pick
   *Mystery* and press **Find**.
+- **Build › Cartridge Builder** (Swing demo): under **Cartridge**, set
+  **Group** to `Bookshop` and pick the `search` **Icon**, then **Save**. A
+  *Bookshop* group appears on the Outlook bar with *Book Finder* in it,
+  working like any other Cartridge.
 - **Web › DFramework Web**, then **Cartridges › Certificate Inspector**: with
   **Local**, inspect `github.com` as the desktop does. Switch to
   **In-browser** and paste a certificate instead. On **Signature Manager**'s
@@ -1445,6 +1450,26 @@ code), used under the Classic icon set or when there's no `iconId`;
 Everything except `createView` and `icon()` comes from
 `com.dframework.core.plugin.Plugin`, which the JavaFX plugin interface
 shares (see [Plugins in JavaFX](#plugins-in-javafx-fxplugin-and-fxpluginhost)).
+
+**Plugins that aren't classes.** A plugin can also be made from a file, as
+the Cartridges built in Cartridge Builder are ([chapter 31](#31-cartridge-builder)).
+A `DPluginSource` gives the host those plugins, each time it looks:
+
+```java
+public final class NoteSource implements DPluginSource {
+    @Override
+    public List<DPlugin> plugins(Consumer<String> skipped) {
+        return List.of(new HelloPlugin());   // one for each file, made afresh each time
+    }
+}
+```
+
+Register it the same way, in
+`META-INF/services/com.dframework.swing.plugin.DPluginSource`.
+`DPluginHost.discover()` and `addInstalled` ask every source. A plugin can
+ask the host to look again while the application runs, with
+`context.findNewPlugins()`, and a plugin made from a file says which, with
+`source()`, so the Plugin Manager shows it.
 
 
 ### What a plugin gets: `PluginContext`
@@ -3448,8 +3473,9 @@ java.contents().forEach(h -> System.out.println("  ".repeat(h.level() - 2) + h.p
 
 **Cartridge Builder** builds a Cartridge from DFramework's own widgets, with
 no code: drag widgets onto a page, wire them to a SQL query or a REST
-request, and try it straight away. It's in its own group, **Build**, on the
-Swing demo's Outlook bar. It comes for Swing (`dframework-builder`) on an
+request, and try it straight away. Save it, and it's on the Outlook bar
+beside the others. It's in its own group, **Build**, on the Swing demo's
+Outlook bar. It comes for Swing (`dframework-builder`) on an
 engine with no user interface (`dframework-builder-core`), which runs the
 connectors through Connectors Demo's own ([chapter 28](#28-the-connectors-demo-plugin)).
 
@@ -3484,7 +3510,7 @@ the **Cartridge** itself.
 | **Field** | A `DTextField` to type into, with a hint and a check: anything, something, a number, or an email address |
 | **Choice** | A drop-down list to pick from, its options written with commas between |
 | **Switch** | A `DToggleSwitch`, on or off |
-| **Button** | Runs a connector, shows a message, clears the page, or opens another Cartridge by its id |
+| **Button** | Runs a connector, shows a message, clears the page, or opens another Cartridge: a built one by its own id, such as `book-api`, or any other by its plugin id, such as `com.dframework.dig` |
 | **Table** | A `DTablePanel` that a connector fills, with its search box |
 | **Output** | Text that a connector fills, such as a REST answer, indented when it's JSON |
 | **Under the hood** | What the buttons ran, as every Cartridge shows it: the exact statement or request, with **Copy**, and this session's history. It always sits below the page, in a split that can be dragged |
@@ -3527,7 +3553,9 @@ and passwords hidden.
 
 **Save** writes the Cartridge to `~/.dframework/cartridges`, named by its
 id, such as `book-finder.json`, all at once so a file is never left half
-written. **Open** lists what's saved there, and opens another file too.
+written, and puts it on the Outlook bar (below). **Open** lists what's saved
+there, and opens another file too; a file opened from somewhere else is
+saved back there, and isn't put on the bar.
 **New** starts an empty page. Either asks first if there are changes that
 aren't saved. A Cartridge can be saved before it's finished.
 
@@ -3540,6 +3568,7 @@ Only what's been set is written:
   "cartridge": "book-finder",
   "name": "Book Finder",
   "group": "Built",
+  "icon": "search",
   "widgets": [
     {"id":"title","kind":"field","label":"Title"},
     {"id":"find","kind":"button","label":"Find","connector":"books","show":"results"},
@@ -3557,9 +3586,30 @@ CartridgeDesign finder = DesignFile.read(Path.of("book-finder.json"));
 DesignCheck.problems(finder).forEach(System.out::println);
 ```
 
-Built Cartridges run inside Cartridge Builder for now. Next: putting them on
-the Outlook bar beside the others and in App Decks, and the builder in
-JavaFX.
+### On the Outlook bar
+
+Every Cartridge saved in `~/.dframework/cartridges` is on the Outlook bar,
+as soon as it's saved and each time DFramework starts. Under **Cartridge**,
+**Group** says which group it's in (*Built* unless you say otherwise, and a
+new group appears if there isn't one by that name), and **Icon** picks one
+of DFramework's icons for it (`controls` unless you pick another).
+
+- **It works as any Cartridge does.** It starts when it's first opened, its
+  runs are recorded in the audit log under its own id, such as
+  `com.dframework.built.book-finder`, and the **Plugin Manager** lists it,
+  shows the file it was made from, and can turn it off.
+- **Change it in the builder.** From a built Cartridge, **Edit in Cartridge
+  Builder**, in the command palette, opens its file in the builder. After
+  **Save**, its page on the bar shows the change the next time it's opened.
+  A new name, group or icon shows on the bar when DFramework next starts.
+- **One that isn't finished** says what's left, with **Edit in Cartridge
+  Builder**, instead of running. A file there that isn't a Cartridge file is
+  left off the bar, and the Plugin Manager says why.
+- **To take one off the bar**, turn it off in the Plugin Manager, or move its
+  file out of the folder and start again.
+
+Built Cartridges are on the Swing demo's Outlook bar for now. Next: in App
+Decks, and the builder in JavaFX.
 
 ---
 
@@ -3643,8 +3693,8 @@ DFramework's own text, such as dialog titles and validation messages, is in
 ### The version: `DFramework.version()`
 
 ```java
-String v = DFramework.version();               // "4.4.15"
-JLabel about = new JLabel(DFramework.nameAndVersion());   // "DFramework 4.4.15"
+String v = DFramework.version();               // "4.4.16"
+JLabel about = new JLabel(DFramework.nameAndVersion());   // "DFramework 4.4.16"
 ```
 
 The build stamps the version from `gradle.properties` into the jar, so it
@@ -3770,7 +3820,7 @@ else, it says it can't find a lock file.
   If it was built before the latest changes, after a `git pull` say, the
   screen says so: the page would be the old version. Run `npm run build`
   again. The version on the page's status bar, such as **DFramework Web
-  4.4.15**, shows which build you have.
+  4.4.16**, shows which build you have.
 - **While changing it:** `npm run dev` in `web/`, then open the address Vite
   prints, usually `http://localhost:5173/`. Changes show at once.
 - **Anywhere else:** `web/dist` is plain files, so any static web server
