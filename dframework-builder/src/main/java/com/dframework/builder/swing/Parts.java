@@ -117,14 +117,7 @@ final class Parts {
 
     /** The check a field's {@code check} names, if any. */
     static Optional<Validator> validator(String check, String label) {
-        String what = label.isBlank() ? "This" : label;
-        return switch (check) {
-            case "required" -> Optional.of(Validator.of(s -> !s.isBlank(), what + " needs something in it."));
-            case "number" -> Optional.of(Validator.of(s -> s.isBlank() || s.strip().matches("-?\\d+(\\.\\d+)?"),
-                    what + " should be a number, such as 12 or 3.5."));
-            case "email" -> Optional.of(Validator.email());
-            default -> Optional.empty();
-        };
+        return DesignCheck.validator(check, label);
     }
 
     private static JComponent labelled(String label, JComponent control, int labelWidth) {
