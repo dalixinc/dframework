@@ -2,7 +2,8 @@
 // items, then an Admin group (Settings, Backups, About DFramework, Plugin Manager, as the export chose), and
 // nothing else: no Showcase. The usual DFramework Web is in App.tsx.
 //
-// A Cartridge that works live in a browser (today DNS Dig) shows its real screen; every other one shows the
+// A Cartridge that works live in a browser (DNS Dig, Signature Manager, Certificate Inspector and Special
+// Relativity) shows its real screen; every other one shows the
 // read-only preview card from the Disk Doctor screen, labelled as a preview.
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -21,6 +22,7 @@ import { AboutScreen, BackupsScreen, PluginManagerScreen, SettingsScreen } from 
 import { DigScreen } from './screens/DigScreen';
 import { CertsScreen } from './screens/CertsScreen';
 import { SigScreen } from './screens/SigScreen';
+import { RelativityScreen } from './screens/RelativityScreen';
 import { PluginPreview } from './screens/DiskDoctor';
 import type { ScreenProps } from './screens/screen';
 
@@ -29,6 +31,7 @@ const LIVE: Record<string, (props: ScreenProps) => ReactNode> = {
   'com.dframework.dig': (props) => <DigScreen {...props} />,
   'com.dframework.sig': (props) => <SigScreen {...props} />,
   'com.dframework.certs': (props) => <CertsScreen {...props} />,
+  'com.dframework.relativity': (props) => <RelativityScreen {...props} />,
 };
 
 const ADMIN_ITEMS: Record<AdminId, { title: string; iconId: string }> = {
