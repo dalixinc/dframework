@@ -35,6 +35,8 @@ import com.dframework.swing.field.DTextField;
 import com.dframework.swing.plugin.DPluginHost;
 import com.dframework.swing.plugin.DPluginPane;
 import com.dframework.swing.table.DTable;
+import com.dframework.swing.theme.DTheme;
+import com.dframework.swing.theme.ThemeManager;
 
 /** Cartridge Builder's Swing screen, against the sample bookshop in a temporary folder. No internet needed. */
 class CartridgeBuilderPluginTest {
@@ -85,6 +87,39 @@ class CartridgeBuilderPluginTest {
         assertThat(onEdt(() -> view.draft().design())).isEqualTo(Examples.bookFinder());
         assertThat(onEdt(view::problems)).startsWith("Ready.");
         assertThat(onEdt(() -> view.palette().getModel().getSize())).isEqualTo(WidgetKind.values().length);
+    }
+
+    @Test
+    void wrappedTextOnThePageGetsTheHeightItNeedsFromTheStart() throws Exception {
+        javax.swing.LookAndFeel before = javax.swing.UIManager.getLookAndFeel();
+        try {
+            SwingUtilities.invokeAndWait(() -> ThemeManager.apply(DTheme.FLAT_LIGHT));
+            BuilderView view = view();
+            onEdt(() -> {
+                frame.setSize(840, 560);
+                frame.setVisible(true);
+                return null;
+            });
+            Thread.sleep(500);
+            onEdt(() -> {
+                javax.swing.JList<Widget> page = view.page();
+                for (int i = 0; i < page.getModel().getSize(); i++) {
+                    java.awt.Component cell = page.getCellRenderer().getListCellRendererComponent(page,
+                            page.getModel().getElementAt(i), i, false, false);
+                    assertThat(page.getCellBounds(i, i).height).as(page.getModel().getElementAt(i).id())
+                            .isEqualTo(cell.getPreferredSize().height);
+                }
+                return null;
+            });
+        } finally {
+            SwingUtilities.invokeAndWait(() -> {
+                try {
+                    javax.swing.UIManager.setLookAndFeel(before);
+                } catch (javax.swing.UnsupportedLookAndFeelException e) {
+                    throw new IllegalStateException(e);
+                }
+            });
+        }
     }
 
     @Test

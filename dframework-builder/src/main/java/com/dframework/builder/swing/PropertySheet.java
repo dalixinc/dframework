@@ -29,6 +29,7 @@ import javax.swing.event.DocumentListener;
 import javax.swing.text.JTextComponent;
 
 import com.dframework.builder.Property;
+import com.dframework.swing.util.SwingIcons;
 
 /**
  * The builder's property sheet: a label and a control for each property of what's selected, each change passed on
@@ -140,6 +141,10 @@ final class PropertySheet extends JPanel implements Scrollable {
                     box.insertItemAt(value, 0);
                 }
                 box.setSelectedItem(value);
+                if (p.name().equals("icon")) {
+                    box.setRenderer(new IconChoice());
+                    box.setMaximumRowCount(12);
+                }
                 box.addActionListener(e -> set.accept(Objects.toString(box.getSelectedItem(), "")));
                 yield box;
             }
@@ -209,5 +214,21 @@ final class PropertySheet extends JPanel implements Scrollable {
     private void refresh() {
         revalidate();
         repaint();
+    }
+
+    /** Each of DFramework's icons beside its name, so they can be told apart. */
+    private static final class IconChoice extends javax.swing.DefaultListCellRenderer {
+
+        @Serial
+        private static final long serialVersionUID = 1L;
+
+        @Override
+        public java.awt.Component getListCellRendererComponent(javax.swing.JList<?> list, Object value, int index,
+                boolean selected, boolean focused) {
+            super.getListCellRendererComponent(list, value, index, selected, focused);
+            setIcon(value == null ? null : SwingIcons.small(value.toString(), 16).orElse(null));
+            setIconTextGap(8);
+            return this;
+        }
     }
 }
