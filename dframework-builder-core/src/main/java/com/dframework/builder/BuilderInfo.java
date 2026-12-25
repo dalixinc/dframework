@@ -3,6 +3,7 @@ package com.dframework.builder;
 import java.net.URL;
 import java.nio.file.Path;
 
+import com.dframework.core.export.AppDeckFile;
 import com.dframework.core.icon.DIcons;
 
 /** Cartridge Builder's names, shared by its toolkits. */
@@ -41,8 +42,13 @@ public final class BuilderInfo {
         return BUILT_PREFIX + cartridgeId;
     }
 
-    /** Where designs are saved: {@code ~/.dframework/cartridges}, beside the audit log. */
+    /**
+     * Where designs are saved and built Cartridges are read from: {@code ~/.dframework/cartridges}, beside the audit
+     * log, unless {@link AppDeckFile#CARTRIDGES_PROPERTY} names another folder, as it does for an exported App Deck.
+     */
     public static Path defaultFolder() {
-        return Path.of(System.getProperty("user.home"), ".dframework", "cartridges");
+        String set = System.getProperty(AppDeckFile.CARTRIDGES_PROPERTY);
+        return set != null && !set.isBlank() ? Path.of(set)
+                : Path.of(System.getProperty("user.home"), ".dframework", "cartridges");
     }
 }

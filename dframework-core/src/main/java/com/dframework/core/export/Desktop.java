@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
 
 /**
@@ -41,11 +42,12 @@ final class Desktop {
             RuntimeJars.writeJar(unit, lib);
         }
         AppDeckExporter.write(folder.resolve("applets").resolve(id + ".json"), deck.json());
+        Map<String, String> madeFrom = AppDeckExporter.copySources(request, deck, folder.resolve("applets"), progress);
         AppDeckExporter.write(folder.resolve("run.sh"), runSh(toolkit, deck.config().name(), id));
         AppDeckExporter.writeWindows(folder.resolve("run.bat"), runBat(toolkit, deck.config().name(), id));
         String madeFor = madeFor(toolkit);
         AppDeckExporter.write(folder.resolve("README.txt"), readme(toolkit, deck.config().name(), id, madeFor));
-        List<String> contents = AppDeckExporter.contents(deck, chosen, toolkit, lib, madeFor);
+        List<String> contents = AppDeckExporter.contents(deck, chosen, toolkit, lib, madeFor, madeFrom);
         AppDeckExporter.write(folder.resolve("CONTENTS.txt"), String.join("\n", contents) + "\n");
         if (toolkit == Toolkit.JAVAFX) {
             warnings.add("It's for " + madeFor + " only, because JavaFX's own jars are made for one system.");
