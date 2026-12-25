@@ -21,6 +21,11 @@ import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
+
+import com.dframework.builder.BuilderInfo;
+import com.dframework.builder.DesignStore;
+import com.dframework.builder.Examples;
+import com.dframework.core.export.AppDeckFile;
 import org.junit.jupiter.api.io.TempDir;
 
 import com.dframework.core.applet.AppletDraft;
@@ -284,6 +289,69 @@ class AppDeckExportTest {
         assertThat(check.exit()).isZero();
     }
 
+    /** Saves Book Finder where built Cartridges are read from while {@code work} runs, as Cartridge Builder's Save does. */
+    private <T> T withBookFinderBuilt(java.util.concurrent.Callable<T> work) throws Exception {
+        Path store = temp.resolve("built-cartridges");
+        new DesignStore(store).save(Examples.bookFinder());
+        String was = System.getProperty(AppDeckFile.CARTRIDGES_PROPERTY);
+        try {
+            System.setProperty(AppDeckFile.CARTRIDGES_PROPERTY, store.toString());
+            return work.call();
+        } finally {
+            System.setProperty(AppDeckFile.CARTRIDGES_PROPERTY, was);
+        }
+    }
+
+    /** A Cartridge built in Cartridge Builder goes in with its design, and the export's own runner finds it there. */
+    @Test
+    void exportsABuiltCartridgeWithItsDesign() throws Exception {
+        String bookFinder = BuilderInfo.builtId("book-finder");
+        List<DPlugin> installed = withBookFinderBuilt(DPluginHost::discover);
+        assertThat(installed).extracting(DPlugin::id).contains(bookFinder);
+        Path zip = temp.resolve("built-swing.zip");
+        List<String> said = new ArrayList<>();
+        AppDeckExporter.export(new ExportRequest(deck("built", "Built", List.of(bookFinder, "com.dframework.connectors")),
+                installed, ExportKind.DESKTOP, Toolkit.SWING, false, AdminItem.usual(), Optional.empty(), zip, false),
+                said::add);
+        assertThat(said).contains("Adding Book Finder's file, book-finder.json");
+
+        Path folder = unzip(zip, temp.resolve("built")).resolve("built-swing");
+        assertThat(folder.resolve("applets/cartridges/book-finder.json"))
+                .hasSameTextualContentAs(temp.resolve("built-cartridges/book-finder.json"));
+        assertThat(folder.resolve("CONTENTS.txt")).content().contains("Book Finder (" + bookFinder + "), in dframework-builder-",
+                ", made from cartridges/book-finder.json");
+        assertThat(jarsIn(folder.resolve("lib"))).anyMatch(jar -> jar.startsWith("dframework-builder-core-"))
+                .anyMatch(jar -> jar.startsWith("dframework-builder-") && !jar.contains("core"));
+
+        // Its own runner, in a Java whose home has no Cartridges of its own, finds Book Finder beside the App Deck.
+        Run check = run(folder, Map.of(), "-cp", folder.resolve("lib") + File.separator + "*", Toolkit.SWING.runner(),
+                "--check", folder.resolve("applets/built.json").toString());
+        assertThat(check.output()).contains("found:   " + bookFinder, "Every Cartridge it uses is here.");
+        assertThat(check.exit()).isZero();
+
+        try (Stream<Path> files = Files.walk(folder.resolve("applets/cartridges"))) {
+            for (Path file : files.sorted(java.util.Comparator.reverseOrder()).toList()) {
+                Files.delete(file);
+            }
+        }
+        Run without = run(folder, Map.of(), "-cp", folder.resolve("lib") + File.separator + "*", Toolkit.SWING.runner(),
+                "--check", folder.resolve("applets/built.json").toString());
+        assertThat(without.output()).as("only from beside the App Deck").contains("MISSING: " + bookFinder);
+        assertThat(without.exit()).isEqualTo(1);
+    }
+
+    @Test
+    void refusesABuiltCartridgeWhoseFileHasGone() throws Exception {
+        String bookFinder = BuilderInfo.builtId("book-finder");
+        List<DPlugin> installed = withBookFinderBuilt(DPluginHost::discover);
+        Files.delete(temp.resolve("built-cartridges/book-finder.json"));
+        Path zip = temp.resolve("gone-swing.zip");
+        assertThatThrownBy(() -> AppDeckExporter.export(new ExportRequest(deck("gone", "Gone", List.of(bookFinder)),
+                installed, ExportKind.DESKTOP, Toolkit.SWING, false, AdminItem.usual(), Optional.empty(), zip, false),
+                line -> { })).isInstanceOf(ExportException.class).hasMessageContaining("isn't there any more");
+        assertThat(zip).doesNotExist();
+    }
+
     /** Every Cartridge in one App Deck, so a Cartridge whose libraries the export can't follow is caught here. */
     @Test
     void exportsAnAppDeckHoldingEveryCartridge() throws Exception {
@@ -310,7 +378,11 @@ class AppDeckExportTest {
     void makesASelfContainedAppImageHoldingEveryCartridge() throws Exception {
         org.junit.jupiter.api.Assumptions.assumeTrue(com.dframework.core.export.NativeTools.missing().isEmpty(), "needs jlink and jpackage");
         Path zip = temp.resolve("everything-native.zip");
-        ExportRequest request = new ExportRequest(deck("everything", "Everything", everyCartridge()), DPluginHost.discover(),
+        // A built Cartridge too, so its design goes in beside the App Deck in the app's own folder.
+        List<DPlugin> installed = withBookFinderBuilt(DPluginHost::discover);
+        List<String> every = installed.stream().map(DPlugin::id).distinct().sorted().toList();
+        assertThat(every).contains(BuilderInfo.builtId("book-finder"));
+        ExportRequest request = new ExportRequest(deck("everything", "Everything", every), installed,
                 ExportKind.NATIVE, Toolkit.SWING, false, Set.of(), Optional.empty(), zip, false);
         AppDeckExporter.export(request, line -> { });
 
@@ -319,6 +391,7 @@ class AppDeckExportTest {
             folder = tops.findFirst().orElseThrow();
         }
         Path[] image = nativeImage(folder, "Everything");
+        assertThat(image[1].resolve("cartridges/book-finder.json")).isRegularFile();
         assertThat(jarsIn(image[1])).anyMatch(jar -> jar.startsWith("joda-time-"));
         for (String driver : DRIVER_JARS) {
             assertThat(jarsIn(image[1])).as(driver).anyMatch(jar -> jar.startsWith(driver));
