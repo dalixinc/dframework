@@ -182,4 +182,37 @@ class RelativityPluginTest {
             return null;
         });
     }
+
+    @Test
+    void howItWorksOpensTheBackgroundAtTheSpeedChosenAndClosesAgain() throws Exception {
+        RelativityView view = view();
+        onFx(() -> {
+            javafx.scene.control.Button button = view.howItWorksButton();
+            assertThat(button.getText()).isEqualTo("How it works");
+            Bounds at = view.sceneToLocal(button.localToScene(button.getLayoutBounds()));
+            assertThat(at.getMaxX()).as("on the screen").isLessThanOrEqualTo(view.getWidth() + 0.5);
+
+            button.fire();
+            BackgroundWindow window = view.background();
+            assertThat(window.isShowing()).isTrue();
+            assertThat(window.stage().getTitle()).isEqualTo("How special relativity works");
+            assertThat(window.stage().getModality()).as("the speed can change while it's open")
+                    .isEqualTo(javafx.stage.Modality.NONE);
+            assertThat(window.text()).contains("What special relativity says", "The Lorentz factor",
+                    "γ = 1 ÷ √(1 − v² ÷ c²)", "c is the speed of light", "time on the moving clock = time at rest ÷ γ",
+                    "length moving = length at rest ÷ γ", "At the speed you chose", "γ = 1 ÷ 0.6 = 1.6667");
+
+            view.speedField().setText("0.6");
+            assertThat(window.text()).contains("γ = 1 ÷ 0.8 = 1.2500").doesNotContain("γ = 1 ÷ 0.6 = 1.6667");
+
+            window.closeButton().fire();
+            assertThat(window.isShowing()).isFalse();
+            button.fire();
+            assertThat(view.background()).as("the same window, opened again").isSameAs(window);
+            assertThat(window.isShowing()).isTrue();
+            plugin.dispose();
+            assertThat(window.isShowing()).as("gone with the screen").isFalse();
+            return null;
+        });
+    }
 }

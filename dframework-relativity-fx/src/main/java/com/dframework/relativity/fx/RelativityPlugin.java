@@ -47,6 +47,7 @@ public final class RelativityPlugin implements FxPlugin {
     public Node createView(FxPluginContext context) {
         view = new RelativityView();
         context.addCommand(RelativityInfo.NAME, "Restart the Clocks", view::restartClocks);
+        context.addCommand(RelativityInfo.NAME, "How Special Relativity Works", view::showBackground);
         return view;
     }
 

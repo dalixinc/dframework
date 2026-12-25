@@ -26,6 +26,7 @@ import com.dframework.fx.theme.FxTheme;
 import com.dframework.fx.theme.FxThemeManager;
 import com.dframework.relativity.Drawings;
 import com.dframework.relativity.Relativity;
+import com.dframework.relativity.RelativityBackground;
 import com.dframework.relativity.RelativityText;
 import com.dframework.relativity.SpeedInput;
 
@@ -46,6 +47,8 @@ final class RelativityView extends BorderPane {
     private final Label factor = new Label();
     private final Label speed = new Label();
     private final Button restart = new Button(RelativityText.RESTART_CLOCKS);
+    private final Button howItWorks = new Button(RelativityBackground.BUTTON);
+    private BackgroundWindow background;
     private final FxDrawing length;
     private final FxDrawing clocks;
     private final FxDrawing lengthGraph;
@@ -79,7 +82,9 @@ final class RelativityView extends BorderPane {
         slider.setTooltip(new Tooltip(RelativityText.SPEED_HELP));
         HBox.setHgrow(slider, Priority.ALWAYS);
         restart.setMinWidth(Button.USE_PREF_SIZE);
-        HBox speedRow = new HBox(8, speedLabel, speedField, slider, restart);
+        howItWorks.setMinWidth(Button.USE_PREF_SIZE);
+        howItWorks.setTooltip(new Tooltip(RelativityBackground.TITLE + ", with the equations and the Lorentz factor"));
+        HBox speedRow = new HBox(8, speedLabel, speedField, slider, restart, howItWorks);
         speedRow.setAlignment(Pos.CENTER_LEFT);
 
         factor.setStyle("-fx-font-weight: bold; -fx-font-size: 1.15em;");
@@ -126,6 +131,7 @@ final class RelativityView extends BorderPane {
         speedField.textProperty().addListener((o, was, now) -> typed());
         slider.valueProperty().addListener((o, was, now) -> dragged());
         restart.setOnAction(e -> restartClocks());
+        howItWorks.setOnAction(e -> showBackground());
         tick = new Timeline(new KeyFrame(Duration.millis(40), e -> clocks.draw()));
         tick.setCycleCount(Animation.INDEFINITE);
         FxThemeManager.addThemeListener(themeListener);
@@ -182,9 +188,30 @@ final class RelativityView extends BorderPane {
         speed.setStyle("");
         speed.setText(RelativityText.speed(at));
         restartClocks();
+        if (background != null && background.isShowing()) {
+            background.show(at);
+        }
         length.draw();
         lengthGraph.draw();
         timeGraph.draw();
+    }
+
+    /** Opens How it works, or brings it to the front, at the speed shown. */
+    void showBackground() {
+        if (background == null) {
+            background = new BackgroundWindow(getScene() == null ? null : getScene().getWindow());
+        }
+        background.show(at);
+        background.open();
+    }
+
+    /** The How it works window, once opened. */
+    BackgroundWindow background() {
+        return background;
+    }
+
+    Button howItWorksButton() {
+        return howItWorks;
     }
 
     void restartClocks() {
@@ -220,6 +247,10 @@ final class RelativityView extends BorderPane {
     void dispose() {
         stopClocks();
         FxThemeManager.removeThemeListener(themeListener);
+        if (background != null) {
+            background.close();
+            background = null;
+        }
     }
 
     boolean clocksRunning() {

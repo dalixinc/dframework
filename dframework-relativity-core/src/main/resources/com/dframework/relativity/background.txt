@@ -1,0 +1,38 @@
+# What special relativity says
+Albert Einstein published special relativity in 1905. It rests on two ideas.
+- The laws of physics are the same for everyone moving at a steady speed in a straight line. No experiment inside a smoothly moving rocket, with the windows shut, can tell the crew they are moving.
+- Light in empty space always travels at the same speed, 299,792,458 metres a second, however fast its source, or whoever measures it, is moving.
+Both ideas can only be true together if time and length are not the same for everyone. They depend on how fast what you measure is moving, compared with you.
+
+# Why a moving clock runs slow
+Picture a clock made of light: a flash bouncing between two mirrors, one above the other, with a tick at each bounce. On board a rocket, the crew see the flash go straight up and down.
+Seen from rest, the rocket moves on while the flash travels, so the flash goes along a longer, slanting path. Light has the same speed for everyone, so the longer path takes longer. Seen from rest, each tick of the moving clock takes longer than a tick of the clock at rest: the moving clock runs slow.
+Pythagoras's theorem on that slanting path says by how much. The answer is the Lorentz factor.
+
+# The Lorentz factor
+The Lorentz factor says how much time and length change at a speed. It is named after Hendrik Lorentz, who wrote these equations down before Einstein showed where they come from. It is written with the Greek letter gamma, γ:
+= γ = 1 ÷ √(1 − v² ÷ c²)
+where:
+- γ, gamma, is the Lorentz factor
+- v is the speed of what is moving
+- c is the speed of light, 299,792,458 metres a second
+- v ÷ c is the speed as a fraction of the speed of light: the number you type in this tutorial
+At rest the Lorentz factor is exactly 1, and nothing changes. It stays close to 1 until the speed is a good part of the speed of light: 1.0050 at 0.1, 1.1547 at 0.5, 1.6667 at 0.8, and 7.0888 at 0.99. Near the speed of light it grows without limit: bringing anything with mass up to the speed of light would take endless energy.
+
+# Time slows down
+A moving clock shows less time than a clock at rest, by the Lorentz factor:
+= time on the moving clock = time at rest ÷ γ
+At 0.8 of the speed of light, γ is 1.6667, so while 10 seconds pass at rest, the moving clock shows 6.
+
+# Length shortens
+A moving object is shorter along its direction of motion, by the same factor. Its height and width don't change.
+= length moving = length at rest ÷ γ
+At 0.8 of the speed of light, a 10-metre rocket measures 6 metres. That's why the tutorial's two graphs are the same curve: both are 1 ÷ γ, which is √(1 − v² ÷ c²).
+
+# It works both ways
+To the rocket's crew, the rocket is at rest and everything else is moving. They see clocks left behind on Earth run slow, and Earth shortened along their direction of motion. Neither view is wrong: each measures the other as the one that moves.
+
+# Seen in real life
+Everyday speeds are far too small to notice: even at 0.001 of the speed of light, about 300 kilometres a second, the Lorentz factor is 1.0000005.
+- Satellite navigation: the satellites' clocks move at about 3.9 kilometres a second, so they lose about 7 millionths of a second a day. Gravity, from general relativity, makes them gain more than that, and both are corrected for. Without the corrections, positions would drift by kilometres a day.
+- Muons: these short-lived particles are made by cosmic rays about 15 kilometres up, and at rest they last about 2.2 millionths of a second on average. That's too short to reach the ground, even at the speed of light. Yet many do: at 0.998 of the speed of light their Lorentz factor is about 16, so their clocks run slow and they last long enough.

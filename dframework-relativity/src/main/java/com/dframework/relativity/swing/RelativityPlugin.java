@@ -47,6 +47,7 @@ public final class RelativityPlugin implements DPlugin {
     public JComponent createView(PluginContext context) {
         view = new RelativityView();
         context.addCommand(RelativityInfo.NAME, "Restart the Clocks", view::restartClocks);
+        context.addCommand(RelativityInfo.NAME, "How Special Relativity Works", view::showBackground);
         return view;
     }
 
@@ -68,6 +69,7 @@ public final class RelativityPlugin implements DPlugin {
     public void dispose() {
         if (view != null) {
             view.stopClocks();
+            view.closeBackground();
         }
     }
 }
