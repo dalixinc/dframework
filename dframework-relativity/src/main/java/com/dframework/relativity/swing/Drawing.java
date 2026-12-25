@@ -9,20 +9,20 @@ import javax.swing.JComponent;
 
 import com.dframework.relativity.Pen;
 
-/** One of Special Relativity's pictures or graphs, drawn by the shared {@code Drawings} at whatever size it's given. */
-final class Drawing extends JComponent {
+/** One of a tutorial's pictures or graphs, drawn with the shared {@link Pen} at whatever size it's given. */
+public final class Drawing extends JComponent {
 
     private static final long serialVersionUID = 1L;
 
     /** What draws it, given a pen and the size. */
     @FunctionalInterface
-    interface Painter {
+    public interface Painter {
         void paint(Pen pen, double width, double height);
     }
 
     private final transient Painter painter;
 
-    Drawing(Painter painter) {
+    public Drawing(Painter painter) {
         this.painter = painter;
         // Small enough that four fit at 1000 × 640, with everything above them.
         setPreferredSize(new Dimension(360, 190));

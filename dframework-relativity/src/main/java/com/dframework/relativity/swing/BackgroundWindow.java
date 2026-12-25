@@ -25,18 +25,24 @@ import com.dframework.relativity.RelativityBackground.Part;
 import com.dframework.relativity.RelativityBackground.Section;
 
 /**
- * The How it works window: how special relativity works, its equations and the Lorentz factor, ending with the
- * equations at the speed chosen. It doesn't block the screen behind it, so the speed can change while it's open,
- * and its last section follows.
+ * A tutorial's How it works window: for Special Relativity, how it works, its equations and the Lorentz factor,
+ * ending with the equations at the speed chosen. It doesn't block the screen behind it, so the speed can change
+ * while it's open, and its last section follows. Escape Velocity uses it too.
  */
-final class BackgroundWindow extends JDialog {
+public final class BackgroundWindow extends JDialog {
 
     private static final long serialVersionUID = 1L;
 
     private final JEditorPane text = new JEditorPane();
 
+    /** Special Relativity's. */
     BackgroundWindow(Window owner) {
-        super(owner, RelativityBackground.TITLE, ModalityType.MODELESS);
+        this(owner, RelativityBackground.TITLE);
+    }
+
+    /** A window called {@code title}, over {@code owner}. */
+    public BackgroundWindow(Window owner, String title) {
+        super(owner, title, ModalityType.MODELESS);
         // A title bar like the window it opens from: the look and feel's own, if that window has one.
         if (owner instanceof java.awt.Frame frame && frame.isUndecorated() && owner instanceof javax.swing.RootPaneContainer
                 container && container.getRootPane().getWindowDecorationStyle() != javax.swing.JRootPane.NONE) {
@@ -48,7 +54,7 @@ final class BackgroundWindow extends JDialog {
         text.putClientProperty(JEditorPane.HONOR_DISPLAY_PROPERTIES, Boolean.TRUE);
         text.setFont(UIManager.getFont("Label.font"));
         text.setBorder(BorderFactory.createEmptyBorder(8, 14, 8, 14));
-        text.getAccessibleContext().setAccessibleName(RelativityBackground.TITLE);
+        text.getAccessibleContext().setAccessibleName(title);
         JScrollPane scroll = new JScrollPane(text);
         scroll.setBorder(BorderFactory.createEmptyBorder());
         scroll.getVerticalScrollBar().setUnitIncrement(16);
@@ -73,13 +79,19 @@ final class BackgroundWindow extends JDialog {
 
     /** Shows the background, with its last section at {@code at}, keeping the place it was scrolled to. */
     void show(Relativity at) {
+        show(RelativityBackground.sections(at));
+    }
+
+    /** Shows {@code sections}, keeping the place it was scrolled to. */
+    public void show(List<Section> sections) {
         int scrolled = text.getVisibleRect().y;
-        text.setText(html(RelativityBackground.sections(at)));
+        text.setText(html(sections));
         SwingUtilities.invokeLater(() -> text.scrollRectToVisible(
                 new java.awt.Rectangle(0, scrolled, 1, text.getVisibleRect().height)));
     }
 
-    String text() {
+    /** What it says, as plain text. */
+    public String text() {
         try {
             return text.getDocument().getText(0, text.getDocument().getLength());
         } catch (javax.swing.text.BadLocationException e) {

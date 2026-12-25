@@ -13,6 +13,10 @@ public final class RelativityPlugin implements FxPlugin {
 
     private RelativityView view;
 
+    /** Made by the plugin host, through the service loader. */
+    public RelativityPlugin() {
+    }
+
     @Override
     public String id() {
         return RelativityInfo.ID;
