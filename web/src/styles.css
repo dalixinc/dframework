@@ -614,8 +614,8 @@ table.dig-answers td:last-child { word-break: break-all; }
 
 /* Special Relativity: everything on one screen. The pictures take what the words leave. */
 /* The screen takes the height the breadcrumbs above it leave, so the pictures can share it. */
-.app-content:has(> .relativity-screen) { display: flex; flex-direction: column; }
-.relativity-screen {
+.app-content:has(> .relativity-screen), .app-content:has(> .escape-screen) { display: flex; flex-direction: column; }
+.relativity-screen, .escape-screen {
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -637,6 +637,17 @@ table.dig-answers td:last-child { word-break: break-all; }
   grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
   gap: 12px 18px;
 }
+/* Escape Velocity: the same, with its path and graph side by side. */
+.escape-pictures {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 0 18px;
+}
+.escape-speed-label { margin-left: 10px; }
+.escape-verdict { margin: 0; }
 .relativity-drawing { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
 .relativity-drawing canvas { position: absolute; inset: 0; display: block; }
 

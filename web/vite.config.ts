@@ -21,6 +21,12 @@ function relativityBackground(): string {
     '../dframework-relativity-core/src/main/resources/com/dframework/relativity/background.txt', import.meta.url), 'utf8');
 }
 
+// Escape Velocity's, the same way.
+function escapeBackground(): string {
+  return readFileSync(new URL(
+    '../dframework-escape-core/src/main/resources/com/dframework/escape/background.txt', import.meta.url), 'utf8');
+}
+
 export default defineConfig({
   plugins: [react()],
   // Relative paths, so dist/ works at the root of a site or in any folder under it.
@@ -29,6 +35,7 @@ export default defineConfig({
   define: {
     __DFRAMEWORK_VERSION__: JSON.stringify(dframeworkVersion()),
     __RELATIVITY_BACKGROUND__: JSON.stringify(relativityBackground()),
+    __ESCAPE_BACKGROUND__: JSON.stringify(escapeBackground()),
   },
   build: {
     outDir: 'dist',

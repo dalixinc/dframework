@@ -47,6 +47,9 @@ export const KNOWN_PLUGINS: KnownPlugin[] = [
   { id: 'com.dframework.relativity', name: 'Special Relativity', iconId: 'time-in-java',
     description: "A visual tutorial of Einstein's special relativity: choose a speed, and see a moving object "
       + 'shorten and a moving clock slow down, with the numbers and graphs.' },
+  { id: 'com.dframework.escape', name: 'Escape Velocity', iconId: 'upload',
+    description: 'A visual tutorial of escape velocity: choose a planet and the speed a rocket has when its engines '
+      + 'stop, and see whether it falls back or keeps going away.' },
 ];
 
 export function knownPlugin(id: string): KnownPlugin | undefined {

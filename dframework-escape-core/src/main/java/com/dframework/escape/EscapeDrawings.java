@@ -110,7 +110,7 @@ public final class EscapeDrawings {
                 pen.ink(Ink.GRID);
                 pen.line(cx + 10, peak, width, peak, 1, true);
                 pen.ink(Ink.TEXT);
-                rocketUp(pen, cx - 22, peak + rocketHeight, rocketHeight);
+                rocketUp(pen, cx - 22, Math.min(peak + rocketHeight, surface), rocketHeight);
                 label(pen, EscapeText.highest(launch), cx + 14, Math.max(plotTop + pen.ascent(), peak - 4), width);
             }
         }
@@ -196,7 +196,9 @@ public final class EscapeDrawings {
         String widest = EscapeText.tick(yMax);
         double left = pen.textWidth(widest, false) + GAP;
         double right = width - pen.textWidth(EscapeText.tick(xStep * Math.floor(xMaxUnits / xStep)), false) / 2 - 2;
-        double plotTop = keyY2 + GAP + line;
+        // The axis title a line under the key, and the plot far enough below it for the top tick's label.
+        double titleY = keyY2 + line;
+        double plotTop = titleY + pen.ascent();
         double plotBottom = height - 2 * line - 2;
         if (plotBottom - plotTop < 30 || right - left < 60) {
             return;
@@ -205,7 +207,7 @@ public final class EscapeDrawings {
         double plotHeight = plotBottom - plotTop;
 
         pen.ink(Ink.MUTED);
-        pen.text(EscapeText.HEIGHT_AXIS, 0, plotTop - GAP, false);
+        pen.text(EscapeText.HEIGHT_AXIS, 0, titleY, false);
         for (double v = 0; v <= yMax + yStep / 2; v += yStep) {
             double y = plotBottom - plotHeight * v / yMax;
             pen.ink(Ink.GRID);

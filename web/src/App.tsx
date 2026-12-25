@@ -18,6 +18,7 @@ import { DiskDoctor } from './screens/DiskDoctor';
 import { DigScreen } from './screens/DigScreen';
 import { CertsScreen } from './screens/CertsScreen';
 import { SigScreen } from './screens/SigScreen';
+import { EscapeScreen } from './screens/EscapeScreen';
 import { RelativityScreen } from './screens/RelativityScreen';
 import { IconsScreen } from './screens/IconsScreen';
 import { ToastsScreen } from './screens/ToastsScreen';
@@ -46,7 +47,10 @@ export const BAR: BarGroup[] = [
   {
     // Tutorials: visual lessons, as on the desktop.
     title: 'Tutorials',
-    items: [{ id: 'relativity', title: 'Special Relativity', iconId: 'time-in-java' }],
+    items: [
+      { id: 'relativity', title: 'Special Relativity', iconId: 'time-in-java' },
+      { id: 'escape', title: 'Escape Velocity', iconId: 'upload' },
+    ],
   },
   {
     // App Decks: applications made of Cartridges, saved as one file. The files keep their old folder name, applets/.
@@ -63,6 +67,7 @@ const SCREENS: Record<string, ComponentType<ScreenProps>> = {
   sig: SigScreen,
   certs: CertsScreen,
   relativity: RelativityScreen,
+  escape: EscapeScreen,
   'disk-doctor': DiskDoctor,
 };
 

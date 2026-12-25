@@ -88,6 +88,17 @@ class WebLauncherTest {
     }
 
     @Test
+    void escapeVelocitysBackgroundChangedSinceTheBuildNeedsABuildToo() throws IOException {
+        Path start = demoFolder(true);
+        assertThat(((WebLauncher.Built) WebLauncher.find(List.of(start))).changed()).isEmpty();
+        Path background = repo.resolve("dframework-escape-core/src/main/resources/com/dframework/escape/background.txt");
+        Files.createDirectories(background.getParent());
+        Files.writeString(background, "# Speed, not engines\nNew words.\n");
+        Files.setLastModifiedTime(background, FileTime.from(Instant.now().plusSeconds(10)));
+        assertThat(((WebLauncher.Built) WebLauncher.find(List.of(start))).changed()).contains(background);
+    }
+
+    @Test
     void saysHowToBuildItIfItIsNotBuilt() throws IOException {
         Path start = demoFolder(false);
         WebLauncher.Found found = WebLauncher.find(List.of(start));
