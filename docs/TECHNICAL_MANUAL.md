@@ -3634,18 +3634,49 @@ numbers; the four pictures share what's left in a two-by-two grid; and the
 note that the graphs are the same curve goes last. In Swing the sentences
 are a small `WrappedText` that asks for the height its lines take at its
 width, read out as a label, since `JLabel` doesn't wrap and a wrapping
-`JTextArea` measures wrongly before it has a width.
+`JTextArea` measures wrongly before it has a width. That height depends on
+the width the layout gives it, so a sentence that wraps onto another line
+needs a second pass. `WrappedText` marks itself and every parent out of
+date as soon as its new width changes its line count (Swing's own
+`invalidate()` stops at a parent already out of date, leaving `BoxLayout`'s
+remembered sizes in place), and `RelativityView.doLayout()` lays out again,
+at most three times, until no sentence is shorter than its lines. Without
+that, on Linux on GitHub, whose fonts are wider, the opening sentence wrapped
+onto two lines and was given one.
 
-The web knows it by name (`web/src/core/plugins.ts`), so in a web App Deck
-it shows as a preview. It writes nothing to the audit log, because it
-changes nothing.
+**How it works.** `RelativityBackground` holds the background: its words are
+in `background.txt` beside it, one line each, `# ` a heading, `= ` an
+equation, `- ` an item in a list, anything else a paragraph. `sections(at)`
+adds a last section, *At the speed you chose*, with the equations worked at
+`at`, numbers to 4 significant figures and the factor as the screen shows
+it. Every letter in an equation is said in words underneath. In Swing,
+`BackgroundWindow` is a modeless `JDialog` showing them as HTML in a
+`JEditorPane`, in the look and feel's font and accent, with the same title
+bar as the window it opens from; in JavaFX, a `Stage` with no modality and
+the owner's stylesheets. Either is opened by the screen's *How it works*
+button or the palette's *How Special Relativity Works*, comes back where it
+was scrolled to, follows the speed while it's open, and closes with
+*Close*, Escape, or the screen.
+
+**DFramework Web** has it as a working tutorial, under its own *Tutorials*
+group and live in web App Decks (`RelativityScreen`, with
+`web/src/cartridges/relativity`): the engine, words and drawings ported to
+TypeScript, a pen over a `<canvas>`, and How it works as a dialog. Vite
+writes `background.txt` into the page when it builds
+(`__RELATIVITY_BACKGROUND__`, as it does the version), and a test reads
+`RelativityText.java` and `RelativityBackground.java` and checks every word
+the web shows is the desktop's, so the three can't drift apart; the web
+check on GitHub runs when `dframework-relativity-core/src/main` changes. The
+screen fills what the breadcrumbs leave, and the pictures share it, so it
+fits at 1000×640 without scrolling. It writes nothing to the audit log,
+because it changes nothing.
 
 ---
 
 ## 7. Testing strategy
 
-**1232 tests**, all run by `./gradlew build`, at home and on GitHub.
-DFramework Web has 165 more of its own, run by `npm test` in `web/` with
+**1246 tests**, all run by `./gradlew build`, at home and on GitHub.
+DFramework Web has 183 more of its own, run by `npm test` in `web/` with
 Vitest and jsdom.
 
 ### Checks on GitHub
@@ -3849,7 +3880,9 @@ static void requireDisplay() {
 | Cartridge Builder's view | `CartridgeBuilderPluginTest` mounts it on a temporary store and sample: its group and icon, the palette, a widget dropped from the palette and one dragged into order, a dropped piece of text refused, Try it running Book Finder (the table, the status line, the audit record, the switch, Clear), a field's check stopping a run, and Save, and asking before changes are thrown away; and, under FlatLaf, each row on the page as tall as its cell needs from the start |
 | built Cartridges in App Decks | `ExportPartsTest`: a runner reading built Cartridges from the `cartridges` folder beside its App Deck, only if there's one, never over a folder already set, and not for an App Deck that isn't there; the files Cartridges are made from copied once each, beside the App Deck, with a line in the output; a file that has gone, and two of the same name, refused; a web export saying which it can't run. `AppDeckExportTest` (Swing demo) saves Book Finder, exports it with Connectors Demo as a Desktop Zip, finds its design and CONTENTS line, and runs `--check` with only the export's jars in a fresh home: found, and missing once the folder is removed; one whose file has gone is refused with no zip; and the native image of every Cartridge holds Book Finder's design |
 | Special Relativity's engine | `RelativityTest`: nothing changes at rest; the factor 5/3 at 0.8 and 1.25 at 0.6; accurate within a millionth of the speed of light, and finite at the last double below it; speeds outside 0 up to 1 refused; the curve from rest to the speed of light, closer near the end; fractions, commas and percentages read exactly, and a sentence for each wrong speed; every number named in words. `DrawingsTest` draws every picture with a pen that records what it's given, at five speeds and three sizes, and checks nothing is drawn outside its box; the moving rocket shorter by the factor and no lower; the clocks' names and times; the graphs' words and mark; wrapping |
-| Special Relativity's screens | `RelativityPluginTest` (Swing and JavaFX) mounts it at the size it has in a 1000 × 640 window: listed under Tutorials and found by the host; the four pictures each at least 140 high and inside the screen, and no sentence cut short; typing a speed showing its numbers and moving the slider, `99.99%` included; dragging the slider typing the speed; a speed that isn't one saying why, the field marked, and the pictures kept; the clocks running only while it's shown |
+| Special Relativity's screens | `RelativityPluginTest` (Swing and JavaFX) mounts it at the size it has in a 1000 × 640 window, and the Swing one at six other widths, from 520 to 1100: listed under Tutorials and found by the host; the four pictures each at least 140 high and inside the screen, and no sentence cut short; typing a speed showing its numbers and moving the slider, `99.99%` included; dragging the slider typing the speed; a speed that isn't one saying why, the field marked, and the pictures kept; the clocks running only while it's shown; How it works opening at the speed chosen, following a new speed, closing, opening the same window again, and going with the screen |
+| Special Relativity's background | `RelativityBackgroundTest`: the sections in order, ending at the speed chosen; the equations there, and every letter in them said in words; the numbers in the words, such as 1.6667 at 0.8, the engine's own; the equations worked at 0.8, 0, and 0.999999; numbers to 4 figures; the file read line by line |
+| Special Relativity on the web | `relativity.test.ts`: the numbers and words as the desktop's, every word checked against `RelativityText.java` and `RelativityBackground.java`, and the background from the desktop's own file; `drawings.test.ts`: every picture inside its box at five speeds and three sizes, the rocket, the clocks and the graphs' words; `RelativityScreen.test.tsx`: the speed and its numbers, plain labels, the slider, a wrong speed's sentence, and How it works opening, following the speed and closing |
 | exporting Connectors Demo | `AppDeckExportTest` (both demos) makes Swing and JavaFX zips and native app images of it and runs `DriverCheck` with only the export's own jars, on the class path and on the module path; the app images' runtimes must hold `java.sql`, `java.net.http` and `jdk.httpserver` |
 | Port Watch's views | `PortsPluginTest` (Swing and JavaFX) puts Port Watch on an Outlook bar beside a stand-in App Manager with the same id, which records the requests it hears, and hands the view canned scans through `show` |
 | looking at computers we don't have | `TestSystems` describes Zorin, Arch and Windows 11 machines for `FakeComputer`, a `Probe`. `CommanderTest` gives operations sample output and checks the tables; `OperationLibraryTest` checks every bundled file, including that no read-only command contains a word that changes a system |
@@ -4069,6 +4102,17 @@ speed's sentence was pushed off its row, so it now takes the speed's place,
 on two lines if need be. Also seen, and not new: in a dark theme a
 `DTextField`'s pale yellow focus colour makes its light text hard to read,
 in every DFramework field.
+
+How it works was tried the same way, in Swing (FlatLaf Light) and JavaFX
+(Primer Light): the button sits beside *Restart the clocks* with the screen
+still whole, the window opens over it with every section, its last ending
+*γ = 1 ÷ 0.6 = 1.6667*, and Escape and *Close* shut it. In Swing it first
+opened with no title bar where the demo draws its own, so it now takes the
+look and feel's, like the demo. DFramework Web was tried in a browser at
+1000×640, light and dark: the same screen, How it works at 0.99 ending
+*γ = 1 ÷ 0.1411 = 7.0888*. Its note was first pushed just below the screen,
+because the screen was as tall as the area the breadcrumbs share, so it now
+takes what they leave.
 ---
 
 ## 8. Legacy to modern mapping
@@ -4184,11 +4228,12 @@ in every DFramework field.
   saying so, until then. A page is one column, with no tabs or
   columns. SQL connectors only read, and only SQLite (the sample or a file);
   REST sends what's written, one request at a time. There's no undo.
-- **Special Relativity is one tutorial, on the desktop.** It shows length
-  and time at one speed in one direction: no mass, energy, Doppler shift or
-  simultaneity yet, and the clocks don't keep counting across a change of
-  speed. On the web it's a preview. Its icon is Erin's `time-in-java` clock
-  until it has one of its own.
+- **Special Relativity is one tutorial.** It shows length and time at one
+  speed in one direction: no mass, energy, Doppler shift or simultaneity
+  yet, and the clocks don't keep counting across a change of speed. How it
+  works rounds the steps it shows to 4 figures, so 1 ÷ 0.1411 shows the
+  factor worked from the speed itself, 7.0888, not 7.0872. Its icon is
+  Erin's `time-in-java` clock until it has one of its own.
 - **Substack RSS reader reads public feeds only.** No sign-in, so no
   subscriptions, paid posts beyond what their feed gives, or comments.
   A feed holds only a publication's latest posts (20, for Astral Codex Ten),

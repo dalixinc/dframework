@@ -316,6 +316,9 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   same rocket moving, shorter along its direction of motion, and a clock at
   rest beside a moving clock that runs slower, with the Lorentz factor, and
   graphs of length and time against speed marking the speed chosen.
+  **How it works** opens the background: special relativity's two ideas,
+  the Lorentz factor and its equations, said in words, and the equations
+  worked at the speed chosen. It's in DFramework Web too.
   **The Plugin Manager** (`DPluginManager`, `FxPluginManager`) lists what's
   installed, with versions, turns plugins on and off while the application
   runs, and changes the settings of those that describe them.
@@ -391,7 +394,7 @@ It needs [Node.js](https://nodejs.org/) 24 or 26 (long-term support; not 25). Fr
 ```sh
 cd web
 npm ci            # installs what package-lock.json lists
-npm test          # 165 tests
+npm test          # 183 tests
 npm run build     # makes web/dist, plain files any web server can serve
 ```
 

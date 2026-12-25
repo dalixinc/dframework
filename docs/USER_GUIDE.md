@@ -285,7 +285,9 @@ Things to try:
   `applets/cartridges`, and no Cartridge Builder needed.
 - **Tutorials › Special Relativity**: drag the slider slowly from 0 to the
   right. Little changes until about 0.5; past 0.9 the moving rocket shrinks
-  fast. Then type `0.9999`, and watch the moving clock barely move.
+  fast. Then type `0.9999`, and watch the moving clock barely move. Open
+  **How it works**, scroll to the end, and change the speed: the equations
+  follow.
 - **Web › DFramework Web**, then **Cartridges › Certificate Inspector**: with
   **Local**, inspect `github.com` as the desktop does. Switch to
   **In-browser** and paste a certificate instead. On **Signature Manager**'s
@@ -3682,13 +3684,34 @@ The two graphs are the same curve, as the note under them says: each is 1
 divided by the Lorentz factor. They fall slowly at first and steeply near
 the speed of light, so 0.5 changes little (86.6%) and 0.99 a lot (14.1%).
 
+**How it works**, beside **Restart the clocks**, opens a short background
+in a window of its own, and **Close** or Escape closes it again. It covers:
+- **what special relativity says:** its two ideas, from 1905;
+- **why a moving clock runs slow:** a clock made of light, seen from rest;
+- **the Lorentz factor:** γ = 1 ÷ √(1 − v² ÷ c²), with every letter in it
+  said in words, and its value at a few speeds;
+- **time and length:** time on the moving clock = time at rest ÷ γ, and
+  length moving = length at rest ÷ γ;
+- **why it works both ways**, and where it's **seen in real life**:
+  satellite navigation's clocks, and muons from cosmic rays;
+- **at the speed you chose:** the equations worked through at the speed on
+  the screen, such as 1 − 0.8² = 0.36, √0.36 = 0.6, γ = 1 ÷ 0.6 = 1.6667.
+
+The window doesn't block the screen behind it, so you can change the speed
+while it's open, and its last section follows. It's also in the command
+palette, as **How Special Relativity Works**.
+
 It comes for Swing (`dframework-relativity`) and JavaFX
 (`dframework-relativity-fx`), which share one engine
 (`dframework-relativity-core`). The engine draws the pictures and graphs
 too, so both toolkits show the same thing, in the theme's colours, light or
-dark. Its icon, for now, is Erin's `time-in-java` clock. It works only on
-the desktop: in an App Deck on the web, it shows as a preview. Nothing it
-does is written to the audit log, because it changes nothing.
+dark. Its icon, for now, is Erin's `time-in-java` clock.
+
+It works in **DFramework Web** too, under the web's own *Tutorials* group,
+and live in a web App Deck: the same speed, numbers, pictures, graphs and
+How it works, in the browser, with nothing sent anywhere. The background is
+read from the desktop's own file, so all three say the same. Nothing it does
+is written to the audit log, because it changes nothing.
 
 ```java
 // The engine, without a user interface.
@@ -4005,7 +4028,7 @@ Local as well.
 
 ### Tests
 
-`npm test` in `web/` runs its 165 tests. GitHub runs `npm ci`, `npm test` and
+`npm test` in `web/` runs its 183 tests. GitHub runs `npm ci`, `npm test` and
 `npm run build` too, as the **web** check, when a pull request changes `web/`,
 Erin's icons or `applets/`.
 
