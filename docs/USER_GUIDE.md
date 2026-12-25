@@ -107,7 +107,7 @@ repositories {
     mavenCentral()
 }
 dependencies {
-    implementation("com.dframework:dframework-swing:4.4.16")
+    implementation("com.dframework:dframework-swing:4.4.17")
 }
 ```
 
@@ -116,7 +116,7 @@ dependencies {
 <dependency>
     <groupId>com.dframework</groupId>
     <artifactId>dframework-swing</artifactId>
-    <version>4.4.16</version>
+    <version>4.4.17</version>
 </dependency>
 ```
 
@@ -169,7 +169,7 @@ Spectrum Jewels ([§33](#icons-dicons-swingicons-fxicons)):
 | | Log Call, Open Call, Time Sheet | Placeholders honouring the 2005 VB6 original |
 | **Admin** | Users, Settings, Backup, About | Placeholders, and an About box with the DFramework version, the Java version and the theme (also under *Help › About DFramework*) |
 | | Plugin Manager | Every installed plugin: turn one off or on while the demo runs, see its version and where it came from, and change its settings |
-| | Meta Creator | Build an applet like Disk Doctor without writing its file by hand: choose the plugins, set them up, check, save and run it. **Export App Deck…** makes it into a zip that runs on its own |
+| | Meta Creator | Build an applet like Disk Doctor without writing its file by hand: choose the plugins, set them up, check, save and run it. **Export App Deck…** makes it into a zip that runs on its own, built Cartridges included |
 | **Build** | Cartridge Builder | Build a Cartridge from DFramework's widgets with no code: drag them onto a page, wire them to a SQL query or a REST request, try it, and save it, which puts it on the Outlook bar (Swing demo) |
 | **Built** | What you've built | Each Cartridge saved in Cartridge Builder, in the group it names, *Built* unless it says otherwise. Not there until one is saved |
 | **Knowledge Base** | Java Knowledge | Una's article on Java's history from Java 1.0 to Java 27, release by release, with a contents list to go to any heading |
@@ -277,6 +277,10 @@ Things to try:
   **Group** to `Bookshop` and pick the `search` **Icon**, then **Save**. A
   *Bookshop* group appears on the Outlook bar with *Book Finder* in it,
   working like any other Cartridge.
+- **Admin › Meta Creator**, after saving Book Finder: pick **Book Finder**
+  under the bar, **Add**, and **Export App Deck…** as a Condensed Desktop
+  Zip. Unzip it and start `run.sh`: Book Finder, with its design in
+  `applets/cartridges`, and no Cartridge Builder needed.
 - **Web › DFramework Web**, then **Cartridges › Certificate Inspector**: with
   **Local**, inspect `github.com` as the desktop does. Switch to
   **In-browser** and paste a certificate instead. On **Signature Manager**'s
@@ -1876,6 +1880,9 @@ zip is put where you chose.
 
 Each zip has a `README.txt` saying how to start it and a `CONTENTS.txt`
 listing its Cartridges and every jar.
+
+A Cartridge built in Cartridge Builder goes in with the file it was made
+from, beside the App Deck's own (chapter 31, *In App Decks*).
 
 Every Cartridge can be exported, in every kind, from both demos. That
 includes Time in Java, whose Joda-Time library has no module description of
@@ -3608,8 +3615,32 @@ of DFramework's icons for it (`controls` unless you pick another).
 - **To take one off the bar**, turn it off in the Plugin Manager, or move its
   file out of the folder and start again.
 
-Built Cartridges are on the Swing demo's Outlook bar for now. Next: in App
-Decks, and the builder in JavaFX.
+### In App Decks
+
+A built Cartridge goes into an App Deck as any Cartridge does: in the Meta
+Creator, pick it from the list under the bar, such as **Book Finder**, and
+**Add**. **Run it** opens it there, as on the bar.
+
+**Export App Deck…** takes its file along. A Condensed Desktop Zip has it
+in `applets/cartridges`, beside the App Deck's file, and a Self-Contained
+Native Zip in the app's own folder. The export's runner reads built
+Cartridges from there, and not from `~/.dframework/cartridges` on the other
+computer, so the App Deck runs as it was exported. `CONTENTS.txt` says which
+file each one was made from, and `run.sh --check` finds it.
+
+- **Change it, then export again.** The export has a copy, made when it was
+  exported.
+- **Its connectors go with it, but not its data.** Book Finder works on the
+  other computer because Connectors Demo's sample bookshop is made the first
+  time it's needed. A Cartridge reading a database file of your own needs
+  that file there, at the same place. One calling the sample API needs
+  Connectors Demo in the App Deck too, to start it.
+- **Swing only, for now.** A JavaFX export stops and says the Cartridge has
+  no JavaFX version. A Condensed Web Zip goes ahead, and the Cartridge's
+  place on the bar says the page doesn't know it.
+
+Built Cartridges are in the Swing demo for now. Next: the builder in
+JavaFX.
 
 ---
 
@@ -3693,8 +3724,8 @@ DFramework's own text, such as dialog titles and validation messages, is in
 ### The version: `DFramework.version()`
 
 ```java
-String v = DFramework.version();               // "4.4.16"
-JLabel about = new JLabel(DFramework.nameAndVersion());   // "DFramework 4.4.16"
+String v = DFramework.version();               // "4.4.17"
+JLabel about = new JLabel(DFramework.nameAndVersion());   // "DFramework 4.4.17"
 ```
 
 The build stamps the version from `gradle.properties` into the jar, so it
@@ -3820,7 +3851,7 @@ else, it says it can't find a lock file.
   If it was built before the latest changes, after a `git pull` say, the
   screen says so: the page would be the old version. Run `npm run build`
   again. The version on the page's status bar, such as **DFramework Web
-  4.4.16**, shows which build you have.
+  4.4.17**, shows which build you have.
 - **While changing it:** `npm run dev` in `web/`, then open the address Vite
   prints, usually `http://localhost:5173/`. Changes show at once.
 - **Anywhere else:** `web/dist` is plain files, so any static web server

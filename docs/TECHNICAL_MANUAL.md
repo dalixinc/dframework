@@ -434,8 +434,8 @@ third-party dependencies, so the Kunststoff problem doesn't arise there.
   right-click menu, 4.4.10 the training deck in `docs/training/`, and
   4.4.11 the Knowledge Base, 4.4.12 Security Knowledge's article,
   4.4.13 Control-M Knowledge, 4.4.14 State of Play brought up to date,
-  4.4.15 Cartridge Builder, and 4.4.16 built Cartridges on the Outlook
-  bar.
+  4.4.15 Cartridge Builder, 4.4.16 built Cartridges on the Outlook
+  bar, and 4.4.17 built Cartridges in App Decks.
   `-SNAPSHOT` isn't used while the library is only built from source.
 
 ---
@@ -2792,7 +2792,7 @@ and the tests call the same `AppDeckExporter.export(request, progress)`.
 | `Cartridges` | Which jar each Cartridge's screens are in, for one toolkit |
 | `Desktop`, `Native`, `Web` | The three kinds |
 | `ExportZip` | Writes the zip: safe entry names, and the executable flag kept |
-| `AppDeckFile` | Where a runner finds its App Deck, and its `--check` |
+| `AppDeckFile` | Where a runner finds its App Deck, its `--check`, and the `cartridges` folder beside it (`prepare`), where built Cartridges' designs go |
 | `NativeTools` | jlink and jpackage in the running Java, and this system's name |
 | `WebBuild` | Where DFramework Web's build is. The demos pass it in from `WebLauncher.forExport`, so the Meta Creator needs nothing of the D Server |
 | `ExportText`, `OpenFolder` | The dialogs' shared words, and opening a folder without AWT (JavaFX has no way of its own) |
@@ -2883,7 +2883,8 @@ backslash. `run.bat` is written with CRLF line endings.
    and AtlantaFX, an automatic module, go on the module path as jars: jlink
    can't take automatic modules.
 3. **The App Deck's file** goes in through `--input`, into the app's own
-   folder. The launcher passes `-Ddframework.appdeck=$APPDIR/<id>.json`.
+   folder, with a `cartridges` folder beside it for built Cartridges'
+   designs. The launcher passes `-Ddframework.appdeck=$APPDIR/<id>.json`.
 4. Both tools come from `java.home`, `jpackage.exe` on Windows. They're
    started with an argument list, never a shell, and every line they print
    goes to the dialog. If either is missing, the native kind is turned off,
@@ -3535,8 +3536,25 @@ appears at once, but a changed name, group or icon of one already on the bar
 shows only after a restart, and the save's message says so. A button's
 `open` tries a built Cartridge's own id after a plugin's.
 
-**Not yet.** Built Cartridges are on the Swing demo's bar; in App Decks
-next, and the builder in JavaFX, which needs a JavaFX source too.
+**In App Decks (4.4.17).** A built Cartridge is a plugin like any other to
+the Meta Creator, so it can go on an App Deck's bar as it is. What an export
+needed was its design. `AppDeckExporter.copySources` copies the file each
+Cartridge on the bar is made from, its `Plugin.source()`, into a
+`cartridges` folder beside the App Deck's file (`AppDeckFile.CARTRIDGES`):
+`applets/cartridges/` in a Desktop Zip, the app's own folder in a Native
+one. It refuses a file that has gone, or two of the same name. The
+Cartridge's jars come as they would for any plugin, because its class is
+in `dframework-builder`. CONTENTS.txt says `made from cartridges/…json`.
+Both runners call `AppDeckFile.prepare` first, which sets
+`dframework.cartridges` (`AppDeckFile.CARTRIDGES_PROPERTY`) to that folder
+if it's there and the property isn't set, and `BuilderInfo.defaultFolder()`
+reads the property before `~/.dframework/cartridges`. So an export uses its
+own copies, and never what's saved on the other computer. The build sets the
+property for every test, to `build/test-cartridges`, so no test sees what's
+saved on this one. A Web export warns that the page can't run them.
+
+**Not yet.** Built Cartridges are Swing only: the builder in JavaFX is
+next, and needs a JavaFX source too.
 Containers such as tabs or columns, and connectors that change data, are
 later still.
 
@@ -3747,6 +3765,7 @@ static void requireDisplay() {
 | building Cartridges | `DesignFileTest` (both examples read back as written, only what's set is written, hand-written files with comments, every error in a sentence, saving all at once), `DesignCheckTest` (names, buttons, `{name}`s, quotes, one Under the hood, a key in a header), `TemplateTest` (SQL values bound in order, quoted names found, addresses encoded, `{env:NAME}`), `DesignDraftTest` (adding, moving as a drop does, renaming what uses a name), `CartridgeEngineTest` (Book Finder on a temporary sample, a typed `' OR 1=1 --` finding nothing, SQL only reading, a missing SQLite file not made, REST on the sample API with JSON as rows and the key kept out of the audit log), `DesignStoreTest`, and in Connectors Demo's engine, `DeskAuditTest`'s values sent as values |
 | built Cartridges on the bar | `BuiltCartridgesTest`: each design in a temporary store as a plugin with its id, group, icon and file, an unreadable file skipped with its reason, none before there's a folder; a built Cartridge running Book Finder under its own id, then showing a design saved since; one that isn't finished saying what's left and asking the builder to open its file; the builder opening a file it's asked to; and a save in the store asking the host to look again, but not one saved elsewhere. `DPluginHostTest` finds sources' plugins through a class loader of its own, sorted with the rest, with a bad id, a source's skipped line and a failing source each reported, and a plugin asking the host to find new ones; `InstalledPluginsTest` adds only what's new, opens it only if it's on, and shows a plugin's `source()` |
 | Cartridge Builder's view | `CartridgeBuilderPluginTest` mounts it on a temporary store and sample: its group and icon, the palette, a widget dropped from the palette and one dragged into order, a dropped piece of text refused, Try it running Book Finder (the table, the status line, the audit record, the switch, Clear), a field's check stopping a run, and Save, and asking before changes are thrown away; and, under FlatLaf, each row on the page as tall as its cell needs from the start |
+| built Cartridges in App Decks | `ExportPartsTest`: a runner reading built Cartridges from the `cartridges` folder beside its App Deck, only if there's one, never over a folder already set, and not for an App Deck that isn't there; the files Cartridges are made from copied once each, beside the App Deck, with a line in the output; a file that has gone, and two of the same name, refused; a web export saying which it can't run. `AppDeckExportTest` (Swing demo) saves Book Finder, exports it with Connectors Demo as a Desktop Zip, finds its design and CONTENTS line, and runs `--check` with only the export's jars in a fresh home: found, and missing once the folder is removed; one whose file has gone is refused with no zip; and the native image of every Cartridge holds Book Finder's design |
 | exporting Connectors Demo | `AppDeckExportTest` (both demos) makes Swing and JavaFX zips and native app images of it and runs `DriverCheck` with only the export's own jars, on the class path and on the module path; the app images' runtimes must hold `java.sql`, `java.net.http` and `jdk.httpserver` |
 | Port Watch's views | `PortsPluginTest` (Swing and JavaFX) puts Port Watch on an Outlook bar beside a stand-in App Manager with the same id, which records the requests it hears, and hands the view canned scans through `show` |
 | looking at computers we don't have | `TestSystems` describes Zorin, Arch and Windows 11 machines for `FakeComputer`, a `Probe`. `CommanderTest` gives operations sample output and checks the tables; `OperationLibraryTest` checks every bundled file, including that no read-only command contains a word that changes a system |
@@ -3947,6 +3966,13 @@ since a cell measured before it's inside anything on screen measures its
 wrapped text as fewer lines, so new cells are now measured inside the page;
 and the Icon list, 93 names, now shows each icon.
 
+Built Cartridges in App Decks were tried the same way: in the Meta Creator,
+Book Finder added from the list under the bar and exported as a Condensed
+Desktop Zip. Unzipped, it held `applets/cartridges/book-finder.json`, and
+CONTENTS.txt said it was made from that file. Its own `run.sh`, with a new
+empty home folder, opened Book Finder, and Find with nothing typed showed
+all 21 books.
+
 ---
 
 ## 8. Legacy to modern mapping
@@ -4053,8 +4079,11 @@ and the Icon list, 93 names, now shows each icon.
   can't select an article's text (each code block has Copy), and there's
   no search within an article.
 - **Cartridge Builder builds one page, in Swing.** Built Cartridges are on
-  the Swing demo's Outlook bar, not yet in App Decks or in JavaFX, and
-  there's no JavaFX builder yet. A changed name, group or icon of one on the
+  the Swing demo's Outlook bar and in Swing App Decks and their exports,
+  not yet in JavaFX or DFramework Web, and there's no JavaFX builder yet.
+  An export holds a copy of each design, and their connectors, but not
+  their data: a database file of your own isn't taken along, and the
+  sample API needs Connectors Demo in the App Deck to start it. A changed name, group or icon of one on the
   bar shows after a restart, and one whose file is deleted stays on the bar,
   saying so, until then. A page is one column, with no tabs or
   columns. SQL connectors only read, and only SQLite (the sample or a file);
