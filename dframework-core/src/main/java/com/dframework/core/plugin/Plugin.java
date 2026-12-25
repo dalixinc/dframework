@@ -1,6 +1,7 @@
 package com.dframework.core.plugin;
 
 import java.net.URL;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -58,6 +59,15 @@ public interface Plugin {
      */
     default String iconId() {
         return null;
+    }
+
+    /**
+     * The file this plugin was made from, if it isn't a class of its own: a Cartridge built in Cartridge Builder
+     * comes from its design's file. The Plugin Manager shows it where it would show the jar. Empty, the default, for
+     * a plugin that is its class.
+     */
+    default Optional<Path> source() {
+        return Optional.empty();
     }
 
     /** Called each time the plugin's view becomes visible. */

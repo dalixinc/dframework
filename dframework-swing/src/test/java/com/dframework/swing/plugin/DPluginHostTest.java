@@ -4,6 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.awt.Component;
+import java.net.URL;
+import java.net.URLClassLoader;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.awt.Container;
 import java.util.ArrayList;
 import java.util.List;
@@ -16,10 +20,12 @@ import javax.swing.SwingUtilities;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import com.dframework.core.audit.AuditLog;
 import com.dframework.core.icon.DIcons;
 import com.dframework.core.icon.IconSet;
+import com.dframework.core.plugin.InstalledPlugins;
 import com.dframework.swing.nav.DOutlookBar;
 
 class DPluginHostTest {
@@ -39,6 +45,50 @@ class DPluginHostTest {
         List<DPlugin> plugins = DPluginHost.discover();
 
         assertThat(plugins).extracting(DPlugin::name).containsSubsequence("Broken Plugin", "Good Plugin");
+    }
+
+    /** A loader that also finds {@link TestPlugins.Source} and {@link TestPlugins.FailingSource}. */
+    private static ClassLoader withSources(Path folder) throws Exception {
+        Path services = Files.createDirectories(folder.resolve("META-INF/services"));
+        Files.writeString(services.resolve(DPluginSource.class.getName()), TestPlugins.Source.class.getName() + "\n"
+                + TestPlugins.FailingSource.class.getName() + "\n");
+        return new URLClassLoader(new URL[] {folder.toUri().toURL()}, DPluginHostTest.class.getClassLoader());
+    }
+
+    @Test
+    void findsThePluginsSourcesGiveSortedWithTheOthers(@TempDir Path folder) throws Exception {
+        TestPlugins.Source.ids.clear();
+        TestPlugins.Source.ids.addAll(List.of("made.b", "made.a", "bad/id"));
+        List<String> skipped = new ArrayList<>();
+        List<DPlugin> plugins = DPluginHost.discover(withSources(folder), skipped::add);
+
+        assertThat(plugins).extracting(DPlugin::id).contains("made.a", "made.b", "test.good").doesNotContain("bad/id");
+        assertThat(plugins).extracting(DPlugin::name).containsSubsequence("Made made.a", "Made made.b", "Good Plugin");
+        assertThat(skipped).anyMatch(line -> line.equals("half.json: it isn't finished"))
+                .anyMatch(line -> line.startsWith("Made bad/id: Plugin id must be"))
+                .anyMatch(line -> line.contains("FailingSource") && line.contains("can't read its folder"));
+    }
+
+    @Test
+    void aPluginCanAskTheHostToFindNewOnes(@TempDir Path folder) throws Exception {
+        TestPlugins.Source.ids.clear();
+        TestPlugins.Source.ids.add("made.a");
+        ClassLoader loader = withSources(folder);
+        DOutlookBar bar = new DOutlookBar();
+        InstalledPlugins<DPlugin, DPluginPane> installed = host.addInstalled(bar,
+                skipped -> DPluginHost.discover(loader, skipped), pane -> { });
+        installed.views().stream().filter(pane -> pane.getPlugin().id().equals("made.a")).findFirst().orElseThrow()
+                .start();
+        assertThat(host.canOpen("made.b")).isFalse();
+
+        TestPlugins.Source.ids.add("made.b");
+        TestPlugins.Made.context.findNewPlugins();
+
+        assertThat(host.canOpen("made.b")).isTrue();
+        assertThat(bar.getGroups()).filteredOn(group -> group.getTitle().equals("Made")).singleElement()
+                .satisfies(group -> assertThat(group.getItems()).extracting(DOutlookBar.Item::getText)
+                        .containsExactly("Made made.a", "Made made.b"));
+        assertThat(installed.skipped()).filteredOn(line -> line.startsWith("half.json")).hasSize(1);
     }
 
     @Test

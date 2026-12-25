@@ -68,6 +68,14 @@ public interface PluginServices {
     }
 
     /**
+     * Asks the host to look for plugins again and add any new ones to its navigation, as Cartridge Builder does
+     * when a Cartridge is saved where the host finds them. Plugins already there stay as they are. Call it on the
+     * toolkit's UI thread. The default does nothing, for a host that finds its plugins only once.
+     */
+    default void findNewPlugins() {
+    }
+
+    /**
      * The AI assistant the host offers, if any (for example, Claude, when the
      * {@code dframework-ai} module is on the classpath).
      */

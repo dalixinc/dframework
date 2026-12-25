@@ -95,6 +95,34 @@ public final class InstalledPlugins<P extends Plugin, V> {
         }
     }
 
+    /**
+     * Looks for plugins again and adds any with a new id, after the others, opening those that are on. Those already
+     * here stay as they are, so a changed one is changed in place by the plugin itself, or when it's turned off and
+     * on. What can't be loaded joins {@link #skipped()}, once.
+     *
+     * @return the ids of those added, in order
+     */
+    public List<String> findNew() {
+        List<String> added = new ArrayList<>();
+        for (P plugin : finder.apply(problem -> {
+            if (!skipped.contains(problem)) {
+                skipped.add(problem);
+            }
+        })) {
+            if (entries.containsKey(plugin.id())) {
+                continue;
+            }
+            Entry entry = new Entry(plugin);
+            entries.put(plugin.id(), entry);
+            screen.add(plugin);
+            if (environment.isOn(plugin.id())) {
+                entry.view = screen.open(plugin);
+            }
+            added.add(plugin.id());
+        }
+        return added;
+    }
+
     /** All of them as they are now, on or off, in the order of the bar. */
     public List<PluginInfo> list() {
         return entries.values().stream().map(Entry::info).toList();

@@ -9,6 +9,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.ServiceConfigurationError;
 import java.util.ServiceLoader;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -84,7 +85,7 @@ public final class DPluginHost {
         this.environment = new PluginEnvironment(auditLog, settingsRoot);
     }
 
-    /** Plugins on the classpath, sorted by category then name. */
+    /** Plugins on the classpath, and those {@link DPluginSource}s there give, sorted by category then name. */
     public static List<DPlugin> discover() {
         ClassLoader loader = Thread.currentThread().getContextClassLoader();
         return discover(loader != null ? loader : DPluginHost.class.getClassLoader());
@@ -96,7 +97,33 @@ public final class DPluginHost {
      * the others.
      */
     public static List<DPlugin> discover(ClassLoader loader) {
-        return PluginEnvironment.discover(ServiceLoader.load(DPlugin.class, loader));
+        return discover(loader, problem -> { });
+    }
+
+    /**
+     * The plugins {@code loader} finds, then those its {@link DPluginSource}s give, sorted together. A source that
+     * fails is skipped as a plugin would be, and so is a plugin it gives with an id that can't name settings.
+     */
+    static List<DPlugin> discover(ClassLoader loader, Consumer<String> skipped) {
+        List<DPlugin> found = new ArrayList<>(PluginEnvironment.discover(ServiceLoader.load(DPlugin.class, loader), skipped));
+        ServiceLoader.load(DPluginSource.class, loader).stream().forEach(provider -> {
+            try {
+                for (DPlugin plugin : provider.get().plugins(skipped)) {
+                    try {
+                        PluginEnvironment.validateId(plugin.id());
+                        found.add(plugin);
+                    } catch (IllegalArgumentException e) {
+                        skipped.accept(plugin.name() + ": " + e.getMessage());
+                    }
+                }
+            } catch (ServiceConfigurationError | RuntimeException | LinkageError e) {
+                System.getLogger(DPluginHost.class.getName()).log(System.Logger.Level.ERROR,
+                        "Skipping plugin source " + provider.type().getName(), e);
+                skipped.accept(provider.type().getName() + ": " + (e.getCause() == null ? e : e.getCause()));
+            }
+        });
+        found.sort(PluginEnvironment.ORDER);
+        return found;
     }
 
     /** Creates a pane hosting {@code plugin}. Its view is created when the pane is first shown. */
@@ -196,7 +223,7 @@ public final class DPluginHost {
     public InstalledPlugins<DPlugin, DPluginPane> addInstalled(DOutlookBar bar, Consumer<DPluginPane> show) {
         ClassLoader own = Thread.currentThread().getContextClassLoader();
         ClassLoader loader = own != null ? own : DPluginHost.class.getClassLoader();
-        return addInstalled(bar, skipped -> PluginEnvironment.discover(ServiceLoader.load(DPlugin.class, loader), skipped), show);
+        return addInstalled(bar, skipped -> discover(loader, skipped), show);
     }
 
     /** @param finder finds the plugins, with new instances each time, and tells what it's given about any it skips */
@@ -447,6 +474,13 @@ public final class DPluginHost {
         @Override
         public boolean open(String pluginId, Map<String, String> request) {
             return DPluginHost.this.open(pluginId, request);
+        }
+
+        @Override
+        public void findNewPlugins() {
+            if (installed != null) {
+                installed.findNew();
+            }
         }
     }
 }
