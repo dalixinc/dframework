@@ -43,7 +43,7 @@ import com.dframework.core.json.JsonException;
  */
 public final class DesignFile {
 
-    private static final Set<String> TOP = Set.of("format", "cartridge", "name", "description", "group", "widgets",
+    private static final Set<String> TOP = Set.of("format", "cartridge", "name", "description", "group", "icon", "widgets",
             "connectors");
 
     private DesignFile() {
@@ -67,7 +67,7 @@ public final class DesignFile {
         for (Object key : top.keySet()) {
             if (!TOP.contains(key)) {
                 throw new DesignException("A Cartridge file has no \"" + key + "\". It can have "
-                        + String.join(", ", List.of("format", "cartridge", "name", "description", "group", "widgets",
+                        + String.join(", ", List.of("format", "cartridge", "name", "description", "group", "icon", "widgets",
                         "connectors")) + ".");
             }
         }
@@ -84,6 +84,7 @@ public final class DesignFile {
         String name = text(top, "name", "the Cartridge", true);
         String description = text(top, "description", "the Cartridge", false);
         String group = text(top, "group", "the Cartridge", false);
+        String icon = text(top, "icon", "the Cartridge", false);
 
         List<Widget> widgets = new ArrayList<>();
         for (Map<?, ?> w : objects(top, "widgets")) {
@@ -103,7 +104,7 @@ public final class DesignFile {
             connectors.add(new Connector(cid, kind, values(c, "connector " + cid,
                     kind.properties().stream().map(Property::name).toList())));
         }
-        return new CartridgeDesign(id, name, description, group, widgets, connectors);
+        return new CartridgeDesign(id, name, description, group, icon, widgets, connectors);
     }
 
     /** Reads the design in {@code file}. */
@@ -125,6 +126,9 @@ public final class DesignFile {
             out.append("  \"description\": ").append(Json.write(design.description())).append(",\n");
         }
         out.append("  \"group\": ").append(Json.write(design.group())).append(",\n");
+        if (!design.icon().equals(CartridgeDesign.DEFAULT_ICON)) {
+            out.append("  \"icon\": ").append(Json.write(design.icon())).append(",\n");
+        }
         out.append("  \"widgets\": [");
         List<String> lines = new ArrayList<>();
         for (Widget w : design.widgets()) {

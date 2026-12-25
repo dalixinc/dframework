@@ -16,6 +16,9 @@ public final class BuilderInfo {
     public static final String DESCRIPTION = "Build a Cartridge from DFramework's widgets: drag them onto a page, "
             + "wire them to a SQL query or a REST request, and try it straight away.";
 
+    /** What a built Cartridge's plugin id starts with, before its own id: {@code com.dframework.built.book-finder}. */
+    public static final String BUILT_PREFIX = "com.dframework.built.";
+
     /** Its own group on the Outlook bar. */
     public static final String CATEGORY = "Build";
 
@@ -31,6 +34,11 @@ public final class BuilderInfo {
     /** A 32-pixel icon either toolkit can load, for the Classic icon set: its flat icon. */
     public static URL iconUrl() {
         return DIcons.spectrum(ICON_ID, 32, false).orElseThrow();
+    }
+
+    /** The plugin id of the built Cartridge with this id, such as {@code com.dframework.built.book-finder}. */
+    public static String builtId(String cartridgeId) {
+        return BUILT_PREFIX + cartridgeId;
     }
 
     /** Where designs are saved: {@code ~/.dframework/cartridges}, beside the audit log. */

@@ -35,6 +35,10 @@ public final class DesignCheck {
         if (design.name().isBlank()) {
             out.add("The Cartridge needs a name.");
         }
+        if (!CartridgeDesign.ICONS.contains(design.icon())) {
+            out.add("The Cartridge's icon, " + design.icon() + ", isn't one of DFramework's. Pick one under "
+                    + "Cartridge.");
+        }
         Set<String> ids = new HashSet<>();
         for (Widget w : design.widgets()) {
             if (!w.id().matches(NAME_PATTERN)) {
