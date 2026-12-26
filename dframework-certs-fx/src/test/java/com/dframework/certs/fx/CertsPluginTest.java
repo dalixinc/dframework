@@ -138,10 +138,13 @@ class CertsPluginTest {
             view.inspect();
             return null;
         });
-        for (int i = 0; i < 500 && (inspections().isEmpty() || view.isRunning()); i++) {
+        // Generous, as in onFx: a busy parallel build can make even a refused connection take seconds.
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(60);
+        while ((inspections().isEmpty() || view.isRunning()) && System.nanoTime() < deadline) {
             Thread.sleep(10);
             onFx(() -> null);
         }
+        onFx(() -> null);   // the entry is recorded just before the status is shown
         assertThat(view.statusText()).startsWith("Nothing at " + address);
         assertThat(inspections()).singleElement().satisfies(e -> assertThat(e.details())
                 .containsEntry("failure", "refused"));
