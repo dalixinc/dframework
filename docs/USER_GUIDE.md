@@ -169,11 +169,9 @@ Spectrum Jewels ([§35](#icons-dicons-swingicons-fxicons)):
 | **Showcase** | Controls | Standard Swing components under the current theme, plus a row of `DToggleSwitch`es, including a working **Dark mode** switch |
 | | Fields | `DTextField` validation, input filtering and focus colours. Submit shows a busy overlay, then a toast |
 | | Toasts | Every `DToast` type, position and option |
-| | Table | A 300-call log in a `DTablePanel`. Try `printer -closed pri:high` |
+| | Table | A 300-call log in a `DTablePanel`. Try `printer -closed pri:high`. **Refresh** shows a cancellable progress ring; double-click a call to drill in |
 | | Notes | A plain text area |
 | | Icons | All 127 of Erin's icons, to search and to see in any colour, size and theme. Click one to copy its id |
-| **Tracker 2** | My Calls | The call log pre-filtered to `engineer:dale -closed`. **Refresh** shows a cancellable progress ring; double-click a call to drill in |
-| | Log Call, Open Call, Time Sheet | Placeholders honouring the 2005 VB6 original |
 | **Admin** | Users, Settings, Backup, About | Placeholders, and an About box with the DFramework version, the Java version and the theme (also under *Help › About DFramework*) |
 | | Plugin Manager | Every installed plugin: turn one off or on while the demo runs, see its version and where it came from, and change its settings |
 | | Meta Creator | Build an applet like Disk Doctor without writing its file by hand: choose the plugins, set them up, check, save and run it. **Export App Deck…** makes it into a zip that runs on its own, built Cartridges included |
@@ -4302,7 +4300,7 @@ allows:
 
 | Group | Items |
 |---|---|
-| **Logging** | **Log Call**: who called, about what, who owns it, its priority, category and due date. **Open Call**: find a call by its number or its customer, step through calls, change it, and add comments and time on its tabs. **My Calls**: the calls you own or logged, coloured by priority, bold if changed since their owner last opened them; double-click one to open it. **Time Sheet**: your lines for a week or any dates, with their total |
+| **Logging** | **Log Call**: who called, about what, who owns it, its priority, category and due date. **Open Call**: find a call by its number or its customer, step through calls, change it, and add comments and time on its tabs. **My Calls**: the calls you own or logged, coloured by priority, bold if changed since their owner last opened them; double-click one to open it. **Time Sheet**: your lines for a week or any dates, with their total; double-click a line with a call, or choose it and press **Open call**, to open the call |
 | **Reports** | Customers, Customer Groups, Call Summary, Calls by Cust, Individual Call, Call Analysis and Time Sheet. Choose what to include, then **Show report**. Each report opens in its own window, to print or save as a web page (Swing saves other formats too) |
 | **Admin** | Add User, User List, Add Cust, Customer List, Add Contact, Contact List, **Edit** (the lists the other screens choose from, such as categories and areas) and **Edit Registry** (settings: where the database is, the priority colours, and what everyone may do) |
 

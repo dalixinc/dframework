@@ -514,7 +514,9 @@ third-party dependencies, so the Kunststoff problem doesn't arise there.
   JavaFX, 4.4.20 Escape Velocity, the second, 4.4.21 Spring and
   Spring Boot, the third, 4.4.22 Orbits, the fourth, 4.4.23
   General Relativity, the fifth, 4.4.24 How a Processor Works, the
-  sixth, and 4.4.25 Tracker Three, for Swing, JavaFX and the web.
+  sixth, 4.4.25 Tracker Three, for Swing, JavaFX and the web, and
+  4.4.26 Time Sheet lines that open their call and a login that
+  doesn't hide on Windows, with the demo's old Tracker 2 group removed.
   `-SNAPSHOT` isn't used while the library is only built from source.
 
 ---
@@ -4312,7 +4314,7 @@ arguments, and both demos' **Open in browser** starts this one with
 
 ## 7. Testing strategy
 
-**1487 tests**, all run by `./gradlew build`, at home and on GitHub.
+**1489 tests**, all run by `./gradlew build`, at home and on GitHub.
 DFramework Web has 280 more of its own, run by `npm test` in `web/` with
 Vitest and jsdom.
 
