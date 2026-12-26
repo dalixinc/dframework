@@ -17,6 +17,8 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import javafx.scene.text.Font;
+import javafx.scene.text.Text;
 
 import com.dframework.fx.theme.FxTheme;
 import com.dframework.fx.theme.FxThemeManager;
@@ -81,9 +83,6 @@ final class SpringView extends BorderPane {
         summary.setWrapText(true);
         summary.setOpacity(0.7);
 
-        VBox top = new VBox(6, intro, parts, summary);
-        top.setPadding(new Insets(0, 0, 8, 0));
-
         picture = new FxDrawing((pen, w, h) -> cutShort = SpringDrawings.picture(pen, w, h, place.part(), place.step()));
 
         heading.setStyle("-fx-font-weight: bold;");
@@ -94,15 +93,22 @@ final class SpringView extends BorderPane {
             button.setMinWidth(Region.USE_PREF_SIZE);
         }
         startAgain.setTooltip(new Tooltip(SpringText.START_AGAIN_HELP));
+        // Above the picture, so Back and Next stay where they are, however long a step's words.
         HBox headingRow = new HBox(6, heading, back, next, startAgain);
         headingRow.setAlignment(Pos.CENTER_LEFT);
+
+        VBox top = new VBox(6, intro, parts, summary, headingRow);
+        top.setPadding(new Insets(0, 0, 8, 0));
+
         says.setWrapText(true);
         code.setWrapText(true);
         code.setStyle("-fx-font-family: monospace;");
         code.setOpacity(0.8);
 
-        VBox bottom = new VBox(4, headingRow, says, code);
+        VBox bottom = new VBox(4, says, code);
         bottom.setPadding(new Insets(8, 0, 0, 0));
+        // As tall as the longest step's words and code at this width, so the picture keeps its size.
+        bottom.widthProperty().addListener((o, was, now) -> bottom.setMinHeight(room(now.doubleValue())));
 
         setTop(top);
         setCenter(picture);
@@ -114,6 +120,27 @@ final class SpringView extends BorderPane {
         howItWorks.setOnAction(e -> showBackground());
         FxThemeManager.addThemeListener(themeListener);
         show(0);
+    }
+
+    /** The height under the picture the longest step's words and code take at {@code width}, with their gaps. */
+    private double room(double width) {
+        double most = 0;
+        for (SpringTour.Part part : place.parts()) {
+            for (SpringTour.Step step : part.steps()) {
+                double words = measure(step.text(), says.getFont(), width);
+                double line = measure(step.code().map(c -> SpringText.IN_CODE + ": " + c).orElse(" "), code.getFont(),
+                        width);
+                most = Math.max(most, words + line);
+            }
+        }
+        return Math.ceil(most) + 4 + 8 + 2;
+    }
+
+    private static double measure(String words, Font font, double width) {
+        Text text = new Text(words);
+        text.setFont(font);
+        text.setWrappingWidth(Math.max(1, width));
+        return text.getLayoutBounds().getHeight();
     }
 
     private void redraw() {

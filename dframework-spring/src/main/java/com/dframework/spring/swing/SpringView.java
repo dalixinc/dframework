@@ -2,8 +2,10 @@ package com.dframework.spring.swing;
 
 import java.awt.BorderLayout;
 import java.awt.Component;
+import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
+import java.awt.Insets;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -47,6 +49,9 @@ final class SpringView extends JPanel {
     private final JLabel heading = new JLabel(" ");
     private final WrappedText says = new WrappedText(" ", Pen.Ink.TEXT);
     private final WrappedText code = new WrappedText(" ", Pen.Ink.MUTED);
+    /** Measure every step's words, so the room under the picture fits the longest and nothing moves. */
+    private final WrappedText measureSays = new WrappedText(" ", Pen.Ink.TEXT);
+    private final WrappedText measureCode = new WrappedText(" ", Pen.Ink.MUTED);
     private final JButton back = new JButton(SpringText.BACK);
     private final JButton next = new JButton(SpringText.NEXT);
     private final JButton startAgain = new JButton(SpringText.START_AGAIN);
@@ -81,9 +86,20 @@ final class SpringView extends JPanel {
         right.add(howItWorks);
         partsRow.add(right, BorderLayout.EAST);
 
+        heading.setFont(heading.getFont().deriveFont(Font.BOLD, heading.getFont().getSize2D() + 1));
+        startAgain.setToolTipText(SpringText.START_AGAIN_HELP);
+        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
+        buttons.add(back);
+        buttons.add(next);
+        buttons.add(startAgain);
+        // Above the picture, so Back and Next stay where they are, however long a step's words.
+        JPanel headingRow = new JPanel(new BorderLayout(8, 0));
+        headingRow.add(heading, BorderLayout.CENTER);
+        headingRow.add(buttons, BorderLayout.EAST);
+
         JPanel top = new JPanel();
         top.setLayout(new BoxLayout(top, BoxLayout.Y_AXIS));
-        for (JComponent row : new JComponent[] {intro, partsRow, summary}) {
+        for (JComponent row : new JComponent[] {intro, partsRow, summary, headingRow}) {
             row.setAlignmentX(Component.LEFT_ALIGNMENT);
             top.add(row);
             top.add(Box.createVerticalStrut(4));
@@ -92,25 +108,31 @@ final class SpringView extends JPanel {
         picture = new Drawing((pen, w, h) -> cutShort = SpringDrawings.picture(pen, w, h, place.part(), place.step()));
         pictureBox.add(picture, BorderLayout.CENTER);
 
-        heading.setFont(heading.getFont().deriveFont(Font.BOLD, heading.getFont().getSize2D() + 1));
-        startAgain.setToolTipText(SpringText.START_AGAIN_HELP);
-        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
-        buttons.add(back);
-        buttons.add(next);
-        buttons.add(startAgain);
-        JPanel headingRow = new JPanel(new BorderLayout(8, 0));
-        headingRow.add(heading, BorderLayout.CENTER);
-        headingRow.add(buttons, BorderLayout.EAST);
         Font label = UIManager.getFont("Label.font");
-        code.setFont(new Font(Font.MONOSPACED, Font.PLAIN, label != null ? label.getSize() : 13));
+        Font monospaced = new Font(Font.MONOSPACED, Font.PLAIN, label != null ? label.getSize() : 13);
+        code.setFont(monospaced);
+        measureCode.setFont(monospaced);
 
-        JPanel bottom = new JPanel();
+        JPanel bottom = new JPanel() {
+            private static final long serialVersionUID = 1L;
+
+            /** As tall as the longest step's words and code at this width, so the picture keeps its size. */
+            @Override
+            public Dimension getPreferredSize() {
+                Dimension preferred = super.getPreferredSize();
+                Insets in = SpringView.this.getInsets();
+                int width = getWidth() > 0 ? getWidth() : SpringView.this.getWidth() - in.left - in.right;
+                return width > 0 ? new Dimension(preferred.width, Math.max(preferred.height, room(width))) : preferred;
+            }
+        };
         bottom.setLayout(new BoxLayout(bottom, BoxLayout.Y_AXIS));
-        for (JComponent row : new JComponent[] {headingRow, says, code}) {
+        bottom.setBorder(BorderFactory.createEmptyBorder(4, 0, 0, 0));
+        for (JComponent row : new JComponent[] {says, code}) {
             row.setAlignmentX(Component.LEFT_ALIGNMENT);
             bottom.add(row);
             bottom.add(Box.createVerticalStrut(4));
         }
+        bottom.add(Box.createVerticalGlue());
 
         add(top, BorderLayout.NORTH);
         add(pictureBox, BorderLayout.CENTER);
@@ -126,6 +148,19 @@ final class SpringView extends JPanel {
     @Override
     public void doLayout() {
         WrappedText.layOut(this, super::doLayout);
+    }
+
+    /** The height under the picture the longest step's words and code take at {@code width}, with their gaps. */
+    private int room(int width) {
+        int most = 0;
+        for (SpringTour.Part part : place.parts()) {
+            for (SpringTour.Step step : part.steps()) {
+                measureSays.show(step.text(), null);
+                measureCode.show(step.code().map(c -> SpringText.IN_CODE + ": " + c).orElse(" "), null);
+                most = Math.max(most, measureSays.heightAt(width) + measureCode.heightAt(width));
+            }
+        }
+        return most + 4 + 8 + 4;
     }
 
     /** Shows part {@code index}, at the step it was left at. */

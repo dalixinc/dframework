@@ -146,6 +146,35 @@ class SpringPluginTest {
     }
 
     @Test
+    void backNextAndThePictureStayPutFromStepToStep() throws Exception {
+        SpringView view = view();
+        onFx(() -> {
+            Bounds nextAt = null;
+            Bounds pictureAt = null;
+            for (int part = 0; part < 4; part++) {
+                view.choose(part);
+                view.startAgain();
+                while (true) {
+                    layOut(view.getScene());
+                    Bounds buttonNow = view.sceneToLocal(view.nextButton().localToScene(view.nextButton().getLayoutBounds()));
+                    Bounds pictureNow = view.sceneToLocal(view.picture().localToScene(view.picture().getLayoutBounds()));
+                    if (nextAt == null) {
+                        nextAt = buttonNow;
+                        pictureAt = pictureNow;
+                    }
+                    assertThat(buttonNow).as("Next at " + view.headingText()).isEqualTo(nextAt);
+                    assertThat(pictureNow).as("the picture at " + view.headingText()).isEqualTo(pictureAt);
+                    if (!view.place().hasNext()) {
+                        break;
+                    }
+                    view.next();
+                }
+            }
+            return null;
+        });
+    }
+
+    @Test
     void stepsAndKeepsEachPartsPlace() throws Exception {
         SpringView view = view();
         onFx(() -> {

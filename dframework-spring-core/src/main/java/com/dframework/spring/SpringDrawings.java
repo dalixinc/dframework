@@ -51,18 +51,30 @@ public final class SpringDrawings {
         double area = Math.max(0, height - line - KEY_GAP);
         double cellWidth = width / part.columns();
         double cellHeight = area / part.rows();
-        double boxWidth = Math.max(16, Math.min(cellWidth * 0.86, cellWidth - 14));
-        double words = boxWidth - 2 * INSIDE;
-
-        Map<String, Label> labels = new HashMap<>();
-        double needed = 0;
-        for (SpringTour.Box box : part.boxes()) {
-            Label label = new Label(wrap(pen, box.name(), words, true, cuts), wrap(pen, box.note(), words, false, cuts));
-            labels.put(box.id(), label);
-            needed = Math.max(needed, (label.names().size() + label.notes().size()) * line + 2 * INSIDE);
-        }
         // A line's room at the top of each cell, for the title of a frame around it; the box sits under it.
         double titleRoom = Math.min(line + 4, cellHeight / 3);
+        // Boxes a little narrower than their cells leave the links room to show the dot moving. If that wraps the
+        // words onto more lines than the boxes can hold, they take all but a small gap instead.
+        double boxWidth = 0;
+        Map<String, Label> labels = new HashMap<>();
+        double needed = 0;
+        int[] tried = {0};
+        for (double tryWidth : new double[] {Math.min(cellWidth - 14, Math.max(cellWidth * 0.8, 124)), cellWidth - 14}) {
+            boxWidth = Math.max(16, tryWidth);
+            double words = boxWidth - 2 * INSIDE;
+            labels.clear();
+            needed = 0;
+            tried[0] = 0;
+            for (SpringTour.Box box : part.boxes()) {
+                Label label = new Label(wrap(pen, box.name(), words, true, tried), wrap(pen, box.note(), words, false, tried));
+                labels.put(box.id(), label);
+                needed = Math.max(needed, (label.names().size() + label.notes().size()) * line + 2 * INSIDE);
+            }
+            if (needed <= cellHeight - titleRoom - 2 && tried[0] == 0) {
+                break;
+            }
+        }
+        cuts[0] += tried[0];
         double boxHeight = Math.max(Math.min(line + 2 * INSIDE, cellHeight - 2),
                 Math.min(needed, cellHeight - titleRoom - 2));
 

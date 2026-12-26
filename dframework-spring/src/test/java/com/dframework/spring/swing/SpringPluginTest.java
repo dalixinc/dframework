@@ -197,6 +197,37 @@ class SpringPluginTest {
     }
 
     @Test
+    void backNextAndThePictureStayPutFromStepToStep() throws Exception {
+        SpringView view = view();
+        onEdt(() -> {
+            Rectangle nextAt = null;
+            Rectangle pictureAt = null;
+            for (int part = 0; part < 4; part++) {
+                view.choose(part);
+                view.startAgain();
+                while (true) {
+                    layOut(view);
+                    Rectangle buttonNow = SwingUtilities.convertRectangle(view.nextButton().getParent(),
+                            view.nextButton().getBounds(), view);
+                    Rectangle pictureNow = SwingUtilities.convertRectangle(view.picture().getParent(),
+                            view.picture().getBounds(), view);
+                    if (nextAt == null) {
+                        nextAt = buttonNow;
+                        pictureAt = pictureNow;
+                    }
+                    assertThat(buttonNow).as("Next at " + view.headingText()).isEqualTo(nextAt);
+                    assertThat(pictureNow).as("the picture at " + view.headingText()).isEqualTo(pictureAt);
+                    if (!view.place().hasNext()) {
+                        break;
+                    }
+                    view.next();
+                }
+            }
+            return null;
+        });
+    }
+
+    @Test
     void movingBetweenPartsKeepsEachPartsStep() throws Exception {
         SpringView view = view();
         onEdt(() -> {

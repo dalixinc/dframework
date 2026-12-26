@@ -23,18 +23,30 @@ export function drawPicture(pen: Pen, width: number, height: number, part: Part,
   const area = Math.max(0, height - line - KEY_GAP);
   const cellWidth = width / part.columns;
   const cellHeight = area / part.rows;
-  const boxWidth = Math.max(16, Math.min(cellWidth * 0.86, cellWidth - 14));
-  const words = boxWidth - 2 * INSIDE;
-
-  const labels = new Map<string, { names: string[]; notes: string[] }>();
-  let needed = 0;
-  for (const box of part.boxes) {
-    const label = { names: wrap(pen, box.name, words, true, cuts), notes: wrap(pen, box.note, words, false, cuts) };
-    labels.set(box.id, label);
-    needed = Math.max(needed, (label.names.length + label.notes.length) * line + 2 * INSIDE);
-  }
   // A line's room at the top of each cell, for the title of a frame around it; the box sits under it.
   const titleRoom = Math.min(line + 4, cellHeight / 3);
+  // Boxes a little narrower than their cells leave the links room to show the dot moving. If that wraps the words
+  // onto more lines than the boxes can hold, they take all but a small gap instead.
+  let boxWidth = 0;
+  let labels = new Map<string, { names: string[]; notes: string[] }>();
+  let needed = 0;
+  let tried = { count: 0 };
+  for (const width of [Math.min(cellWidth - 14, Math.max(cellWidth * 0.8, 124)), cellWidth - 14]) {
+    boxWidth = Math.max(16, width);
+    const words = boxWidth - 2 * INSIDE;
+    labels = new Map();
+    needed = 0;
+    tried = { count: 0 };
+    for (const box of part.boxes) {
+      const label = { names: wrap(pen, box.name, words, true, tried), notes: wrap(pen, box.note, words, false, tried) };
+      labels.set(box.id, label);
+      needed = Math.max(needed, (label.names.length + label.notes.length) * line + 2 * INSIDE);
+    }
+    if (needed <= cellHeight - titleRoom - 2 && tried.count === 0) {
+      break;
+    }
+  }
+  cuts.count += tried.count;
   const boxHeight = Math.max(Math.min(line + 2 * INSIDE, cellHeight - 2), Math.min(needed, cellHeight - titleRoom - 2));
 
   const places = new Map<string, Place>();
