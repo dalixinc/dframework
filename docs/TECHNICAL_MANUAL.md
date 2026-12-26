@@ -256,6 +256,13 @@ graph LR
     orfx["dframework-orbits-fx<br/><i>Orbits for JavaFX</i>"] --> orcore
     orfx --> srfx
     fxdemo -. "runtime (ServiceLoader)" .-> orfx
+    grcore["dframework-gravity-core<br/><i>General Relativity's engine and drawings</i>"] --> orcore
+    gr["dframework-gravity<br/><i>General Relativity for Swing</i>"] --> grcore
+    gr --> sr
+    demo -. "runtime (ServiceLoader)" .-> gr
+    grfx["dframework-gravity-fx<br/><i>General Relativity for JavaFX</i>"] --> grcore
+    grfx --> srfx
+    fxdemo -. "runtime (ServiceLoader)" .-> grfx
     bcore["dframework-builder-core<br/><i>Cartridge Builder's engine</i>"] --> concore
     b["dframework-builder<br/><i>Cartridge Builder for Swing</i>"] --> swing
     b --> bcore
@@ -323,6 +330,9 @@ graph LR
 | `dframework-orbits-core` | Orbits' engine, a JPMS module (`com.dframework.orbits`) with no user interface, requiring `com.dframework.escape` transitively for its planets, the speed read from what's typed and its words for numbers, and through it Special Relativity's `Pen` and background format |
 | `dframework-orbits` | Orbits for Swing (`com.dframework.orbits.swing`), using Special Relativity's `Drawing`, `WrappedText` and `BackgroundWindow` |
 | `dframework-orbits-fx` | Orbits for JavaFX (`com.dframework.orbits.fx`), a JPMS module that `provides` an `FxPlugin`, using Special Relativity's `FxDrawing` and `BackgroundWindow` |
+| `dframework-gravity-core` | General Relativity's engine, a JPMS module (`com.dframework.gravity`) with no user interface, requiring `com.dframework.orbits` transitively for Earth and the Moon, the height read from what's typed and its words for numbers, and through it Escape Velocity's and Special Relativity's engines; its four parts and the place in each, the numbers, words, background and pictures |
+| `dframework-gravity` | General Relativity for Swing (`com.dframework.gravity.swing`), using Special Relativity's `Drawing`, `WrappedText` and `BackgroundWindow` |
+| `dframework-gravity-fx` | General Relativity for JavaFX (`com.dframework.gravity.fx`), a JPMS module that `provides` an `FxPlugin`, using Special Relativity's `FxDrawing` and `BackgroundWindow` |
 | `dframework-builder-core` | Cartridge Builder's engine, a JPMS module (`com.dframework.builder`) with no user interface: a built Cartridge's design (widgets, connectors, buttons' actions), its JSON file, the checks on it, filling in `{name}`s, and running its connectors through Connectors Demo's engine |
 | `dframework-builder` | Cartridge Builder for Swing (`com.dframework.builder.swing`): the palette, the page with drag and drop, the property sheets, and Try it |
 | `dframework-builder-fx` | Cartridge Builder for JavaFX (`com.dframework.builder.fx`), a JPMS module that `provides` an `FxPlugin` (the builder) and an `FxPluginSource` (built Cartridges): the same screens as Swing, on the same engine and files |
@@ -482,7 +492,8 @@ third-party dependencies, so the Kunststoff problem doesn't arise there.
   bar, 4.4.17 built Cartridges in App Decks, 4.4.18 Special
   Relativity, the first of the Tutorials, 4.4.19 Cartridge Builder for
   JavaFX, 4.4.20 Escape Velocity, the second, 4.4.21 Spring and
-  Spring Boot, the third, and 4.4.22 Orbits, the fourth.
+  Spring Boot, the third, 4.4.22 Orbits, the fourth, and 4.4.23
+  General Relativity, the fifth.
   `-SNAPSHOT` isn't used while the library is only built from source.
 
 ---
@@ -3996,12 +4007,114 @@ the page's size there, so they keep to one line at 1000×640 and leave the
 graph room. The Web screen's stale-build warning and the web check on
 GitHub watch its `background.txt` too. Nothing is written to the audit log.
 
+### 6.43 General Relativity (`dframework-gravity-core`, `dframework-gravity`, `dframework-gravity-fx`)
+
+From Quartus's brief: a fifth entry under *Tutorials*, after Orbits, in both
+demos and DFramework Web, web App Decks included. Gravity is the curving of
+space and time by mass and energy, and anything falling freely follows the
+straightest path through it. It follows Special Relativity and Orbits, and
+says `order()` 4.
+
+**Built on Orbits' engine.** `dframework-gravity-core` requires
+`com.dframework.orbits` transitively, and through it Escape Velocity's and
+Special Relativity's engines: Earth and the Moon are Escape Velocity's
+`Planet`s, the height is read by `OrbitHeightInput`, and numbers are said by
+`EscapeText` and `OrbitText`. Its own classes are `Body`, `Lift`,
+`Spacetime`, `GravityPlace`, `GravityText`, `GravityRayInput`,
+`GravityBackground`, `GravityDrawings` and `GravityInfo`, named so none
+clashes with another tutorial's in the User Guide's compiled examples.
+
+**Four parts, each keeping its place.** `GravityPlace` holds the part shown
+(`EQUIVALENCE`, `CURVED_SPACETIME`, `LIGHT_BENDING`, `TIME_DILATION`) and
+what was chosen in each: the `Lift` (`ON_EARTH` or `IN_ROCKET`), the `Body`
+for the dip (the Moon, Earth, Jupiter or the Sun; the brief asked for Earth
+and the Sun to start with, and the Moon and Jupiter fill the range between),
+how close the starlight passes in Sun radii (1 to 10), and the higher
+clock's height (0 to Orbits' 100,000 kilometres, starting at satellite
+navigation's 20,200). Moving between parts changes only the part.
+
+**The numbers.** `Spacetime`, with c = 299,792,458 metres a second:
+- the clock rate at distance r, √(1 − 2GM ÷ (rc²)), the brief's formula.
+  The differences wanted are parts in a billion, below what subtracting two
+  rates near 1 keeps, so `slowAtSurface` and `fasterBy` work in logarithms
+  with `log1p` and `expm1`: 0.70 parts in a billion at Earth's surface, 2.1
+  in a million at the Sun's, and 45.7 microseconds a day gained at 20,200
+  kilometres;
+- the bend of light passing at b, 4GM ÷ (c²b): 1.7512 seconds of arc at the
+  Sun's edge, the brief's 1.75, and half that twice as far;
+- the ball in the lift, let go 1.5 metres up with 9.80665 metres a second,
+  every second, either way: 0.55 seconds to the floor.
+
+**What's typed.** `GravityRayInput.read` takes Sun radii, `1`, `2.5`, `2,5`,
+with or without *Sun radii*, *Sun radius*, *radii* or *radius*, and refuses
+below 1 (the light would hit the Sun) and above 10, saying why. The height
+is `OrbitHeightInput`'s. The distance's slider moves in hundredths of a Sun
+radius; the height's in 100 kilometres, to 40,000. A problem stays with its
+own part, and the pictures keep the last good value.
+
+**Drawn once, with Special Relativity's pen.** `GravityDrawings.left` and
+`right` draw each part's two pictures:
+- **the lift:** outside, standing on an arc of Earth with *Gravity pulls
+  down*, or among stars on a rocket's engine and flame with *The rocket
+  speeds it up*; inside, the same whichever, a person and a ball drawn every
+  tenth of a second as it falls, from `Spacetime.ballHeight`;
+- **the grids:** a 10 × 10 grid in perspective, flat, then dipped by a
+  softened 1 ÷ r well whose depth goes with the logarithm of the mass, from
+  0.2 for the Moon to 1 for the Sun. The object starts at the same place
+  and is moved step by step by a pull towards the centre in proportion to
+  the depth, so it goes straight on the flat grid and curves more for more
+  mass. Neither is to scale, and the note says so;
+- **the starlight:** the true star, the ray bending past the Sun to Earth,
+  and the dashed line back along the arriving ray to *Where it appears*.
+  The ray passes at the same height whatever the distance, a third of the
+  way down, leaving room above for where the star appears and below for its
+  ends, and the Sun is drawn below it as far as chosen, small enough that
+  10 radii and its name still fit. The ray is a hyperbola-like curve whose
+  slope is the most that fits at the Sun's edge divided by the distance, so
+  the drawn bend, far larger than the real one, still falls as 1 ÷ the
+  distance. Then a graph of the bend against the closest distance from 1 to
+  10 Sun radii, noting *1.75 at the Sun's edge* when the mark is 2 or more
+  radii out;
+- **the clocks:** two clock faces over an arc of Earth, the higher one raised
+  by the square root of its height so low and high both show, and a graph
+  of microseconds a day against height, to at least 40,000 kilometres, with
+  satellite navigation's height dashed.
+
+**The screens.** A row of four part buttons with *How it works* at the
+right; the part's choices, all in one place so the row keeps its height;
+the numbers in bold and what they mean, with room kept for the longest any
+choice has (`GravityText.everyChoice()`); the two pictures side by side; and
+the part's note, with room kept for the longest note. So the pictures keep
+their size from part to part. In Swing, the words are measured at the
+screen's width, and a change of width lays the screen out twice, as
+`WrappedText` only re-lays when text is cut short.
+
+**How it works.** `GravityBackground` reads `background.txt` beside it, in
+Special Relativity's format: what general relativity adds, the equivalence
+principle, why gravity is curved spacetime, why light bends (with Eddington
+and Dyson's eclipse of 29 May 1919, and Newton's half value), why a clock
+lower down runs slower (with satellite navigation's 45 microseconds a day
+up, 7 down from speed, 38 in all), and what it leaves out. It adds a last
+section, *Where you are:*, with the numbers for the part shown worked
+through, and follows the screen while it's open.
+
+**DFramework Web** has it as `GravityScreen`, with
+`web/src/cartridges/gravity`: the engine, words and drawings ported line for
+line, under *Tutorials* and live in web App Decks. Vite writes the
+background in as `__GRAVITY_BACKGROUND__`; a test reads `GravityText.java`
+and `GravityBackground.java` and checks every word. The port was also
+checked once against the desktop directly: for every choice, the same
+numbers, words and worked formulas, and the same 4,429 drawing calls across
+both pictures at four sizes. The Web screen's stale-build warning and the
+web check on GitHub watch its `background.txt` too. Nothing is written to
+the audit log.
+
 ---
 
 ## 7. Testing strategy
 
-**1362 tests**, all run by `./gradlew build`, at home and on GitHub.
-DFramework Web has 233 more of its own, run by `npm test` in `web/` with
+**1389 tests**, all run by `./gradlew build`, at home and on GitHub.
+DFramework Web has 253 more of its own, run by `npm test` in `web/` with
 Vitest and jsdom.
 
 ### Checks on GitHub
@@ -4218,6 +4331,9 @@ static void requireDisplay() {
 | Orbits' engine | `OrbitTest`: about 7.8 and 11.0 kilometres a second, and an hour and a half an orbit, 200 kilometres above Earth; escape velocity √2 times the circular orbital speed for every planet and height; each speed's path, with a slow rocket high up missing the ground; a geostationary orbit taking a sidereal day; a circle staying at its height; an ellipse highest half an orbit on and back at the start after one; falling back, landing on the surface further round, and sooner and nearer when slower; falling straight down with no sideways speed; leaving, rising all the time; the escape curve at escape velocity; heights and speeds outside the tutorial's refused. `OrbitTextTest`: both speeds in words, each path's sentence, heights read as typed, and How it works with both formulas worked through. `OrbitDrawingsTest`: both pictures inside their boxes for every planet at five heights from 0 to 100,000 kilometres and ten speeds, at four sizes, and saying what happens |
 | Orbits' screens | `OrbitsPluginTest` (Swing and JavaFX): fourth under *Tutorials*, found by the host; at 1000 × 640, and in Swing at six other widths, both pictures tall enough and inside the screen, no sentence cut short and no button off the edge; typing and dragging the height and speed; the two *Set to* buttons giving a circle and a parabola, which typing the speed as shown keeps; a new planet keeping the height and speed; a height or speed that isn't one saying why and keeping the pictures; How it works opening, following the planet, closing and going with the screen |
 | Orbits on the web | `orbits.test.ts`: the desktop's numbers and words, every word checked against `OrbitText.java` and `OrbitBackground.java`, heights read as the desktop reads them, and the background from the desktop's own file; `drawings.test.ts`: both pictures inside their boxes at every planet, height, speed and size; `OrbitsScreen.test.tsx`: the planet, height, speed, sliders, both buttons, a wrong height or speed, and How it works; `DeckApp.test.tsx`: Orbits live in a web App Deck |
+| General Relativity's engine | `SpacetimeTest`: 1.75 seconds of arc at the Sun's edge and half twice as far; about 45.7 microseconds a day at 20,200 kilometres; 0.70 parts in a billion slow at Earth's surface and 2.1 in a million at the Sun's; the ball's 0.55 seconds; the Sun at 333,000 Earths; each part keeping its place. `GravityTextTest`: the numbers in words exactly, the formulas with every letter in words, the starlight distance read from what's typed, and the background and its worked numbers. `GravityDrawingsTest`: both pictures inside their box for every choice at five sizes, the inside of the lift the same either way, each part's words, the drawn bend falling as the light passes further out at every size, and more mass a deeper dip and a bigger curve |
+| General Relativity's screens | `GravityPluginTest` (Swing and JavaFX): fifth under *Tutorials*, found by the host; at 1000 × 640, and in Swing at six other widths, for every part, both pictures tall enough, the same size in every part, and inside the screen, no sentence cut short and no button off the edge; each part keeping its place; the lift switched; typing and dragging; problems said in red; How it works following the part |
+| General Relativity on the web | `gravity.test.ts`: every word checked against `GravityText.java` and `GravityBackground.java`, the desktop's numbers in words, the starlight distance read as the desktop reads it, and the background from the desktop's own file; `drawings.test.ts`: both pictures inside their box for every choice and size, and the dip; `GravityScreen.test.tsx`: the parts keeping their place, the choices, the buttons, problems, and How it works; and in `DeckApp.test.tsx`, General Relativity live in a web App Deck |
 | exporting Connectors Demo | `AppDeckExportTest` (both demos) makes Swing and JavaFX zips and native app images of it and runs `DriverCheck` with only the export's own jars, on the class path and on the module path; the app images' runtimes must hold `java.sql`, `java.net.http` and `jdk.httpserver` |
 | Port Watch's views | `PortsPluginTest` (Swing and JavaFX) puts Port Watch on an Outlook bar beside a stand-in App Manager with the same id, which records the requests it hears, and hands the view canned scans through `show` |
 | looking at computers we don't have | `TestSystems` describes Zorin, Arch and Windows 11 machines for `FakeComputer`, a `Probe`. `CommanderTest` gives operations sample output and checks the tables; `OperationLibraryTest` checks every bundled file, including that no read-only command contains a word that changes a system |
@@ -4505,6 +4621,24 @@ ellipse's *Lowest:* sat on the graph's curve, so there it's only a dot; and
 on the web a long speeds line wrapped and squeezed the graph, so it's now at
 the page's size. A test had found the graph's axis numbers, such as 0.2,
 wider than the top one, so the margin is now as wide as the widest.
+
+General Relativity was tried the same way, in the Swing demo (FlatLaf
+Light) and the JavaFX demo (Primer Light) at 1000×640, and in DFramework Web
+in a browser at 1000×640, light and dark, with no scrolling. It sat fifth
+under *Tutorials*. The lift showed 0.55 seconds either way, the inside the
+same in both; the Sun's dip was deeper than Earth's, its path more curved;
+starlight bent 1.75 seconds of arc at the Sun's edge, 0.58 at 3 radii and
+0.35 at 5; and at 20,200 kilometres the higher clock gained 45.7
+microseconds a day, 3.55 at 400. Each part kept its place, *Set Starlight to
+the Sun's Edge* worked from the command palette, and How it works ended with
+the clocks worked through. Three things were fixed. With the Sun at the
+foot of the picture, light at its edge had no room to bend, so the bend
+looked smaller close in than further out; the ray now keeps one height and
+the Sun moves, and a test checks that the drawn bend falls as the distance
+grows, at every size. On the graph, the mark's *1.75* sat on *1.75 at the
+Sun's edge*, so that note now shows only further out. And on the web the
+pictures shrank in part 4, whose note is longer, so room is now kept for
+the longest note.
 ---
 
 ## 8. Legacy to modern mapping
@@ -4643,6 +4777,13 @@ wider than the top one, so the margin is now as wide as the widest.
   the starting distance, and the path picture shows the whole planet, so in
   a low orbit the gap between the path and the ground is thin. Its icon is
   `refresh` until Erin draws an orbit.
+- **General Relativity's pictures are sketches.** The grids are two
+  dimensions of four, their dips drawn deeper for more mass by the
+  logarithm of the mass, not to scale; the object's path is a step-by-step
+  pull, not a geodesic worked out; and the starlight's bend is drawn far
+  larger than it is. The numbers are exact: the bend at the Sun only, and
+  the clocks Earth's, without its spin or the clocks' speed, which the
+  background mentions. Its icon is `download` until Erin draws one.
 - **Substack RSS reader reads public feeds only.** No sign-in, so no
   subscriptions, paid posts beyond what their feed gives, or comments.
   A feed holds only a publication's latest posts (20, for Astral Codex Ten),

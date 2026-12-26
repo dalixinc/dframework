@@ -63,11 +63,12 @@ containing a sortable, searchable table with a live row count.
 33. [Escape Velocity](#33-escape-velocity)
 34. [Spring and Spring Boot](#34-spring-and-spring-boot)
 35. [Orbits](#35-orbits)
-36. [Building tool plugins: `CommandRunner`, `DCommandPane`, `DExplainPane`](#36-building-tool-plugins-commandrunner-dcommandpane-dexplainpane)
-37. [Resources: `DResources`](#37-resources-dresources)
-38. [DFramework Web: the dframework look in a browser](#38-dframework-web-the-dframework-look-in-a-browser)
-39. [Putting it together](#39-putting-it-together)
-40. [Tips, rules and FAQ](#40-tips-rules-and-faq)
+36. [General Relativity](#36-general-relativity)
+37. [Building tool plugins: `CommandRunner`, `DCommandPane`, `DExplainPane`](#37-building-tool-plugins-commandrunner-dcommandpane-dexplainpane)
+38. [Resources: `DResources`](#38-resources-dresources)
+39. [DFramework Web: the dframework look in a browser](#39-dframework-web-the-dframework-look-in-a-browser)
+40. [Putting it together](#40-putting-it-together)
+41. [Tips, rules and FAQ](#41-tips-rules-and-faq)
 
 ---
 
@@ -111,7 +112,7 @@ repositories {
     mavenCentral()
 }
 dependencies {
-    implementation("com.dframework:dframework-swing:4.4.22")
+    implementation("com.dframework:dframework-swing:4.4.23")
 }
 ```
 
@@ -120,7 +121,7 @@ dependencies {
 <dependency>
     <groupId>com.dframework</groupId>
     <artifactId>dframework-swing</artifactId>
-    <version>4.4.22</version>
+    <version>4.4.23</version>
 </dependency>
 ```
 
@@ -194,6 +195,7 @@ Spectrum Jewels ([§35](#icons-dicons-swingicons-fxicons)):
 | | Escape Velocity | A visual tutorial of escape velocity: choose Earth, the Moon or Mars and the speed a rocket has when its engines stop, and see whether it falls back or keeps going away, with its path and a graph of its height against time (both demos) |
 | | Spring and Spring Boot | A visual tutorial of Spring, Spring Boot and Spring Cloud Data Flow: step through a web request, what Spring Boot adds, a stream and a task, with the parts at work lit up and the code that does it (both demos) |
 | | Orbits | A visual tutorial of orbits: choose Earth, the Moon or Mars, a height and the sideways speed a rocket has when its engines stop, and see it fall back, go round in a circle or an ellipse, or leave on a parabola or a hyperbola, with both speeds marked |
+| | General Relativity | A visual tutorial of general relativity, in four parts that each keep their place: a ball dropped in a closed lift, on Earth or sped up by a rocket; a grid dipped by the Moon, Earth, Jupiter or the Sun; starlight bent past the Sun; and clocks running faster higher up |
 | **Web** | DFramework Web | The browser version, in the repository's `web/` folder: served on this computer and opened in your browser (both demos) |
 
 Things to try:
@@ -309,6 +311,12 @@ Things to try:
   going and the circle stretches into an ellipse, then breaks open past
   10.85. Press **Set to circular orbital speed**, then drag the height up:
   higher orbits are slower, and take longer.
+- **Tutorials › General Relativity**: switch the lift between **Standing on
+  Earth** and **In a rocket, far from any planet**: outside, everything
+  changes; inside, nothing does. In **2. Curved spacetime**, choose **The
+  Sun** and watch the dip deepen. In **3. Light bending**, drag the light
+  out from the Sun's edge: twice as far, half the bend. Then go back to
+  **1.**: the rocket is still there.
 - **Web › DFramework Web**, then **Cartridges › Certificate Inspector**: with
   **Local**, inspect `github.com` as the desktop does. Switch to
   **In-browser** and paste a certificate instead. On **Signature Manager**'s
@@ -328,7 +336,7 @@ Things to try:
   opens it in your browser. Closing the demo stops it. Opened this way, its
   Cartridges can choose **Local**, which does the work on this computer
   through the demo. See
-  [chapter 38](#38-dframework-web-the-dframework-look-in-a-browser).
+  [chapter 39](#39-dframework-web-the-dframework-look-in-a-browser).
 - **Help › About DFramework**: the library's version, also at the right of
   the status bar.
 
@@ -1145,7 +1153,7 @@ focused box.
   menu.
 - **An App Deck's** About item is named for it, such as *About Disk Doctor*,
   and opens its own About box.
-- **DFramework Web:** see [Using it](#using-it) in chapter 38.
+- **DFramework Web:** see [Using it](#using-it) in chapter 39.
 
 Install it once, on the window. A screen can then add its own items for the
 place under the pointer. They go above Command palette and About; an inner
@@ -2791,7 +2799,7 @@ Certificate Inspector**, with the same table and details. It has two modes:
 
 A web page can't open a connection to a server and read its certificates,
 which is why inspecting a server needs Local. See
-[chapter 38](#local-and-in-browser).
+[chapter 39](#local-and-in-browser).
 
 ```java
 // The engine, without a user interface:
@@ -4027,7 +4035,110 @@ OrbitHeightInput.read("35,786 km").metres();   // a height, from what's typed
 
 ---
 
-## 36. Building tool plugins: `CommandRunner`, `DCommandPane`, `DExplainPane`
+## 36. General Relativity
+
+**General Relativity** is the fifth entry under **Tutorials**, after Orbits,
+in both demos and in DFramework Web. It follows Special Relativity, which
+left gravity out, and Orbits, which showed an orbit as falling around a
+planet. Its point is that gravity is the curving of space and time by mass
+and energy, and that anything falling freely, a dropped ball or a planet in
+orbit, follows the straightest path it can through that curved spacetime.
+
+**The parts.** Four buttons along the top: **1. Equivalence principle**,
+**2. Curved spacetime**, **3. Light bending** and **4. Time dilation**. Each
+part keeps what you chose in it, as Spring and Spring Boot's parts keep
+their step, so you can look at another and come back. **How it works** is at
+the right of the same row. Under the buttons is the part's own choice; then,
+in bold, its numbers, and what they mean; then two pictures side by side;
+and under them a note. Room is kept for the longest words and note any part
+has, so the pictures keep their size from part to part, on one screen with
+no scrolling at 1000×640.
+
+| Part | Choose | The numbers | The pictures |
+|---|---|---|---|
+| **1. The equivalence principle** | **The lift is**: **Standing on Earth** or **In a rocket, far from any planet** | *Let go 1.5 metres above the floor, the ball reaches it after 0.55 seconds, in both.* | Outside the lift: on Earth's curved ground, with *Gravity pulls down*; or among the stars on a rocket's engine and flame, with *The rocket speeds it up*. Inside the lift: a person who has let go of a ball, drawn every tenth of a second as it falls to the floor, the same in both |
+| **2. Curved spacetime** | **Mass**: The Moon, Earth, Jupiter or The Sun | *The Sun: 1.988 × 10³⁰ kilograms, 333,000 times Earth's mass. At its surface, clocks run slow by 2.1 parts in a million.* | A flat grid, *No mass: flat spacetime*, where an object goes in a straight line; and the same grid dipped around the mass, where the same start curves round it. More mass, a deeper dip and a bigger curve |
+| **3. Light bending** | **Closest distance from the Sun's centre, in Sun radii**, typed or dragged, from 1 at the Sun's edge to 10; **Set to the Sun's edge** | *Passing 1 Sun radius from its centre, at the Sun's edge, starlight bends by 1.75 seconds of arc.* | Starlight from a distant star bending past the Sun to Earth, with *Where the star really is* and, along the dashed line it arrives on, *Where it appears*; and a graph of the bend against the closest distance, with your distance marked, and *1.75 at the Sun's edge* noted when you're further out |
+| **4. Gravitational time dilation** | **Height of the higher clock, in kilometres**, typed or dragged; **Set to satellite navigation's height**, 20,200 kilometres | *At 20,200 kilometres up, a clock runs faster than one at Earth's surface by 0.53 parts in a billion: 45.7 microseconds a day.* | Two clocks, one at the surface, *slower*, and one at your height, *faster*; and a graph of the time the higher clock gains in a day against height, with *Satellite navigation* marked |
+
+The distance is typed as `1`, `2.5`, `2,5` or `2.5 Sun radii`, and the
+height as Orbits reads it: `400`, `20,200`, `20 200` or `400 km`, from 0 to
+100,000 kilometres. The distance's slider moves in hundredths of a Sun
+radius, and the height's in steps of 100 kilometres up to 40,000; higher can
+be typed. Anything that isn't a distance or a height says why in red, such
+as *Closer than 1 Sun radius, the light would hit the Sun. Type a number
+from 1 to 10.*, and the pictures keep the last good one. The problem stays
+with its own part.
+
+The notes under the pictures say the formulas, with every letter in words.
+For part 3: *Bend = 4 × G × M ÷ (c × c × b), where G is the gravitational
+constant, M is the Sun's mass, c is the speed of light, and b is how close
+the light passes to the Sun's centre. It was first measured during the total
+eclipse of the Sun on 29 May 1919.* For part 4: *Rate = √(1 − 2 × G × M ÷ (r
+× c × c)), where the rate is how fast a clock runs compared with a clock far
+away, G is the gravitational constant, M is Earth's mass, r is the distance
+from Earth's centre, its radius plus the height, and c is the speed of
+light.* Part 4 also says that satellite navigation has to allow for this,
+because the clocks on its satellites run faster than clocks on the ground.
+
+The pictures are sketches. Real spacetime has four dimensions and its dips
+are far too small to draw, so a larger mass is drawn deeper, not in
+proportion, and the starlight's bend is drawn far larger than it is, though
+still in proportion: twice as far out, half the bend. The light keeps its
+height and the Sun is drawn further below it. The numbers are worked
+exactly.
+
+**How it works** opens a short background in a window of its own, and
+**Close** or Escape closes it again. It covers:
+- **what general relativity adds to special relativity:** gravity, as the
+  shape of space and time rather than a force across space;
+- **the equivalence principle:** the lift, and why nobody inside can tell;
+- **why gravity is curved spacetime:** straight lines on a curved surface,
+  and how mass tells spacetime how to curve;
+- **why light bends,** with the formula, the eclipse of 1919, and why it's
+  twice what Newton's gravity gives;
+- **why a clock lower down runs slower,** with the formula, and satellite
+  navigation: 45 microseconds a day faster from height, 7 slower from speed,
+  38 in all, kilometres out within a day if left alone;
+- **what the tutorial leaves out;**
+- **where you are:** the numbers for the part shown, worked through, such
+  as *bend = 4 × 6.674 × 10⁻¹¹ × 1.988 × 10³⁰ ÷ (299,792,458 × 299,792,458 ×
+  695,700,000) = 8.490 × 10⁻⁶ radians = 1.75 seconds of arc*.
+
+The window doesn't block the screen behind it, so you can change part or
+choice while it's open, and its last section follows. It's also in the
+command palette, as **Next Part of General Relativity**, **Set Starlight to
+the Sun's Edge**, **Set Clock to Satellite Navigation's Height** and **How
+General Relativity Works**.
+
+It comes for Swing (`dframework-gravity`) and JavaFX (`dframework-gravity-fx`),
+which share one engine (`dframework-gravity-core`). Earth and the Moon are
+Escape Velocity's, and the height is read as Orbits reads it; it draws with
+Special Relativity's pen and uses its drawing panel and How it works window,
+so the tutorials look alike, in the theme's colours, light or dark. Its
+icon, for now, is the `download` arrow, falling, until Erin draws one.
+
+It works in **DFramework Web** too, under *Tutorials*, and live in a web App
+Deck. Its background is read from the desktop's own file, so all three say
+the same. Nothing it does is written to the audit log, because it changes
+nothing.
+
+```java
+// The engine, without a user interface.
+System.out.println(Spacetime.sunBendArcseconds(1));        // about 1.75, at the Sun's edge
+System.out.println(Spacetime.microsecondsADay(20_200_000)); // about 45.7, at satellite navigation's height
+System.out.println(Spacetime.slowAtSurface(Body.SUN));      // about 2.1 × 10⁻⁶
+System.out.println(Spacetime.dropTime());                   // about 0.55 seconds, in the lift
+GravityPlace place = new GravityPlace();                    // where the screen is, part by part
+place.choose(GravityPlace.Part.LIGHT_BENDING);
+place.closest(2.5);
+System.out.println(GravityText.numbers(place));             // "Passing 2.50 Sun radii from its centre, ..."
+GravityRayInput.read("2,5 Sun radii").sunRadii();           // a distance, from what's typed
+```
+
+---
+
+## 37. Building tool plugins: `CommandRunner`, `DCommandPane`, `DExplainPane`
 
 DNS Dig and the Git Browser are built from three library components, ready
 for your own command-line tools.
@@ -4089,7 +4200,7 @@ report failures with `DToast.error(body, ...)`.
 
 ---
 
-## 37. Resources: `DResources`
+## 38. Resources: `DResources`
 
 Icons and text load from the **classpath**, so they work the same from an
 IDE, a jar or an installer:
@@ -4107,8 +4218,8 @@ DFramework's own text, such as dialog titles and validation messages, is in
 ### The version: `DFramework.version()`
 
 ```java
-String v = DFramework.version();               // "4.4.22"
-JLabel about = new JLabel(DFramework.nameAndVersion());   // "DFramework 4.4.22"
+String v = DFramework.version();               // "4.4.23"
+JLabel about = new JLabel(DFramework.nameAndVersion());   // "DFramework 4.4.23"
 ```
 
 The build stamps the version from `gradle.properties` into the jar, so it
@@ -4187,7 +4298,7 @@ what each icon is for.
 
 ---
 
-## 38. DFramework Web: the dframework look in a browser
+## 39. DFramework Web: the dframework look in a browser
 
 DFramework Web is a sibling of the two demos that runs in a web browser. It's
 in the repository's `web/` folder, built with React and TypeScript, using
@@ -4212,6 +4323,7 @@ some can do more on this computer when a demo serves the page: see
 | | Escape Velocity | The desktop's tutorial: the planet, the speed when the engines stop, the path, the height graph and How it works |
 | | Spring and Spring Boot | The desktop's tutorial: the four parts, the picture to step through, and How it works |
 | | Orbits | The desktop's tutorial: the planet, the height and sideways speed, both speeds, the path round the planet, the height graph and How it works |
+| | General Relativity | The desktop's tutorial: the four parts, each keeping its place, the lift, the mass, the starlight and the clocks, both pictures for each, and How it works |
 | App Decks | Disk Doctor | `applets/disk-doctor.json`, the same file the demos run, read-only, with sample data |
 
 ### Build it
@@ -4238,10 +4350,10 @@ else, it says it can't find a lock file.
   app isn't built yet, run the two commands above and press **Look again**.
   If it was built before the latest changes, after a `git pull` say, the
   screen says so: the page would be the old version. That includes a change
-  to Special Relativity's, Escape Velocity's or Orbits' background, or to
-  Spring and Spring Boot's tour or background, which the build reads from the
-  desktop's engines. Run `npm run build` again. The version on the page's status bar, such as **DFramework Web
-  4.4.22**, shows which build you have.
+  to Special Relativity's, Escape Velocity's, Orbits' or General
+  Relativity's background, or to Spring and Spring Boot's tour or
+  background, which the build reads from the desktop's engines. Run `npm run build` again. The version on the page's status bar, such as **DFramework Web
+  4.4.23**, shows which build you have.
 - **While changing it:** `npm run dev` in `web/`, then open the address Vite
   prints, usually `http://localhost:5173/`. Changes show at once.
 - **Anywhere else:** `web/dist` is plain files, so any static web server
@@ -4339,13 +4451,13 @@ Local as well.
 
 ### Tests
 
-`npm test` in `web/` runs its 233 tests. GitHub runs `npm ci`, `npm test` and
+`npm test` in `web/` runs its 253 tests. GitHub runs `npm ci`, `npm test` and
 `npm run build` too, as the **web** check, when a pull request changes `web/`,
 Erin's icons or `applets/`.
 
 More, including how it's put together, is in `web/README.md`.
 
-## 39. Putting it together
+## 40. Putting it together
 
 A small but complete application using most of the framework:
 
@@ -4405,7 +4517,7 @@ public final class Tracker {
 
 ---
 
-## 40. Tips, rules and FAQ
+## 41. Tips, rules and FAQ
 
 **Do I have to use the Swing event thread?**
 Yes, as with all Swing: create and change components on the event dispatch
