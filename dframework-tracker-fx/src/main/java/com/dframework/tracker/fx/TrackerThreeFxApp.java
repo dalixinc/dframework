@@ -1,0 +1,162 @@
+package com.dframework.tracker.fx;
+
+import com.dframework.core.applet.AppletConfig;
+import com.dframework.core.applet.AppletException;
+import com.dframework.fx.applet.FxApplet;
+import com.dframework.fx.plugin.FxMetaCreator;
+import com.dframework.fx.theme.FxTheme;
+import com.dframework.fx.theme.FxThemeManager;
+import com.dframework.tracker.AccessFlag;
+import com.dframework.tracker.Session;
+import com.dframework.tracker.Tracker;
+import com.dframework.tracker.TrackerDeck;
+import com.dframework.tracker.TrackerInfo;
+import com.dframework.tracker.page.LoginPage;
+import com.dframework.tracker.report.Reports;
+import java.nio.file.Path;
+import java.util.List;
+import javafx.application.Application;
+import javafx.application.Platform;
+import javafx.concurrent.Task;
+import javafx.scene.Scene;
+import javafx.scene.control.Alert;
+import javafx.scene.control.Menu;
+import javafx.scene.control.MenuBar;
+import javafx.scene.control.MenuItem;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.VBox;
+import javafx.stage.Stage;
+import javafx.util.Duration;
+
+/**
+ * Tracker Three for JavaFX, as its own application: the splash, then the login, then the App Deck, with the Outlook
+ * bar showing only what the user's access level allows.
+ *
+ * <p>{@code --applet file} runs that App Deck file instead of the one that comes with Tracker Three, as the Meta
+ * Creator's Test run does after Cartridges are added to it.
+ */
+public final class TrackerThreeFxApp extends Application {
+
+    /** How long the splash stays, at the least, as Tracker Two's did. */
+    static final long SPLASH_MILLIS = 2000;
+
+    private FxApplet applet;
+
+    /** JavaFX makes it. */
+    public TrackerThreeFxApp() {
+        // Nothing to set up until JavaFX calls start.
+    }
+
+    @Override
+    public void start(Stage ignored) {
+        Platform.setImplicitExit(false);
+        FxThemeManager.apply(FxTheme.PRIMER_LIGHT);
+        Path deck = deck(getParameters().getRaw());
+        Stage splash = FxBranding.splash();
+        splash.show();
+        long shown = System.currentTimeMillis();
+        Task<Tracker> open = new Task<>() {
+            @Override
+            protected Tracker call() throws Exception {
+                Tracker tracker = Tracker.get();
+                Reports.warmUp();
+                Thread.sleep(Math.max(0, SPLASH_MILLIS - (System.currentTimeMillis() - shown)));
+                return tracker;
+            }
+        };
+        open.setOnSucceeded(e -> {
+            splash.close();
+            logIn(open.getValue(), deck);
+        });
+        open.setOnFailed(e -> {
+            splash.close();
+            fail("Tracker Three can't open its database", open.getException());
+        });
+        Thread thread = new Thread(open, "tracker-three-open");
+        thread.setDaemon(true);
+        thread.start();
+    }
+
+    @Override
+    public void stop() {
+        Tracker.ifOpen().ifPresent(Tracker::closing);
+        if (applet != null) {
+            applet.dispose();
+        }
+    }
+
+    static Path deck(List<String> args) {
+        for (int i = 0; i < args.size() - 1; i++) {
+            if (args.get(i).equals("--applet")) {
+                return Path.of(args.get(i + 1));
+            }
+        }
+        return null;
+    }
+
+    private void logIn(Tracker tracker, Path deck) {
+        Stage login = new Stage();
+        login.setTitle("Log in to " + TrackerInfo.NAME);
+        FxPageView view = new FxPageView(new LoginPage(tracker, session -> Platform.runLater(() -> {
+            login.close();
+            applet = openDeck(tracker, session, deck);
+        })), outcome -> { });
+        VBox root = new VBox(FxBranding.logo(260), view);
+        login.setScene(new Scene(root, 640, 590));
+        login.setOnCloseRequest(e -> {
+            if (tracker.session().isEmpty()) {
+                Platform.exit();
+            }
+        });
+        view.start();
+        login.show();
+        view.focusFirst();
+    }
+
+    /** Shows the App Deck for someone logged in, and gives it back. */
+    static FxApplet openDeck(Tracker tracker, Session session, Path deck) {
+        try {
+            AppletConfig config = TrackerDeck.forSession(TrackerDeck.read(deck), session);
+            FxApplet applet = FxApplet.create(config);
+            Stage stage = applet.stage();
+            applet.setAbout(() -> FxBranding.showAbout(stage));
+            stage.setTitle(TrackerDeck.title(tracker, session));
+            if (session.may(AccessFlag.SET_SYSTEM_PARAMETERS)
+                    && stage.getScene().getRoot() instanceof BorderPane root
+                    && root.getTop() instanceof MenuBar menus) {
+                MenuItem creator = new MenuItem("Meta Creator\u2026");
+                creator.setOnAction(e -> metaCreator(applet));
+                menus.getMenus().add(menus.getMenus().size() - 1, new Menu("Tools", null, creator));
+            }
+            stage.setOnHidden(e -> Platform.exit());
+            stage.show();
+            return applet;
+        } catch (AppletException e) {
+            fail("Tracker Three can't start", e);
+            return null;
+        }
+    }
+
+    private static void metaCreator(FxApplet applet) {
+        FxMetaCreator creator = new FxMetaCreator(applet.host());
+        creator.allowTestRun(TrackerThreeFx.class);
+        Stage window = new Stage();
+        window.setTitle("Meta Creator - " + TrackerInfo.NAME);
+        window.initOwner(applet.stage());
+        window.setScene(new Scene(creator, 960, 600));
+        window.show();
+    }
+
+    private static void fail(String what, Throwable e) {
+        System.err.println(what + ": " + e.getMessage());
+        Alert box = new Alert(Alert.AlertType.ERROR, e.getMessage());
+        box.setHeaderText(what);
+        box.showAndWait();
+        Platform.exit();
+    }
+
+    /** For the tests: how long the splash waits, as a JavaFX duration. */
+    static Duration splashTime() {
+        return Duration.millis(SPLASH_MILLIS);
+    }
+}

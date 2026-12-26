@@ -1,0 +1,20 @@
+# Tracker Three's screens, one Cartridge each.
+com.dframework.tracker.swing.LogCall
+com.dframework.tracker.swing.OpenCall
+com.dframework.tracker.swing.MyCalls
+com.dframework.tracker.swing.TimeSheet
+com.dframework.tracker.swing.CustomersReport
+com.dframework.tracker.swing.CustomerGroupsReport
+com.dframework.tracker.swing.CallSummaryReport
+com.dframework.tracker.swing.CallsByCustomerReport
+com.dframework.tracker.swing.IndividualCallReport
+com.dframework.tracker.swing.CallAnalysisReport
+com.dframework.tracker.swing.TimeSheetReport
+com.dframework.tracker.swing.AddUser
+com.dframework.tracker.swing.UserList
+com.dframework.tracker.swing.AddCustomer
+com.dframework.tracker.swing.CustomerList
+com.dframework.tracker.swing.AddContact
+com.dframework.tracker.swing.ContactList
+com.dframework.tracker.swing.Edit
+com.dframework.tracker.swing.Settings

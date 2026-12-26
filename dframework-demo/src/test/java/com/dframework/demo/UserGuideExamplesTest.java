@@ -55,6 +55,9 @@ class UserGuideExamplesTest {
             import com.dframework.gravity.*;
             import com.dframework.processor.*;
             import com.dframework.builder.*;
+            import com.dframework.tracker.*;
+            import com.dframework.tracker.data.LoginResult;
+            import com.dframework.tracker.page.Page;
             import com.dframework.core.applet.*;
             import com.dframework.core.plugin.*;
             import com.dframework.swing.*;

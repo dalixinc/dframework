@@ -1,6 +1,7 @@
 // Vite builds DFramework Web into dist/: plain HTML, CSS, JavaScript and icons, nothing for a server to run.
 // defineConfig comes from Vitest so the same file can hold the tests' settings.
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 
@@ -69,8 +70,19 @@ export default defineConfig({
   },
   build: {
     outDir: 'dist',
+    // Two pages: DFramework Web, and Tracker Three's browser version, which its own server serves (tracker/).
+    rolldownOptions: {
+      input: {
+        main: fileURLToPath(new URL('index.html', import.meta.url)),
+        tracker: fileURLToPath(new URL('tracker/index.html', import.meta.url)),
+      },
+    },
     // Under "assets", not a name starting with a dot: the D Server answers 404 for those.
     assetsDir: 'assets',
+  },
+  // During npm run dev, Tracker Three's API is its Java server's: ./gradlew :dframework-tracker-web:run.
+  server: {
+    proxy: { '/tracker-api': 'http://localhost:8200' },
   },
   test: {
     environment: 'jsdom',

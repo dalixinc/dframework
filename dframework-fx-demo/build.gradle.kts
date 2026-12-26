@@ -65,6 +65,48 @@ tasks.withType<JavaCompile>().configureEach {
     options.compilerArgs.add("-Xlint:-requires-automatic,-requires-transitive-automatic")
 }
 
+// Tracker Three and Tracker Three for the web, App Decks that run on their own, on the class path: not on this demo's
+// module path, so their Cartridges stay off the demo's bar and JasperReports' libraries don't meet the demo's
+// modules, but beside it, for the App Decks group to start in their own processes. The run task names their jars; a
+// download has them in tracker-three and tracker-three-web folders.
+val trackerThree: Configuration by configurations.creating {
+    isCanBeConsumed = false
+    attributes {
+        attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage.JAVA_RUNTIME))
+        attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category.LIBRARY))
+        attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements.JAR))
+        attribute(Bundling.BUNDLING_ATTRIBUTE, objects.named(Bundling.EXTERNAL))
+    }
+}
+val trackerThreeWeb: Configuration by configurations.creating {
+    isCanBeConsumed = false
+    attributes {
+        attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage.JAVA_RUNTIME))
+        attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category.LIBRARY))
+        attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements.JAR))
+        attribute(Bundling.BUNDLING_ATTRIBUTE, objects.named(Bundling.EXTERNAL))
+    }
+}
+dependencies {
+    trackerThree(project(":dframework-tracker-fx"))
+    trackerThreeWeb(project(":dframework-tracker-web"))
+}
+tasks.named<JavaExec>("run") {
+    inputs.files(trackerThree, trackerThreeWeb)
+    doFirst {
+        systemProperty("dframework.deck.tracker-three.path", trackerThree.asPath)
+        systemProperty("dframework.deck.tracker-three-web.path", trackerThreeWeb.asPath)
+    }
+}
+distributions.main {
+    contents {
+        from(trackerThree) { into("tracker-three") }
+        // Tracker Three for the web: its server, and the browser version built in web/, if it's built.
+        from(trackerThreeWeb) { into("tracker-three-web") }
+        from(rootProject.layout.projectDirectory.dir("web/dist")) { into("tracker-three-web/site") }
+    }
+}
+
 // The applets both demos can run, such as Disk Doctor: --args="--applet disk-doctor"
 tasks.processResources {
     from(rootProject.file("applets")) { into("applets") }

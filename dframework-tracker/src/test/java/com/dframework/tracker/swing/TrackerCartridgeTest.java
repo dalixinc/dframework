@@ -1,0 +1,240 @@
+package com.dframework.tracker.swing;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assumptions.assumeFalse;
+
+import com.dframework.core.audit.AuditLog;
+import com.dframework.swing.plugin.DPlugin;
+import com.dframework.swing.plugin.DPluginHost;
+import com.dframework.swing.plugin.DPluginPane;
+import com.dframework.tracker.Pages;
+import com.dframework.tracker.Screen;
+import com.dframework.tracker.Session;
+import com.dframework.tracker.Tracker;
+import com.dframework.tracker.page.CallPage;
+import com.dframework.tracker.page.LoginPage;
+import com.dframework.tracker.page.Outcome;
+import java.awt.GraphicsEnvironment;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.prefs.Preferences;
+import javax.swing.JComboBox;
+import javax.swing.JTable;
+import javax.swing.JTextArea;
+import javax.swing.JTextField;
+import javax.swing.SwingUtilities;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+/** Tracker Three's Swing Cartridges: found, logged in to, and used. */
+class TrackerCartridgeTest {
+
+    @TempDir
+    Path folder;
+
+    private final Preferences settings = Preferences.userRoot().node("com/dframework/test/tracker-" + UUID.randomUUID());
+    private final DPluginHost host = new DPluginHost(AuditLog.inMemory(), settings);
+    private Tracker tracker;
+
+    @BeforeEach
+    void open() throws Exception {
+        assumeFalse(GraphicsEnvironment.isHeadless(), "needs a display");
+        tracker = SampleTracker.open(folder);
+    }
+
+    @AfterEach
+    void forget() throws Exception {
+        if (tracker != null) {
+            onEdt(() -> {
+                host.disposeAll();
+                return null;
+            });
+            tracker.closing();
+            SampleTracker.forget(folder);
+        }
+        settings.removeNode();
+    }
+
+    @Test
+    void everyScreenIsACartridgeInTrackerThreesOwnCategory() {
+        List<DPlugin> found = DPluginHost.discover().stream().filter(p -> p instanceof TrackerCartridge).toList();
+        assertThat(found).extracting(DPlugin::id)
+                .containsExactlyInAnyOrderElementsOf(Arrays.stream(Screen.values()).map(Screen::pluginId).toList());
+        for (DPlugin plugin : found) {
+            Screen screen = ((TrackerCartridge) plugin).screen();
+            assertThat(plugin.name()).isEqualTo(screen.title());
+            assertThat(plugin.category()).isEqualTo("Tracker Three");
+            assertThat(plugin.description()).contains("Tracker Three");
+        }
+    }
+
+    @Test
+    void aScreenAsksForTheLoginFirstThenShowsItself() throws Exception {
+        TrackerCartridge myCalls = new MyCalls();
+        PageView first = onEdt(() -> {
+            mount(myCalls);
+            return myCalls.page();
+        });
+        assertThat(first.page()).isInstanceOf(LoginPage.class);
+
+        SampleTracker.login(tracker, "alex");
+        PageView after = waitFor(() -> myCalls.page().page() instanceof LoginPage ? null : myCalls.page());
+        assertThat(after.page().title()).isEqualTo("My Calls");
+        assertThat(after.table("calls").getRowCount()).isPositive();
+    }
+
+    @Test
+    void everyScreenOpensForASuperUserWithoutAProblem() throws Exception {
+        Session alex = SampleTracker.login(tracker, "alex");
+        for (Screen screen : Screen.values()) {
+            PageView view = onEdt(() -> {
+                PageView page = new PageView(Pages.create(screen, tracker, alex), outcome -> { });
+                page.setSize(830, 500);
+                page.start();
+                page.doLayout();
+                return page;
+            });
+            assertThat(view.message()).as(screen.title()).doesNotContain("Something went wrong");
+            assertThat(view.page().title()).as(screen.title()).isNotBlank();
+        }
+    }
+
+    @Test
+    void logsACallTypedIntoTheScreen() throws Exception {
+        Session jordan = SampleTracker.login(tracker, "jordan");
+        PageView view = onEdt(() -> {
+            PageView page = new PageView(Pages.create(Screen.LOG_CALL, tracker, jordan), outcome -> { });
+            page.start();
+            JComboBox<?> category = (JComboBox<?>) page.field(CallPage.CATEGORY);
+            category.setSelectedIndex(1);
+            ((JTextArea) page.field(CallPage.DESCRIPTION)).setText("Till printer offline after the update.");
+            page.run("log");
+            return page;
+        });
+        assertThat(view.message()).startsWith("Logged call 13.");
+        assertThat(((JTextField) view.field(CallPage.REF)).getText()).isEqualTo("13");
+        assertThat(tracker.store().call(13).orElseThrow().description()).isEqualTo("Till printer offline after the update.");
+    }
+
+    @Test
+    void openingACallFromMyCallsShowsItInOpenCall() throws Exception {
+        SampleTracker.login(tracker, "alex");
+        TrackerCartridge openCall = new OpenCall();
+        TrackerCartridge myCalls = new MyCalls();
+        // On an Outlook bar, as in the App Deck: another Cartridge can only bring forward what's on the bar.
+        onEdt(() -> {
+            for (DPluginPane pane : host.addToOutlookBar(new com.dframework.swing.nav.DOutlookBar(),
+                    List.of(openCall, myCalls), DPluginPane::start)) {
+                pane.setSize(830, 500);
+                pane.start();
+            }
+            return null;
+        });
+        PageView calls = waitFor(() -> myCalls.page().page() instanceof LoginPage ? null : myCalls.page());
+        waitFor(() -> openCall.page().page() instanceof LoginPage ? null : openCall.page());
+        String opened = onEdt(() -> {
+            JTable table = calls.table("calls");
+            table.setRowSelectionInterval(0, 0);
+            String ref = String.valueOf(table.getValueAt(0, 0));
+            calls.run("open");
+            return ref;
+        });
+        PageView call = openCall.page();
+        String shown = onEdt(() -> ((JTextField) call.field(CallPage.REF)).getText());
+        assertThat(shown).isEqualTo(opened);
+    }
+
+    @Test
+    void aReportIsMadeFromTheSampleData() throws Exception {
+        Session alex = SampleTracker.login(tracker, "alex");
+        AtomicReference<Outcome> made = new AtomicReference<>();
+        onEdt(() -> {
+            PageView page = new PageView(Pages.create(Screen.CALL_SUMMARY_REPORT, tracker, alex), made::set);
+            page.start();
+            page.run("show");
+            return null;
+        });
+        assertThat(made.get()).isNotNull();
+        assertThat(made.get().report().getPages()).isNotEmpty();
+    }
+
+    @Test
+    void theSplashAndAboutShowTheImage7SyntheticsLogo() throws Exception {
+        assertThat(Branding.logo().getWidth()).isGreaterThan(100);
+        String about = onEdt(() -> {
+            List<String> texts = new ArrayList<>();
+            collect(Branding.about(), texts);
+            return String.join("\n", texts);
+        });
+        assertThat(about).contains("Built by Image 7 Synthetics").doesNotContainIgnoringCase("independent");
+        String splash = onEdt(() -> {
+            javax.swing.JWindow window = Branding.splash();
+            List<String> texts = new ArrayList<>();
+            collect(window.getContentPane(), texts);
+            window.dispose();
+            return String.join("\n", texts);
+        });
+        assertThat(splash).contains("Tracker Three").contains("Built by Image 7 Synthetics");
+    }
+
+    private DPluginPane mount(DPlugin plugin) {
+        DPluginPane pane = host.mount(plugin);
+        pane.setSize(830, 500);
+        pane.start();
+        return pane;
+    }
+
+    private static void collect(java.awt.Component component, List<String> texts) {
+        if (component instanceof javax.swing.JLabel label && label.getText() != null) {
+            texts.add(label.getText());
+        }
+        if (component instanceof javax.swing.text.JTextComponent text) {
+            texts.add(text.getText());
+        }
+        if (component instanceof java.awt.Container container) {
+            for (java.awt.Component child : container.getComponents()) {
+                collect(child, texts);
+            }
+        }
+    }
+
+    private static <T> T waitFor(Callable<T> found) throws Exception {
+        for (int i = 0; i < 100; i++) {
+            T value = onEdt(found);
+            if (value != null) {
+                return value;
+            }
+            Thread.sleep(50);
+        }
+        throw new AssertionError("never came");
+    }
+
+    private static <T> T onEdt(Callable<T> work) throws Exception {
+        AtomicReference<T> result = new AtomicReference<>();
+        AtomicReference<Exception> failed = new AtomicReference<>();
+        SwingUtilities.invokeAndWait(() -> {
+            try {
+                result.set(work.call());
+            } catch (Exception e) {
+                failed.set(e);
+            }
+        });
+        if (failed.get() != null) {
+            throw failed.get();
+        }
+        return result.get();
+    }
+
+    @SuppressWarnings("unused")
+    private static Map<String, String> none() {
+        return Map.of();
+    }
+}

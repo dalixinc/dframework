@@ -65,11 +65,12 @@ containing a sortable, searchable table with a live row count.
 35. [Orbits](#35-orbits)
 36. [General Relativity](#36-general-relativity)
 37. [How a Processor Works](#37-how-a-processor-works)
-38. [Building tool plugins: `CommandRunner`, `DCommandPane`, `DExplainPane`](#38-building-tool-plugins-commandrunner-dcommandpane-dexplainpane)
-39. [Resources: `DResources`](#39-resources-dresources)
-40. [DFramework Web: the dframework look in a browser](#40-dframework-web-the-dframework-look-in-a-browser)
-41. [Putting it together](#41-putting-it-together)
-42. [Tips, rules and FAQ](#42-tips-rules-and-faq)
+38. [Tracker Three](#38-tracker-three)
+39. [Building tool plugins: `CommandRunner`, `DCommandPane`, `DExplainPane`](#39-building-tool-plugins-commandrunner-dcommandpane-dexplainpane)
+40. [Resources: `DResources`](#40-resources-dresources)
+41. [DFramework Web: the dframework look in a browser](#41-dframework-web-the-dframework-look-in-a-browser)
+42. [Putting it together](#42-putting-it-together)
+43. [Tips, rules and FAQ](#43-tips-rules-and-faq)
 
 ---
 
@@ -113,7 +114,7 @@ repositories {
     mavenCentral()
 }
 dependencies {
-    implementation("com.dframework:dframework-swing:4.4.24")
+    implementation("com.dframework:dframework-swing:4.4.25")
 }
 ```
 
@@ -122,7 +123,7 @@ dependencies {
 <dependency>
     <groupId>com.dframework</groupId>
     <artifactId>dframework-swing</artifactId>
-    <version>4.4.24</version>
+    <version>4.4.25</version>
 </dependency>
 ```
 
@@ -199,6 +200,11 @@ Spectrum Jewels ([§35](#icons-dicons-swingicons-fxicons)):
 | | General Relativity | A visual tutorial of general relativity, in four parts that each keep their place: a ball dropped in a closed lift, on Earth or sped up by a rocket; a grid dipped by the Moon, Earth, Jupiter or the Sun; starlight bent past the Sun; and clocks running faster higher up |
 | | How a Processor Works | A visual tutorial of how a processor carries out a program: step through fetch, decode and execute for the whole program or one instruction, with the parts at work lit, arrows for what moves, a line saying what just happened, and How it works |
 | **Web** | DFramework Web | The browser version, in the repository's `web/` folder: served on this computer and opened in your browser (both demos) |
+
+Tracker Three, the call tracker rebuilt from Tracker Two, runs on its own,
+not as a screen in the demo: **App Decks › Tracker Three** starts it in its
+own window (**Open Tracker Three**) or in your browser (**Open in browser**)
+([§38](#38-tracker-three)).
 
 Things to try:
 
@@ -343,7 +349,7 @@ Things to try:
   opens it in your browser. Closing the demo stops it. Opened this way, its
   Cartridges can choose **Local**, which does the work on this computer
   through the demo. See
-  [chapter 40](#40-dframework-web-the-dframework-look-in-a-browser).
+  [chapter 40](#41-dframework-web-the-dframework-look-in-a-browser).
 - **Help › About DFramework**: the library's version, also at the right of
   the status bar.
 
@@ -4258,7 +4264,106 @@ System.out.println(place.step().says());                  // "Fetch: the program
 
 ---
 
-## 38. Building tool plugins: `CommandRunner`, `DCommandPane`, `DExplainPane`
+## 38. Tracker Three
+
+**Tracker Three** is a call tracker for a support desk, rebuilt in Java from
+**Tracker Two**, a Visual Basic 6 program. It's an App Deck that runs as its
+own application, in Swing or JavaFX, not a screen in the demo:
+
+```bash
+./gradlew :dframework-tracker:run      # Swing
+./gradlew :dframework-tracker-fx:run   # JavaFX
+```
+
+Both demos can start it too: **App Decks › Tracker Three › Open Tracker
+Three** runs it in its own window and its own process, so closing it never
+closes the demo, and its screens stay off the demo's bar. **Open in browser**,
+beside it, starts the web version (below).
+
+It opens with a splash showing the Image 7 Synthetics logo while it opens its
+database, then asks you to log in. The first time, the sample database has
+five users and none has a password yet:
+
+| User name | Name | Access level |
+|---|---|---|
+| `alex` | Alex Morgan | Super User: everything |
+| `jordan` | Jordan Lee | Administrator |
+| `priya` | Priya Naidoo | Team Leader |
+| `tom` | Tom Botha | Worker |
+| `casey` | Casey Smith | Peon: can't log in |
+
+Type a user name and press **Enter**: Tracker Three asks you to choose a
+password, at least 8 characters, typed twice. It keeps only a hash of it. To
+change it later, type the old one and the new one twice.
+
+The window's title says who's logged in and which database it's on. The
+Outlook bar has Tracker Two's three groups, with only what your access level
+allows:
+
+| Group | Items |
+|---|---|
+| **Logging** | **Log Call**: who called, about what, who owns it, its priority, category and due date. **Open Call**: find a call by its number or its customer, step through calls, change it, and add comments and time on its tabs. **My Calls**: the calls you own or logged, coloured by priority, bold if changed since their owner last opened them; double-click one to open it. **Time Sheet**: your lines for a week or any dates, with their total |
+| **Reports** | Customers, Customer Groups, Call Summary, Calls by Cust, Individual Call, Call Analysis and Time Sheet. Choose what to include, then **Show report**. Each report opens in its own window, to print or save as a web page (Swing saves other formats too) |
+| **Admin** | Add User, User List, Add Cust, Customer List, Add Contact, Contact List, **Edit** (the lists the other screens choose from, such as categories and areas) and **Edit Registry** (settings: where the database is, the priority colours, and what everyone may do) |
+
+**Help › About Tracker Three** says it's built by Image 7 Synthetics, with
+the logo.
+
+The data is in one SQLite file, `~/.dframework/tracker-three/tracker-three.db`.
+Its settings are Java Preferences, under `com/dframework/trackerthree`:
+on Windows the registry, as Tracker Two's were. To start again with the
+sample data, close Tracker Three and delete the file.
+
+A user who may set system parameters (Alex) gets **Tools › Meta Creator**, to
+add other Cartridges to Tracker Three's App Deck and test run it. Anyone
+can see what's added; Tracker Three's own screens still follow the access
+levels.
+
+### Tracker Three in a browser
+
+The web version has the same screens, the same Outlook bar and the same
+behaviour, on the same database: its server, `dframework-tracker-web`, keeps
+each browser's screens as the desktop keeps them, and the browser draws them.
+It has the splash with the Image 7 Synthetics logo, the login, and **About
+Tracker Three**, which says it's built by Image 7 Synthetics. A report opens
+over the screen, with **Print** and **Save as web page**. On the web, the
+header has **Log out** and a light or dark theme in place of the desktop's
+menus.
+
+To try it on this computer:
+
+1. Build the browser version once: in `web`, run `npm ci`, then
+   `npm run build` (see `web/README.md`).
+2. In either demo, **App Decks › Tracker Three › Open in browser**. Or, from
+   the top folder: `./gradlew :dframework-tracker-web:run --args="--open"`.
+
+Your browser opens at <http://localhost:8200/>. Log in as on the desktop: the
+users and their passwords are the same, as the data is. Only this computer
+can connect, unless it's started with `--network`.
+
+To put it on a server, use its own download, `tracker-three-web-VERSION.zip`:
+unzip it and run `bin/tracker-three-web --network`. Read
+[docs/tracker-three/WEB.md](tracker-three/WEB.md) first: it says how, and
+what to do before anyone else can reach it.
+
+The map of the old program, its screens, tables and reports, and what's left
+for later, is in [docs/tracker-three/MAP.md](tracker-three/MAP.md).
+
+For code, the engine is in `dframework-tracker-core`:
+
+```java
+var tracker = com.dframework.tracker.Tracker.get();     // opens, or makes, the SQLite database
+char[] password = System.console().readPassword("Password: ");
+LoginResult result = tracker.store().login("alex", password);
+if (result instanceof LoginResult.In in) {
+    tracker.logIn(in.session());
+    Page page = Pages.create(Screen.MY_CALLS, tracker, in.session());   // what Swing and JavaFX draw
+}
+```
+
+---
+
+## 39. Building tool plugins: `CommandRunner`, `DCommandPane`, `DExplainPane`
 
 DNS Dig and the Git Browser are built from three library components, ready
 for your own command-line tools.
@@ -4320,7 +4425,7 @@ report failures with `DToast.error(body, ...)`.
 
 ---
 
-## 39. Resources: `DResources`
+## 40. Resources: `DResources`
 
 Icons and text load from the **classpath**, so they work the same from an
 IDE, a jar or an installer:
@@ -4338,8 +4443,8 @@ DFramework's own text, such as dialog titles and validation messages, is in
 ### The version: `DFramework.version()`
 
 ```java
-String v = DFramework.version();               // "4.4.24"
-JLabel about = new JLabel(DFramework.nameAndVersion());   // "DFramework 4.4.24"
+String v = DFramework.version();               // "4.4.25"
+JLabel about = new JLabel(DFramework.nameAndVersion());   // "DFramework 4.4.25"
 ```
 
 The build stamps the version from `gradle.properties` into the jar, so it
@@ -4418,7 +4523,7 @@ what each icon is for.
 
 ---
 
-## 40. DFramework Web: the dframework look in a browser
+## 41. DFramework Web: the dframework look in a browser
 
 DFramework Web is a sibling of the two demos that runs in a web browser. It's
 in the repository's `web/` folder, built with React and TypeScript, using
@@ -4474,7 +4579,7 @@ else, it says it can't find a lock file.
   to Special Relativity's, Escape Velocity's, Orbits', General Relativity's
   or How a Processor Works' background, or to Spring and Spring Boot's tour
   or background, which the build reads from the desktop's engines. Run `npm run build` again. The version on the page's status bar, such as **DFramework Web
-  4.4.24**, shows which build you have.
+  4.4.25**, shows which build you have.
 - **While changing it:** `npm run dev` in `web/`, then open the address Vite
   prints, usually `http://localhost:5173/`. Changes show at once.
 - **Anywhere else:** `web/dist` is plain files, so any static web server
@@ -4572,13 +4677,13 @@ Local as well.
 
 ### Tests
 
-`npm test` in `web/` runs its 271 tests. GitHub runs `npm ci`, `npm test` and
+`npm test` in `web/` runs its 280 tests. GitHub runs `npm ci`, `npm test` and
 `npm run build` too, as the **web** check, when a pull request changes `web/`,
 Erin's icons or `applets/`.
 
 More, including how it's put together, is in `web/README.md`.
 
-## 41. Putting it together
+## 42. Putting it together
 
 A small but complete application using most of the framework:
 
@@ -4638,7 +4743,7 @@ public final class Tracker {
 
 ---
 
-## 42. Tips, rules and FAQ
+## 43. Tips, rules and FAQ
 
 **Do I have to use the Swing event thread?**
 Yes, as with all Swing: create and change components on the event dispatch

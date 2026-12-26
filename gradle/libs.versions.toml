@@ -9,6 +9,7 @@ atlantafx = "2.1.0"
 sqlite-jdbc = "3.55.0.0"
 postgresql = "42.7.15"
 mysql-connector-j = "26.10.0"
+jasperreports = "7.1.1"
 
 [libraries]
 flatlaf = { module = "com.formdev:flatlaf", version.ref = "flatlaf" }
@@ -22,3 +23,4 @@ anthropic-java = { module = "com.anthropic:anthropic-java", version.ref = "anthr
 sqlite-jdbc = { module = "org.xerial:sqlite-jdbc", version.ref = "sqlite-jdbc" }
 postgresql = { module = "org.postgresql:postgresql", version.ref = "postgresql" }
 mysql-connector-j = { module = "com.mysql:mysql-connector-j", version.ref = "mysql-connector-j" }
+jasperreports = { module = "net.sf.jasperreports:jasperreports", version.ref = "jasperreports" }

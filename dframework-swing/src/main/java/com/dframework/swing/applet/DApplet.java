@@ -69,6 +69,7 @@ public final class DApplet {
     private final CardLayout cards = new CardLayout();
     private final JPanel screens = new JPanel(cards);
     private final DFrame frame;
+    private Runnable about = this::showUsualAbout;
 
     /**
      * Builds the applet from the plugins on the classpath, ready to show.
@@ -232,8 +233,21 @@ public final class DApplet {
         return menus;
     }
 
-    /** Help › About: the App Deck's name, and what it's made with. The right-click menu opens it too. */
+    /**
+     * Shows this in place of the usual About box, for an App Deck that runs as its own application and has its own.
+     * Help › About and the right-click menu both open it.
+     */
+    public DApplet setAbout(Runnable showAbout) {
+        this.about = java.util.Objects.requireNonNull(showAbout);
+        return this;
+    }
+
     private void showAbout() {
+        about.run();
+    }
+
+    /** Help › About: the App Deck's name, and what it's made with. The right-click menu opens it too. */
+    private void showUsualAbout() {
         JOptionPane.showMessageDialog(frame, config.name() + "\n\nMade with " + DFramework.nameAndVersion()
                 + ".\nJava " + Runtime.version(), "About " + config.name(), JOptionPane.INFORMATION_MESSAGE);
     }

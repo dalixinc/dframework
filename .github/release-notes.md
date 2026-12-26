@@ -11,6 +11,7 @@ The demos need **Java 21** installed. Unzip one, then run `bin/dframework-demo`
 | `dframework-fx-demo-VERSION-win.zip` | The JavaFX showcase for Windows |
 | `dframework-fx-demo-VERSION-mac.zip` | The JavaFX showcase for a Mac with an Intel processor |
 | `dframework-fx-demo-VERSION-mac-aarch64.zip` | The JavaFX showcase for a Mac with Apple silicon (M1 and later) |
+| `tracker-three-web-VERSION.zip` | Tracker Three for the web, to run on a server: `bin/tracker-three-web --network` (see `docs/tracker-three/WEB.md`) |
 | `dframework-VERSION-jars.zip` | Every module's jar, with its sources and Javadoc, for building on DFramework |
 | `SHA256SUMS.txt` | To check a download: `sha256sum -c SHA256SUMS.txt --ignore-missing` |
 

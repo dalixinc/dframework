@@ -34,6 +34,16 @@ such as Disk Doctor (`applets/disk-doctor.json`).
   remembered in the browser's local storage.
 - **Each screen has an address** after the `#`, such as `#/icons`, so a reload or a bookmark comes back to it.
 
+## Tracker Three
+
+`tracker/index.html` is a second page: **Tracker Three**, the call tracker rebuilt from Tracker Two, in the browser.
+Its screens come from its own server, `dframework-tracker-web`, which keeps each browser's screens and the database,
+so this page needs that server: `npm run build` here, then `./gradlew :dframework-tracker-web:run --args="--open"`
+from the top folder, or **App Decks › Tracker Three › Open in browser** in a demo. During `npm run dev`, Vite sends
+`/tracker-api/` to that server on port 8200; open <http://localhost:5173/tracker/>. Its code is in
+`src/tracker/`, and it shares the Outlook bar, toasts, icons and look. How to run it, and how to put it on a server,
+is in [`docs/tracker-three/WEB.md`](../docs/tracker-three/WEB.md).
+
 ## DNS Dig
 
 The screen is the desktop DNS Dig's: Name, Type, **Dig** and **Stop**, then the server, the timeout and the
@@ -164,6 +174,7 @@ plain static server nothing answers there, and that's all.
 ```
 web/
   index.html            the page
+  tracker/index.html    Tracker Three's page, served by its own server (dframework-tracker-web)
   scripts/
     sync-assets.mjs     copies Erin's icons and Disk Doctor in from the rest of the repository
   src/
@@ -183,6 +194,8 @@ web/
     shell/              the Outlook bar, breadcrumbs, command palette, toasts, switch, and Local / In-browser
     screens/            Welcome, Toasts, Icons, DNS Dig, Signature Manager, Certificate Inspector, Disk Doctor,
                         and an App Deck's Admin screens
+    tracker/            Tracker Three: its server's API (api.ts), the shell (splash, login, bar, About,
+                        reports) and PageView, which draws each page the server describes
 ```
 
 **Erin's icons aren't copied into the repository twice.** Before `dev`, `build` and `test`, npm runs
