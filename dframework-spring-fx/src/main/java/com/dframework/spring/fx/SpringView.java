@@ -17,8 +17,6 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
-import javafx.scene.text.Font;
-import javafx.scene.text.Text;
 
 import com.dframework.fx.theme.FxTheme;
 import com.dframework.fx.theme.FxThemeManager;
@@ -108,7 +106,13 @@ final class SpringView extends BorderPane {
         VBox bottom = new VBox(4, says, code);
         bottom.setPadding(new Insets(8, 0, 0, 0));
         // As tall as the longest step's words and code at this width, so the picture keeps its size.
-        bottom.widthProperty().addListener((o, was, now) -> bottom.setMinHeight(room(now.doubleValue())));
+        // Measured with the labels themselves, in the fonts their style gives them, so it's right whatever the
+        // system's fonts; again when the width or a font changes.
+        Runnable fit = () -> bottom.setMinHeight(room(bottom.getWidth() - bottom.getInsets().getLeft()
+                - bottom.getInsets().getRight()) + bottom.getInsets().getTop() + bottom.getInsets().getBottom());
+        bottom.widthProperty().addListener((o, was, now) -> fit.run());
+        says.fontProperty().addListener((o, was, now) -> fit.run());
+        code.fontProperty().addListener((o, was, now) -> fit.run());
 
         setTop(top);
         setCenter(picture);
@@ -122,25 +126,32 @@ final class SpringView extends BorderPane {
         show(0);
     }
 
-    /** The height under the picture the longest step's words and code take at {@code width}, with their gaps. */
+    /**
+     * The height the longest step's words and code take at {@code width}, with the gap between them: each step's put
+     * in the labels in turn and their own preferred heights taken, then the step shown put back.
+     */
     private double room(double width) {
+        if (width <= 0) {
+            return 0;
+        }
+        String saying = says.getText();
+        String coding = code.getText();
         double most = 0;
         for (SpringTour.Part part : place.parts()) {
             for (SpringTour.Step step : part.steps()) {
-                double words = measure(step.text(), says.getFont(), width);
-                double line = measure(step.code().map(c -> SpringText.IN_CODE + ": " + c).orElse(" "), code.getFont(),
-                        width);
-                most = Math.max(most, words + line);
+                says.setText(step.text());
+                code.setText(codeLine(step));
+                most = Math.max(most, says.prefHeight(width) + code.prefHeight(width));
             }
         }
-        return Math.ceil(most) + 4 + 8 + 2;
+        says.setText(saying);
+        code.setText(coding);
+        return Math.ceil(most) + 4 + 1;
     }
 
-    private static double measure(String words, Font font, double width) {
-        Text text = new Text(words);
-        text.setFont(font);
-        text.setWrappingWidth(Math.max(1, width));
-        return text.getLayoutBounds().getHeight();
+    /** The step's line of code as shown, or a space, so a step without one keeps its line. */
+    private static String codeLine(SpringTour.Step step) {
+        return step.code().map(c -> SpringText.IN_CODE + ": " + c).orElse(" ");
     }
 
     private void redraw() {
@@ -178,7 +189,7 @@ final class SpringView extends BorderPane {
         SpringTour.Step step = place.step();
         heading.setText(SpringText.stepHeading(place));
         says.setText(step.text());
-        code.setText(step.code().map(c -> SpringText.IN_CODE + ": " + c).orElse(""));
+        code.setText(codeLine(step));
         back.setDisable(!place.hasBack());
         next.setDisable(!place.hasNext());
         startAgain.setDisable(!place.hasBack());
