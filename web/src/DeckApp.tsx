@@ -23,6 +23,7 @@ import { DigScreen } from './screens/DigScreen';
 import { CertsScreen } from './screens/CertsScreen';
 import { SigScreen } from './screens/SigScreen';
 import { EscapeScreen } from './screens/EscapeScreen';
+import { SpringScreen } from './screens/SpringScreen';
 import { RelativityScreen } from './screens/RelativityScreen';
 import { PluginPreview } from './screens/DiskDoctor';
 import type { ScreenProps } from './screens/screen';
@@ -34,6 +35,7 @@ const LIVE: Record<string, (props: ScreenProps) => ReactNode> = {
   'com.dframework.certs': (props) => <CertsScreen {...props} />,
   'com.dframework.relativity': (props) => <RelativityScreen {...props} />,
   'com.dframework.escape': (props) => <EscapeScreen {...props} />,
+  'com.dframework.spring': (props) => <SpringScreen {...props} />,
 };
 
 const ADMIN_ITEMS: Record<AdminId, { title: string; iconId: string }> = {

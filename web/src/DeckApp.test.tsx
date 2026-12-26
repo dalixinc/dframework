@@ -103,6 +103,18 @@ describe('DeckApp', () => {
     expect(screen.queryByText('Preview')).toBeNull();
   });
 
+  it('shows Spring and Spring Boot live, the tutorial itself', async () => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+    await open(readApplet(diskDoctorText.replace('{"plugin": "com.dframework.apps"}',
+      '{"plugin": "com.dframework.apps"}, {"plugin": "com.dframework.spring"}')));
+    fireEvent.click(bar().getByRole('button', { name: 'Tools' }));
+    fireEvent.click(bar().getByRole('button', { name: 'Spring and Spring Boot' }));
+    await act(async () => {});
+    expect(window.location.hash).toBe('#/com.dframework.spring');
+    expect(screen.getByText('Step 1 of 10: The application context starts')).toBeTruthy();
+    expect(screen.queryByText('Preview')).toBeNull();
+  });
+
   it('shows Signature Manager live, In-browser on a static server', async () => {
     await open(withDig);
     fireEvent.click(bar().getByRole('button', { name: 'Tools' }));

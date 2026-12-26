@@ -99,6 +99,17 @@ class WebLauncherTest {
     }
 
     @Test
+    void springsTourChangedSinceTheBuildNeedsABuildToo() throws IOException {
+        Path start = demoFolder(true);
+        assertThat(((WebLauncher.Built) WebLauncher.find(List.of(start))).changed()).isEmpty();
+        Path tour = repo.resolve("dframework-spring-core/src/main/resources/com/dframework/spring/tour.txt");
+        Files.createDirectories(tour.getParent());
+        Files.writeString(tour, "part p | A part | About it.\n");
+        Files.setLastModifiedTime(tour, FileTime.from(Instant.now().plusSeconds(10)));
+        assertThat(((WebLauncher.Built) WebLauncher.find(List.of(start))).changed()).contains(tour);
+    }
+
+    @Test
     void saysHowToBuildItIfItIsNotBuilt() throws IOException {
         Path start = demoFolder(false);
         WebLauncher.Found found = WebLauncher.find(List.of(start));
