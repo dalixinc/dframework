@@ -26,7 +26,7 @@ val compileReports = tasks.register<JavaExec>("compileReports") {
     inputs.dir(designs)
     outputs.dir(compiledReports)
     classpath = reportCompiler.runtimeClasspath
-    mainClass.set("com.dframework.tracker.build.CompileReports")
+    mainClass.set("com.dframework.tracker.reportcompiler.CompileReports")
     args(designs.asFile.absolutePath, compiledReports.get().dir("com/dframework/tracker/report").asFile.absolutePath)
 }
 
