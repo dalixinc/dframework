@@ -62,11 +62,12 @@ containing a sortable, searchable table with a live row count.
 32. [Special Relativity](#32-special-relativity)
 33. [Escape Velocity](#33-escape-velocity)
 34. [Spring and Spring Boot](#34-spring-and-spring-boot)
-35. [Building tool plugins: `CommandRunner`, `DCommandPane`, `DExplainPane`](#35-building-tool-plugins-commandrunner-dcommandpane-dexplainpane)
-36. [Resources: `DResources`](#36-resources-dresources)
-37. [DFramework Web: the dframework look in a browser](#37-dframework-web-the-dframework-look-in-a-browser)
-38. [Putting it together](#38-putting-it-together)
-39. [Tips, rules and FAQ](#39-tips-rules-and-faq)
+35. [Orbits](#35-orbits)
+36. [Building tool plugins: `CommandRunner`, `DCommandPane`, `DExplainPane`](#36-building-tool-plugins-commandrunner-dcommandpane-dexplainpane)
+37. [Resources: `DResources`](#37-resources-dresources)
+38. [DFramework Web: the dframework look in a browser](#38-dframework-web-the-dframework-look-in-a-browser)
+39. [Putting it together](#39-putting-it-together)
+40. [Tips, rules and FAQ](#40-tips-rules-and-faq)
 
 ---
 
@@ -110,7 +111,7 @@ repositories {
     mavenCentral()
 }
 dependencies {
-    implementation("com.dframework:dframework-swing:4.4.21")
+    implementation("com.dframework:dframework-swing:4.4.22")
 }
 ```
 
@@ -119,7 +120,7 @@ dependencies {
 <dependency>
     <groupId>com.dframework</groupId>
     <artifactId>dframework-swing</artifactId>
-    <version>4.4.21</version>
+    <version>4.4.22</version>
 </dependency>
 ```
 
@@ -192,6 +193,7 @@ Spectrum Jewels ([§35](#icons-dicons-swingicons-fxicons)):
 | **Tutorials** | Special Relativity | A visual tutorial of Einstein's special relativity: type a speed, as a fraction of the speed of light, and see a moving rocket shorten and a moving clock slow down, with the Lorentz factor and graphs against speed (both demos) |
 | | Escape Velocity | A visual tutorial of escape velocity: choose Earth, the Moon or Mars and the speed a rocket has when its engines stop, and see whether it falls back or keeps going away, with its path and a graph of its height against time (both demos) |
 | | Spring and Spring Boot | A visual tutorial of Spring, Spring Boot and Spring Cloud Data Flow: step through a web request, what Spring Boot adds, a stream and a task, with the parts at work lit up and the code that does it (both demos) |
+| | Orbits | A visual tutorial of orbits: choose Earth, the Moon or Mars, a height and the sideways speed a rocket has when its engines stop, and see it fall back, go round in a circle or an ellipse, or leave on a parabola or a hyperbola, with both speeds marked |
 | **Web** | DFramework Web | The browser version, in the repository's `web/` folder: served on this computer and opened in your browser (both demos) |
 
 Things to try:
@@ -301,6 +303,12 @@ Things to try:
   42 from the browser to the database and back. Halfway, switch to **3. Data
   Flow: stream** and step it, then back to **1. Spring**: it's where you
   left it. Open **How it works** and keep stepping: *Where you are* follows.
+- **Tutorials › Orbits**: at 400 kilometres above Earth and 7 kilometres a
+  second the rocket falls back. Drag the speed slider slowly to the right:
+  it lands further and further round, until **7.67** makes a circle. Keep
+  going and the circle stretches into an ellipse, then breaks open past
+  10.85. Press **Set to circular orbital speed**, then drag the height up:
+  higher orbits are slower, and take longer.
 - **Web › DFramework Web**, then **Cartridges › Certificate Inspector**: with
   **Local**, inspect `github.com` as the desktop does. Switch to
   **In-browser** and paste a certificate instead. On **Signature Manager**'s
@@ -320,7 +328,7 @@ Things to try:
   opens it in your browser. Closing the demo stops it. Opened this way, its
   Cartridges can choose **Local**, which does the work on this computer
   through the demo. See
-  [chapter 37](#37-dframework-web-the-dframework-look-in-a-browser).
+  [chapter 38](#38-dframework-web-the-dframework-look-in-a-browser).
 - **Help › About DFramework**: the library's version, also at the right of
   the status bar.
 
@@ -1137,7 +1145,7 @@ focused box.
   menu.
 - **An App Deck's** About item is named for it, such as *About Disk Doctor*,
   and opens its own About box.
-- **DFramework Web:** see [Using it](#using-it) in chapter 37.
+- **DFramework Web:** see [Using it](#using-it) in chapter 38.
 
 Install it once, on the window. A screen can then add its own items for the
 place under the pointer. They go above Command palette and About; an inner
@@ -2783,7 +2791,7 @@ Certificate Inspector**, with the same table and details. It has two modes:
 
 A web page can't open a connection to a server and read its certificates,
 which is why inspecting a server needs Local. See
-[chapter 37](#local-and-in-browser).
+[chapter 38](#local-and-in-browser).
 
 ```java
 // The engine, without a user interface:
@@ -3911,7 +3919,115 @@ System.out.println(SpringTour.part("task").steps().size());     // 8
 
 ---
 
-## 35. Building tool plugins: `CommandRunner`, `DCommandPane`, `DExplainPane`
+## 35. Orbits
+
+**Orbits** is the fourth entry under **Tutorials**, after Spring and Spring
+Boot, in both demos and in DFramework Web. It follows Escape Velocity, which
+showed the speed needed to leave a planet, and shows that an orbit is
+falling around a planet. Once the engines stop, the rocket is always falling
+towards the planet, but it's also moving sideways fast enough that the
+planet curves away beneath it, so it keeps missing the ground.
+
+**The choices.** Pick **Earth**, **The Moon** or **Mars** under **Planet**.
+Type the height beside **Height above the surface, in kilometres**: `400`,
+`35,786` or `35 786`, `400 km` or `400 kilometres`, from 0 to 100,000. A
+comma followed by three digits marks thousands; otherwise it's the decimal
+mark, as in `0,5`. Type the speed beside **Sideways speed when the engines
+stop, in kilometres a second**, the same way as in Escape Velocity: `7`,
+`7.7`, `7,7`, `7 km/s`, from 0 to 100. The engines stop while the rocket is
+moving sideways, parallel to the ground. Each has a slider too: the height's
+goes from 0 to twice the planet's radius in steps of 10 kilometres, and the
+speed's from 0 to 1.6 times escape velocity at that height, in steps of 10
+metres a second. A new planet keeps the height and speed. **Set to circular
+orbital speed** and **Set to escape velocity** make the speed exactly one or
+the other at that height. Anything that isn't a height or a speed says why
+in red, such as *"high" isn't a height. Type a number of kilometres, such as
+400 or 35,786.*, and the pictures keep the last ones.
+
+Under them, in words:
+- **Both speeds at that height**: *400 kilometres above Earth: circular
+  orbital speed 7.67, escape velocity 10.85 kilometres a second*.
+- **The path the speed gives**, and what that means:
+
+| The speed is | The path | What happens |
+|---|---|---|
+| Below the circular orbital speed | Curves down and meets the planet | The rocket falls back: *It lands 5,171 kilometres round the planet, 13 minutes after its engines stopped* (7 kilometres a second, 400 kilometres above Earth) |
+| Below it, but high up | A smaller ellipse, lowest on the far side | High enough above the planet, a little too slow still misses the ground, and comes back round. 3,000 kilometres above the Moon at 0.8 kilometres a second, its lowest point is 385 kilometres up |
+| At the circular orbital speed | A circle | It stays at the same height all the way round: 92 minutes an orbit at 400 kilometres above Earth |
+| Between the circular orbital speed and escape velocity | An ellipse, highest on the far side | It goes round and comes back to where its engines stopped: at 9.5 kilometres a second, it swings out to 15,860 kilometres, every 4 hours 50 minutes |
+| At escape velocity | A parabola | It leaves, slower and slower, and never comes back |
+| Above escape velocity | A hyperbola | It leaves faster, and keeps some speed far away: 5.12 kilometres a second, from 12 |
+
+Within 5 metres a second of either speed counts as at it, so typing it as
+shown, or pressing its button, gives the circle or the parabola.
+
+**The pictures**, side by side, on one screen with no scrolling at
+1000×640:
+
+| Picture | Shows |
+|---|---|
+| **The rocket's path after its engines stop** | The planet, to scale, and a dashed circle at the height the engines stop. The rocket is at the top, *Engines stop here*, pointing right, and its path goes on from there: down to a cross marked *Lands*, round the planet once, with its far side marked *Highest:* or *Lowest:*, or away with an arrow, *Leaves, never comes back*. A long ellipse is cut at five times the starting distance. Under it, what happens, in a sentence |
+| **Height against time, after the engines stop** | The rocket's height above the surface against time, for the speed chosen, as a solid line; a dashed line at the starting height, which is what the circular orbital speed gives; and a dashed curve for escape velocity from that height, all three named in a key. Falling back, the graph runs until it lands; going round, for one orbit, with the far side marked; leaving, for one circular orbit's time |
+
+Under the pictures, the formulas, with every letter said in words:
+*Circular orbital speed = √(G × M ÷ r), and escape velocity = √(2 × G × M ÷
+r), √2, about 1.414, times as fast. G is the gravitational constant, M is the
+planet's mass, and r is the distance from the planet's centre: its radius
+plus the height. This ignores air resistance.*
+
+**How it works**, beside the two buttons, opens a short background in a
+window of its own, and **Close** or Escape closes it again. It covers:
+- **an orbit is falling:** the rocket is always falling, and its sideways
+  speed makes it miss, with Newton's cannon on a mountain;
+- **what circular orbital speed is,** with the formula and every letter in
+  it said in words, and about 7.8 kilometres a second and an hour and a half
+  an orbit from low Earth orbit;
+- **why a slower rocket falls back,** and why one high up can miss;
+- **why a faster rocket's path is an ellipse:** it climbs, slows down, and
+  falls back in to where it started;
+- **why escape velocity is about 1.414 times circular orbital speed:**
+  leaving takes twice the energy of motion a circular orbit has, and twice
+  the energy needs √2 times the speed. From low Earth orbit it's about 11.0
+  kilometres a second; the 11.2 often quoted is from Earth's surface;
+- **what the tutorial leaves out:** air, the planet's spin and shape, and
+  engines that stop at an angle;
+- **for the planet, height and speed you chose:** both formulas worked
+  through, such as √(6.674 × 10⁻¹¹ × 5.972 × 10²⁴ ÷ 6,771,000) = 7,673
+  metres a second, and √2 × 7,673 = 10,851, at 400 kilometres above Earth.
+
+The window doesn't block the screen behind it, so you can change the planet,
+the height or the speed while it's open, and its last section follows. It's
+also in the command palette, as **Set to Circular Orbital Speed**, **Set to
+Escape Velocity** and **How Orbits Work**.
+
+It comes for Swing (`dframework-orbits`) and JavaFX (`dframework-orbits-fx`),
+which share one engine (`dframework-orbits-core`). Its planets and the speed
+read from what's typed are Escape Velocity's, and it draws with Special
+Relativity's pen and uses its drawing panel and How it works window, so the
+tutorials look alike, in the theme's colours, light or dark. Its icon, for
+now, is the `refresh` arrows going round, until Erin draws an orbit.
+
+It works in **DFramework Web** too, under *Tutorials*, and live in a web App
+Deck. Its background is read from the desktop's own file, so all three say
+the same. Nothing it does is written to the audit log, because it changes
+nothing.
+
+```java
+// The engine, without a user interface.
+Orbit orbit = new Orbit(Planet.EARTH, 400_000, 7_000);   // 400 kilometres up, 7 kilometres a second
+System.out.println(orbit.circularSpeed());     // about 7,673 metres a second
+System.out.println(orbit.escapeVelocity());    // √2 times that: about 10,851
+System.out.println(orbit.kind());              // FALLS_BACK
+System.out.println(orbit.timeToLand());        // about 13 minutes, in seconds
+Orbit ellipse = orbit.withSpeed(9_500);
+System.out.println(ellipse.kind());            // ELLIPSE
+System.out.println(ellipse.highestPoint());    // about 15,860,000 metres, on the far side
+OrbitHeightInput.read("35,786 km").metres();   // a height, from what's typed
+```
+
+---
+
+## 36. Building tool plugins: `CommandRunner`, `DCommandPane`, `DExplainPane`
 
 DNS Dig and the Git Browser are built from three library components, ready
 for your own command-line tools.
@@ -3973,7 +4089,7 @@ report failures with `DToast.error(body, ...)`.
 
 ---
 
-## 36. Resources: `DResources`
+## 37. Resources: `DResources`
 
 Icons and text load from the **classpath**, so they work the same from an
 IDE, a jar or an installer:
@@ -3991,8 +4107,8 @@ DFramework's own text, such as dialog titles and validation messages, is in
 ### The version: `DFramework.version()`
 
 ```java
-String v = DFramework.version();               // "4.4.21"
-JLabel about = new JLabel(DFramework.nameAndVersion());   // "DFramework 4.4.21"
+String v = DFramework.version();               // "4.4.22"
+JLabel about = new JLabel(DFramework.nameAndVersion());   // "DFramework 4.4.22"
 ```
 
 The build stamps the version from `gradle.properties` into the jar, so it
@@ -4071,7 +4187,7 @@ what each icon is for.
 
 ---
 
-## 37. DFramework Web: the dframework look in a browser
+## 38. DFramework Web: the dframework look in a browser
 
 DFramework Web is a sibling of the two demos that runs in a web browser. It's
 in the repository's `web/` folder, built with React and TypeScript, using
@@ -4095,6 +4211,7 @@ some can do more on this computer when a demo serves the page: see
 | Tutorials | Special Relativity | The desktop's tutorial: the speed, the Lorentz factor, the rocket and clocks, the two graphs and How it works |
 | | Escape Velocity | The desktop's tutorial: the planet, the speed when the engines stop, the path, the height graph and How it works |
 | | Spring and Spring Boot | The desktop's tutorial: the four parts, the picture to step through, and How it works |
+| | Orbits | The desktop's tutorial: the planet, the height and sideways speed, both speeds, the path round the planet, the height graph and How it works |
 | App Decks | Disk Doctor | `applets/disk-doctor.json`, the same file the demos run, read-only, with sample data |
 
 ### Build it
@@ -4121,10 +4238,10 @@ else, it says it can't find a lock file.
   app isn't built yet, run the two commands above and press **Look again**.
   If it was built before the latest changes, after a `git pull` say, the
   screen says so: the page would be the old version. That includes a change
-  to Special Relativity's or Escape Velocity's background, or to Spring and
-  Spring Boot's tour or background, which the build reads from the desktop's
-  engines. Run `npm run build` again. The version on the page's status bar, such as **DFramework Web
-  4.4.21**, shows which build you have.
+  to Special Relativity's, Escape Velocity's or Orbits' background, or to
+  Spring and Spring Boot's tour or background, which the build reads from the
+  desktop's engines. Run `npm run build` again. The version on the page's status bar, such as **DFramework Web
+  4.4.22**, shows which build you have.
 - **While changing it:** `npm run dev` in `web/`, then open the address Vite
   prints, usually `http://localhost:5173/`. Changes show at once.
 - **Anywhere else:** `web/dist` is plain files, so any static web server
@@ -4222,13 +4339,13 @@ Local as well.
 
 ### Tests
 
-`npm test` in `web/` runs its 218 tests. GitHub runs `npm ci`, `npm test` and
+`npm test` in `web/` runs its 233 tests. GitHub runs `npm ci`, `npm test` and
 `npm run build` too, as the **web** check, when a pull request changes `web/`,
 Erin's icons or `applets/`.
 
 More, including how it's put together, is in `web/README.md`.
 
-## 38. Putting it together
+## 39. Putting it together
 
 A small but complete application using most of the framework:
 
@@ -4288,7 +4405,7 @@ public final class Tracker {
 
 ---
 
-## 39. Tips, rules and FAQ
+## 40. Tips, rules and FAQ
 
 **Do I have to use the Swing event thread?**
 Yes, as with all Swing: create and change components on the event dispatch
