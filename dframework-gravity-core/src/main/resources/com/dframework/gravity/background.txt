@@ -1,0 +1,40 @@
+# What general relativity adds to special relativity
+Special relativity, from 1905, is about how space and time look to people moving steadily past each other: moving clocks run slower, and moving things are shorter. It leaves gravity out.
+General relativity, which Albert Einstein finished in 1915, brings gravity in. It says that gravity is not a force pulling across space, as Isaac Newton described it, but the shape of space and time themselves. Mass and energy curve spacetime, and anything falling freely, a dropped ball, a planet in orbit, even light, follows the straightest path it can through that curved spacetime.
+
+# The equivalence principle
+Picture yourself in a closed lift with no windows. If the lift is standing on Earth, a ball you let go falls to the floor. If the lift is far from any planet, and a rocket speeds it up by 9.81 metres a second, every second, the ball you let go keeps the speed it had while the floor rushes up to meet it. It meets the floor in exactly the same way.
+Inside the lift you cannot tell the two apart, by any experiment. Einstein called this the happiest thought of his life. It means that gravity and acceleration are the same thing, and that someone falling freely, like an astronaut in orbit, feels no gravity at all.
+
+# Why gravity is curved spacetime
+If falling freely feels like no force at all, a falling ball isn't being pushed off its course: it's going as straight as it can. Its path looks curved because spacetime itself is curved by the planet's mass.
+The tutorial pictures this as a flat grid dipped around a mass. Something moving across the flat grid goes straight. On the dipped grid, the straightest path it can take curves round the mass. More mass makes a deeper dip and a bigger curve. That curving is what we feel as gravity, and an orbit is the same thing: a planet going as straight as it can round the Sun.
+The picture is only a sketch. Real spacetime has four dimensions, three of space and one of time, and much of what we feel as gravity on Earth comes from time being curved, not space.
+
+# Why light bends
+Light follows curved spacetime too, so starlight passing close to the Sun bends towards it. Seen from Earth, the star appears slightly further from the Sun than it really is.
+= bend = 4 × G × M ÷ (c × c × b)
+where:
+- G is the gravitational constant, 6.674 × 10⁻¹¹ cubic metres per kilogram per second squared
+- M is the Sun's mass, in kilograms
+- c is the speed of light, 299,792,458 metres a second
+- b is how close the light passes to the Sun's centre, in metres
+The bend comes out in radians. At the Sun's edge it is about 1.75 seconds of arc. A second of arc is a 3,600th of a degree, so 1.75 is about the width of a coin seen from 3 kilometres away. Newton's gravity, treating light as tiny falling particles, would give only half as much.
+The Sun's glare hides the stars near it, except during a total eclipse, when the Moon covers the Sun. During the eclipse of 29 May 1919, expeditions led by Arthur Eddington and Frank Dyson photographed stars near the Sun from Príncipe, an island off West Africa, and from Sobral in Brazil. The stars had moved by about Einstein's amount, and general relativity became world news.
+
+# Why a clock lower down runs slower
+Time is curved by mass too. A clock deeper in a gravitational field runs slower than a clock higher up. For a clock at a distance from the centre of a planet, compared with a clock far away:
+= rate = √(1 − 2 × G × M ÷ (r × c × c))
+where:
+- the rate is how fast the clock runs, compared with a clock far away
+- G is the gravitational constant
+- M is the planet's mass, in kilograms
+- r is the distance from the planet's centre, in metres: its radius plus the height
+- c is the speed of light
+Closer to the planet, r is smaller, so the rate is lower and the clock is slower. On Earth the difference is tiny: a clock at the surface loses only about 0.7 parts in a billion on a clock far away. But it adds up. Satellite navigation's satellites orbit about 20,200 kilometres up, where their clocks gain about 45 microseconds a day on clocks on the ground. Their speed, by special relativity, slows them by about 7 microseconds a day, so together they gain about 38. Light travels about 11 kilometres in 38 microseconds, so without allowing for relativity, satellite navigation would be about 11 kilometres out after a day. Their clocks are set to run slightly slow before they're launched.
+
+# What the tutorial leaves out
+- The lift is small, and only for a short time. Over a larger space, gravity's pull changes direction and strength, and the difference between a planet and a rocket begins to show.
+- The grids are a sketch of space only, drawn deeper for a larger mass, not to scale.
+- The light bending is drawn far larger than it is, and only for the Sun.
+- The clocks are Earth's only, ignoring its spin and the clocks' own speed, which special relativity adds.
