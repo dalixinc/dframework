@@ -32,7 +32,8 @@ public final class PluginEnvironment {
 
     /** Sorts plugins as hosts list them: by category, then by name ignoring case. */
     public static final Comparator<Plugin> ORDER =
-            Comparator.comparing(Plugin::category).thenComparing(Plugin::name, String.CASE_INSENSITIVE_ORDER);
+            Comparator.comparing(Plugin::category).thenComparingInt(Plugin::order)
+                    .thenComparing(Plugin::name, String.CASE_INSENSITIVE_ORDER);
 
     private static final String OFF = "off";
 

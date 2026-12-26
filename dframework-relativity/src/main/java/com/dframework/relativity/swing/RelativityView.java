@@ -3,12 +3,9 @@ package com.dframework.relativity.swing;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
-import java.awt.Container;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridLayout;
-import java.util.ArrayList;
-import java.util.List;
 
 import javax.swing.BorderFactory;
 import javax.swing.Box;
@@ -206,38 +203,7 @@ final class RelativityView extends JPanel {
      */
     @Override
     public void doLayout() {
-        for (int pass = 0; pass < 3; pass++) {
-            super.doLayout();
-            for (Component child : getComponents()) {
-                layOutAll(child);
-            }
-            List<WrappedText> cut = wrapped(this).stream().filter(WrappedText::cutShort).toList();
-            if (cut.isEmpty()) {
-                return;
-            }
-            cut.forEach(WrappedText::invalidateUpwards);
-        }
-    }
-
-    private static void layOutAll(Component c) {
-        if (c instanceof Container container) {
-            container.doLayout();
-            for (Component child : container.getComponents()) {
-                layOutAll(child);
-            }
-        }
-    }
-
-    private static List<WrappedText> wrapped(Component c) {
-        List<WrappedText> found = new ArrayList<>();
-        if (c instanceof WrappedText text) {
-            found.add(text);
-        } else if (c instanceof Container container) {
-            for (Component child : container.getComponents()) {
-                found.addAll(wrapped(child));
-            }
-        }
-        return found;
+        WrappedText.layOut(this, super::doLayout);
     }
 
     /** Opens How it works, or brings it to the front, at the speed shown. */

@@ -11,17 +11,17 @@ import com.dframework.fx.theme.FxThemeManager;
 import com.dframework.relativity.Pen;
 
 /**
- * One of Special Relativity's pictures or graphs, drawn by the shared {@code Drawings} on a canvas the size of the
+ * One of a tutorial's pictures or graphs, drawn with the shared {@code Pen} on a canvas the size of the
  * region. Its colours and font are a hidden label's, so they follow the theme, and it draws again when they change.
  */
-final class FxDrawing extends Region {
+public final class FxDrawing extends Region {
 
     /** The accent when there's no theme yet. */
     private static final Color ACCENT = Color.web("#3B82F6");
 
     /** What draws it, given a pen and the size. */
     @FunctionalInterface
-    interface Painter {
+    public interface Painter {
         void paint(Pen pen, double width, double height);
     }
 
@@ -30,7 +30,7 @@ final class FxDrawing extends Region {
     // Never shown: CSS gives it the theme's text colour and font, which the drawing uses.
     private final Label style = new Label();
 
-    FxDrawing(Painter painter) {
+    public FxDrawing(Painter painter) {
         this.painter = painter;
         style.setManaged(false);
         style.setVisible(false);
@@ -53,7 +53,7 @@ final class FxDrawing extends Region {
     }
 
     /** Draws it again, at its size, in the theme's colours. */
-    void draw() {
+    public void draw() {
         double width = canvas.getWidth();
         double height = canvas.getHeight();
         canvas.getGraphicsContext2D().clearRect(0, 0, width, height);

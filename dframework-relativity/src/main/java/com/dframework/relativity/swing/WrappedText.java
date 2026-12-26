@@ -7,6 +7,8 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
+import java.awt.Component;
+import java.awt.Container;
 import java.util.List;
 
 import javax.accessibility.AccessibleContext;
@@ -21,7 +23,7 @@ import com.dframework.relativity.Pen;
  * A sentence that wraps to the width it's given, and asks for the height that takes, so it's never cut short. Its
  * lines are broken where {@code Drawings} breaks the pictures' captions.
  */
-final class WrappedText extends JComponent {
+public final class WrappedText extends JComponent {
 
     private static final long serialVersionUID = 1L;
 
@@ -31,17 +33,17 @@ final class WrappedText extends JComponent {
     private transient Color colour;
     private int lines = 1;
 
-    WrappedText(String text, Pen.Ink ink) {
+    public WrappedText(String text, Pen.Ink ink) {
         this.text = text;
         this.ink = ink;
     }
 
-    String text() {
+    public String text() {
         return text;
     }
 
     /** Shows {@code newText}, in {@code newColour}, or in the ink's colour if that's null. */
-    void show(String newText, Color newColour) {
+    public void show(String newText, Color newColour) {
         text = newText;
         colour = newColour;
         lines = lines(getWidth());
@@ -113,7 +115,7 @@ final class WrappedText extends JComponent {
      * Marks it and every parent out of date, as far as the window. Swing's own invalidate() stops at a parent
      * that is already out of date, which can leave a layout's remembered sizes, such as BoxLayout's, in place.
      */
-    void invalidateUpwards() {
+    public void invalidateUpwards() {
         for (java.awt.Container c = this; c != null; c = c.getParent()) {
             c.invalidate();
             if (c instanceof java.awt.Window) {
@@ -123,12 +125,12 @@ final class WrappedText extends JComponent {
     }
 
     /** Whether it has less height than its sentence takes at its width. */
-    boolean cutShort() {
+    public boolean cutShort() {
         return getWidth() > 0 && getHeight() < heightAt(getWidth());
     }
 
     /** The height the sentence takes at {@code width}. */
-    int heightAt(int width) {
+    public int heightAt(int width) {
         return (int) Math.ceil(lines(width) * measuring().lineHeight());
     }
 
@@ -166,5 +168,46 @@ final class WrappedText extends JComponent {
         } finally {
             g.dispose();
         }
+    }
+
+    /**
+     * Lays {@code screen} out with {@code layout}, its own {@code super.doLayout()}, then again if a wrapped sentence's
+     * new width gave it more lines than its height holds, so no sentence is ever cut short, whatever the font: the
+     * heights depend on the widths the first pass gave. A screen with wrapped sentences calls it from its
+     * {@code doLayout()}.
+     */
+    public static void layOut(Container screen, Runnable layout) {
+        for (int pass = 0; pass < 3; pass++) {
+            layout.run();
+            for (Component child : screen.getComponents()) {
+                layOutAll(child);
+            }
+            List<WrappedText> cut = all(screen).stream().filter(WrappedText::cutShort).toList();
+            if (cut.isEmpty()) {
+                return;
+            }
+            cut.forEach(WrappedText::invalidateUpwards);
+        }
+    }
+
+    private static void layOutAll(Component c) {
+        if (c instanceof Container container) {
+            container.doLayout();
+            for (Component child : container.getComponents()) {
+                layOutAll(child);
+            }
+        }
+    }
+
+    private static List<WrappedText> all(Component c) {
+        List<WrappedText> found = new java.util.ArrayList<>();
+        if (c instanceof WrappedText text) {
+            found.add(text);
+        } else if (c instanceof Container container) {
+            for (Component child : container.getComponents()) {
+                found.addAll(all(child));
+            }
+        }
+        return found;
     }
 }

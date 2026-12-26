@@ -28,17 +28,24 @@ import com.dframework.relativity.RelativityBackground.Section;
 /**
  * The How it works window, for JavaFX: how special relativity works, its equations and the Lorentz factor, ending
  * with the equations at the speed chosen. It doesn't block the screen behind it, so the speed can change while
- * it's open, and its last section follows. It takes the theme of the window it opens from.
+ * it's open, and its last section follows. It takes the theme of the window it opens from. Escape Velocity uses it
+ * too.
  */
-final class BackgroundWindow {
+public final class BackgroundWindow {
 
     private final Stage stage = new Stage();
     private final VBox sections = new VBox(4);
     private final ScrollPane scroll = new ScrollPane(sections);
     private final Button close = new Button("Close");
 
+    /** Special Relativity's. */
     BackgroundWindow(Window owner) {
-        stage.setTitle(RelativityBackground.TITLE);
+        this(owner, RelativityBackground.TITLE);
+    }
+
+    /** A window called {@code title}, over {@code owner}. */
+    public BackgroundWindow(Window owner, String title) {
+        stage.setTitle(title);
         stage.initModality(Modality.NONE);
         if (owner != null) {
             stage.initOwner(owner);
@@ -46,7 +53,7 @@ final class BackgroundWindow {
         sections.setPadding(new Insets(8, 14, 8, 14));
         sections.setFillWidth(true);
         scroll.setFitToWidth(true);
-        scroll.setAccessibleText(RelativityBackground.TITLE);
+        scroll.setAccessibleText(title);
         close.setOnAction(e -> stage.hide());
         close.setDefaultButton(true);
         close.setCancelButton(true);
@@ -74,38 +81,43 @@ final class BackgroundWindow {
 
     /** Shows the background, with its last section at {@code at}, keeping the place it was scrolled to. */
     void show(Relativity at) {
+        show(RelativityBackground.sections(at));
+    }
+
+    /** Shows {@code shown}, keeping the place it was scrolled to. */
+    public void show(List<Section> shown) {
         double scrolled = scroll.getVvalue();
-        sections.getChildren().setAll(nodes(RelativityBackground.sections(at)));
+        sections.getChildren().setAll(nodes(shown));
         scroll.setVvalue(scrolled);
     }
 
-    void open() {
+    public void open() {
         stage.show();
         stage.toFront();
     }
 
-    boolean isShowing() {
+    public boolean isShowing() {
         return stage.isShowing();
     }
 
-    void hide() {
+    public void hide() {
         stage.hide();
     }
 
-    void close() {
+    public void close() {
         stage.close();
     }
 
-    Stage stage() {
+    public Stage stage() {
         return stage;
     }
 
-    Button closeButton() {
+    public Button closeButton() {
         return close;
     }
 
     /** Every word it shows, a line each. */
-    String text() {
+    public String text() {
         return sections.getChildren().stream().filter(Label.class::isInstance).map(n -> ((Label) n).getText())
                 .collect(Collectors.joining("\n"));
     }

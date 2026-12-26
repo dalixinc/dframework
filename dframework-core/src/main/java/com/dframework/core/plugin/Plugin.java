@@ -40,6 +40,15 @@ public interface Plugin {
     }
 
     /**
+     * Where the plugin goes in its group: lower first, and plugins with the same order by name. 0, the default,
+     * puts it among the others by name; a tutorial that follows another, such as Escape Velocity after Special
+     * Relativity, says 1.
+     */
+    default int order() {
+        return 0;
+    }
+
+    /**
      * An image for navigation, ideally 32×32, usable by either toolkit (PNG or
      * GIF); {@code null} for none. Typically
      * {@code getClass().getResource("icon.png")}.

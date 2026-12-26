@@ -1,0 +1,26 @@
+# Speed, not engines
+A rocket leaves a planet because of the speed it reaches, not because its engines keep running. Once the engines stop, only gravity acts on it, pulling it back towards the planet's centre and slowing it down as it climbs.
+What happens next depends only on how fast it is going at that moment, and how high it is. If it is fast enough, gravity slows it down for ever but never stops it, and it never falls back. If it is slower, gravity stops it at some height, and brings it back.
+
+# What escape velocity is
+Escape velocity is the speed that is just enough. It is the speed at which a rocket's energy of motion exactly matches the energy gravity would take from it on the whole way out, to as far away as you like.
+= escape velocity = √(2 × G × M ÷ r)
+where:
+- G is the gravitational constant, 6.674 × 10⁻¹¹ cubic metres per kilogram per second squared: how strong gravity is everywhere
+- M is the planet's mass, in kilograms
+- r is the distance from the planet's centre, in metres: from the surface, the planet's radius
+- √ is the square root
+From Earth's surface, escape velocity is about 11.2 kilometres a second, about 40,000 kilometres an hour. It doesn't matter which way the rocket points, as long as it doesn't hit the planet on the way.
+
+# Why a slower rocket falls back
+Climbing away from a planet takes energy, and a rocket with its engines off only has the energy of its speed. As it climbs, gravity turns that speed into height. Below escape velocity, the speed runs out before gravity's pull has faded enough: the rocket stops, for a moment, at its highest point, and falls back the way it came. It lands at the same speed it left with.
+At exactly escape velocity, its speed and gravity's pull fade together, and it never quite stops. Above escape velocity, it has speed to spare, and it keeps some of it however far it goes.
+
+# Why it's lower from the Moon
+Escape velocity depends on the planet's mass and on how far its surface is from its centre. The Moon has about one eightieth of Earth's mass, and its radius is about a quarter of Earth's. Less mass means a weaker pull, so escape velocity from the Moon is about 2.4 kilometres a second, less than a quarter of Earth's. Mars, with about a tenth of Earth's mass and half its radius, is in between, at about 5.0 kilometres a second.
+That's why the Apollo astronauts could leave the Moon in a small lander, while leaving Earth took the huge Saturn V.
+
+# What the tutorial leaves out
+- Air: on Earth, air slows a rocket down, so a real rocket needs more than escape velocity at the surface. The Moon has no air, so there it is exact.
+- The planet's spin, and the pull of the Sun and other planets.
+- A rocket's engines usually run for minutes, high above the ground. Escape velocity is lower higher up, because r is bigger, so it's the speed at the place the engines stop that counts.
