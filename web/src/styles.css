@@ -614,11 +614,12 @@ table.dig-answers td:last-child { word-break: break-all; }
 
 /* Special Relativity: everything on one screen. The pictures take what the words leave. */
 /* The screen takes the height the breadcrumbs above it leave, so the pictures can share it. */
-.app-content:has(> .relativity-screen), .app-content:has(> .escape-screen), .app-content:has(> .spring-screen) {
+.app-content:has(> .relativity-screen), .app-content:has(> .escape-screen), .app-content:has(> .spring-screen),
+.app-content:has(> .orbits-screen) {
   display: flex;
   flex-direction: column;
 }
-.relativity-screen, .escape-screen, .spring-screen {
+.relativity-screen, .escape-screen, .spring-screen, .orbits-screen {
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -651,6 +652,8 @@ table.dig-answers td:last-child { word-break: break-all; }
 }
 .escape-speed-label { margin-left: 10px; }
 .escape-verdict { margin: 0; }
+/* Orbits: the same, with the two speeds at the page's size, so they keep to one line and leave the graph room. */
+.orbits-screen .relativity-factor { font-size: 1em; }
 /* Spring and Spring Boot: the parts, the picture taking what's left, and the step under it. */
 .spring-parts { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .spring-parts button[aria-pressed='true'] { background: var(--item-selected); font-weight: 600; }

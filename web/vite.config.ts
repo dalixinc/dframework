@@ -33,6 +33,12 @@ function springFile(name: string): string {
     `../dframework-spring-core/src/main/resources/com/dframework/spring/${name}`, import.meta.url), 'utf8');
 }
 
+// Orbits' background, the same way.
+function orbitsBackground(): string {
+  return readFileSync(new URL(
+    '../dframework-orbits-core/src/main/resources/com/dframework/orbits/background.txt', import.meta.url), 'utf8');
+}
+
 export default defineConfig({
   plugins: [react()],
   // Relative paths, so dist/ works at the root of a site or in any folder under it.
@@ -44,6 +50,7 @@ export default defineConfig({
     __ESCAPE_BACKGROUND__: JSON.stringify(escapeBackground()),
     __SPRING_TOUR__: JSON.stringify(springFile('tour.txt')),
     __SPRING_BACKGROUND__: JSON.stringify(springFile('background.txt')),
+    __ORBITS_BACKGROUND__: JSON.stringify(orbitsBackground()),
   },
   build: {
     outDir: 'dist',

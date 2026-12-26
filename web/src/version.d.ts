@@ -11,3 +11,6 @@ declare const __ESCAPE_BACKGROUND__: string;
 // Spring and Spring Boot's tour, tour.txt, and its background, background.txt, from dframework-spring-core.
 declare const __SPRING_TOUR__: string;
 declare const __SPRING_BACKGROUND__: string;
+
+// Orbits' background, background.txt from dframework-orbits-core, the same way.
+declare const __ORBITS_BACKGROUND__: string;

@@ -53,6 +53,9 @@ export const KNOWN_PLUGINS: KnownPlugin[] = [
   { id: 'com.dframework.spring', name: 'Spring and Spring Boot', iconId: 'services',
     description: 'A visual tutorial of Spring, Spring Boot and Spring Cloud Data Flow: step through a web request, a '
       + 'Spring Boot application, a stream and a task.' },
+  { id: 'com.dframework.orbits', name: 'Orbits', iconId: 'refresh',
+    description: 'A visual tutorial of orbits: choose a planet, a height and the sideways speed a rocket has when its '
+      + 'engines stop, and see whether it falls back, goes round, or leaves.' },
 ];
 
 export function knownPlugin(id: string): KnownPlugin | undefined {
