@@ -25,6 +25,7 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.prefs.Preferences;
 import javax.swing.JComboBox;
+import javax.swing.JDialog;
 import javax.swing.JTable;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
@@ -164,6 +165,20 @@ class TrackerCartridgeTest {
         });
         assertThat(made.get()).isNotNull();
         assertThat(made.get().report().getPages()).isNotEmpty();
+    }
+
+    @Test
+    void theLoginHasItsOwnTaskbarButtonAndOpensInFront() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            JDialog login = TrackerThreeApp.loginWindow();
+            try {
+                assertThat(login.getOwner()).isNull();   // an owned window gets no taskbar button on Windows
+                assertThat(login.isAlwaysOnTop()).isTrue();
+                assertThat(login.isModal()).isTrue();
+            } finally {
+                login.dispose();
+            }
+        });
     }
 
     @Test

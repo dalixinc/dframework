@@ -14,6 +14,8 @@ import com.dframework.tracker.TrackerInfo;
 import com.dframework.tracker.page.LoginPage;
 import com.dframework.tracker.report.Reports;
 import java.awt.BorderLayout;
+import java.awt.Dialog.ModalityType;
+import java.awt.Window;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.nio.file.Path;
@@ -43,6 +45,9 @@ public final class TrackerThreeApp {
     /** How long the splash stays, at the least, as Tracker Two's did. */
     static final int SPLASH_MILLIS = 2000;
 
+    /** How long the login is kept in front of every other window as it opens. */
+    static final int FRONT_MILLIS = 1000;
+
     private TrackerThreeApp() {
     }
 
@@ -60,6 +65,7 @@ public final class TrackerThreeApp {
     private static void start(Path deck) {
         ThemeManager.applyOrFallback(DTheme.FLAT_LIGHT, DTheme.METAL);
         JWindow splash = Branding.splash();
+        splash.setAlwaysOnTop(true);   // or it can open behind the window Tracker Three was started from
         splash.setVisible(true);
         long shown = System.currentTimeMillis();
         new SwingWorker<Tracker, Void>() {
@@ -88,8 +94,7 @@ public final class TrackerThreeApp {
     }
 
     private static void logIn(Tracker tracker, Path deck) {
-        JDialog dialog = new JDialog((JFrame) null, "Log in to " + TrackerInfo.NAME, true);
-        dialog.setName("login");
+        JDialog dialog = loginWindow();
         PageView view = new PageView(new LoginPage(tracker, session -> dialog.dispose()), outcome -> { });
         JPanel panel = new JPanel(new BorderLayout());
         JLabel logo = new JLabel(Branding.logo(260));
@@ -112,6 +117,28 @@ public final class TrackerThreeApp {
             System.exit(0);
         }
         openDeck(tracker, tracker.session().get(), deck);
+    }
+
+    /**
+     * The login's empty window. It's owned by no window at all: given a null frame, Swing uses a hidden one, and
+     * Windows then gives the login no taskbar button, so behind another window it can't be found. It also comes to the
+     * front as it opens, which Windows doesn't let a program started from a terminal do just by asking.
+     */
+    static JDialog loginWindow() {
+        JDialog dialog = new JDialog((Window) null, "Log in to " + TrackerInfo.NAME, ModalityType.APPLICATION_MODAL);
+        dialog.setName("login");
+        dialog.setAlwaysOnTop(true);
+        dialog.addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowOpened(WindowEvent e) {
+                dialog.toFront();
+                // In front once is enough: after that, other windows may cover it.
+                Timer timer = new Timer(FRONT_MILLIS, done -> dialog.setAlwaysOnTop(false));
+                timer.setRepeats(false);
+                timer.start();
+            }
+        });
+        return dialog;
     }
 
     /** Shows the App Deck for someone logged in, and gives back its window. */
@@ -157,7 +184,9 @@ public final class TrackerThreeApp {
 
     private static void fail(String what, Throwable e) {
         System.err.println(what + ": " + e.getMessage());
-        JOptionPane.showMessageDialog(null, e.getMessage(), what, JOptionPane.ERROR_MESSAGE);
+        JDialog dialog = new JOptionPane(e.getMessage(), JOptionPane.ERROR_MESSAGE).createDialog(null, what);
+        dialog.setAlwaysOnTop(true);   // it has no taskbar button, so it mustn't be hidden
+        dialog.setVisible(true);
         System.exit(1);
     }
 }
