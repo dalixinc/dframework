@@ -205,7 +205,7 @@ Tracker Three uses neither:
 - **Passwords.** Stored as PBKDF2 hashes, with a salt, and checked against the hash. At least 8 characters.
 - **Reports.** JasperReports, from designs in `src/main/reports`, compiled at build time. Swing shows them in JasperReports' viewer, which prints and saves them in several formats. JavaFX shows their pages, with Print and Save as web page. There's no PDF export yet: the PDF library JasperReports 7 uses isn't on Maven Central.
 
-**Not the demo's *Tracker 2* group.** The Swing demo already had a *Tracker 2* group (My Calls on a made-up call log, and placeholders for Log Call, Open Call and Time Sheet) and a *Classic Outlook Bar (Tracker 2)* look, from when DFramework's Outlook bar was first drawn after Tracker Two's. They stay as they are. Tracker Three is separate, and isn't in the demo.
+**Not the demo's *Tracker 2* group.** The Swing demo already had a *Tracker 2* group (My Calls on a made-up call log, and placeholders for Log Call, Open Call and Time Sheet) and a *Classic Outlook Bar (Tracker 2)* look, from when DFramework's Outlook bar was first drawn after Tracker Two's. Tracker Three is separate: the demos start it from their *App Decks* group. Since 4.4.26 the old *Tracker 2* group is gone, as Tracker Three does its job; the look stays, as DFramework's own history.
 
 ## Left for later
 

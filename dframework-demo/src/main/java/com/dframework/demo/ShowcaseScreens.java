@@ -116,7 +116,7 @@ final class ShowcaseScreens {
     /** Stand-in for a screen a real application would provide. */
     static JComponent placeholder(String group, String title, Icon icon) {
         JLabel label = new JLabel("<html><div style='text-align:center'>" + group + " › " + title.replace("\n", " ")
-                + "<br><br><small>In Tracker 2 this was a real screen; here it is a placeholder.</small></div></html>",
+                + "<br><br><small>A placeholder.</small></div></html>",
                 icon, SwingConstants.CENTER);
         label.setVerticalTextPosition(SwingConstants.BOTTOM);
         label.setHorizontalTextPosition(SwingConstants.CENTER);

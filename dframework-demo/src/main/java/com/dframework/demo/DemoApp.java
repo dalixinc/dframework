@@ -199,14 +199,6 @@ public final class DemoApp {
         addScreen(showcase, screens, cards, "Notes", "Log.gif", "notes", ShowcaseScreens.notes());
         addScreen(showcase, screens, cards, "Icons", "palette.GIF", "showcase", new IconsScreen());
 
-        // A tribute to the VB6 bar this control is modelled on.
-        DOutlookBar.Group tracker = bar.addGroup("Tracker 2");
-        addPlaceholder(tracker, screens, cards, "Log Call", "FILM01.GIF", "log-call");
-        addPlaceholder(tracker, screens, cards, "Open Call", "cdrom1.gif", "open-call");
-        addScreen(tracker, screens, cards, "My Calls", "company.gif", "my-calls",
-                CallsScreen.create("engineer:dale -closed", crumbs));
-        addPlaceholder(tracker, screens, cards, "Time\nSheet", "food25.gif", "time-sheet");
-
         DOutlookBar.Group admin = bar.addGroup("Admin");
         addPlaceholder(admin, screens, cards, "Users", "chgpwd.GIF", "users");
         addPlaceholder(admin, screens, cards, "Settings", "palette.GIF", "settings");

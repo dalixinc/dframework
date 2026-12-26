@@ -383,7 +383,7 @@ In a Terminator terminal on the Zorin VM, in your dframework clone:
 6. `./gradlew :dframework-demo:run` opens the Swing showcase.
 7. Open a **second** Terminator tab or window, go to the same folder, and run `./gradlew :dframework-fx-demo:run` to open the JavaFX showcase.
 8. Put the two windows side by side and write down:
-   - which screens are in each Outlook bar (the Swing one has more Showcase screens, plus Tracker 2 and Admin groups);
+   - which screens are in each Outlook bar (the Swing one has more Showcase screens, plus an Admin group);
    - which plugins appear in each (Swing has DNS Dig, the Git Browser and Time in Java; JavaFX has DNS Dig);
    - what the status bar at the bottom says. The JavaFX one also shows the JavaFX version, which is handy for lesson 2.
 
