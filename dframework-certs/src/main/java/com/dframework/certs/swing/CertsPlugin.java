@@ -7,6 +7,7 @@ import java.util.function.Supplier;
 import javax.swing.JComponent;
 
 import com.dframework.certs.CertInspector;
+import com.dframework.certs.CertsAsk;
 import com.dframework.certs.CertsInfo;
 import com.dframework.swing.plugin.DPlugin;
 import com.dframework.swing.plugin.PluginContext;
@@ -67,7 +68,9 @@ public final class CertsPlugin implements DPlugin {
         context.addCommand(CertsInfo.NAME, "Copy Command", view::copyCommand);
         context.addCommand(CertsInfo.NAME, "Show or Hide Under the Hood", view::toggleUnderTheHood);
         if (view.canExplain()) {
-            context.addCommand(CertsInfo.NAME, "Explain Chain with AI", view::explainChain);
+            for (CertsAsk ask : CertsAsk.values()) {
+                context.addCommand(CertsInfo.NAME, ask.command(), () -> view.ask(ask));
+            }
         }
         return view;
     }

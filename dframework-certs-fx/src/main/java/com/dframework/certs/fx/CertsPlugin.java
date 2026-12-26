@@ -8,6 +8,7 @@ import javafx.application.Platform;
 import javafx.scene.Node;
 
 import com.dframework.certs.CertInspector;
+import com.dframework.certs.CertsAsk;
 import com.dframework.certs.CertsInfo;
 import com.dframework.fx.plugin.FxPlugin;
 import com.dframework.fx.plugin.FxPluginContext;
@@ -70,7 +71,9 @@ public final class CertsPlugin implements FxPlugin {
         context.addCommand(CertsInfo.NAME, "Copy Command", view::copyCommand);
         context.addCommand(CertsInfo.NAME, "Show or Hide Under the Hood", view::toggleUnderTheHood);
         if (view.canExplain()) {
-            context.addCommand(CertsInfo.NAME, "Explain Chain with AI", view::explainChain);
+            for (CertsAsk ask : CertsAsk.values()) {
+                context.addCommand(CertsInfo.NAME, ask.command(), () -> view.ask(ask));
+            }
         }
         return view;
     }
