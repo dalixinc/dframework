@@ -84,6 +84,9 @@ build (`UserGuideExamplesTest`), so they can't drift from the API.
 | `dframework-orbits-core` | Orbits' engine, with no user interface: the rocket's path after its engines stop sideways above a planet (a fall back, a circle, an ellipse, a parabola or a hyperbola), circular orbital speed and escape velocity at that height, the height read from what's typed, and the pictures, drawn once for both toolkits with Special Relativity's pen; its planets and speed come from Escape Velocity's engine |
 | `dframework-orbits` | **Orbits** for Swing, under *Tutorials* after Spring and Spring Boot: choose a planet, a height and a sideways speed, and see whether the rocket falls back, goes round or leaves |
 | `dframework-orbits-fx` | **Orbits** for JavaFX: the same screen |
+| `dframework-gravity-core` | General Relativity's engine, with no user interface: the four parts and the place in each, the lift, spacetime dipped by a mass, starlight bent past the Sun, and how fast clocks run at different heights, the words and background, and the pictures, drawn once for both toolkits with Special Relativity's pen; Earth, the Moon and the height read from what's typed come from Orbits' and Escape Velocity's engines |
+| `dframework-gravity` | **General Relativity** for Swing, under *Tutorials* after Orbits: the equivalence principle, curved spacetime, light bending and gravitational time dilation, in four parts that each keep their place |
+| `dframework-gravity-fx` | **General Relativity** for JavaFX: the same screen |
 | `dframework-builder-core` | Cartridge Builder's engine, with no user interface: a built Cartridge's design, its JSON file, the checks on it, and running its SQL and REST connectors through Connectors Demo's engine |
 | `dframework-builder` | **Cartridge Builder** for Swing: drag DFramework's widgets onto a page, wire them to a SQL query or a REST request, try it, and save it as a file, in its own group, *Build*, on the Outlook bar; each Cartridge saved is on the bar too |
 | `dframework-builder-fx` | **Cartridge Builder** for JavaFX: the same builder, files and checks, and each Cartridge saved is on the JavaFX bar too |
@@ -98,7 +101,7 @@ validation and packaging on JavaFX 21 LTS, and the shared logic now lives in
 `dframework-core`, which uses neither toolkit. All three plugins have been
 ported: DNS Dig, the Git Browser and Time in Java run in the JavaFX showcase,
 each sharing its engine, settings and audit history with its Swing version.
-App Manager, the D Server, Port Watch, the Certificate Inspector, OS Commander, Signature Manager, Connectors Demo and Substack RSS reader, the fourth to eleventh, were built for both toolkits from the start, and so were the Knowledge Base and the four Tutorials. JavaFX also has its own searchable
+App Manager, the D Server, Port Watch, the Certificate Inspector, OS Commander, Signature Manager, Connectors Demo and Substack RSS reader, the fourth to eleventh, were built for both toolkits from the start, and so were the Knowledge Base and the five Tutorials. JavaFX also has its own searchable
 table, `DTableView`, filtering with the same syntax as `DTable`. The plan and
 findings are in the Technical Manual's roadmap.
 
@@ -359,6 +362,16 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   time, with both speeds marked, and two buttons set the speed to either
   one. **How it works** explains why, and works both formulas through. It's
   in DFramework Web too.
+  **General Relativity**, the fifth, shows gravity as the curving of space
+  and time by mass, in four parts that each keep their place. In a closed
+  lift, a dropped ball falls the same whether the lift stands on Earth or a
+  rocket speeds it up far from any planet. A grid dips around the Moon,
+  Earth, Jupiter or the Sun, and an object's straight path curves round it.
+  Starlight passing the Sun bends, 1.75 seconds of arc at its edge, as
+  measured in the eclipse of 1919. And a clock higher up runs faster: 45.7
+  microseconds a day at satellite navigation's height. **How it works**
+  explains each, and works the numbers for the part shown. It's in
+  DFramework Web too.
   **The Plugin Manager** (`DPluginManager`, `FxPluginManager`) lists what's
   installed, with versions, turns plugins on and off while the application
   runs, and changes the settings of those that describe them.
@@ -414,7 +427,7 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   and plugins name theirs with `iconId()`. Both demos have it under
   *Theme › Icon Set*.
 - **`DFramework.version()`**: the library's version, stamped by the build
-  from `gradle.properties` (now 4.4.22). Both demos show it at the right of
+  from `gradle.properties` (now 4.4.23). Both demos show it at the right of
   the status bar, and so does DFramework Web's and in *Help › About DFramework*.
 
 ## DFramework Web
@@ -441,7 +454,7 @@ npm run build     # makes web/dist, plain files any web server can serve
 Then, in either demo, **Web › DFramework Web › Open DFramework Web** serves
 `web/dist` on this computer and opens your browser. `npm run dev` is the
 quick way while changing it. See [`web/README.md`](web/README.md) and the
-User Guide's [chapter 38](docs/USER_GUIDE.md#38-dframework-web-the-dframework-look-in-a-browser).
+User Guide's [chapter 39](docs/USER_GUIDE.md#39-dframework-web-the-dframework-look-in-a-browser).
 
 ## Building
 

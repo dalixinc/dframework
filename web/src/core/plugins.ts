@@ -56,6 +56,9 @@ export const KNOWN_PLUGINS: KnownPlugin[] = [
   { id: 'com.dframework.orbits', name: 'Orbits', iconId: 'refresh',
     description: 'A visual tutorial of orbits: choose a planet, a height and the sideways speed a rocket has when its '
       + 'engines stop, and see whether it falls back, goes round, or leaves.' },
+  { id: 'com.dframework.gravity', name: 'General Relativity', iconId: 'download',
+    description: 'A visual tutorial of general relativity: gravity is the curving of space and time by mass, seen in '
+      + 'a lift, a dipped grid, starlight bending past the Sun, and clocks at different heights.' },
 ];
 
 export function knownPlugin(id: string): KnownPlugin | undefined {

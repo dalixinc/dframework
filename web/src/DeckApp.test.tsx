@@ -128,6 +128,18 @@ describe('DeckApp', () => {
     expect(screen.queryByText('Preview')).toBeNull();
   });
 
+  it('shows General Relativity live, the tutorial itself', async () => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+    await open(readApplet(diskDoctorText.replace('{"plugin": "com.dframework.apps"}',
+      '{"plugin": "com.dframework.apps"}, {"plugin": "com.dframework.gravity"}')));
+    fireEvent.click(bar().getByRole('button', { name: 'Tools' }));
+    fireEvent.click(bar().getByRole('button', { name: 'General Relativity' }));
+    await act(async () => {});
+    expect(window.location.hash).toBe('#/com.dframework.gravity');
+    expect(screen.getByRole('button', { name: '1. Equivalence principle', pressed: true })).toBeTruthy();
+    expect(screen.queryByText('Preview')).toBeNull();
+  });
+
   it('shows Signature Manager live, In-browser on a static server', async () => {
     await open(withDig);
     fireEvent.click(bar().getByRole('button', { name: 'Tools' }));

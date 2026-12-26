@@ -52,6 +52,7 @@ class UserGuideExamplesTest {
             import com.dframework.escape.*;
             import com.dframework.spring.*;
             import com.dframework.orbits.*;
+            import com.dframework.gravity.*;
             import com.dframework.builder.*;
             import com.dframework.core.applet.*;
             import com.dframework.core.plugin.*;

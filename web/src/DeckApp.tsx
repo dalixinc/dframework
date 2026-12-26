@@ -25,6 +25,7 @@ import { SigScreen } from './screens/SigScreen';
 import { EscapeScreen } from './screens/EscapeScreen';
 import { SpringScreen } from './screens/SpringScreen';
 import { OrbitsScreen } from './screens/OrbitsScreen';
+import { GravityScreen } from './screens/GravityScreen';
 import { RelativityScreen } from './screens/RelativityScreen';
 import { PluginPreview } from './screens/DiskDoctor';
 import type { ScreenProps } from './screens/screen';
@@ -38,6 +39,7 @@ const LIVE: Record<string, (props: ScreenProps) => ReactNode> = {
   'com.dframework.escape': (props) => <EscapeScreen {...props} />,
   'com.dframework.spring': (props) => <SpringScreen {...props} />,
   'com.dframework.orbits': (props) => <OrbitsScreen {...props} />,
+  'com.dframework.gravity': (props) => <GravityScreen {...props} />,
 };
 
 const ADMIN_ITEMS: Record<AdminId, { title: string; iconId: string }> = {

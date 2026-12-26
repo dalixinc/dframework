@@ -39,6 +39,12 @@ function orbitsBackground(): string {
     '../dframework-orbits-core/src/main/resources/com/dframework/orbits/background.txt', import.meta.url), 'utf8');
 }
 
+// General Relativity's background, the same way.
+function gravityBackground(): string {
+  return readFileSync(new URL(
+    '../dframework-gravity-core/src/main/resources/com/dframework/gravity/background.txt', import.meta.url), 'utf8');
+}
+
 export default defineConfig({
   plugins: [react()],
   // Relative paths, so dist/ works at the root of a site or in any folder under it.
@@ -51,6 +57,7 @@ export default defineConfig({
     __SPRING_TOUR__: JSON.stringify(springFile('tour.txt')),
     __SPRING_BACKGROUND__: JSON.stringify(springFile('background.txt')),
     __ORBITS_BACKGROUND__: JSON.stringify(orbitsBackground()),
+    __GRAVITY_BACKGROUND__: JSON.stringify(gravityBackground()),
   },
   build: {
     outDir: 'dist',
