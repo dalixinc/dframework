@@ -1,0 +1,146 @@
+/* Tracker Three's screens, on DFramework Web's look (styles.css): its colours, buttons, fields and Outlook bar. */
+
+.tracker-page { max-width: 1100px; }
+.tracker-title { font-size: 1.3em; margin: 0 0 6px; }
+.tracker-intro { margin: 0 0 12px; color: var(--muted); white-space: pre-line; }
+
+.tracker-section {
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  margin: 0 0 12px;
+  padding: 8px 12px 10px;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px 18px;
+}
+.tracker-section.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.tracker-section legend { font-weight: 600; padding: 0 4px; }
+.tracker-field { display: grid; grid-template-columns: 9.5em minmax(0, 1fr); align-items: center; gap: 4px 8px; }
+.tracker-field label { color: var(--fg); }
+.tracker-field input, .tracker-field select, .tracker-field textarea { width: 100%; box-sizing: border-box; }
+.tracker-field textarea {
+  font: inherit;
+  color: var(--fg);
+  background: var(--field);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 4px 6px;
+  resize: vertical;
+}
+.tracker-field input.shown { background: transparent; border-color: transparent; }
+.tracker-field .wrong { border-color: #e0443e; }
+.tracker-wrong { grid-column: 2; color: #e0443e; font-size: 0.9em; }
+.tracker-needed { color: #e0443e; }
+.tracker-check { display: flex; align-items: center; gap: 6px; }
+.tracker-space { min-height: 1px; }
+
+.tracker-tabs { display: flex; gap: 2px; margin: 0 0 -1px; }
+.tracker-tabs button { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.tracker-tabs button[aria-selected='true'] { background: var(--card); border-bottom-color: var(--card); font-weight: 600; }
+.tracker-tabs + div { border-top: 1px solid var(--border); padding-top: 10px; }
+
+.tracker-table { margin: 0 0 12px; }
+.tracker-table-top { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+.tracker-table-top h2 { font-size: 1em; margin: 0; }
+.tracker-table-top input { margin-left: auto; width: 14em; }
+.tracker-table-scroll { max-height: 340px; overflow: auto; border: 1px solid var(--border); background: var(--field); }
+.tracker-table table { border-collapse: collapse; width: 100%; outline: none; }
+.tracker-table table:focus-visible { outline: 2px solid var(--focus); }
+.tracker-table th { position: sticky; top: 0; background: var(--bar); text-align: left; padding: 0; }
+.tracker-table th button {
+  width: 100%;
+  text-align: left;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font-weight: 600;
+  padding: 4px 6px;
+}
+.tracker-table td { padding: 3px 6px; border-top: 1px solid var(--border); white-space: nowrap; }
+.tracker-table tr.chosen td { background: var(--selection); color: #fff; }
+.tracker-table tbody tr { cursor: default; }
+.tracker-empty { padding: 8px; margin: 0; }
+
+.tracker-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 6px; }
+.tracker-actions button.primary, .tracker-dialog button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+.tracker-actions button.danger { color: #e0443e; }
+.tracker-message { min-height: 1.4em; margin: 4px 0 0; }
+.tracker-message.tone-success { color: #27ae60; }
+.tracker-message.tone-warning { color: #c98a00; }
+.tracker-message.tone-error { color: #e0443e; }
+
+/* The splash and the login, with the Image 7 Synthetics logo on its own paper, as on the desktop */
+.tracker-splash, .tracker-login, .tracker-problem {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 20px;
+  box-sizing: border-box;
+}
+.tracker-splash h1 { margin: 8px 0 0; }
+.tracker-logo { background: #fff; padding: 8px; border-radius: 4px; max-width: 100%; height: auto; }
+.tracker-login-box { width: min(640px, 100%); background: var(--card); border: 1px solid var(--border); border-radius: 6px; }
+.tracker-login-box .tracker-logo { display: block; margin: 12px auto 0; }
+
+.tracker-dialog-back {
+  position: fixed;
+  inset: 0;
+  background: rgb(0 0 0 / 35%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 50;
+}
+.tracker-dialog {
+  background: var(--card);
+  color: var(--fg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  box-shadow: 0 8px 30px var(--shadow);
+  padding: 16px 18px;
+  max-width: min(560px, 94vw);
+  max-height: 92vh;
+  overflow: auto;
+}
+.tracker-about { white-space: pre-line; }
+.tracker-report { max-width: 96vw; width: 900px; padding: 0; display: flex; flex-direction: column; }
+.tracker-report-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  background: var(--card);
+}
+.tracker-report-bar strong { margin-right: auto; }
+.tracker-report-bar a.button {
+  color: var(--fg);
+  text-decoration: none;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 3px 10px;
+  background: var(--button);
+}
+.tracker-report-pages { padding: 12px; display: flex; flex-direction: column; align-items: center; gap: 12px; background: var(--bar); }
+.tracker-report-pages img { max-width: 100%; box-shadow: 0 2px 8px var(--shadow); background: #fff; }
+
+/* Print the report's pages, and nothing else, when a report is open */
+@media print {
+  body:has(.tracker-report) .tracker-app > :not(.tracker-report-back) { display: none; }
+  .tracker-report-back { position: static; background: none; }
+  .tracker-report { box-shadow: none; border: 0; width: auto; max-height: none; overflow: visible; }
+  .tracker-report-bar { display: none; }
+  .tracker-report-pages { background: none; padding: 0; }
+  .tracker-report-pages img { box-shadow: none; page-break-after: always; }
+}
+
+@media (max-width: 720px) {
+  .tracker-section.two { grid-template-columns: 1fr; }
+  .tracker-field { grid-template-columns: 1fr; }
+  .tracker-wrong { grid-column: 1; }
+}

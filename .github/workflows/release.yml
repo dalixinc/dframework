@@ -103,6 +103,21 @@ jobs:
           (cd build && zip -q -r "../release/$JARS.zip" "$JARS")
           ls -l release
 
+      # The browser version of Tracker Three, built into web/dist, so the demos' downloads and Tracker Three for the
+      # web's own download carry it in their tracker-three-web/site and site folders. Node 24, as web.yml tests.
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Build the web version
+        working-directory: web
+        run: |
+          npm ci
+          npm run build
+
       # The demos, ready to run with Java 21: each zip is a folder with bin/ (start
       # scripts for Linux, macOS and Windows) and lib/ (every jar it needs).
       # The Swing demo runs anywhere. JavaFX's own jars differ from system to
@@ -117,6 +132,9 @@ jobs:
             ./gradlew :dframework-fx-demo:distZip -PjavafxPlatform="$PLATFORM"
             cp "dframework-fx-demo/build/distributions/dframework-fx-demo-$VERSION-$PLATFORM.zip" release/
           done
+          # Tracker Three for the web on its own, to put on a server: bin/, lib/ and the site.
+          ./gradlew :dframework-tracker-web:distZip
+          cp "dframework-tracker-web/build/distributions/tracker-three-web-$VERSION.zip" release/
           # One list of checksums for every download.
           (cd release && sha256sum *.zip > SHA256SUMS.txt)
           ls -l release

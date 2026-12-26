@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
@@ -30,6 +31,11 @@ class StandaloneDeckTest {
     void itsCommandIsThisJavaWithTheClassPathAndMainClass() {
         assertThat(deck.command("x.jar")).containsExactly(
                 Path.of(System.getProperty("java.home"), "bin", "java").toString(), "-cp", "x.jar", "com.example.Main");
+    }
+
+    @Test
+    void itsArgumentsComeAfterTheMainClass() {
+        assertThat(deck.command("x.jar", List.of("--open"))).endsWith("com.example.Main", "--open");
     }
 
     @Test

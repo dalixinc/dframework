@@ -201,8 +201,10 @@ Spectrum Jewels ([§35](#icons-dicons-swingicons-fxicons)):
 | | How a Processor Works | A visual tutorial of how a processor carries out a program: step through fetch, decode and execute for the whole program or one instruction, with the parts at work lit, arrows for what moves, a line saying what just happened, and How it works |
 | **Web** | DFramework Web | The browser version, in the repository's `web/` folder: served on this computer and opened in your browser (both demos) |
 
-Tracker Three, the call tracker rebuilt from Tracker Two, isn't in the demo:
-it runs on its own ([§38](#38-tracker-three)).
+Tracker Three, the call tracker rebuilt from Tracker Two, runs on its own,
+not as a screen in the demo: **App Decks › Tracker Three** starts it in its
+own window (**Open Tracker Three**) or in your browser (**Open in browser**)
+([§38](#38-tracker-three)).
 
 Things to try:
 
@@ -4275,7 +4277,8 @@ own application, in Swing or JavaFX, not a screen in the demo:
 
 Both demos can start it too: **App Decks › Tracker Three › Open Tracker
 Three** runs it in its own window and its own process, so closing it never
-closes the demo, and its screens stay off the demo's bar.
+closes the demo, and its screens stay off the demo's bar. **Open in browser**,
+beside it, starts the web version (below).
 
 It opens with a splash showing the Image 7 Synthetics logo while it opens its
 database, then asks you to log in. The first time, the sample database has
@@ -4315,6 +4318,33 @@ A user who may set system parameters (Alex) gets **Tools › Meta Creator**, to
 add other Cartridges to Tracker Three's App Deck and test run it. Anyone
 can see what's added; Tracker Three's own screens still follow the access
 levels.
+
+### Tracker Three in a browser
+
+The web version has the same screens, the same Outlook bar and the same
+behaviour, on the same database: its server, `dframework-tracker-web`, keeps
+each browser's screens as the desktop keeps them, and the browser draws them.
+It has the splash with the Image 7 Synthetics logo, the login, and **About
+Tracker Three**, which says it's built by Image 7 Synthetics. A report opens
+over the screen, with **Print** and **Save as web page**. On the web, the
+header has **Log out** and a light or dark theme in place of the desktop's
+menus.
+
+To try it on this computer:
+
+1. Build the browser version once: in `web`, run `npm ci`, then
+   `npm run build` (see `web/README.md`).
+2. In either demo, **App Decks › Tracker Three › Open in browser**. Or, from
+   the top folder: `./gradlew :dframework-tracker-web:run --args="--open"`.
+
+Your browser opens at <http://localhost:8200/>. Log in as on the desktop: the
+users and their passwords are the same, as the data is. Only this computer
+can connect, unless it's started with `--network`.
+
+To put it on a server, use its own download, `tracker-three-web-VERSION.zip`:
+unzip it and run `bin/tracker-three-web --network`. Read
+[docs/tracker-three/WEB.md](tracker-three/WEB.md) first: it says how, and
+what to do before anyone else can reach it.
 
 The map of the old program, its screens, tables and reports, and what's left
 for later, is in [docs/tracker-three/MAP.md](tracker-three/MAP.md).
@@ -4647,7 +4677,7 @@ Local as well.
 
 ### Tests
 
-`npm test` in `web/` runs its 271 tests. GitHub runs `npm ci`, `npm test` and
+`npm test` in `web/` runs its 280 tests. GitHub runs `npm ci`, `npm test` and
 `npm run build` too, as the **web** check, when a pull request changes `web/`,
 Erin's icons or `applets/`.
 

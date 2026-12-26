@@ -93,6 +93,7 @@ build (`UserGuideExamplesTest`), so they can't drift from the API.
 | `dframework-tracker-core` | Tracker Three's engine, with no user interface: Tracker Two's call tracker rebuilt from its Visual Basic 6 source. The 19 screens as pages either toolkit draws, the access levels, the SQLite database behind one connector, the sample data, password hashes, Java Preferences for settings, and seven JasperReports reports |
 | `dframework-tracker` | **Tracker Three** for Swing, a standalone App Deck: the splash, the login, then the Logging, Reports and Admin groups, each item a Cartridge, showing only what the user's access level allows (`TrackerThreeApp`) |
 | `dframework-tracker-fx` | **Tracker Three** for JavaFX: the same App Deck (`TrackerThreeFx`) |
+| `dframework-tracker-web` | **Tracker Three** for the web: a server on the JDK's own HTTP server that keeps each browser's screens (the same pages, bar, database and hashed passwords) and serves the browser version built from `web/tracker/index.html`. It runs on its own, to deploy to a server (`tracker-three-web-VERSION.zip`), and both demos start it with **Open in browser** |
 | `dframework-builder-core` | Cartridge Builder's engine, with no user interface: a built Cartridge's design, its JSON file, the checks on it, and running its SQL and REST connectors through Connectors Demo's engine |
 | `dframework-builder` | **Cartridge Builder** for Swing: drag DFramework's widgets onto a page, wire them to a SQL query or a REST request, try it, and save it as a file, in its own group, *Build*, on the Outlook bar; each Cartridge saved is on the bar too |
 | `dframework-builder-fx` | **Cartridge Builder** for JavaFX: the same builder, files and checks, and each Cartridge saved is on the JavaFX bar too |
@@ -396,7 +397,10 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   keeps its data in one SQLite file, starting with made-up sample data, and
   stores passwords as hashes. Run it with
   `./gradlew :dframework-tracker:run`; the map of the old program is in
-  [docs/tracker-three/MAP.md](docs/tracker-three/MAP.md).
+  [docs/tracker-three/MAP.md](docs/tracker-three/MAP.md). It runs in a
+  browser too, with the same screens, bar and database: **App Decks ›
+  Tracker Three › Open in browser** in either demo, or on a server of its
+  own ([docs/tracker-three/WEB.md](docs/tracker-three/WEB.md)).
   **The Plugin Manager** (`DPluginManager`, `FxPluginManager`) lists what's
   installed, with versions, turns plugins on and off while the application
   runs, and changes the settings of those that describe them.
@@ -472,7 +476,7 @@ It needs [Node.js](https://nodejs.org/) 24 or 26 (long-term support; not 25). Fr
 ```sh
 cd web
 npm ci            # installs what package-lock.json lists
-npm test          # 183 tests
+npm test          # 280 tests
 npm run build     # makes web/dist, plain files any web server can serve
 ```
 

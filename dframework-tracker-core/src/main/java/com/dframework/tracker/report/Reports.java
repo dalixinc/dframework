@@ -18,7 +18,11 @@ import net.sf.jasperreports.engine.JasperPrint;
 import net.sf.jasperreports.engine.JasperPrintManager;
 import net.sf.jasperreports.engine.JasperReport;
 import net.sf.jasperreports.engine.data.JRMapCollectionDataSource;
+import net.sf.jasperreports.engine.export.HtmlExporter;
 import net.sf.jasperreports.engine.util.JRLoader;
+import net.sf.jasperreports.export.SimpleExporterInput;
+import net.sf.jasperreports.export.SimpleHtmlExporterOutput;
+import net.sf.jasperreports.export.SimpleHtmlReportConfiguration;
 
 /**
  * Fills Tracker Three's reports with JasperReports. The designs are compiled when Tracker Three is built, so showing
@@ -69,6 +73,23 @@ public final class Reports {
     }
 
     /** A report's pages as PNG pictures, for a view that can't draw Swing. */
+    /**
+     * The report as one web page, with its pictures inside it, for the web version's Save as web page: one file
+     * to download, where {@link #saveHtml} writes a folder of pictures beside the page.
+     */
+    public static String html(JasperPrint print) throws JRException {
+        StringBuilder out = new StringBuilder();
+        HtmlExporter exporter = new HtmlExporter();
+        exporter.setExporterInput(new SimpleExporterInput(print));
+        SimpleHtmlExporterOutput output = new SimpleHtmlExporterOutput(out);
+        exporter.setExporterOutput(output);
+        SimpleHtmlReportConfiguration configuration = new SimpleHtmlReportConfiguration();
+        configuration.setEmbedImage(true);
+        exporter.setConfiguration(configuration);
+        exporter.exportReport();
+        return out.toString();
+    }
+
     public static List<byte[]> pages(JasperPrint print, float zoom) throws JRException {
         List<byte[]> pages = new ArrayList<>();
         for (int i = 0; i < print.getPages().size(); i++) {

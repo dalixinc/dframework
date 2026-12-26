@@ -56,10 +56,19 @@ dependencies {
     testImplementation(project(":dframework-tracker-core"))
 }
 
-// Tracker Three, an App Deck that runs on its own: not on this demo's class path, so its Cartridges stay off the
-// demo's bar, but beside it, for the App Decks group to start in its own process. The run task names its jars; a
-// download has them in a tracker-three folder.
+// Tracker Three and Tracker Three for the web, App Decks that run on their own: not on this demo's class path, so
+// their Cartridges stay off the demo's bar, but beside it, for the App Decks group to start in their own processes.
+// The run task names their jars; a download has them in tracker-three and tracker-three-web folders.
 val trackerThree: Configuration by configurations.creating {
+    isCanBeConsumed = false
+    attributes {
+        attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage.JAVA_RUNTIME))
+        attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category.LIBRARY))
+        attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements.JAR))
+        attribute(Bundling.BUNDLING_ATTRIBUTE, objects.named(Bundling.EXTERNAL))
+    }
+}
+val trackerThreeWeb: Configuration by configurations.creating {
     isCanBeConsumed = false
     attributes {
         attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage.JAVA_RUNTIME))
@@ -70,14 +79,21 @@ val trackerThree: Configuration by configurations.creating {
 }
 dependencies {
     trackerThree(project(":dframework-tracker"))
+    trackerThreeWeb(project(":dframework-tracker-web"))
 }
 tasks.named<JavaExec>("run") {
-    inputs.files(trackerThree)
-    doFirst { systemProperty("dframework.deck.tracker-three.path", trackerThree.asPath) }
+    inputs.files(trackerThree, trackerThreeWeb)
+    doFirst {
+        systemProperty("dframework.deck.tracker-three.path", trackerThree.asPath)
+        systemProperty("dframework.deck.tracker-three-web.path", trackerThreeWeb.asPath)
+    }
 }
 distributions.main {
     contents {
         from(trackerThree) { into("tracker-three") }
+        // Tracker Three for the web: its server, and the browser version built in web/, if it's built.
+        from(trackerThreeWeb) { into("tracker-three-web") }
+        from(rootProject.layout.projectDirectory.dir("web/dist")) { into("tracker-three-web/site") }
     }
 }
 

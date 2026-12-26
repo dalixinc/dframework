@@ -216,7 +216,8 @@ public final class DemoApp {
 
         // App Decks that run as their own application, each started in its own window and process.
         addScreen(bar.addGroup("App Decks"), screens, cards, "Tracker\nThree", "company.gif", "tracker",
-                new DeckScreen(DeckScreen.TRACKER_THREE, DeckScreen.TRACKER_THREE_INTRO, "tracker"));
+                new DeckScreen(DeckScreen.TRACKER_THREE, DeckScreen.TRACKER_THREE_WEB, DeckScreen.TRACKER_THREE_INTRO,
+                        "tracker"));
 
         // DFramework Web, the browser version in web/: served on this computer and opened in the browser.
         addScreen(bar.addGroup(WebLauncher.GROUP), screens, cards, "DFramework\nWeb", "apiIcon.gif", "dframework",

@@ -52,16 +52,28 @@ public record StandaloneDeck(String id, String name, String mainClass) {
 
     /** The command that starts it, with this Java, as it would be typed. */
     public List<String> command(String classPath) {
+        return command(classPath, List.of());
+    }
+
+    /** The command that starts it with these arguments, such as Tracker Three for the web's {@code --open}. */
+    public List<String> command(String classPath, List<String> args) {
         Path java = Path.of(System.getProperty("java.home"), "bin", "java");
-        return List.of(java.toString(), "-cp", classPath, mainClass);
+        List<String> command = new ArrayList<>(List.of(java.toString(), "-cp", classPath, mainClass));
+        command.addAll(args);
+        return List.copyOf(command);
     }
 
     /** Starts it in its own process, which carries on if this one ends. */
     public Process start(Class<?> starter) throws IOException {
+        return start(starter, List.of());
+    }
+
+    /** Starts it in its own process with these arguments. */
+    public Process start(Class<?> starter, List<String> args) throws IOException {
         String classPath = classPath(starter).orElseThrow(() -> new IOException(
                 name + " isn't installed with this application: its jars aren't in a '" + id + "' folder, and "
                         + property() + " isn't set."));
-        return new ProcessBuilder(command(classPath)).redirectErrorStream(true)
+        return new ProcessBuilder(command(classPath, args)).redirectErrorStream(true)
                 .redirectOutput(ProcessBuilder.Redirect.DISCARD).start();
     }
 

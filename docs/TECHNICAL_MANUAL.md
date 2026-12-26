@@ -275,6 +275,7 @@ graph LR
     t --> swing
     tfx["dframework-tracker-fx<br/><i>Tracker Three for JavaFX, its own app</i>"] --> tcore
     tfx --> fx
+    tweb["dframework-tracker-web<br/><i>Tracker Three for the web, its own server</i>"] --> tcore
     bcore["dframework-builder-core<br/><i>Cartridge Builder's engine</i>"] --> concore
     b["dframework-builder<br/><i>Cartridge Builder for Swing</i>"] --> swing
     b --> bcore
@@ -351,6 +352,7 @@ graph LR
 | `dframework-tracker-core` | Tracker Three's engine, a JPMS module (`com.dframework.tracker`) with no user interface, requiring `com.dframework.core`, `java.sql`, `java.prefs` and JasperReports (an automatic module) transitively: the screens as toolkit-neutral pages, the access flags and templates, the store and its SQLite connector, the sample data, password hashes, settings in Java Preferences, the App Deck file, and seven report designs compiled at build time |
 | `dframework-tracker` | Tracker Three for Swing (`com.dframework.tracker.swing`, on the class path): one renderer for every page, 19 Cartridges, JasperReports' viewer for reports, and `TrackerThreeApp`, the application |
 | `dframework-tracker-fx` | Tracker Three for JavaFX (`com.dframework.tracker.fx`, on the class path): the same, with the reports' pages drawn as pictures, and `TrackerThreeFx`, which starts the application |
+| `dframework-tracker-web` | Tracker Three for the web (`com.dframework.tracker.web`, on the class path): `TrackerWeb`, a server on the JDK's `HttpServer` that serves the browser version from `web/dist` and answers `/tracker-api/`; `TrackerApi`, with a `WebSession` per browser, and `PageState`, which does for a browser what `PageView` does. Runs on its own, as `tracker-three-web`, or from either demo's **Open in browser** |
 | `dframework-builder-core` | Cartridge Builder's engine, a JPMS module (`com.dframework.builder`) with no user interface: a built Cartridge's design (widgets, connectors, buttons' actions), its JSON file, the checks on it, filling in `{name}`s, and running its connectors through Connectors Demo's engine |
 | `dframework-builder` | Cartridge Builder for Swing (`com.dframework.builder.swing`): the palette, the page with drag and drop, the property sheets, and Try it |
 | `dframework-builder-fx` | Cartridge Builder for JavaFX (`com.dframework.builder.fx`), a JPMS module that `provides` an `FxPlugin` (the builder) and an `FxPluginSource` (built Cartridges): the same screens as Swing, on the same engine and files |
@@ -512,7 +514,7 @@ third-party dependencies, so the Kunststoff problem doesn't arise there.
   JavaFX, 4.4.20 Escape Velocity, the second, 4.4.21 Spring and
   Spring Boot, the third, 4.4.22 Orbits, the fourth, 4.4.23
   General Relativity, the fifth, 4.4.24 How a Processor Works, the
-  sixth, and 4.4.25 Tracker Three.
+  sixth, and 4.4.25 Tracker Three, for Swing, JavaFX and the web.
   `-SNAPSHOT` isn't used while the library is only built from source.
 
 ---
@@ -4213,7 +4215,7 @@ drawing calls at three sizes, 46,871 lines in all, identical. The Web
 screen's stale-build warning and the web check on GitHub watch its
 `background.txt` too. Nothing is written to the audit log.
 
-### 6.45 Tracker Three (`dframework-tracker-core`, `dframework-tracker`, `dframework-tracker-fx`)
+### 6.45 Tracker Three (`dframework-tracker-core`, `dframework-tracker`, `dframework-tracker-fx`, `dframework-tracker-web`)
 
 Tracker Three rebuilds **Tracker Two**, a Visual Basic 6 call tracker from
 the private repository `dalixinc/tracker-two-vb6` (`main` at `80bd48d`, read
@@ -4284,12 +4286,34 @@ start takes some seconds.
 Creator**, with Test run starting the app on the edited deck (`--applet
 file`). A Cartridge that isn't a Tracker Three screen is shown to everyone.
 
+**The web version.** `dframework-tracker-web` (`com.dframework.tracker.web`,
+on the class path) is a third view of the same pages. `TrackerWeb` runs the
+JDK's `HttpServer`: `SimpleFileServer` serves the browser version
+(`web/dist`, or `site` in its download, with `/` sent to `/tracker/`), and
+`TrackerApi` answers `/tracker-api/`. Each browser has a `WebSession`, found
+by a random cookie, with its own login and its own `Page` per screen, kept
+as a Cartridge's view is. `PageState` does what `PageView` does: it puts in
+what was typed (`Formats.read`, a wrong one kept as typed with why), runs
+`opened`, `changed`, `request` or an action, and describes the page as JSON,
+choices, rows, locks and disabled buttons included; passwords go in and never
+come out. An `Outcome` that opens a screen comes back as the screen's key and
+its request; a report is kept for that browser, its pages drawn by
+`Reports.pages` and the whole of it by `Reports.html`, one file with its
+pictures inside. The work is done one request at a time, as the desktop does.
+Every POST must carry `X-Tracker-Three`, the cookie is `HttpOnly` and
+`SameSite=Strict`, and five wrong logins make an address wait. The browser
+side is `web/src/tracker/`, a second page built with DFramework Web, sharing
+its Outlook bar and look. `StandaloneDeck` can now start an App Deck with
+arguments, and both demos' **Open in browser** starts this one with
+`--open`. How to run it and put it on a server:
+[docs/tracker-three/WEB.md](tracker-three/WEB.md).
+
 ---
 
 ## 7. Testing strategy
 
-**1470 tests**, all run by `./gradlew build`, at home and on GitHub.
-DFramework Web has 271 more of its own, run by `npm test` in `web/` with
+**1487 tests**, all run by `./gradlew build`, at home and on GitHub.
+DFramework Web has 280 more of its own, run by `npm test` in `web/` with
 Vitest and jsdom.
 
 ### Checks on GitHub
@@ -4986,6 +5010,12 @@ colour.
   pages. SQLite is the only database so far. The import programs, the
   updater, the system tray, mail and the Excel export from My Calls are
   left for later (see the map). Tracker Two's icons aren't redrawn yet.
+- **Tracker Three for the web speaks plain HTTP, in one process.** For a
+  server, put HTTPS in front of it, and give the sample users passwords
+  first: as in Tracker Two, a user with none chooses it at their first login.
+  Its sessions live in memory, so a restart logs everyone out, and one
+  server can't share them with another. The Meta Creator is the desktop's
+  only. See [docs/tracker-three/WEB.md](tracker-three/WEB.md).
 - **How a Processor Works' processor is a sketch.** Two registers, five
   instructions written in words, one program, and no jumps, comparisons,
   bus, caches or clock; the background says what's left out. The program

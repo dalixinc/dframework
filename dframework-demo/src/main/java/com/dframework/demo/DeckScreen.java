@@ -4,6 +4,7 @@ import java.awt.BorderLayout;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.io.IOException;
+import java.util.List;
 import java.util.Optional;
 
 import javax.swing.BorderFactory;
@@ -32,19 +33,38 @@ final class DeckScreen extends JPanel {
     static final StandaloneDeck TRACKER_THREE = new StandaloneDeck("tracker-three", "Tracker Three",
             "com.dframework.tracker.swing.TrackerThreeApp");
 
+    /** Tracker Three for the web: its server, started with --open, which opens it in the browser. */
+    static final StandaloneDeck TRACKER_THREE_WEB = new StandaloneDeck("tracker-three-web", "Tracker Three for the web",
+            "com.dframework.tracker.web.TrackerWeb");
+
+    /** What the web version is started with: open it in the browser once it's ready. */
+    static final List<String> WEB_ARGS = List.of("--open");
+
     static final String TRACKER_THREE_INTRO = "Tracker Two, the Visual Basic 6 call tracker, rebuilt in Java as an "
             + "App Deck that runs on its own: a splash, a login, then Logging, Reports and Admin, showing only what "
             + "each user's access level allows. It opens in its own window and carries on if this demo closes. "
-            + "Log in as alex (Super User), jordan, priya or tom; the first time, each chooses a password.";
+            + "Log in as alex (Super User), jordan, priya or tom; the first time, each chooses a password. "
+            + "Open in browser starts the web version: the same screens, bar and database, served on this computer "
+            + "and opened in your browser.";
 
     private final transient StandaloneDeck deck;
+    private final transient StandaloneDeck web;
     final WrappedText status = new WrappedText("");
     final JButton open;
+    /** Starts the web version, or null when there isn't one. */
+    final JButton browser;
 
     DeckScreen(StandaloneDeck deck, String intro, String iconId) {
+        this(deck, null, intro, iconId);
+    }
+
+    /** @param web its web version, started with {@link #WEB_ARGS}, or {@code null} */
+    DeckScreen(StandaloneDeck deck, StandaloneDeck web, String intro, String iconId) {
         super(new BorderLayout());
         this.deck = deck;
+        this.web = web;
         open = new JButton("Open " + deck.name());
+        browser = web == null ? null : new JButton("Open in browser");
 
         JLabel heading = new JLabel(deck.name());
         heading.setFont(heading.getFont().deriveFont(Font.BOLD, heading.getFont().getSize2D() * 1.3f));
@@ -53,6 +73,9 @@ final class DeckScreen extends JPanel {
 
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEADING, 8, 0));
         buttons.add(open);
+        if (browser != null) {
+            buttons.add(browser);
+        }
         buttons.setAlignmentX(LEFT_ALIGNMENT);
 
         JPanel column = new JPanel();
@@ -69,9 +92,29 @@ final class DeckScreen extends JPanel {
         open.addActionListener(e -> start());
         Optional<String> classPath = deck.classPath(DemoApp.class);
         open.setEnabled(classPath.isPresent());
-        status.setText(classPath.map(path -> "Under the hood: " + String.join(" ", deck.command("…")))
+        String said = classPath.map(path -> "Under the hood: " + String.join(" ", deck.command("…")))
                 .orElse(deck.name() + " isn't installed with this demo. Run the demo with ./gradlew "
-                        + ":dframework-demo:run, or from its download, which has a " + deck.id() + " folder."));
+                        + ":dframework-demo:run, or from its download, which has a " + deck.id() + " folder.");
+        if (web != null) {
+            browser.addActionListener(e -> startWeb());
+            Optional<String> webPath = web.classPath(DemoApp.class);
+            browser.setEnabled(webPath.isPresent());
+            said += webPath.map(path -> " For the browser: " + String.join(" ", web.command("…", WEB_ARGS)))
+                    .orElse(" " + web.name() + " isn't installed with this demo: its download has a " + web.id()
+                            + " folder.");
+        }
+        status.setText(said);
+    }
+
+    /** Starts the web version in its own process, which opens the browser when it's ready. */
+    void startWeb() {
+        try {
+            web.start(DemoApp.class, WEB_ARGS);
+            toast(DToast.Type.SUCCESS, web.name() + " is starting, and will open in your browser.");
+        } catch (IOException e) {
+            status.setText(e.getMessage());
+            toast(DToast.Type.ERROR, "Can't start " + web.name());
+        }
     }
 
     /** Starts it in its own process. */

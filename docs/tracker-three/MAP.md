@@ -196,7 +196,8 @@ Tracker Three uses neither:
 ## How Tracker Three is built
 
 - **An App Deck of Cartridges.** Each of the 19 bar items is its own Cartridge, for Swing (`dframework-tracker`) and for JavaFX (`dframework-tracker-fx`), in the category *Tracker Three*. The bar is the App Deck file `tracker-three.json`, which keeps Tracker Two's three groups in their order.
-- **Its own application.** `TrackerThreeApp` (Swing) and `TrackerThreeFx` (JavaFX) show the splash, then the login, then the App Deck. They aren't added to the demos.
+- **Its own application.** `TrackerThreeApp` (Swing) and `TrackerThreeFx` (JavaFX) show the splash, then the login, then the App Deck. Their Cartridges aren't added to the demos' bars; the demos' **App Decks › Tracker Three** starts them in their own process.
+- **In a browser too.** `dframework-tracker-web` is a server that keeps each browser's screens, the same pages, and serves the browser version in `web/tracker/`: the same splash, login, bar, screens, reports and About. Both demos start it with **Open in browser**, and it deploys on its own (`docs/tracker-three/WEB.md`). Tracker Two had no web version; this is new.
 - **Room for more Cartridges.** A user with *Set System Parameters* gets **Tools › Meta Creator**, which opens the App Deck to add Cartridges and test-run it with `--applet file`. A Cartridge that isn't one of Tracker Three's screens is shown to everyone; Tracker Three's own screens follow the access flags.
 - **One engine.** `dframework-tracker-core` holds everything but the drawing: the screens as toolkit-neutral pages, the access rules, the database, the reports and the settings. The Swing and JavaFX views each draw any page, so a screen is written once.
 - **One connector.** All SQL is in `TrackerStore`, written to run on any SQL database, behind `TrackerConnector`. SQLite (`SqliteConnector`) is the only one so far; another database needs only its own connector and schema.

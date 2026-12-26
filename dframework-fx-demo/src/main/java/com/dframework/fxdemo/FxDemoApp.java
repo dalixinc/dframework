@@ -190,7 +190,8 @@ public final class FxDemoApp extends Application {
         addScreen(admin, screens, "Meta\nCreator", "BOOK02.GIF", "applet-builder", creator);
         // App Decks that run as their own application, each started in its own window and process.
         addScreen(bar.addGroup("App Decks"), screens, "Tracker\nThree", "company.gif", "tracker",
-                new DeckPage(DeckPage.TRACKER_THREE, DeckPage.TRACKER_THREE_INTRO, "tracker"));
+                new DeckPage(DeckPage.TRACKER_THREE, DeckPage.TRACKER_THREE_WEB, DeckPage.TRACKER_THREE_INTRO,
+                        "tracker"));
         // DFramework Web, the browser version in web/: served on this computer and opened in the browser.
         addScreen(bar.addGroup(WebLauncher.GROUP), screens, "DFramework\nWeb", "palette.GIF", "dframework",
                 new WebPage(web));
