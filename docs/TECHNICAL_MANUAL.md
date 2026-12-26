@@ -263,6 +263,13 @@ graph LR
     grfx["dframework-gravity-fx<br/><i>General Relativity for JavaFX</i>"] --> grcore
     grfx --> srfx
     fxdemo -. "runtime (ServiceLoader)" .-> grfx
+    pccore["dframework-processor-core<br/><i>How a Processor Works' engine and drawings</i>"] --> srcore
+    pc["dframework-processor<br/><i>How a Processor Works for Swing</i>"] --> pccore
+    pc --> sr
+    demo -. "runtime (ServiceLoader)" .-> pc
+    pcfx["dframework-processor-fx<br/><i>How a Processor Works for JavaFX</i>"] --> pccore
+    pcfx --> srfx
+    fxdemo -. "runtime (ServiceLoader)" .-> pcfx
     bcore["dframework-builder-core<br/><i>Cartridge Builder's engine</i>"] --> concore
     b["dframework-builder<br/><i>Cartridge Builder for Swing</i>"] --> swing
     b --> bcore
@@ -333,6 +340,9 @@ graph LR
 | `dframework-gravity-core` | General Relativity's engine, a JPMS module (`com.dframework.gravity`) with no user interface, requiring `com.dframework.orbits` transitively for Earth and the Moon, the height read from what's typed and its words for numbers, and through it Escape Velocity's and Special Relativity's engines; its four parts and the place in each, the numbers, words, background and pictures |
 | `dframework-gravity` | General Relativity for Swing (`com.dframework.gravity.swing`), using Special Relativity's `Drawing`, `WrappedText` and `BackgroundWindow` |
 | `dframework-gravity-fx` | General Relativity for JavaFX (`com.dframework.gravity.fx`), a JPMS module that `provides` an `FxPlugin`, using Special Relativity's `FxDrawing` and `BackgroundWindow` |
+| `dframework-processor-core` | How a Processor Works' engine, a JPMS module (`com.dframework.processor`) with no user interface, requiring `com.dframework.relativity` transitively for the pen and the How it works format: the processor, its program and every stage of it, the place in each choice, the words, the background and the picture |
+| `dframework-processor` | How a Processor Works for Swing (`com.dframework.processor.swing`), using Special Relativity's `Drawing`, `WrappedText` and `BackgroundWindow` |
+| `dframework-processor-fx` | How a Processor Works for JavaFX (`com.dframework.processor.fx`), a JPMS module that `provides` an `FxPlugin`, using Special Relativity's `FxDrawing` and `BackgroundWindow` |
 | `dframework-builder-core` | Cartridge Builder's engine, a JPMS module (`com.dframework.builder`) with no user interface: a built Cartridge's design (widgets, connectors, buttons' actions), its JSON file, the checks on it, filling in `{name}`s, and running its connectors through Connectors Demo's engine |
 | `dframework-builder` | Cartridge Builder for Swing (`com.dframework.builder.swing`): the palette, the page with drag and drop, the property sheets, and Try it |
 | `dframework-builder-fx` | Cartridge Builder for JavaFX (`com.dframework.builder.fx`), a JPMS module that `provides` an `FxPlugin` (the builder) and an `FxPluginSource` (built Cartridges): the same screens as Swing, on the same engine and files |
@@ -492,8 +502,9 @@ third-party dependencies, so the Kunststoff problem doesn't arise there.
   bar, 4.4.17 built Cartridges in App Decks, 4.4.18 Special
   Relativity, the first of the Tutorials, 4.4.19 Cartridge Builder for
   JavaFX, 4.4.20 Escape Velocity, the second, 4.4.21 Spring and
-  Spring Boot, the third, 4.4.22 Orbits, the fourth, and 4.4.23
-  General Relativity, the fifth.
+  Spring Boot, the third, 4.4.22 Orbits, the fourth, 4.4.23
+  General Relativity, the fifth, and 4.4.24 How a Processor Works, the
+  sixth.
   `-SNAPSHOT` isn't used while the library is only built from source.
 
 ---
@@ -4109,12 +4120,97 @@ both pictures at four sizes. The Web screen's stale-build warning and the
 web check on GitHub watch its `background.txt` too. Nothing is written to
 the audit log.
 
+### 6.44 How a Processor Works (`dframework-processor-core`, `dframework-processor`, `dframework-processor-fx`)
+
+From Quartus's brief: a sixth entry under *Tutorials*, after General
+Relativity, in both demos and DFramework Web, web App Decks included. A
+processor carries out a program one instruction at a time, and every
+instruction goes through fetch, decode and execute; then the program
+counter moves on, unless the instruction was stop. It says `order()` 5.
+
+**Its own engine.** `dframework-processor-core` requires only
+`com.dframework.relativity`, transitively, for the `Pen` and the background
+format. Its classes are `Processor`, `ProcessorPlace`, `ProcessorText`,
+`ProcessorDrawings`, `ProcessorBackground` and `ProcessorInfo`; the
+processor's pieces are records and enums nested in `Processor` (`Op`,
+`Register`, `Instruction`, `Cell`, `Stage`, `Unit`, `Arrow`, `Step`,
+`Choice`), so no top-level name clashes with another tutorial's in the User
+Guide's compiled examples.
+
+**The processor and its program.** Memory has 16 addresses, each a `Cell`
+holding an `Instruction` or a number. The program is at 0 to 6: *Load address
+8 into register A*, *Add address 9 to register A*, *Store register A in
+address 12*, *Load address 10 into register B*, *Subtract address 11 from
+register B*, *Store register B in address 13* and *Stop*; the numbers 6, 4,
+9 and 2 are at 8 to 11. The brief's tiny instruction set is load, add, store
+and stop; subtract is added because the brief's arithmetic unit adds and
+subtracts. There are two registers, A and B, the brief's "a few".
+
+**Every stage, worked out once.** `Processor.run()` carries the program out
+and records a `Step` for every stage: `READY` before each instruction, then
+`FETCH`, `DECODE`, `EXECUTE` and `MOVE_ON`, with no move on after stop. A
+step holds what every part holds after it (memory, the program counter, the
+instruction register, null until the first fetch, both registers, what the
+control unit is doing and the arithmetic unit's sum), the parts at work, the
+address in memory at work, the arrows for what moved, what changed, and two
+sentences: what happened, and what moved. So the screens only show steps;
+they never run anything.
+
+**Six choices.** `Processor.choices()` gives *Whole program*, all 28 steps,
+then one choice for each kind of instruction, the first of that kind in the
+program: its Ready step, as the program leaves the processor just before it,
+then its own stages. So *Add* starts with 6 in register A, and *Stop* has
+four steps. `ProcessorPlace` keeps the step reached in each choice, as
+`SpringPlace` keeps each part's.
+
+**Drawn once, with Special Relativity's pen.** `ProcessorDrawings.picture`
+draws the stage strip along the top, then memory's program on the left, the
+processor in the middle and memory's numbers on the right. That split is
+what keeps every arrow in open space: fetches come from the left into the
+instruction register, at the left of the processor; loads, stores and the
+arithmetic unit's numbers come from the right into the right-hand column,
+where the program counter, register A, the arithmetic unit and register B
+sit, the arithmetic unit between the registers so its answer goes straight
+back into either. A test walks every arrow of every step at five sizes and
+checks it crosses no box. The right-hand column is just wide enough for its
+short words, and the instruction register and control unit, which hold
+sentences, have the rest; program memory is as wide as its widest
+instruction. Names and values wrap, and anything that would still not fit is
+counted, so the tests can ask for none, with the real fonts too. A lit box
+is tinted, and a value its stage changed is bold, in the text's colour
+rather than the accent's, which reads on the tint in every theme.
+
+**The screens** follow Spring and Spring Boot's: the intro, the row of
+choices with *How it works* at the right, the step's heading with Back, Next
+and Start again beside it, the picture, and under it the step's sentence,
+with room kept for the longest any step has, so the buttons and the picture
+stay put from step to step.
+
+**How it works.** `ProcessorBackground` reads `background.txt` beside it,
+in Special Relativity's format: fetch, decode and execute; the program
+counter; registers; memory holding the program and the numbers; the cycle
+repeated millions or billions of times a second; and what the tutorial
+leaves out. It adds a last section, *Where you are*, with the choice, the
+step, what just happened and what the processor holds, and follows the
+screen while it's open.
+
+**DFramework Web** has it as `ProcessorScreen`, with
+`web/src/cartridges/processor`: the engine, words and drawings ported line
+for line, under *Tutorials* and live in web App Decks. Vite writes the
+background in as `__PROCESSOR_BACKGROUND__`; a test reads `ProcessorText.java`
+and `ProcessorBackground.java` and checks every word. The port was also
+checked once against the desktop directly: for every step of every choice,
+the same values, sentences, picture labels and How it works, and the same
+drawing calls at three sizes, 46,871 lines in all, identical. The Web
+screen's stale-build warning and the web check on GitHub watch its
+`background.txt` too. Nothing is written to the audit log.
+
 ---
 
 ## 7. Testing strategy
 
-**1389 tests**, all run by `./gradlew build`, at home and on GitHub.
-DFramework Web has 253 more of its own, run by `npm test` in `web/` with
+**1423 tests**, all run by `./gradlew build`, at home and on GitHub.
+DFramework Web has 271 more of its own, run by `npm test` in `web/` with
 Vitest and jsdom.
 
 ### Checks on GitHub
@@ -4334,6 +4430,9 @@ static void requireDisplay() {
 | General Relativity's engine | `SpacetimeTest`: 1.75 seconds of arc at the Sun's edge and half twice as far; about 45.7 microseconds a day at 20,200 kilometres; 0.70 parts in a billion slow at Earth's surface and 2.1 in a million at the Sun's; the ball's 0.55 seconds; the Sun at 333,000 Earths; each part keeping its place. `GravityTextTest`: the numbers in words exactly, the formulas with every letter in words, the starlight distance read from what's typed, and the background and its worked numbers. `GravityDrawingsTest`: both pictures inside their box for every choice at five sizes, the inside of the lift the same either way, each part's words, the drawn bend falling as the light passes further out at every size, and more mass a deeper dip and a bigger curve |
 | General Relativity's screens | `GravityPluginTest` (Swing and JavaFX): fifth under *Tutorials*, found by the host; at 1000 × 640, and in Swing at six other widths, for every part, both pictures tall enough, the same size in every part, and inside the screen, no sentence cut short and no button off the edge; each part keeping its place; the lift switched; typing and dragging; problems said in red; How it works following the part |
 | General Relativity on the web | `gravity.test.ts`: every word checked against `GravityText.java` and `GravityBackground.java`, the desktop's numbers in words, the starlight distance read as the desktop reads it, and the background from the desktop's own file; `drawings.test.ts`: both pictures inside their box for every choice and size, and the dip; `GravityScreen.test.tsx`: the parts keeping their place, the choices, the buttons, problems, and How it works; and in `DeckApp.test.tsx`, General Relativity live in a web App Deck |
+| How a Processor Works' engine | `ProcessorTest`: the six choices; the program adds and subtracts, stores 10 and 7, and stops with the program counter at 6, leaving the program itself unchanged; every instruction goes fetch, decode, execute, move on; what each stage reads, lights, moves and says; *Add* starts as the program reaches it. `ProcessorPlaceTest`: each choice keeps its step. `ProcessorTextTest`: headings, the screen reader's label, no part named by letters alone, How it works and where you are. `ProcessorDrawingsTest`: every step of every choice at five sizes inside the picture with nothing cut short; the parts at work lit; and no arrow crossing a box |
+| How a Processor Works' screens | `ProcessorPluginTest` (Swing and JavaFX): sixth under *Tutorials*, found by the host; at 1000 × 640, and in Swing at four other widths, for every choice, the picture tall enough and inside the screen, no sentence cut short and no button off the edge; every step drawn with the real font with nothing cut short; Back, Next and the picture in the same place at every step; each choice keeping its step; How it works opening, following and closing |
+| How a Processor Works on the web | `processor.test.ts`: every word checked against `ProcessorText.java` and `ProcessorBackground.java`, the program, stages and sentences, the place, and the background from the desktop's own file; `drawings.test.ts`: every step at five sizes inside the picture with nothing cut short, the parts lit, and no arrow crossing a box; `ProcessorScreen.test.tsx` and `DeckApp.test.tsx`: the choices, stepping, each choice keeping its step, How it works, and the tutorial live in an App Deck |
 | exporting Connectors Demo | `AppDeckExportTest` (both demos) makes Swing and JavaFX zips and native app images of it and runs `DriverCheck` with only the export's own jars, on the class path and on the module path; the app images' runtimes must hold `java.sql`, `java.net.http` and `jdk.httpserver` |
 | Port Watch's views | `PortsPluginTest` (Swing and JavaFX) puts Port Watch on an Outlook bar beside a stand-in App Manager with the same id, which records the requests it hears, and hands the view canned scans through `show` |
 | looking at computers we don't have | `TestSystems` describes Zorin, Arch and Windows 11 machines for `FakeComputer`, a `Probe`. `CommanderTest` gives operations sample output and checks the tables; `OperationLibraryTest` checks every bundled file, including that no read-only command contains a word that changes a system |
@@ -4639,6 +4738,21 @@ grows, at every size. On the graph, the mark's *1.75* sat on *1.75 at the
 Sun's edge*, so that note now shows only further out. And on the web the
 pictures shrank in part 4, whose note is longer, so room is now kept for
 the longest note.
+
+How a Processor Works was tried the same way, in the Swing demo (FlatLaf
+Light) and the JavaFX demo (Primer Light and Primer Dark) at 1000×640, and
+in DFramework Web in a browser at 1000×640, light and dark, with no
+scrolling. It sat sixth under *Tutorials*, with the `cpu` icon. The whole
+program ran from Ready to Stop in 28 steps and left 10 and 7 at addresses 12
+and 13; *Add* started with 6 in register A and showed 6 + 4 = 10 in the
+arithmetic unit; each choice kept its step; and How it works opened in its
+own window and followed the step. In the browser all 52 steps of all six
+choices were drawn in the page's own font with nothing cut short. Two things
+were fixed. The arrow from the arithmetic unit back into a register turned
+too close to it to have room for its head, so it now turns further out. And
+in the dark themes a changed value, in the accent's colour on a lit box
+tinted with the accent, was hard to read, so it's now bold in the text's
+colour.
 ---
 
 ## 8. Legacy to modern mapping
@@ -4784,6 +4898,10 @@ the longest note.
   larger than it is. The numbers are exact: the bend at the Sun only, and
   the clocks Earth's, without its spin or the clocks' speed, which the
   background mentions. Its icon is `download` until Erin draws one.
+- **How a Processor Works' processor is a sketch.** Two registers, five
+  instructions written in words, one program, and no jumps, comparisons,
+  bus, caches or clock; the background says what's left out. The program
+  can't be changed or typed in.
 - **Substack RSS reader reads public feeds only.** No sign-in, so no
   subscriptions, paid posts beyond what their feed gives, or comments.
   A feed holds only a publication's latest posts (20, for Astral Codex Ten),

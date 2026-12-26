@@ -64,11 +64,12 @@ containing a sortable, searchable table with a live row count.
 34. [Spring and Spring Boot](#34-spring-and-spring-boot)
 35. [Orbits](#35-orbits)
 36. [General Relativity](#36-general-relativity)
-37. [Building tool plugins: `CommandRunner`, `DCommandPane`, `DExplainPane`](#37-building-tool-plugins-commandrunner-dcommandpane-dexplainpane)
-38. [Resources: `DResources`](#38-resources-dresources)
-39. [DFramework Web: the dframework look in a browser](#39-dframework-web-the-dframework-look-in-a-browser)
-40. [Putting it together](#40-putting-it-together)
-41. [Tips, rules and FAQ](#41-tips-rules-and-faq)
+37. [How a Processor Works](#37-how-a-processor-works)
+38. [Building tool plugins: `CommandRunner`, `DCommandPane`, `DExplainPane`](#38-building-tool-plugins-commandrunner-dcommandpane-dexplainpane)
+39. [Resources: `DResources`](#39-resources-dresources)
+40. [DFramework Web: the dframework look in a browser](#40-dframework-web-the-dframework-look-in-a-browser)
+41. [Putting it together](#41-putting-it-together)
+42. [Tips, rules and FAQ](#42-tips-rules-and-faq)
 
 ---
 
@@ -112,7 +113,7 @@ repositories {
     mavenCentral()
 }
 dependencies {
-    implementation("com.dframework:dframework-swing:4.4.23")
+    implementation("com.dframework:dframework-swing:4.4.24")
 }
 ```
 
@@ -121,7 +122,7 @@ dependencies {
 <dependency>
     <groupId>com.dframework</groupId>
     <artifactId>dframework-swing</artifactId>
-    <version>4.4.23</version>
+    <version>4.4.24</version>
 </dependency>
 ```
 
@@ -196,6 +197,7 @@ Spectrum Jewels ([§35](#icons-dicons-swingicons-fxicons)):
 | | Spring and Spring Boot | A visual tutorial of Spring, Spring Boot and Spring Cloud Data Flow: step through a web request, what Spring Boot adds, a stream and a task, with the parts at work lit up and the code that does it (both demos) |
 | | Orbits | A visual tutorial of orbits: choose Earth, the Moon or Mars, a height and the sideways speed a rocket has when its engines stop, and see it fall back, go round in a circle or an ellipse, or leave on a parabola or a hyperbola, with both speeds marked |
 | | General Relativity | A visual tutorial of general relativity, in four parts that each keep their place: a ball dropped in a closed lift, on Earth or sped up by a rocket; a grid dipped by the Moon, Earth, Jupiter or the Sun; starlight bent past the Sun; and clocks running faster higher up |
+| | How a Processor Works | A visual tutorial of how a processor carries out a program: step through fetch, decode and execute for the whole program or one instruction, with the parts at work lit, arrows for what moves, a line saying what just happened, and How it works |
 | **Web** | DFramework Web | The browser version, in the repository's `web/` folder: served on this computer and opened in your browser (both demos) |
 
 Things to try:
@@ -317,6 +319,11 @@ Things to try:
   Sun** and watch the dip deepen. In **3. Light bending**, drag the light
   out from the Sun's edge: twice as far, half the bend. Then go back to
   **1.**: the rocket is still there.
+- **Tutorials › How a Processor Works**: press **Next** and watch the
+  instruction move from address 0 into the instruction register, then the
+  stages light up one by one. Choose **Add** and step to **Execute**: 4 from
+  memory and the 6 in register A go through the arithmetic unit, and 10
+  comes back. Choose **Whole program** again: it's where you left it.
 - **Web › DFramework Web**, then **Cartridges › Certificate Inspector**: with
   **Local**, inspect `github.com` as the desktop does. Switch to
   **In-browser** and paste a certificate instead. On **Signature Manager**'s
@@ -336,7 +343,7 @@ Things to try:
   opens it in your browser. Closing the demo stops it. Opened this way, its
   Cartridges can choose **Local**, which does the work on this computer
   through the demo. See
-  [chapter 39](#39-dframework-web-the-dframework-look-in-a-browser).
+  [chapter 40](#40-dframework-web-the-dframework-look-in-a-browser).
 - **Help › About DFramework**: the library's version, also at the right of
   the status bar.
 
@@ -1153,7 +1160,7 @@ focused box.
   menu.
 - **An App Deck's** About item is named for it, such as *About Disk Doctor*,
   and opens its own About box.
-- **DFramework Web:** see [Using it](#using-it) in chapter 39.
+- **DFramework Web:** see [Using it](#using-it) in chapter 40.
 
 Install it once, on the window. A screen can then add its own items for the
 place under the pointer. They go above Command palette and About; an inner
@@ -2799,7 +2806,7 @@ Certificate Inspector**, with the same table and details. It has two modes:
 
 A web page can't open a connection to a server and read its certificates,
 which is why inspecting a server needs Local. See
-[chapter 39](#local-and-in-browser).
+[chapter 40](#local-and-in-browser).
 
 ```java
 // The engine, without a user interface:
@@ -4138,7 +4145,120 @@ GravityRayInput.read("2,5 Sun radii").sunRadii();           // a distance, from 
 
 ---
 
-## 37. Building tool plugins: `CommandRunner`, `DCommandPane`, `DExplainPane`
+## 37. How a Processor Works
+
+**How a Processor Works** is the sixth entry under **Tutorials**, after
+General Relativity, in both demos and in DFramework Web. Its point is that a
+processor carries out a program one instruction at a time, and that every
+instruction goes through the same cycle: fetch, decode, execute. Then the
+program counter moves on to the next instruction, unless the instruction was
+stop.
+
+**The picture.** Along the top are the stages, **Fetch → Decode → Execute →
+Move on → then again**, with the one shown lit. Under them:
+- on the left, **memory, 0 to 7**: the program, one instruction to an
+  address, in plain words;
+- in the middle, the **processor**: the **instruction register**, which holds
+  the instruction just fetched; the **control unit**, which decodes it and
+  says what it's doing; the **program counter**, which holds the address of
+  the next instruction; **register A** and **register B**, which hold the
+  numbers the processor is working on; and between them the **arithmetic
+  unit**, which adds and subtracts;
+- on the right, **memory, 8 to 15**: the numbers.
+
+The parts at work are lit, and an arrow shows what moves: from memory into
+the instruction register on a fetch, from the instruction register into the
+control unit on a decode, and between memory, the arithmetic unit and a
+register on an execute. A value the stage changed is in bold. The line under
+the picture says what moved, and the sentence under that says what just
+happened, in words.
+
+**The program** is seven instructions. With 6, 4, 9 and 2 at addresses 8 to
+11, it works out 6 + 4 in register A and 9 − 2 in register B, and stores the
+answers, 10 and 7, at addresses 12 and 13:
+
+| Address | Instruction |
+|---|---|
+| 0 | Load address 8 into register A |
+| 1 | Add address 9 to register A |
+| 2 | Store register A in address 12 |
+| 3 | Load address 10 into register B |
+| 4 | Subtract address 11 from register B |
+| 5 | Store register B in address 13 |
+| 6 | Stop |
+
+**Step through** has six choices. **Whole program** goes from **Ready**
+through every stage of all seven instructions: 28 steps. **Load**, **Add**,
+**Subtract**, **Store** and **Stop** each step through one instruction of
+that kind, the first in the program, starting as the program leaves the
+processor just before it: **Add** starts with 6 in register A and 1 in the
+program counter. That's five steps, or four for **Stop**, which doesn't move
+on. Each choice keeps its step, as Spring and Spring Boot's parts do, so you
+can look at another and come back. **Back**, **Next** and **Start again**
+are above the picture, beside the step's heading, such as *Step 4 of 5:
+Execute, the instruction at address 1*, so they stay put from step to step.
+Room is kept under the picture for the longest step's words, so the picture
+keeps its size, on one screen with no scrolling at 1000×640.
+
+At each stage it says, for example:
+- **Fetch:** *the program counter holds 1, so the processor reads the
+  instruction at address 1 from memory into the instruction register: "Add
+  address 9 to register A".*
+- **Decode:** *the control unit works out what the instruction asks it to
+  do. It means: add the number at address 9 to the number in register A,
+  using the arithmetic unit.*
+- **Execute:** *the arithmetic unit adds 4, from address 9, to the 6 in
+  register A, and puts the answer, 10, back in register A.*
+- **Move on:** *the program counter goes up by one, from 1 to 2, the address
+  of the next instruction. Next comes another fetch.*
+
+**How it works** opens a short background in a window of its own, and
+**Close** or Escape closes it again. It covers:
+- **fetch, decode, execute:** the cycle, and the program counter moving on;
+- **the program counter:** how it keeps the processor's place, and the jumps
+  real processors have;
+- **registers:** tiny, very fast stores inside the processor, and why a
+  program keeps its numbers in them;
+- **memory:** one row of addresses holding both the program and its
+  numbers, and how a real one stores each instruction as a number;
+- **very fast, over and over:** a real processor repeats the cycle millions
+  or billions of times a second, overlapping the stages, on several cores;
+- **what the tutorial leaves out;**
+- **where you are:** the choice and step, what just happened, and what the
+  program counter, the instruction register and the registers hold.
+
+The window doesn't block the screen behind it, so you can step or change
+choice while it's open, and its last section follows. It's also in the
+command palette, as **Next Stage of the Processor** and **Background on How
+a Processor Works**.
+
+It comes for Swing (`dframework-processor`) and JavaFX
+(`dframework-processor-fx`), which share one engine
+(`dframework-processor-core`). It draws with Special Relativity's pen and
+uses its drawing panel and How it works window, so the tutorials look alike,
+in the theme's colours, light or dark. Its icon is the processor, `cpu`.
+
+It works in **DFramework Web** too, under *Tutorials*, and live in a web App
+Deck. Its background is read from the desktop's own file, so all three say
+the same. Nothing it does is written to the audit log, because it changes
+nothing.
+
+```java
+// The engine, without a user interface.
+List<Processor.Choice> choices = Processor.choices();     // Whole program, Load, Add, Subtract, Store, Stop
+Processor.Step last = choices.get(0).step(27);           // the whole program's last step: Stop, executed
+System.out.println(last.memory().get(12).number());      // 10, which is 6 + 4
+System.out.println(last.registerB());                     // 7, which is 9 − 2
+ProcessorPlace place = new ProcessorPlace();               // where the screen is, choice by choice
+place.choose(2);                                           // Add
+place.next();
+System.out.println(ProcessorText.stepHeading(place));     // "Step 2 of 5: Fetch, the instruction at address 1"
+System.out.println(place.step().says());                  // "Fetch: the program counter holds 1, ..."
+```
+
+---
+
+## 38. Building tool plugins: `CommandRunner`, `DCommandPane`, `DExplainPane`
 
 DNS Dig and the Git Browser are built from three library components, ready
 for your own command-line tools.
@@ -4200,7 +4320,7 @@ report failures with `DToast.error(body, ...)`.
 
 ---
 
-## 38. Resources: `DResources`
+## 39. Resources: `DResources`
 
 Icons and text load from the **classpath**, so they work the same from an
 IDE, a jar or an installer:
@@ -4218,8 +4338,8 @@ DFramework's own text, such as dialog titles and validation messages, is in
 ### The version: `DFramework.version()`
 
 ```java
-String v = DFramework.version();               // "4.4.23"
-JLabel about = new JLabel(DFramework.nameAndVersion());   // "DFramework 4.4.23"
+String v = DFramework.version();               // "4.4.24"
+JLabel about = new JLabel(DFramework.nameAndVersion());   // "DFramework 4.4.24"
 ```
 
 The build stamps the version from `gradle.properties` into the jar, so it
@@ -4298,7 +4418,7 @@ what each icon is for.
 
 ---
 
-## 39. DFramework Web: the dframework look in a browser
+## 40. DFramework Web: the dframework look in a browser
 
 DFramework Web is a sibling of the two demos that runs in a web browser. It's
 in the repository's `web/` folder, built with React and TypeScript, using
@@ -4324,6 +4444,7 @@ some can do more on this computer when a demo serves the page: see
 | | Spring and Spring Boot | The desktop's tutorial: the four parts, the picture to step through, and How it works |
 | | Orbits | The desktop's tutorial: the planet, the height and sideways speed, both speeds, the path round the planet, the height graph and How it works |
 | | General Relativity | The desktop's tutorial: the four parts, each keeping its place, the lift, the mass, the starlight and the clocks, both pictures for each, and How it works |
+| | How a Processor Works | The desktop's tutorial: the whole program or one instruction, the picture to step through stage by stage, and How it works |
 | App Decks | Disk Doctor | `applets/disk-doctor.json`, the same file the demos run, read-only, with sample data |
 
 ### Build it
@@ -4350,10 +4471,10 @@ else, it says it can't find a lock file.
   app isn't built yet, run the two commands above and press **Look again**.
   If it was built before the latest changes, after a `git pull` say, the
   screen says so: the page would be the old version. That includes a change
-  to Special Relativity's, Escape Velocity's, Orbits' or General
-  Relativity's background, or to Spring and Spring Boot's tour or
-  background, which the build reads from the desktop's engines. Run `npm run build` again. The version on the page's status bar, such as **DFramework Web
-  4.4.23**, shows which build you have.
+  to Special Relativity's, Escape Velocity's, Orbits', General Relativity's
+  or How a Processor Works' background, or to Spring and Spring Boot's tour
+  or background, which the build reads from the desktop's engines. Run `npm run build` again. The version on the page's status bar, such as **DFramework Web
+  4.4.24**, shows which build you have.
 - **While changing it:** `npm run dev` in `web/`, then open the address Vite
   prints, usually `http://localhost:5173/`. Changes show at once.
 - **Anywhere else:** `web/dist` is plain files, so any static web server
@@ -4451,13 +4572,13 @@ Local as well.
 
 ### Tests
 
-`npm test` in `web/` runs its 253 tests. GitHub runs `npm ci`, `npm test` and
+`npm test` in `web/` runs its 271 tests. GitHub runs `npm ci`, `npm test` and
 `npm run build` too, as the **web** check, when a pull request changes `web/`,
 Erin's icons or `applets/`.
 
 More, including how it's put together, is in `web/README.md`.
 
-## 40. Putting it together
+## 41. Putting it together
 
 A small but complete application using most of the framework:
 
@@ -4517,7 +4638,7 @@ public final class Tracker {
 
 ---
 
-## 41. Tips, rules and FAQ
+## 42. Tips, rules and FAQ
 
 **Do I have to use the Swing event thread?**
 Yes, as with all Swing: create and change components on the event dispatch

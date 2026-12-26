@@ -87,6 +87,9 @@ build (`UserGuideExamplesTest`), so they can't drift from the API.
 | `dframework-gravity-core` | General Relativity's engine, with no user interface: the four parts and the place in each, the lift, spacetime dipped by a mass, starlight bent past the Sun, and how fast clocks run at different heights, the words and background, and the pictures, drawn once for both toolkits with Special Relativity's pen; Earth, the Moon and the height read from what's typed come from Orbits' and Escape Velocity's engines |
 | `dframework-gravity` | **General Relativity** for Swing, under *Tutorials* after Orbits: the equivalence principle, curved spacetime, light bending and gravitational time dilation, in four parts that each keep their place |
 | `dframework-gravity-fx` | **General Relativity** for JavaFX: the same screen |
+| `dframework-processor-core` | How a Processor Works' engine, with no user interface: a small processor (memory, the program counter, the instruction register, the control unit, two registers and the arithmetic unit) carrying out a short program one stage at a time, the place in each choice, the words and background, and the picture, drawn once for both toolkits with Special Relativity's pen |
+| `dframework-processor` | **How a Processor Works** for Swing, under *Tutorials* after General Relativity: step through fetch, decode and execute for the whole program or one instruction, and watch memory, the registers and the program counter change |
+| `dframework-processor-fx` | **How a Processor Works** for JavaFX: the same screen |
 | `dframework-builder-core` | Cartridge Builder's engine, with no user interface: a built Cartridge's design, its JSON file, the checks on it, and running its SQL and REST connectors through Connectors Demo's engine |
 | `dframework-builder` | **Cartridge Builder** for Swing: drag DFramework's widgets onto a page, wire them to a SQL query or a REST request, try it, and save it as a file, in its own group, *Build*, on the Outlook bar; each Cartridge saved is on the bar too |
 | `dframework-builder-fx` | **Cartridge Builder** for JavaFX: the same builder, files and checks, and each Cartridge saved is on the JavaFX bar too |
@@ -101,7 +104,7 @@ validation and packaging on JavaFX 21 LTS, and the shared logic now lives in
 `dframework-core`, which uses neither toolkit. All three plugins have been
 ported: DNS Dig, the Git Browser and Time in Java run in the JavaFX showcase,
 each sharing its engine, settings and audit history with its Swing version.
-App Manager, the D Server, Port Watch, the Certificate Inspector, OS Commander, Signature Manager, Connectors Demo and Substack RSS reader, the fourth to eleventh, were built for both toolkits from the start, and so were the Knowledge Base and the five Tutorials. JavaFX also has its own searchable
+App Manager, the D Server, Port Watch, the Certificate Inspector, OS Commander, Signature Manager, Connectors Demo and Substack RSS reader, the fourth to eleventh, were built for both toolkits from the start, and so were the Knowledge Base and the six Tutorials. JavaFX also has its own searchable
 table, `DTableView`, filtering with the same syntax as `DTable`. The plan and
 findings are in the Technical Manual's roadmap.
 
@@ -372,6 +375,14 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   microseconds a day at satellite navigation's height. **How it works**
   explains each, and works the numbers for the part shown. It's in
   DFramework Web too.
+  **How a Processor Works**, the sixth, shows a small processor carrying out
+  a short program one instruction at a time. Every instruction goes through
+  fetch, decode and execute, and then the program counter moves on: the
+  parts at work light up, arrows show what moves, and a line says what just
+  happened. Step through the whole program, which works out 6 + 4 and
+  9 − 2, or choose one instruction: load, add, subtract, store or stop.
+  **How it works** explains the cycle, the program counter and registers.
+  It's in DFramework Web too.
   **The Plugin Manager** (`DPluginManager`, `FxPluginManager`) lists what's
   installed, with versions, turns plugins on and off while the application
   runs, and changes the settings of those that describe them.
@@ -427,7 +438,7 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   and plugins name theirs with `iconId()`. Both demos have it under
   *Theme › Icon Set*.
 - **`DFramework.version()`**: the library's version, stamped by the build
-  from `gradle.properties` (now 4.4.23). Both demos show it at the right of
+  from `gradle.properties` (now 4.4.24). Both demos show it at the right of
   the status bar, and so does DFramework Web's and in *Help › About DFramework*.
 
 ## DFramework Web
@@ -454,7 +465,7 @@ npm run build     # makes web/dist, plain files any web server can serve
 Then, in either demo, **Web › DFramework Web › Open DFramework Web** serves
 `web/dist` on this computer and opens your browser. `npm run dev` is the
 quick way while changing it. See [`web/README.md`](web/README.md) and the
-User Guide's [chapter 39](docs/USER_GUIDE.md#39-dframework-web-the-dframework-look-in-a-browser).
+User Guide's [chapter 40](docs/USER_GUIDE.md#40-dframework-web-the-dframework-look-in-a-browser).
 
 ## Building
 
