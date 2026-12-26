@@ -1,0 +1,347 @@
+// Spring and Spring Boot's tour: its four parts, each a picture and the steps through it. Swing, JavaFX and
+// DFramework Web all read this file, so all three show the same.
+//
+//   part <id> | <title> | <one sentence about it>
+//   grid <columns> <rows>
+//   box <id> <column> <row> [outside] | <name> | <a few words under it>
+//   frame <id> <first column> <first row> <last column> <last row> | <its title>
+//   link <box> <box>
+//   step <title>           then, for that step:
+//     lit <box or frame> ...       what lights up
+//     move <from> <to> | <what>    the dot moving along a link, and what it carries
+//     code <a line of code>
+//     say <words>                  several say lines join into one paragraph
+//
+// Lines starting with // are notes, and empty lines are skipped.
+
+part spring | Spring | How a web request moves through a Spring application, and how Spring made and wired its parts.
+grid 5 3
+box config 0 0 | Configuration | @Configuration, @Bean
+box browser 0 1 outside | Browser | outside the app
+box json 1 0 | JSON converter | a bean Spring made
+box dispatcher 1 1 | Dispatcher | Spring MVC's servlet
+box controller 2 1 | OrderController | @RestController
+box test 2 2 | A test | hands in stand-ins
+box tx 3 0 | Transaction manager | a bean too
+box service 3 1 | OrderService | @Service
+box datasource 4 0 | DataSource | a @Bean you wrote
+box repository 4 1 | OrderRepository | @Repository
+box database 4 2 outside | Database | outside the app
+frame context 1 0 4 1 | Application context: the beans Spring made and wired together
+link config json
+link browser dispatcher
+link json dispatcher
+link dispatcher controller
+link controller service
+link test service
+link service tx
+link service repository
+link repository datasource
+link repository database
+
+step The application context starts
+lit config context
+move config json | bean definitions
+code @Configuration class AppConfig { @Bean DataSource dataSource() { … } }
+say Spring starts by reading your configuration: classes marked @Configuration, whose @Bean methods make objects,
+say and the classes it finds by scanning your packages, marked @Component, @Service, @Repository or @RestController.
+say Each becomes a bean: an object Spring makes and looks after, in the application context.
+
+step Beans are made
+lit json tx datasource controller service repository
+code var context = new AnnotationConfigApplicationContext(AppConfig.class);
+say The application context makes one of each bean and keeps it for as long as the application runs. Spring's own
+say parts are beans too, made the same way as yours: the JSON converter, the transaction manager and the data source.
+
+step Dependency injection
+lit controller service repository test
+move repository service | the repository, injected
+code OrderService(OrderRepository repository) { this.repository = repository; }
+say No bean makes the beans it needs. Spring hands them in, usually through the constructor: the repository is given
+say to the service, and the service to the controller. That's dependency injection. A test can hand in a stand-in
+say instead, such as a repository that never touches a database.
+
+step A request arrives
+lit browser dispatcher
+move browser dispatcher | GET /orders/42
+code GET /orders/42
+say A browser asks for order 42. Spring MVC's DispatcherServlet receives every web request first.
+
+step Spring MVC finds the controller
+lit dispatcher controller
+move dispatcher controller | id = 42
+code @GetMapping("/orders/{id}") Order get(@PathVariable long id)
+say The DispatcherServlet looks for the method mapped to that address, takes 42 from the address, and calls the
+say method with it.
+
+step The controller asks the service
+lit controller service
+move controller service | find(42)
+code return service.find(id);
+say A controller only deals with the web: it reads the request and answers it. It leaves the work to the service it
+say was given.
+
+step A transaction starts
+lit service tx
+move service tx | begin
+code @Transactional public Order find(long id) { … }
+say The service's method is marked @Transactional. So before the method runs, Spring asks the transaction manager to
+say start a transaction. Everything the method does to the database now succeeds or fails together.
+
+step The repository reads the data
+lit repository datasource database
+move repository database | select … where id = 42
+code jdbc.queryForObject("select * from orders where id = ?", mapper, id)
+say The repository runs the query, through a connection from the data source. Spring's data access turns any database
+say error into its own DataAccessException, so the rest of the code needn't know which database it is.
+
+step The data comes back
+lit service tx repository
+move repository service | Order 42
+code commit, or roll back if it threw an exception
+say The row comes back as an Order object. The method finishes, so the transaction commits. Had it thrown an
+say exception, the transaction would have rolled back, undoing every change it made.
+
+step The answer goes back
+lit json dispatcher browser
+move dispatcher browser | {"id": 42, "total": 19.99}
+code 200 OK   {"id": 42, "total": 19.99}
+say The controller returns the Order. Spring MVC's JSON converter turns it into JSON, and the DispatcherServlet sends
+say it back to the browser.
+
+part boot | Spring Boot | What Spring Boot adds: an application that configures itself, runs its own server and is one jar.
+grid 5 3
+box starters 0 0 | Starters | in the build file
+box props 0 1 | Properties | files and environment
+box command 0 2 outside | java -jar | how it starts
+box libraries 1 0 | Libraries | what the starters brought
+box main 1 1 | main() | starts Spring
+box autoconfig 2 0 | Auto-configuration | makes beans
+box yourbeans 2 1 | Your beans | the Spring app from part 1
+box packaging 2 2 | Packaging | gradle bootJar
+box actuator 3 0 | Actuator | health and metrics
+box server 3 1 | Embedded server | Tomcat, on port 8080
+box monitoring 4 0 outside | Monitoring | outside the app
+box browser 4 1 outside | Browser | outside the app
+frame jar 1 0 3 1 | One runnable jar: orders.jar
+link starters libraries
+link props main
+link command main
+link libraries autoconfig
+link main autoconfig
+link main yourbeans
+link autoconfig yourbeans
+link autoconfig server
+link yourbeans server
+link server browser
+link actuator monitoring
+link packaging yourbeans
+
+step Starters
+lit starters libraries
+move starters libraries | spring-boot-starter-web
+code implementation("org.springframework.boot:spring-boot-starter-web")
+say Your build file names a few starters. Each brings a set of libraries known to work together, at versions Spring
+say Boot has tested: spring-boot-starter-web brings Spring MVC, Jackson for JSON, an embedded Tomcat and logging.
+
+step One main method
+lit command main
+move command main | java -jar orders.jar
+code @SpringBootApplication class OrdersApp { main(…) { SpringApplication.run(OrdersApp.class, args); } }
+say The application starts from an ordinary main method that calls SpringApplication.run. That makes the
+say application context from part 1 for you.
+
+step Application properties
+lit props main
+move props main | server.port=8080
+code spring.datasource.url=jdbc:postgresql://db/orders
+say Settings come from application.properties or application.yml, and environment variables or the command line can
+say change them without a rebuild. So the same jar runs on a laptop and in production, with different settings.
+
+step Auto-configuration
+lit libraries autoconfig
+move libraries autoconfig | what's on the class path
+code @ConditionalOnClass(DataSource.class) @ConditionalOnMissingBean
+say Spring Boot looks at the libraries it finds and at the properties, and makes the beans you'd otherwise write by
+say hand: a DataSource, because there's a database driver and an address for it; a DispatcherServlet, because Spring
+say MVC is there; a JSON converter, because Jackson is. Make one of these beans yourself, and yours is used instead.
+
+step Your beans join them
+lit autoconfig yourbeans main
+move autoconfig yourbeans | a DataSource, injected
+code @SpringBootApplication = @Configuration + @EnableAutoConfiguration + @ComponentScan
+say Your controllers, services and repositories are found by scanning, as in part 1, and are given the beans
+say auto-configuration made.
+
+step The embedded server
+lit server browser
+move browser server | GET /orders/42
+code Tomcat started on port 8080 (http)
+say Tomcat runs inside the application, on port 8080, so there's no separate server to install and deploy to.
+say Requests go to the DispatcherServlet just as in part 1.
+
+step Actuator
+lit actuator monitoring
+move monitoring actuator | GET /actuator/health
+code {"status": "UP"}
+say spring-boot-starter-actuator adds ready-made addresses for looking after a running application: its health, its
+say metrics and its details. Monitoring tools, and Kubernetes, ask /actuator/health whether it's up.
+
+step One runnable jar
+lit packaging jar
+move packaging yourbeans | your classes, and every library
+code java -jar orders.jar
+say gradle bootJar, or mvn package, puts your classes, every library and the embedded server into one jar. Anywhere
+say with Java can run it with java -jar: there's no application server and nothing else to install.
+
+part stream | Data Flow: stream | A stream in Spring Cloud Data Flow: data flowing for ever, from a source, through a processor, to a sink.
+grid 5 3
+box dashboard 0 0 | Dashboard or shell | you write it here
+box server 2 0 | Data Flow server | with Skipper, deploys
+box registry 4 0 | App registry | jars and images
+box orders 0 1 outside | Orders | posted from outside
+box source 1 1 | http | the source
+box processor 2 1 | transform | a processor
+box sink 3 1 | jdbc | the sink
+box database 4 1 outside | Database | outside
+box broker 2 2 | Message broker | Kafka or RabbitMQ
+frame stream 1 1 3 1 | The stream: three apps
+link dashboard server
+link registry server
+link server processor
+link orders source
+link source broker
+link processor broker
+link sink broker
+link sink database
+
+step Register the apps
+lit registry server
+move registry server | http, transform and jdbc
+code app register --name transform --type processor --uri maven://com.example:transform:1.0
+say Each part of a stream is its own Spring Boot application, built with Spring Cloud Stream: a jar, or a container
+say image. You register each with the Data Flow server by name. Many common ones come ready-made.
+
+step Define the stream
+lit dashboard server
+move dashboard server | orders = http | transform | jdbc
+code stream create orders --definition "http | transform | jdbc"
+say A stream is written like a pipe on the command line: a source, then any processors, then a sink. You can type it
+say in the shell, or draw it in the dashboard.
+
+step Deploy it
+lit server source processor sink broker
+move server processor | deploy
+code stream deploy orders
+say The Data Flow server, with Skipper, starts each app as a program of its own: on Kubernetes, on Cloud Foundry or on
+say this computer. It joins each pair with a topic on the message broker.
+
+step Data arrives at the source
+lit orders source
+move orders source | {"item": "book", "qty": 2}
+code POST /   {"item": "book", "qty": 2}
+say The source, http, listens for orders posted to it. It turns each one into a message.
+
+step Onto the broker
+lit source broker
+move source broker | the order, on topic orders.http
+code @Bean Supplier<Flux<Order>> http() { … }
+say The source puts each message on a topic on the broker. It doesn't know or care what reads it.
+
+step Through the processor
+lit broker processor
+move broker processor | the order
+code @Bean Function<Order, Order> transform() { return order -> order.withTotal(); }
+say The processor takes each message from that topic. It's an ordinary Spring Boot app with one function in it: here,
+say adding up the order's total.
+
+step Onto the next topic
+lit processor broker
+move processor broker | the order with its total
+say The processor puts what it made on the next topic, orders.transform, for the sink.
+
+step Into the sink
+lit broker sink
+move broker sink | the order with its total
+code @Bean Consumer<Order> jdbc() { return order -> … }
+say The sink takes each message from the last topic.
+
+step Written down
+lit sink database
+move sink database | insert into orders …
+say The sink writes each order to the database. Then it waits for the next one.
+
+step It never stops
+lit stream source processor sink
+code stream scale app instances --name orders --applicationName transform --count 3
+say A stream keeps running, handling each message as it comes, for as long as it's deployed. Each app can be scaled
+say on its own: run three copies of a slow processor, and the broker shares the messages between them.
+
+part task | Data Flow: task | A task in Spring Cloud Data Flow: a short job that starts, does its work, and finishes.
+grid 5 3
+box dashboard 0 0 | Dashboard or shell | or a schedule
+box server 2 0 | Data Flow server | launches tasks
+box registry 4 0 | App registry | jars and images
+box orders 0 1 outside | Orders | yesterday's, in a database
+box task 2 1 | nightly-report | a Spring Boot app
+box report 4 1 outside | Report | a file it writes
+box repository 2 2 | Task repository | a database of every run
+link dashboard server
+link registry server
+link server task
+link orders task
+link task report
+link task repository
+
+step Register the task app
+lit registry server
+move registry server | report
+code app register --name report --type task --uri maven://com.example:report:1.0
+say A task is a Spring Boot application too, with Spring Cloud Task added. It's registered with the Data Flow
+say server the same way as a stream's apps.
+
+step Define it, and when it runs
+lit dashboard server
+move dashboard server | nightly-report, every night at 2
+code task create nightly-report --definition "report"
+say Give the task a name. It can be launched by hand, on a schedule such as every night at 2, or when something
+say happens, such as a file arriving.
+
+step Launch
+lit server task
+move server task | launch
+code task launch nightly-report
+say The Data Flow server starts a new copy of the app: a new program, or a pod on Kubernetes. Until now, nothing of it
+say was running.
+
+step It records that it started
+lit task repository
+move task repository | started at 02:00
+code @SpringBootApplication @EnableTask class ReportApp { … }
+say Spring Cloud Task writes the start time and the arguments into the task repository, a database the Data Flow
+say server reads to show every run.
+
+step It does its work
+lit orders task
+move orders task | yesterday's orders
+code new JobBuilder("report", jobs).start(read).next(write).build()
+say The task reads what it needs. Big tasks are often Spring Batch jobs, made of steps, which can start again from
+say the step that failed.
+
+step It writes its result
+lit task report
+move task report | report.csv
+say It writes the report.
+
+step It finishes
+lit task repository
+move task repository | exit code 0
+code task execution list
+say When the work is done the app ends, with an exit code: 0 for success. Spring Cloud Task records the end time and
+say the exit code. That's the difference from a stream: a task finishes, and nothing is left running.
+
+step Tasks in a row
+lit server
+code task create nightly --definition "extract && report && email"
+say A composed task runs several tasks one after another, or side by side, and stops if one fails. The Data Flow
+say server launches each in turn, and records each run.

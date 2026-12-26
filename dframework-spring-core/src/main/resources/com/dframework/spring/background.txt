@@ -1,0 +1,32 @@
+# What Spring is
+Spring is a framework for Java applications. Its heart is the application context: a container that makes your application's objects, called beans, and gives each one the other beans it needs. That's dependency injection. A class asks for what it needs in its constructor, instead of making it, so each piece stays small and can be tested on its own with stand-ins.
+On that heart Spring builds the rest:
+- configuration: classes marked @Configuration, whose @Bean methods make beans, and scanning, which finds classes marked @Component, @Service, @Repository or @Controller
+- Spring MVC, for web requests: one DispatcherServlet receives every request and calls the controller method mapped to its address, turning what comes back into JSON or a web page
+- data access: JdbcTemplate and Spring Data run queries, and turn each database's own errors into one kind, DataAccessException
+- transactions: mark a method @Transactional, and everything it does to the database succeeds or fails together
+
+# What Spring Boot adds
+Spring Boot makes a Spring application quick to start and easy to run. It adds:
+- starters: one line in the build file brings a whole set of libraries known to work together, such as spring-boot-starter-web
+- auto-configuration: Spring Boot looks at the libraries it finds and the properties, and makes the beans you'd otherwise configure by hand. Any bean you make yourself is used instead
+- an embedded server: Tomcat, Jetty or Netty runs inside the application, so there's no server to install
+- application properties: settings in application.properties or application.yml, which environment variables and the command line can change without a rebuild
+- Actuator: ready-made addresses such as /actuator/health and /actuator/metrics, for looking after the running application
+- one runnable jar: gradle bootJar or mvn package puts it all into one file, run with java -jar
+= java -jar orders.jar
+
+# What Spring Cloud Data Flow adds
+Spring Cloud Data Flow, often called SCDF, puts Spring Boot applications together into bigger jobs, deploys them and keeps track of them. In some companies its two kinds of work are known simply as task and stream. Every piece of either is an ordinary Spring Boot application, a jar or a container image, registered with the Data Flow server by name. The server runs them on Kubernetes, on Cloud Foundry or on one computer, and has a dashboard and a shell.
+
+# Streams
+A stream is a continuous flow of data. It starts at a source, goes through any number of processors, and ends at a sink, and it keeps running for as long as it's deployed, handling each piece of data as it comes. It's written like a pipe on the command line:
+= orders = http | transform | jdbc
+Each app is built with Spring Cloud Stream, and is often one function: a source supplies messages, a processor turns each message into another, and a sink takes them. A message broker, such as Kafka or RabbitMQ, carries the messages between them, on a topic between each pair. Skipper, beside the Data Flow server, deploys and upgrades the apps, and each can be scaled on its own.
+
+# Tasks
+A task is a short job: it starts, does its work, and finishes. It might run every night, by hand, or when a file arrives. Each is a Spring Boot application with Spring Cloud Task, which records every run in the task repository, a database: when it started, its arguments, when it finished and its exit code. Big tasks are often Spring Batch jobs, made of steps, which can start again from the step that failed. Composed tasks run several in order:
+= nightly = extract && report && email
+
+# What the tutorial leaves out
+The tutorial follows one request, one stream and one task. It leaves out much of what Spring does: security, messaging, reactive web applications, Spring Cloud's other parts, and the many ways to configure each piece. The code on each step is cut down to its main line.
