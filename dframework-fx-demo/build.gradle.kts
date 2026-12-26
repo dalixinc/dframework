@@ -29,6 +29,7 @@ dependencies {
     runtimeOnly(project(":dframework-escape-fx"))
     runtimeOnly(project(":dframework-spring-fx"))
     runtimeOnly(project(":dframework-orbits-fx"))
+    runtimeOnly(project(":dframework-gravity-fx"))
     // The Claude-backed AI assistant, also found at run time (needs ANTHROPIC_API_KEY to answer).
     runtimeOnly(project(":dframework-ai"))
     // The Swing Cartridges, so the Meta Creator's Export App Deck can make a Swing export here too
@@ -50,6 +51,7 @@ dependencies {
     runtimeOnly(project(":dframework-escape"))
     runtimeOnly(project(":dframework-spring"))
     runtimeOnly(project(":dframework-orbits"))
+    runtimeOnly(project(":dframework-gravity"))
 }
 
 dependencies {
