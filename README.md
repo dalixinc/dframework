@@ -78,6 +78,9 @@ build (`UserGuideExamplesTest`), so they can't drift from the API.
 | `dframework-escape-core` | Escape Velocity's engine, with no user interface: the planets, escape velocity, the rocket's path after its engines stop, the speed read from what's typed, and the picture and graph, drawn once for both toolkits with Special Relativity's pen |
 | `dframework-escape` | **Escape Velocity** for Swing, under *Tutorials* after Special Relativity: choose a planet and the speed a rocket has when its engines stop, and see whether it falls back or keeps going away |
 | `dframework-escape-fx` | **Escape Velocity** for JavaFX: the same screen |
+| `dframework-spring-core` | Spring and Spring Boot's engine, with no user interface: the tour of four parts read from one text file, the place in each part, the background, and the picture, drawn once for both toolkits with Special Relativity's pen |
+| `dframework-spring` | **Spring and Spring Boot** for Swing, under *Tutorials* after Escape Velocity: step through pictures of Spring, Spring Boot, and Spring Cloud Data Flow's streams and tasks |
+| `dframework-spring-fx` | **Spring and Spring Boot** for JavaFX: the same screen |
 | `dframework-builder-core` | Cartridge Builder's engine, with no user interface: a built Cartridge's design, its JSON file, the checks on it, and running its SQL and REST connectors through Connectors Demo's engine |
 | `dframework-builder` | **Cartridge Builder** for Swing: drag DFramework's widgets onto a page, wire them to a SQL query or a REST request, try it, and save it as a file, in its own group, *Build*, on the Outlook bar; each Cartridge saved is on the bar too |
 | `dframework-builder-fx` | **Cartridge Builder** for JavaFX: the same builder, files and checks, and each Cartridge saved is on the JavaFX bar too |
@@ -92,7 +95,7 @@ validation and packaging on JavaFX 21 LTS, and the shared logic now lives in
 `dframework-core`, which uses neither toolkit. All three plugins have been
 ported: DNS Dig, the Git Browser and Time in Java run in the JavaFX showcase,
 each sharing its engine, settings and audit history with its Swing version.
-App Manager, the D Server, Port Watch, the Certificate Inspector, OS Commander, Signature Manager, Connectors Demo and Substack RSS reader, the fourth to eleventh, were built for both toolkits from the start, and so were the Knowledge Base, Special Relativity and Escape Velocity. JavaFX also has its own searchable
+App Manager, the D Server, Port Watch, the Certificate Inspector, OS Commander, Signature Manager, Connectors Demo and Substack RSS reader, the fourth to eleventh, were built for both toolkits from the start, and so were the Knowledge Base and the three Tutorials. JavaFX also has its own searchable
 table, `DTableView`, filtering with the same syntax as `DTable`. The plan and
 findings are in the Technical Manual's roadmap.
 
@@ -333,6 +336,16 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   against time with escape velocity marked. **How it works** explains why,
   and works the formula through for the planet chosen. It's in DFramework
   Web too.
+  **Spring and Spring Boot**, the third, is a picture you step through in
+  four parts: a web request moving through a Spring application, from the
+  dispatcher to the database and back; what Spring Boot adds, from starters
+  and auto-configuration to the embedded server, Actuator and one runnable
+  jar; and Spring Cloud Data Flow's two kinds of work, a stream (a source,
+  a processor and a sink, joined by a message broker) and a task (a short
+  job that starts, works and finishes). Each step lights up the parts at
+  work and shows the code that does it, and each part keeps its place while
+  you look at another. **How it works** explains Spring, Spring Boot and
+  Data Flow, and marks where you are. It's in DFramework Web too.
   **The Plugin Manager** (`DPluginManager`, `FxPluginManager`) lists what's
   installed, with versions, turns plugins on and off while the application
   runs, and changes the settings of those that describe them.
@@ -388,7 +401,7 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   and plugins name theirs with `iconId()`. Both demos have it under
   *Theme › Icon Set*.
 - **`DFramework.version()`**: the library's version, stamped by the build
-  from `gradle.properties` (now 4.4.20). Both demos show it at the right of
+  from `gradle.properties` (now 4.4.21). Both demos show it at the right of
   the status bar, and so does DFramework Web's and in *Help › About DFramework*.
 
 ## DFramework Web
@@ -415,7 +428,7 @@ npm run build     # makes web/dist, plain files any web server can serve
 Then, in either demo, **Web › DFramework Web › Open DFramework Web** serves
 `web/dist` on this computer and opens your browser. `npm run dev` is the
 quick way while changing it. See [`web/README.md`](web/README.md) and the
-User Guide's [chapter 36](docs/USER_GUIDE.md#36-dframework-web-the-dframework-look-in-a-browser).
+User Guide's [chapter 37](docs/USER_GUIDE.md#37-dframework-web-the-dframework-look-in-a-browser).
 
 ## Building
 

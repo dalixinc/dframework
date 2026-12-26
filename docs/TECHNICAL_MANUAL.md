@@ -242,6 +242,13 @@ graph LR
     evfx["dframework-escape-fx<br/><i>Escape Velocity for JavaFX</i>"] --> evcore
     evfx --> srfx
     fxdemo -. "runtime (ServiceLoader)" .-> evfx
+    spcore["dframework-spring-core<br/><i>Spring and Spring Boot's engine and drawings</i>"] --> srcore
+    sp["dframework-spring<br/><i>Spring and Spring Boot for Swing</i>"] --> spcore
+    sp --> sr
+    demo -. "runtime (ServiceLoader)" .-> sp
+    spfx["dframework-spring-fx<br/><i>Spring and Spring Boot for JavaFX</i>"] --> spcore
+    spfx --> srfx
+    fxdemo -. "runtime (ServiceLoader)" .-> spfx
     bcore["dframework-builder-core<br/><i>Cartridge Builder's engine</i>"] --> concore
     b["dframework-builder<br/><i>Cartridge Builder for Swing</i>"] --> swing
     b --> bcore
@@ -303,6 +310,9 @@ graph LR
 | `dframework-escape-core` | Escape Velocity's engine, a JPMS module (`com.dframework.escape`) with no user interface, requiring `com.dframework.relativity` for its `Pen` and background format: `Planet`, `Launch` (escape velocity, below, at or above, and the rocket's path worked out exactly), `EscapeSpeedInput`, `EscapeText`, `EscapeBackground` and `EscapeDrawings` |
 | `dframework-escape` | Escape Velocity for Swing (`com.dframework.escape.swing`), using Special Relativity's `Drawing`, `WrappedText` and `BackgroundWindow` |
 | `dframework-escape-fx` | Escape Velocity for JavaFX (`com.dframework.escape.fx`), a JPMS module that `provides` an `FxPlugin`, using Special Relativity's `FxDrawing` and `BackgroundWindow`. Same engine, same plugin id |
+| `dframework-spring-core` | Spring and Spring Boot's engine, a JPMS module (`com.dframework.spring`) with no user interface, requiring `com.dframework.relativity` for its `Pen` and background format: `SpringTour` (the four parts, read from `tour.txt`), `SpringPlace` (the part and each part's step), `SpringText`, `SpringBackground` and `SpringDrawings` |
+| `dframework-spring` | Spring and Spring Boot for Swing (`com.dframework.spring.swing`), using Special Relativity's `Drawing`, `WrappedText` and `BackgroundWindow` |
+| `dframework-spring-fx` | Spring and Spring Boot for JavaFX (`com.dframework.spring.fx`), a JPMS module that `provides` an `FxPlugin`, using Special Relativity's `FxDrawing` and `BackgroundWindow`. Same engine, same plugin id |
 | `dframework-builder-core` | Cartridge Builder's engine, a JPMS module (`com.dframework.builder`) with no user interface: a built Cartridge's design (widgets, connectors, buttons' actions), its JSON file, the checks on it, filling in `{name}`s, and running its connectors through Connectors Demo's engine |
 | `dframework-builder` | Cartridge Builder for Swing (`com.dframework.builder.swing`): the palette, the page with drag and drop, the property sheets, and Try it |
 | `dframework-builder-fx` | Cartridge Builder for JavaFX (`com.dframework.builder.fx`), a JPMS module that `provides` an `FxPlugin` (the builder) and an `FxPluginSource` (built Cartridges): the same screens as Swing, on the same engine and files |
@@ -461,7 +471,8 @@ third-party dependencies, so the Kunststoff problem doesn't arise there.
   4.4.15 Cartridge Builder, 4.4.16 built Cartridges on the Outlook
   bar, 4.4.17 built Cartridges in App Decks, 4.4.18 Special
   Relativity, the first of the Tutorials, 4.4.19 Cartridge Builder for
-  JavaFX, and 4.4.20 Escape Velocity, the second.
+  JavaFX, 4.4.20 Escape Velocity, the second, and 4.4.21 Spring and
+  Spring Boot, the third.
   `-SNAPSHOT` isn't used while the library is only built from source.
 
 ---
@@ -3807,12 +3818,77 @@ word and every planet's numbers are the desktop's. The Web screen's
 stale-build warning and the web check on GitHub watch the new
 `background.txt` too. Nothing is written to the audit log.
 
+### 6.41 Spring and Spring Boot (`dframework-spring-core`, `dframework-spring`, `dframework-spring-fx`)
+
+From Quartus's brief: a third entry under *Tutorials*, after Escape
+Velocity, in both demos and DFramework Web, web App Decks included. It's a
+visual tutorial of Spring (dependency injection and the application
+context, beans, configuration, Spring MVC, data access and transactions),
+of Spring Boot (starters, auto-configuration, the embedded server,
+application properties, Actuator and one runnable jar), and of Spring Cloud
+Data Flow's two kinds of work, streams and tasks, with a picture the user
+steps through. It says `order()` 2.
+
+**The tour is a file.** `tour.txt`, beside `SpringTour`, holds all four
+parts: for each, a grid, its boxes (with *outside* for the browser, the
+database and the like), frames around groups of boxes, the links, and its
+steps. A step names the boxes it lights, an optional move along a link with
+what moves (*GET /orders/42*), an optional line of code, and its words.
+`SpringTour.parse` reads it line by line and says which line is wrong and
+why: an unknown box, a box outside the grid, a move with no link, a part
+with no steps. Its tests check that each part covers the brief's words, so
+a part that stops mentioning, say, Actuator fails, and that every box
+lights up in some step.
+
+**Each part keeps its place.** `SpringPlace` holds the part shown and a step
+for each part, so choosing another part and coming back finds the step
+left. Back, Next and Start again move within the part.
+
+**Drawn once, with Special Relativity's pen.** `SpringDrawings.picture`
+lays the part's grid over the space, with a line's room at the top of each
+cell for a frame's title. Boxes are as tall as the most lines any box needs,
+the same for all, and a little narrower than their cells, so the links show
+between them; if that would wrap any box's words onto more lines than fit,
+they take all but a small gap instead. Names are bold; a word too wide for
+its box breaks after a hyphen, and only then is it cut with *…*. Frames and
+outside boxes are dashed, lit boxes filled with the accent, and the link a
+step moves along is drawn in the accent with an arrowhead and a dot at its
+middle, named in a key under the picture. It returns how many words it cut
+short or left out, which the tests require to be 0 at the screen's size in
+every step, and which the web page writes on the picture as
+`data-cut-short`, so it can be checked with the browser's own font.
+
+**The screens.** The parts row (*Part*, four buttons, and *How it works* at
+its end) and the part's summary at the top; then the step's heading with
+Back, Next and Start again; the picture in the middle, taking what's left;
+and the words and *In code* under it. The space under the picture is as
+tall as the longest step's words and code at the screen's width, measured in
+Swing with a second `WrappedText`, in JavaFX with a `Text`, and in the
+browser with every step's words laid out out of sight, so the picture and
+Back and Next don't move from step to step. The code line is in the
+monospaced font at the label font's size.
+
+**How it works.** `SpringBackground` reads `background.txt` beside it, in
+Special Relativity's format, and adds a last section, *Where you are*: the
+part's steps, numbered, with *(you're here)* on the current one. It follows
+the part and step while it's open.
+
+**DFramework Web** has it as `SpringScreen`, with `web/src/cartridges/spring`:
+the parser, place, words and drawings ported line for line, under
+*Tutorials* and live in web App Decks. Vite writes the tour and background
+in as `__SPRING_TOUR__` and `__SPRING_BACKGROUND__`; a test reads
+`SpringText.java` and `SpringBackground.java` and checks every word, and
+that the tour parses into the same parts. The picture's labels are drawn at
+0.9 em, near the desktop's size, so each box holds three lines. The Web
+screen's stale-build warning and the web check on GitHub watch `tour.txt`
+and `background.txt` too. Nothing is written to the audit log.
+
 ---
 
 ## 7. Testing strategy
 
-**1297 tests**, all run by `./gradlew build`, at home and on GitHub.
-DFramework Web has 201 more of its own, run by `npm test` in `web/` with
+**1329 tests**, all run by `./gradlew build`, at home and on GitHub.
+DFramework Web has 218 more of its own, run by `npm test` in `web/` with
 Vitest and jsdom.
 
 ### Checks on GitHub
@@ -4023,6 +4099,9 @@ static void requireDisplay() {
 | Escape Velocity's engine | `LaunchTest`: each planet's escape velocity, 11.19, 2.38 and 5.03 kilometres a second; below, at and above, within 5 metres a second; the highest point where energy runs out, the same height either side of the top, landing at 0; a slow rocket following h = vt − ½gt²; every path starting at the speed chosen; above escape velocity, rising for ever and keeping √(v² − v_e²); the graph's span; and refusing a missing planet or a speed out of range. `EscapeTextTest`: what's typed, and why not; the sentences and numbers in plain words; the background's sections and the formula worked for the Moon and Earth. `EscapeDrawingsTest`: both pictures inside their boxes for every planet at eight speeds and four sizes, and their words |
 | Escape Velocity's screens | `EscapePluginTest` (Swing and JavaFX): under *Tutorials* after Special Relativity, found by the host; at 1000 × 640, and in Swing at six other widths, both pictures tall enough and inside the screen, no sentence cut short and no button off the edge; typing and the slider; the same speed escaping the Moon but not Earth; *Set to escape velocity*; a wrong speed's sentence; and How it works opening, following the planet, closing and going with the screen. `PluginRuntimeTest`: a plugin's order comes before its name. `WebLauncherTest`: a changed `background.txt` needs a new web build |
 | Escape Velocity on the web | `escape.test.ts`: the desktop's planets, numbers and words, every word checked against `EscapeText.java` and `EscapeBackground.java`, and the background from the desktop's own file; `drawings.test.ts`: both pictures inside their boxes, as the desktop's test does; `EscapeScreen.test.tsx`: the planet, speed and verdict, plain labels, the slider, *Set to escape velocity*, a wrong speed, and How it works; `DeckApp.test.tsx`: live in a web App Deck |
+| Spring and Spring Boot's engine | `SpringTourTest`: the four parts, Spring, Spring Boot, a stream and a task; each covering the brief's words (dependency injection, the application context, beans, configuration, Spring MVC, data access, transactions; starters, auto-configuration, the embedded server, properties, Actuator, one runnable jar; a stream from source through processor to sink; a task that starts and finishes); every box lit in some step; request 42 moving through Spring and back; a bar inside what a move carries; and the line of a mistake named. `SpringPlaceTest`: the first step of Spring, each part keeping its step, both ends and Start again. `SpringTextTest` and `SpringBackgroundTest`: where you are, and How it works covering Spring, Spring Boot and Data Flow. `SpringDrawingsTest`: every step inside its box at four sizes, nothing cut short at the screen's size, the moving dot and its key, a long name broken after its hyphen |
+| Spring and Spring Boot's screens | `SpringPluginTest` (Swing and JavaFX): under *Tutorials* after Escape Velocity, found by the host; at 1000 × 640, and in Swing at four widths from 760 to 1100, every step of every part on the screen with the picture at least 230 high and no sentence cut short; with the real font, no word in the picture cut short at any step; Back, Next and Start again; Next and the picture in the same place at every step of every part; each part keeping its step; How it works opening, following the part and closing |
+| Spring and Spring Boot on the web | `spring.test.ts`: the tour from the desktop's own file, parsing into the same parts, every word checked against `SpringText.java` and `SpringBackground.java`, the place and where you are; `drawings.test.ts`: inside its box, nothing cut short at the screen's size, the dot, a hyphenated name; `SpringScreen.test.tsx`: the parts and the first step with plain labels, Back, Next and Start again, each part keeping its step, How it works following the part and closing; `DeckApp.test.tsx`: live in a web App Deck |
 | exporting Connectors Demo | `AppDeckExportTest` (both demos) makes Swing and JavaFX zips and native app images of it and runs `DriverCheck` with only the export's own jars, on the class path and on the module path; the app images' runtimes must hold `java.sql`, `java.net.http` and `jdk.httpserver` |
 | Port Watch's views | `PortsPluginTest` (Swing and JavaFX) puts Port Watch on an Outlook bar beside a stand-in App Manager with the same id, which records the requests it hears, and hands the view canned scans through `show` |
 | looking at computers we don't have | `TestSystems` describes Zorin, Arch and Windows 11 machines for `FakeComputer`, a `Probe`. `CommanderTest` gives operations sample output and checks the tables; `OperationLibraryTest` checks every bundled file, including that no read-only command contains a word that changes a system |
@@ -4276,6 +4355,23 @@ together; and How it works ended with the Moon's formula worked to 2,375
 metres a second. Two things were fixed: at a low speed the rocket beside the
 path dipped into the planet, and the graph's top number touched its axis
 title.
+
+Spring and Spring Boot was tried the same way, in the Swing demo (FlatLaf
+Light) and the JavaFX demo (Primer Dark) at 1000×640, and in DFramework Web
+in a browser at 1000×640, light and dark. It sat third under *Tutorials*.
+Every step of all four parts was shown: request 42 went from the browser
+through the dispatcher to the database and back, the stream's order went
+from http through the broker to jdbc, and the task finished with exit code
+0; a part left at step 4 was still at step 4 on coming back; and How it
+works marked *(you're here)* as the steps changed. In the browser a script
+stepped through all 36 steps, light and dark, and checked that nothing
+scrolled, no word in the picture was cut short, and Next and the picture
+stayed put. Three things were fixed: Back and Next moved from step to step,
+because the words under the picture changed height, so they now sit above
+it and the room under it fits the longest step; the boxes filled their
+cells, so the moving dot was hidden, so they're now a little narrower; and
+on the web, at the page's larger line spacing, the boxes held only two
+lines, so the picture's labels are now drawn at 0.9 em.
 ---
 
 ## 8. Legacy to modern mapping
@@ -4403,6 +4499,11 @@ title.
   the Moon and Mars. The path picture is in the planet's own radii, so every
   planet is drawn the same size, with the heights in kilometres beside it.
   Its icon is the `upload` arrow until Erin draws a rocket.
+- **Spring and Spring Boot shows, it doesn't run.** The pictures and steps
+  describe a small orders application; nothing starts Spring, a server or
+  Data Flow. *In code* is cut down to the line that matters, not code that
+  compiles on its own. At widths under about 760 pixels the part buttons
+  no longer fit on one row. Its icon is `services` until Erin draws a leaf.
 - **Substack RSS reader reads public feeds only.** No sign-in, so no
   subscriptions, paid posts beyond what their feed gives, or comments.
   A feed holds only a publication's latest posts (20, for Astral Codex Ten),
