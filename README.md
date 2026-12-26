@@ -101,7 +101,7 @@ build (`UserGuideExamplesTest`), so they can't drift from the API.
 | `dframework-time` | **Time in Java**, a plugin for talks: Java's date and time APIs from 1996 to today, then GPS and Einstein, every example compiled and run live |
 | `dframework-time-fx` | **Time in Java** for JavaFX: the same lessons, settings and audit history as the Swing plugin |
 | `web/` | **DFramework Web**, not a Gradle module: the dframework look in a browser, with React and TypeScript. The Outlook bar, palette, themes, toasts, Erin's icons, DNS Dig, Signature Manager and Certificate Inspector (all live) and Disk Doctor, built with npm. See [below](#dframework-web) |
-| `dframework-ai` | The `AiAssistant` behind **Explain with AI** in the plugins, found at runtime in Swing and JavaFX apps alike: Claude (Anthropic Java SDK), or any model through OpenRouter when `OPENROUTER_API_KEY` is set, with a Model dropdown |
+| `dframework-ai` | The `AiAssistant` behind **Explain with AI** in the plugins, found at runtime in Swing and JavaFX apps alike: Claude (Anthropic Java SDK), or any model through OpenRouter when `OPENROUTER_API_KEY` is set, each with a Model dropdown |
 
 JavaFX has begun: a spike (`dframework-fx`) proved the build, themes, shared
 validation and packaging on JavaFX 21 LTS, and the shared logic now lives in
@@ -417,8 +417,8 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   Plugins can also use an AI assistant (`AiAssistant`): with `dframework-ai`
   and an `ANTHROPIC_API_KEY`, Claude explains a result in plain English.
   With an `OPENROUTER_API_KEY` instead, the explanation goes through
-  OpenRouter, and a **Model** dropdown, narrowed as you type, chooses which
-  company's model answers.
+  OpenRouter, to any company's models. Either way, a **Model** dropdown,
+  narrowed as you type, chooses which model answers.
   The plugin API is shared by both toolkits: identity, lifecycle, settings,
   audit and AI live in `dframework-core`, and JavaFX apps host plugins with
   `FxPluginHost` (`FxPlugin`) just as Swing apps use `DPluginHost`. DNS Dig
@@ -456,7 +456,7 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   and plugins name theirs with `iconId()`. Both demos have it under
   *Theme › Icon Set*.
 - **`DFramework.version()`**: the library's version, stamped by the build
-  from `gradle.properties` (now 4.4.26). Both demos show it at the right of
+  from `gradle.properties` (now 4.4.27). Both demos show it at the right of
   the status bar, and so does DFramework Web's and in *Help › About DFramework*.
 
 ## DFramework Web

@@ -313,14 +313,15 @@ class OpenRouterAssistantTest {
         OpenRouterAssistant keyless = new OpenRouterAssistant(null, "http://127.0.0.1:1/api",
                 URI.create("http://127.0.0.1:1/api/v1/models"), preferences);
 
-        AutoAssistant auto = new AutoAssistant(keyless, ClaudeAssistant::new);
+        ClaudeAssistant claude = new ClaudeAssistant(null, "", preferences);
+        AutoAssistant auto = new AutoAssistant(keyless, () -> claude);
 
         assertThat(auto.chosen()).isInstanceOf(ClaudeAssistant.class);
         assertThat(auto.name()).isEqualTo("Claude");
         assertThat(auto.provider()).isEqualTo("Anthropic");
         assertThat(auto.model()).isEqualTo(ClaudeAssistant.DEFAULT_MODEL);
         assertThat(auto.gateway()).isEmpty();
-        assertThat(auto.modelChoice()).as("no Model dropdown for Claude").isEmpty();
+        assertThat(auto.modelChoice()).as("the Model row, as OpenRouter has").containsSame(claude);
         assertThat(ExplainReport.disclosure(auto))
                 .isEqualTo("Claude (claude-opus-5-5). Explaining sends the command and its output to Anthropic.");
     }

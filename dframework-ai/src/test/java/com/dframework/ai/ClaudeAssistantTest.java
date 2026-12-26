@@ -9,7 +9,9 @@ import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.prefs.Preferences;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -18,6 +20,8 @@ import com.anthropic.client.okhttp.AnthropicOkHttpClient;
 import com.dframework.core.ai.AiAnswer;
 import com.dframework.core.ai.AiAssistant;
 import com.dframework.core.ai.AiException;
+import com.dframework.core.ai.AiModel;
+import com.dframework.core.ai.AiModelList;
 import com.dframework.core.ai.AiPrompt;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
@@ -33,6 +37,37 @@ class ClaudeAssistantTest {
     private HttpServer server;
     private final AtomicReference<String> requestBody = new AtomicReference<>();
     private final AtomicReference<String> betaHeader = new AtomicReference<>();
+
+    private final Preferences preferences = Preferences.userRoot().node("com/dframework/ai-test-" + UUID.randomUUID());
+
+    /** Two models as the Models API lists them: one that takes effort, and one that doesn't. */
+    private static final String MODELS = "{\"data\":[" + model("claude-sonnet-5-6", "Claude Sonnet 5.6", true) + ","
+            + model("claude-haiku-4-5", "Claude Haiku 4.5", false)
+            + "],\"has_more\":false,\"first_id\":\"claude-sonnet-5-6\",\"last_id\":\"claude-haiku-4-5\"}";
+
+    private static String model(String id, String name, boolean effort) {
+        String can = "{\"supported\":" + effort + "}";
+        return "{\"type\":\"model\",\"id\":\"" + id + "\",\"display_name\":\"" + name
+                + "\",\"created_at\":\"2026-01-01T00:00:00Z\",\"capabilities\":{\"effort\":{\"supported\":" + effort
+                + ",\"low\":" + can + ",\"medium\":" + can + ",\"high\":" + can + ",\"max\":" + can + "}}}";
+    }
+
+    /** Has the server answer GET /v1/models. */
+    private void listModels(int status, String body) {
+        server.createContext("/v1/models", exchange -> {
+            byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().add("Content-Type", "application/json");
+            exchange.sendResponseHeaders(status, bytes.length);
+            try (OutputStream out = exchange.getResponseBody()) {
+                out.write(bytes);
+            }
+        });
+    }
+
+    @AfterEach
+    void forgetTheChoice() throws Exception {
+        preferences.removeNode();
+    }
 
     @AfterEach
     void stop() {
@@ -52,7 +87,7 @@ class ClaudeAssistantTest {
                 .apiKey("test-key")
                 .maxRetries(0)
                 .build();
-        return new ClaudeAssistant(client, "claude-opus-5-5");
+        return new ClaudeAssistant(client, "", preferences);
     }
 
     private void respond(HttpExchange exchange, int status, String contentType, String body, long delayMs) throws IOException {
@@ -134,6 +169,71 @@ class ClaudeAssistantTest {
     }
 
     @Test
+    void offersTheModelsTheKeyCanUse() throws Exception {
+        ClaudeAssistant claude = assistantAgainst(200, "text/event-stream", streamOf("end_turn", "ok"), 0);
+        listModels(200, MODELS);
+
+        assertThat(claude.modelChoice()).containsSame(claude);
+        assertThat(claude.chosen()).isEqualTo(ClaudeAssistant.DEFAULT_MODEL);
+        AiModelList list = claude.load();
+        assertThat(list.problem()).isEmpty();
+        assertThat(list.models()).containsExactly(new AiModel("claude-sonnet-5-6", "Claude Sonnet 5.6"),
+                new AiModel("claude-haiku-4-5", "Claude Haiku 4.5"));
+    }
+
+    @Test
+    void theChosenModelIsSentAndRemembered() throws Exception {
+        ClaudeAssistant claude = assistantAgainst(200, "text/event-stream", streamOf("end_turn", "ok"), 0);
+        listModels(200, MODELS);
+
+        claude.choose("claude-sonnet-5-6");
+        claude.ask(PROMPT, text -> { });
+
+        assertThat(requestBody.get()).contains("\"model\":\"claude-sonnet-5-6\"", "\"effort\":\"medium\"");
+        assertThat(new ClaudeAssistant(null, "", preferences).model()).isEqualTo("claude-sonnet-5-6");
+    }
+
+    @Test
+    void effortIsLeftOutForAModelThatDoesntTakeIt() throws Exception {
+        ClaudeAssistant claude = assistantAgainst(200, "text/event-stream", streamOf("end_turn", "ok"), 0);
+        listModels(200, MODELS);
+
+        claude.choose("claude-haiku-4-5");
+        claude.ask(PROMPT, text -> { });   // without the Model row having loaded the list first
+
+        assertThat(requestBody.get()).contains("\"model\":\"claude-haiku-4-5\"").doesNotContain("effort");
+    }
+
+    @Test
+    void theSystemPropertyHoldsUntilTheUserChooses() {
+        preferences.put(ClaudeAssistant.MODEL_KEY, "claude-sonnet-5-6");
+        ClaudeAssistant claude = new ClaudeAssistant(null, "claude-opus-5-6", preferences);
+
+        assertThat(claude.model()).isEqualTo("claude-opus-5-6");
+        claude.choose("claude-haiku-5-5");
+        assertThat(claude.model()).isEqualTo("claude-haiku-5-5");
+    }
+
+    @Test
+    void aListThatCantBeLoadedGivesAShortOneAndSaysWhy() throws Exception {
+        ClaudeAssistant claude = assistantAgainst(200, "text/event-stream", streamOf("end_turn", "ok"), 0);
+        listModels(401, "{\"type\":\"error\",\"error\":{\"type\":\"authentication_error\",\"message\":\"no\"}}");
+
+        AiModelList list = claude.load();
+
+        assertThat(list.models()).isEqualTo(ClaudeAssistant.BUILT_IN);
+        assertThat(list.problem()).get().asString().contains("Anthropic answered 401");
+    }
+
+    @Test
+    void anUnknownModelSaysToChooseAnother() throws Exception {
+        ClaudeAssistant claude = assistantAgainst(404, "application/json",
+                "{\"type\":\"error\",\"error\":{\"type\":\"not_found_error\",\"message\":\"model: gone\"}}", 0);
+
+        assertThatThrownBy(() -> claude.ask(PROMPT, text -> { })).hasMessageContaining("Choose another in the Model list");
+    }
+
+    @Test
     void aRefusalIsReportedAsSuch() throws Exception {
         ClaudeAssistant claude = assistantAgainst(200, "text/event-stream", streamOf("refusal"), 0);
 
@@ -194,7 +294,6 @@ class ClaudeAssistantTest {
         String openRouterKey = System.getenv(OpenRouterAssistant.KEY_VARIABLE);
         if (openRouterKey == null || openRouterKey.isBlank()) {
             assertThat(((AutoAssistant) AiAssistant.discover().get()).chosen()).isInstanceOf(ClaudeAssistant.class);
-            assertThat(AiAssistant.discover().get().model()).isEqualTo(ClaudeAssistant.DEFAULT_MODEL);
         }
     }
 
@@ -206,6 +305,7 @@ class ClaudeAssistantTest {
         ClaudeAssistant claude = new ClaudeAssistant();
 
         assertThat(claude.setupHint()).get().asString().contains("ANTHROPIC_API_KEY");
+        assertThat(claude.modelChoice()).as("no Model row without a key").isEmpty();
         assertThatThrownBy(() -> claude.ask(PROMPT, text -> { }))
                 .isInstanceOfSatisfying(AiException.class, e -> assertThat(e.kind()).isEqualTo(AiException.Kind.NOT_CONFIGURED));
     }
