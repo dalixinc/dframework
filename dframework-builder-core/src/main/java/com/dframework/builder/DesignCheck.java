@@ -8,6 +8,7 @@ import java.util.Optional;
 import java.util.Set;
 
 import com.dframework.connectors.RestCall;
+import com.dframework.core.field.Validator;
 import com.dframework.connectors.Secrets;
 
 /**
@@ -175,5 +176,46 @@ public final class DesignCheck {
                 }
             }
         }
+    }
+
+    /**
+     * The check a field's {@code check} names, if any, the same in either toolkit: {@code required}, {@code number}
+     * or {@code email}.
+     */
+    public static Optional<Validator> validator(String check, String label) {
+        String what = label.isBlank() ? "This" : label;
+        return switch (check) {
+            case "required" -> Optional.of(Validator.of(s -> !s.isBlank(), what + " needs something in it."));
+            case "number" -> Optional.of(Validator.of(s -> s.isBlank() || s.strip().matches("-?\\d+(\\.\\d+)?"),
+                    what + " should be a number, such as 12 or 3.5."));
+            case "email" -> Optional.of(Validator.email());
+            default -> Optional.empty();
+        };
+    }
+
+    /** The widgets a connector reads, by name, from the {@code {name}}s in its SQL, or its address, headers and body. */
+    public static Set<String> reads(Connector c) {
+        Set<String> out = new java.util.LinkedHashSet<>();
+        if (c.kind() == ConnectorKind.SQL) {
+            out.addAll(Template.names(c.value("sql")));
+        } else {
+            out.addAll(Template.names(c.value("address")));
+            out.addAll(Template.names(c.value("headers")));
+            out.addAll(Template.names(c.value("body")));
+        }
+        return out;
+    }
+
+    /** Whether the builder shows {@code p} for {@code w}: a button shows only what its action uses. */
+    public static boolean shows(Widget w, Property p) {
+        if (w.kind() != WidgetKind.BUTTON) {
+            return true;
+        }
+        return switch (p.name()) {
+            case "connector", "show" -> w.value("action").equals("run");
+            case "message" -> w.value("action").equals("message");
+            case "cartridge" -> w.value("action").equals("open");
+            default -> true;
+        };
     }
 }

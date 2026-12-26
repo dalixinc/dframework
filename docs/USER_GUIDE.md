@@ -108,7 +108,7 @@ repositories {
     mavenCentral()
 }
 dependencies {
-    implementation("com.dframework:dframework-swing:4.4.18")
+    implementation("com.dframework:dframework-swing:4.4.19")
 }
 ```
 
@@ -117,7 +117,7 @@ dependencies {
 <dependency>
     <groupId>com.dframework</groupId>
     <artifactId>dframework-swing</artifactId>
-    <version>4.4.18</version>
+    <version>4.4.19</version>
 </dependency>
 ```
 
@@ -171,7 +171,7 @@ Spectrum Jewels ([§33](#icons-dicons-swingicons-fxicons)):
 | **Admin** | Users, Settings, Backup, About | Placeholders, and an About box with the DFramework version, the Java version and the theme (also under *Help › About DFramework*) |
 | | Plugin Manager | Every installed plugin: turn one off or on while the demo runs, see its version and where it came from, and change its settings |
 | | Meta Creator | Build an applet like Disk Doctor without writing its file by hand: choose the plugins, set them up, check, save and run it. **Export App Deck…** makes it into a zip that runs on its own, built Cartridges included |
-| **Build** | Cartridge Builder | Build a Cartridge from DFramework's widgets with no code: drag them onto a page, wire them to a SQL query or a REST request, try it, and save it, which puts it on the Outlook bar (Swing demo) |
+| **Build** | Cartridge Builder | Build a Cartridge from DFramework's widgets with no code: drag them onto a page, wire them to a SQL query or a REST request, try it, and save it, which puts it on the Outlook bar |
 | **Built** | What you've built | Each Cartridge saved in Cartridge Builder, in the group it names, *Built* unless it says otherwise. Not there until one is saved |
 | **Knowledge Base** | Java Knowledge | Una's article on Java's history from Java 1.0 to Java 27, release by release, with a contents list to go to any heading |
 | | Security Knowledge | Una's article on computer security's history, from SSL to post-quantum TLS, with worked examples |
@@ -270,12 +270,12 @@ Things to try:
   `TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384` piece by piece.
 - **Knowledge Base › Control-M Knowledge**: choose *11.3 A Worked Failure*
   in **Contents** to read a failed job's log and output side by side.
-- **Build › Cartridge Builder** (Swing demo): drag a **Choice** from the
+- **Build › Cartridge Builder**: drag a **Choice** from the
   palette to just under *Title*, and set its **Options** to
   `Romance, Mystery, Classic`. On the **Connectors** tab, add
   `AND b.genre = {choice1}` to the query's `WHERE`. Then **Try it**, pick
   *Mystery* and press **Find**.
-- **Build › Cartridge Builder** (Swing demo): under **Cartridge**, set
+- **Build › Cartridge Builder**: under **Cartridge**, set
   **Group** to `Bookshop` and pick the `search` **Icon**, then **Save**. A
   *Bookshop* group appears on the Outlook bar with *Book Finder* in it,
   working like any other Cartridge.
@@ -1481,6 +1481,11 @@ Register it the same way, in
 ask the host to look again while the application runs, with
 `context.findNewPlugins()`, and a plugin made from a file says which, with
 `source()`, so the Plugin Manager shows it.
+
+JavaFX has the same: an `FxPluginSource` returns `FxPlugin`s, registered in
+`META-INF/services/com.dframework.fx.plugin.FxPluginSource` and, in a
+module, with `provides com.dframework.fx.plugin.FxPluginSource with …`.
+`FxPluginHost.discover()` and `addInstalled` ask every source.
 
 
 ### What a plugin gets: `PluginContext`
@@ -3488,10 +3493,13 @@ java.contents().forEach(h -> System.out.println("  ".repeat(h.level() - 2) + h.p
 **Cartridge Builder** builds a Cartridge from DFramework's own widgets, with
 no code: drag widgets onto a page, wire them to a SQL query or a REST
 request, and try it straight away. Save it, and it's on the Outlook bar
-beside the others. It's in its own group, **Build**, on the Swing demo's
-Outlook bar. It comes for Swing (`dframework-builder`) on an
-engine with no user interface (`dframework-builder-core`), which runs the
-connectors through Connectors Demo's own ([chapter 28](#28-the-connectors-demo-plugin)).
+beside the others. It's in its own group, **Build**, on the Outlook bar of
+both demos. It comes for Swing (`dframework-builder`) and JavaFX
+(`dframework-builder-fx`) on an engine with no user interface
+(`dframework-builder-core`), which runs the connectors through Connectors
+Demo's own ([chapter 28](#28-the-connectors-demo-plugin)). The two builders
+read and write the same files, so a Cartridge built in one opens, and runs,
+in the other.
 
 It opens on **Book Finder**, an example that's ready to try. **Examples**
 has two, both built on Connectors Demo's samples:
@@ -3642,12 +3650,13 @@ file each one was made from, and `run.sh --check` finds it.
   time it's needed. A Cartridge reading a database file of your own needs
   that file there, at the same place. One calling the sample API needs
   Connectors Demo in the App Deck too, to start it.
-- **Swing only, for now.** A JavaFX export stops and says the Cartridge has
-  no JavaFX version. A Condensed Web Zip goes ahead, and the Cartridge's
+- **Export from the demo of the toolkit you want.** The Swing demo makes
+  Swing exports of built Cartridges and the JavaFX demo JavaFX ones. A
+  Swing export made in the JavaFX demo stops and says the Cartridge has no
+  Swing version there. A Condensed Web Zip goes ahead, and the Cartridge's
   place on the bar says the page doesn't know it.
 
-Built Cartridges are in the Swing demo for now. Next: the builder in
-JavaFX.
+Built Cartridges are in both demos. DFramework Web doesn't run them yet.
 
 ---
 
@@ -3803,8 +3812,8 @@ DFramework's own text, such as dialog titles and validation messages, is in
 ### The version: `DFramework.version()`
 
 ```java
-String v = DFramework.version();               // "4.4.18"
-JLabel about = new JLabel(DFramework.nameAndVersion());   // "DFramework 4.4.18"
+String v = DFramework.version();               // "4.4.19"
+JLabel about = new JLabel(DFramework.nameAndVersion());   // "DFramework 4.4.19"
 ```
 
 The build stamps the version from `gradle.properties` into the jar, so it
@@ -3931,7 +3940,7 @@ else, it says it can't find a lock file.
   screen says so: the page would be the old version. That includes a change
   to Special Relativity's background, which the build reads from the
   desktop's engine. Run `npm run build` again. The version on the page's status bar, such as **DFramework Web
-  4.4.18**, shows which build you have.
+  4.4.19**, shows which build you have.
 - **While changing it:** `npm run dev` in `web/`, then open the address Vite
   prints, usually `http://localhost:5173/`. Changes show at once.
 - **Anywhere else:** `web/dist` is plain files, so any static web server

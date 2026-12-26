@@ -239,6 +239,9 @@ graph LR
     b["dframework-builder<br/><i>Cartridge Builder for Swing</i>"] --> swing
     b --> bcore
     demo -. "runtime (ServiceLoader)" .-> b
+    bfx["dframework-builder-fx<br/><i>Cartridge Builder for JavaFX</i>"] --> fx
+    bfx --> bcore
+    fxdemo -. "runtime (ServiceLoader)" .-> bfx
     ai["dframework-ai<br/><i>Claude and OpenRouter assistants</i>"] --> core
     ai --> sdk["Anthropic Java SDK 3.18.0"]
     demo -. "runtime (ServiceLoader)" .-> ai
@@ -292,6 +295,7 @@ graph LR
 | `dframework-relativity-fx` | Special Relativity for JavaFX (`com.dframework.relativity.fx`), a JPMS module that `provides` an `FxPlugin`; its `Pen` is a Canvas. Same engine, same plugin id |
 | `dframework-builder-core` | Cartridge Builder's engine, a JPMS module (`com.dframework.builder`) with no user interface: a built Cartridge's design (widgets, connectors, buttons' actions), its JSON file, the checks on it, filling in `{name}`s, and running its connectors through Connectors Demo's engine |
 | `dframework-builder` | Cartridge Builder for Swing (`com.dframework.builder.swing`): the palette, the page with drag and drop, the property sheets, and Try it |
+| `dframework-builder-fx` | Cartridge Builder for JavaFX (`com.dframework.builder.fx`), a JPMS module that `provides` an `FxPlugin` (the builder) and an `FxPluginSource` (built Cartridges): the same screens as Swing, on the same engine and files |
 | `dframework-time-core` | Time in Java's engine, a JPMS module (`com.dframework.time`) with no user interface: the lessons, `SnippetRunner`, `JavaSyntax` (the colouring both views use), the AI prompt, and `TimeReport` (titles, timings, the `javac` command, audit details). It brings Joda-Time with it, for the Joda-Time lessons |
 | `dframework-time` | Time in Java for Swing (`com.dframework.time.swing`), a talk about date and time APIs whose examples are compiled and run live |
 | `dframework-time-fx` | Time in Java for JavaFX (`com.dframework.time.fx`), a JPMS module that `provides` an `FxPlugin`. Same engine, same plugin id |
@@ -445,8 +449,9 @@ third-party dependencies, so the Kunststoff problem doesn't arise there.
   4.4.11 the Knowledge Base, 4.4.12 Security Knowledge's article,
   4.4.13 Control-M Knowledge, 4.4.14 State of Play brought up to date,
   4.4.15 Cartridge Builder, 4.4.16 built Cartridges on the Outlook
-  bar, 4.4.17 built Cartridges in App Decks, and 4.4.18 Special
-  Relativity, the first of the Tutorials.
+  bar, 4.4.17 built Cartridges in App Decks, 4.4.18 Special
+  Relativity, the first of the Tutorials, and 4.4.19 Cartridge Builder
+  in JavaFX.
   `-SNAPSHOT` isn't used while the library is only built from source.
 
 ---
@@ -1397,9 +1402,11 @@ equivalent of registering an ActiveX control.
 - **Plugins from files.** A `DPluginSource`, found the same way in
   `META-INF/services/com.dframework.swing.plugin.DPluginSource`, gives
   plugins it makes, such as Cartridge Builder's built Cartridges
-  ([§6.38](#638-cartridge-builder-dframework-builder-core-dframework-builder)).
+  ([§6.38](#638-cartridge-builder-dframework-builder-core-dframework-builder-dframework-builder-fx)).
   They're sorted in with the rest, and a source that fails is skipped as a
-  plugin is. Swing only, for now.
+  plugin is. JavaFX has the same, `FxPluginSource`, which
+  `FxPluginHost.discover` and `addInstalled` ask, and whose context's
+  `findNewPlugins()` looks again.
 
 **Lazy start-up.**
 - **When:** `DPluginPane` creates the plugin's view on the first
@@ -3448,7 +3455,7 @@ function `addContextItems` returns) takes them back. A Cartridge reaches
 this through the components it already builds, so the plugin API is
 unchanged. The tests cover the order, the empty groups and the taking back.
 
-### 6.38 Cartridge Builder (`dframework-builder-core`, `dframework-builder`)
+### 6.38 Cartridge Builder (`dframework-builder-core`, `dframework-builder`, `dframework-builder-fx`)
 
 Dale's idea: a builder for Cartridges, where DFramework's widgets are
 dragged onto a page and wired to connectors, with no code. Built
@@ -3564,10 +3571,32 @@ own copies, and never what's saved on the other computer. The build sets the
 property for every test, to `build/test-cartridges`, so no test sees what's
 saved on this one. A Web export warns that the page can't run them.
 
-**Not yet.** Built Cartridges are Swing only: the builder in JavaFX is
-next, and needs a JavaFX source too.
-Containers such as tabs or columns, and connectors that change data, are
-later still.
+**In JavaFX (4.4.19).** `dframework-builder-fx` is the Swing builder's
+screens again, on the same `DesignDraft`, `DesignCheck`, `DesignStore` and
+`CartridgeEngine`, so the two read and write the same files and a Cartridge
+built in either runs in both. Three rules the Swing builder kept to itself
+moved into `DesignCheck` so neither toolkit has its own copy: a field's
+check (`validator`), the widgets a connector reads (`reads`), and which
+properties a button shows (`shows`). The page is a `ListView` whose cells
+are the nodes `Parts` makes for Try it, mouse-transparent; the cell's own
+style flattens the text boxes in it, so their box is drawn back. Drag and
+drop carries `new:kind` or `move:index` in a `DataFormat` of DFramework's
+own, `application/x-dframework-widget`, and `BuilderView.accept` does what
+a drop does, so it can be tested without a drag. A button runs its
+connector in a `Task` on a daemon thread, with the fields' values read on
+the JavaFX thread first. Toasts go through `Say`, which shows one only when
+the node is in a showing window, since a JavaFX toast throws otherwise.
+`BuiltCartridges` is an `FxPluginSource` too, and `FxPluginHost` gained
+sources, as `DPluginHost` did in 4.4.16. Icons are set again on a theme
+change, through `FxIcons.onChange`.
+
+An export takes a built Cartridge along in either toolkit, but only from
+the demo of that toolkit: `Cartridges.find` matches a running plugin to its
+jar, and in the other demo the built Cartridge isn't running, while asking
+each jar's plugins their ids doesn't ask sources.
+
+**Not yet.** Containers such as tabs or columns, and connectors that change
+data, are later.
 
 ### 6.39 Special Relativity (`dframework-relativity-core`, `dframework-relativity`, `dframework-relativity-fx`)
 
@@ -3675,7 +3704,7 @@ because it changes nothing.
 
 ## 7. Testing strategy
 
-**1246 tests**, all run by `./gradlew build`, at home and on GitHub.
+**1266 tests**, all run by `./gradlew build`, at home and on GitHub.
 DFramework Web has 183 more of its own, run by `npm test` in `web/` with
 Vitest and jsdom.
 
@@ -3878,7 +3907,8 @@ static void requireDisplay() {
 | building Cartridges | `DesignFileTest` (both examples read back as written, only what's set is written, hand-written files with comments, every error in a sentence, saving all at once), `DesignCheckTest` (names, buttons, `{name}`s, quotes, one Under the hood, a key in a header), `TemplateTest` (SQL values bound in order, quoted names found, addresses encoded, `{env:NAME}`), `DesignDraftTest` (adding, moving as a drop does, renaming what uses a name), `CartridgeEngineTest` (Book Finder on a temporary sample, a typed `' OR 1=1 --` finding nothing, SQL only reading, a missing SQLite file not made, REST on the sample API with JSON as rows and the key kept out of the audit log), `DesignStoreTest`, and in Connectors Demo's engine, `DeskAuditTest`'s values sent as values |
 | built Cartridges on the bar | `BuiltCartridgesTest`: each design in a temporary store as a plugin with its id, group, icon and file, an unreadable file skipped with its reason, none before there's a folder; a built Cartridge running Book Finder under its own id, then showing a design saved since; one that isn't finished saying what's left and asking the builder to open its file; the builder opening a file it's asked to; and a save in the store asking the host to look again, but not one saved elsewhere. `DPluginHostTest` finds sources' plugins through a class loader of its own, sorted with the rest, with a bad id, a source's skipped line and a failing source each reported, and a plugin asking the host to find new ones; `InstalledPluginsTest` adds only what's new, opens it only if it's on, and shows a plugin's `source()` |
 | Cartridge Builder's view | `CartridgeBuilderPluginTest` mounts it on a temporary store and sample: its group and icon, the palette, a widget dropped from the palette and one dragged into order, a dropped piece of text refused, Try it running Book Finder (the table, the status line, the audit record, the switch, Clear), a field's check stopping a run, and Save, and asking before changes are thrown away; and, under FlatLaf, each row on the page as tall as its cell needs from the start |
-| built Cartridges in App Decks | `ExportPartsTest`: a runner reading built Cartridges from the `cartridges` folder beside its App Deck, only if there's one, never over a folder already set, and not for an App Deck that isn't there; the files Cartridges are made from copied once each, beside the App Deck, with a line in the output; a file that has gone, and two of the same name, refused; a web export saying which it can't run. `AppDeckExportTest` (Swing demo) saves Book Finder, exports it with Connectors Demo as a Desktop Zip, finds its design and CONTENTS line, and runs `--check` with only the export's jars in a fresh home: found, and missing once the folder is removed; one whose file has gone is refused with no zip; and the native image of every Cartridge holds Book Finder's design |
+| Cartridge Builder for JavaFX | `dframework-builder-fx`'s `CartridgeBuilderPluginTest` and `BuiltCartridgesTest`, the Swing ones again in JavaFX windows: the builder's group, palette and example; widgets dropped and moved through `accept`, and anything else refused; the property sheet changing the selected widget; Try it finding Emma, with the switch and Clear; a field's check stopping a run; saving and asking before changes are thrown away; built Cartridges from a store with their groups, icons and files; one running, then showing what was saved since; an unfinished one offering the builder; and a save asking the host to look again. `FxPluginSourceTest`: sources found through `ServiceLoader`, and `findNewPlugins` adding what's new. `DesignCheckTest` covers the three rules both toolkits now share |
+| built Cartridges in App Decks | `ExportPartsTest`: a runner reading built Cartridges from the `cartridges` folder beside its App Deck, only if there's one, never over a folder already set, and not for an App Deck that isn't there; the files Cartridges are made from copied once each, beside the App Deck, with a line in the output; a file that has gone, and two of the same name, refused; a web export saying which it can't run. `AppDeckExportTest` (Swing demo) saves Book Finder, exports it with Connectors Demo as a Desktop Zip, finds its design and CONTENTS line, and runs `--check` with only the export's jars in a fresh home: found, and missing once the folder is removed; one whose file has gone is refused with no zip; and the native image of every Cartridge holds Book Finder's design. The JavaFX demo's `AppDeckExportTest` exports it as a JavaFX Desktop Zip, with `dframework-builder-fx` and its design, and its runner, on the module path, finds it |
 | Special Relativity's engine | `RelativityTest`: nothing changes at rest; the factor 5/3 at 0.8 and 1.25 at 0.6; accurate within a millionth of the speed of light, and finite at the last double below it; speeds outside 0 up to 1 refused; the curve from rest to the speed of light, closer near the end; fractions, commas and percentages read exactly, and a sentence for each wrong speed; every number named in words. `DrawingsTest` draws every picture with a pen that records what it's given, at five speeds and three sizes, and checks nothing is drawn outside its box; the moving rocket shorter by the factor and no lower; the clocks' names and times; the graphs' words and mark; wrapping |
 | Special Relativity's screens | `RelativityPluginTest` (Swing and JavaFX) mounts it at the size it has in a 1000 × 640 window, and the Swing one at six other widths, from 520 to 1100: listed under Tutorials and found by the host; the four pictures each at least 140 high and inside the screen, and no sentence cut short; typing a speed showing its numbers and moving the slider, `99.99%` included; dragging the slider typing the speed; a speed that isn't one saying why, the field marked, and the pictures kept; the clocks running only while it's shown; How it works opening at the speed chosen, following a new speed, closing, opening the same window again, and going with the screen |
 | Special Relativity's background | `RelativityBackgroundTest`: the sections in order, ending at the speed chosen; the equations there, and every letter in them said in words; the numbers in the words, such as 1.6667 at 0.8, the engine's own; the equations worked at 0.8, 0, and 0.999999; numbers to 4 figures; the file read line by line |
@@ -4090,6 +4120,17 @@ CONTENTS.txt said it was made from that file. Its own `run.sh`, with a new
 empty home folder, opened Book Finder, and Find with nothing typed showed
 all 21 books.
 
+Cartridge Builder for JavaFX was tried in the JavaFX demo at 1000×640, with
+throwaway settings, in Primer Light and Primer Dark: an Output dragged from
+the palette onto the page, Try it finding 8 books for *the*, Save putting
+Book Finder at once in a new *Built* group, where it found all 21 under
+`com.dframework.built.book-finder`; Edit in Cartridge Builder opening its
+file, Clear removed and saved, and its page showing the change; and *Built*
+there again after a restart. Three things were found and fixed: the
+table's columns were sized from their headings, so *stock* was cut off, and
+now fit what came back; the Title field was drawn on the page with no box;
+and after a dark theme and back, the builder kept its dark icons.
+
 Special Relativity was tried in both demos at 1000×640, with throwaway
 settings. At 0.8, the moving rocket was 60% of the one at rest, the moving
 clock showed 6 seconds for every 10, and both graphs were marked *0.8:
@@ -4218,10 +4259,11 @@ takes what they leave.
   show as their source. Addresses in an article aren't followed. JavaFX
   can't select an article's text (each code block has Copy), and there's
   no search within an article.
-- **Cartridge Builder builds one page, in Swing.** Built Cartridges are on
-  the Swing demo's Outlook bar and in Swing App Decks and their exports,
-  not yet in JavaFX or DFramework Web, and there's no JavaFX builder yet.
-  An export holds a copy of each design, and their connectors, but not
+- **Cartridge Builder builds one page.** It and built Cartridges are in
+  both demos, on the Outlook bar and in App Decks and their exports, but
+  not in DFramework Web. An export of a built Cartridge is made from the
+  demo of its toolkit: a Swing export made in the JavaFX demo stops. The
+  JavaFX builder's hand test was on Linux only. An export holds a copy of each design, and their connectors, but not
   their data: a database file of your own isn't taken along, and the
   sample API needs Connectors Demo in the App Deck to start it. A changed name, group or icon of one on the
   bar shows after a restart, and one whose file is deleted stays on the bar,
