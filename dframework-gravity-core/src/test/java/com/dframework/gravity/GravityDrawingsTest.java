@@ -19,6 +19,8 @@ class GravityDrawingsTest {
         final double height;
         final List<String> words = new ArrayList<>();
         final List<String> outside = new ArrayList<>();
+        /** The middle of each star drawn, a polygon of 10 points, top to bottom as y. */
+        final List<Double> stars = new ArrayList<>();
         int lines;
 
         Recording(double width, double height) {
@@ -53,6 +55,9 @@ class GravityDrawingsTest {
 
         @Override
         public void polygon(double[] xs, double[] ys, boolean fill) {
+            if (xs.length == 10) {
+                stars.add(java.util.Arrays.stream(ys).average().orElseThrow());
+            }
             for (int i = 0; i < xs.length; i++) {
                 inside("polygon", xs[i], ys[i]);
             }
@@ -178,7 +183,12 @@ class GravityDrawingsTest {
         Recording bend = new Recording(400, 280);
         GravityDrawings.right(bend, 400, 280, place);
         assertThat(bend.words).contains(GravityText.BEND_HEADING, GravityText.BEND_AXIS, GravityText.CLOSEST_AXIS,
-                GravityText.atTheEdge(), "1.75");
+                "1.75").doesNotContain(GravityText.atTheEdge());
+        place.closest(3);
+        Recording further = new Recording(400, 280);
+        GravityDrawings.right(further, 400, 280, place);
+        assertThat(further.words).contains(GravityText.atTheEdge(), "0.58");
+        place.closest(1);
 
         place.choose(Part.TIME_DILATION);
         Recording clocks = new Recording(400, 280);
@@ -189,6 +199,31 @@ class GravityDrawingsTest {
         GravityDrawings.right(gain, 400, 280, place);
         assertThat(gain.words).contains(GravityText.GAIN_HEADING, GravityText.GAIN_AXIS, GravityText.HEIGHT_AXIS,
                 GravityText.SATNAV);
+    }
+
+    @Test
+    void starlightPassingCloserIsDrawnBentMore() {
+        for (double[] size : SIZES) {
+            double last = Double.MAX_VALUE;
+            for (double closest : new double[] {1, 1.5, 2.5, 5, 10}) {
+                GravityPlace place = new GravityPlace();
+                place.choose(Part.LIGHT_BENDING);
+                place.closest(closest);
+                Recording ray = new Recording(size[0], size[1]);
+                GravityDrawings.left(ray, size[0], size[1], place);
+                assertThat(ray.stars).as("%s at %s", closest, size[0]).hasSize(2);
+                // How far the star appears from where it really is.
+                double moved = ray.stars.get(0) - ray.stars.get(1);
+                assertThat(moved).as("%s at %s", closest, size[0]).isPositive().isLessThan(last);
+                last = moved;
+            }
+        }
+        // At the Sun's edge, both stars are far enough apart to be named.
+        GravityPlace edge = new GravityPlace();
+        edge.choose(Part.LIGHT_BENDING);
+        Recording ray = new Recording(400, 235);
+        GravityDrawings.left(ray, 400, 235, edge);
+        assertThat(ray.words).contains(GravityText.TRUE_STAR, GravityText.SEEN_STAR);
     }
 
     @Test

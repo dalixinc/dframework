@@ -328,11 +328,13 @@ public final class GravityDrawings {
         if (room < 80 || width < 120) {
             return;
         }
-        // The Sun near the bottom, small enough that light 10 of its radii out still fits, with a label line above.
-        double sunR = Math.max(3, Math.min(width * 0.08, (room - 3 * line - 8) / (GravityPlace.FURTHEST + 1.5)));
+        // The light passes at the same height whatever the distance, with room above for where the star appears
+        // and below for its ends, which bend down most when it passes closest. The Sun is below it, as far as
+        // chosen, and small enough that 10 of its radii, and its name under it, still fit.
+        double passY = top + 2 * line + 0.3 * (room - 2 * line);
+        double sunR = Math.max(3, Math.min(width * 0.08, (bottom - line - 2 - passY) / (GravityPlace.FURTHEST + 1)));
         double sunX = width * 0.5;
-        double sunY = bottom - line - sunR - 2;
-        double passY = sunY - closest * sunR;
+        double sunY = passY + closest * sunR;
         double starX = 8;
         double earthX = width - 10;
 
@@ -340,7 +342,9 @@ public final class GravityDrawings {
         double room2 = passY - top - 2 * line;
         // Room above for where the star appears, and below for where it is and for Earth, each with its words.
         double below = bottom - 2 * line - 8 - passY;
-        double slope = Math.max(0, Math.min(0.22 / closest, Math.min(room2, below) / Math.max(earthX - sunX, sunX - starX)));
+        // The most that fits, at the Sun's edge, then less in proportion further out, as the real bend is.
+        double slope = Math.max(0, Math.min(0.22, Math.min(room2, below) / Math.max(earthX - sunX, sunX - starX)))
+                / closest;
         double c = sunR * 1.2;
         int n = 80;
         double[] xs = new double[n + 1];
@@ -426,7 +430,8 @@ public final class GravityDrawings {
         String edge = GravityText.atTheEdge();
         pen.ink(Ink.MUTED);
         double ex = xs[0] + 8;
-        if (ex + pen.textWidth(edge, false) <= axes.right()) {
+        // Only when the mark is away from the edge: near it, the mark's own number says the same.
+        if (closest >= 2 && ex + pen.textWidth(edge, false) <= axes.right()) {
             pen.text(edge, ex, ys[0] + pen.ascent() / 2, false);
         }
         double x = axes.x(closest);
