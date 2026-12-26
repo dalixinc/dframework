@@ -1,0 +1,33 @@
+# An orbit is falling
+A rocket in orbit is not floating above gravity. Once its engines stop, gravity pulls it towards the planet's centre the whole time, and it is always falling.
+What keeps it up is its sideways speed. While it falls, it also moves sideways, and the planet's surface is curved. If it moves sideways fast enough, the ground curves away beneath it as fast as it falls, so it keeps falling and keeps missing. That's an orbit.
+Isaac Newton pictured it as a cannon on a very high mountain. Fire the ball slowly and it lands nearby; faster, and it lands further round; fast enough, and it falls all the way round and comes back to the mountain.
+
+# What circular orbital speed is
+The circular orbital speed is the sideways speed at which the rocket falls exactly as fast as the ground curves away, so it stays at the same height all the way round, in a circle.
+= circular orbital speed = √(G × M ÷ r)
+where:
+- G is the gravitational constant, 6.674 × 10⁻¹¹ cubic metres per kilogram per second squared: how strong gravity is everywhere
+- M is the planet's mass, in kilograms
+- r is the distance from the planet's centre, in metres: the planet's radius plus the height above the surface
+- √ is the square root
+Higher up, r is bigger and gravity is weaker, so the circular orbital speed is slower, and one orbit takes longer. From low Earth orbit, about 200 kilometres up, it is about 7.8 kilometres a second, and one orbit takes about an hour and a half.
+
+# Why a slower rocket falls back
+Below the circular orbital speed, the rocket falls faster than the ground curves away beneath it. Its path still curves round the planet, but it bends down more steeply than the surface, and unless the rocket is very high it meets the ground. The slower it goes, the sooner it lands.
+A rocket high above the planet, a little below the circular orbital speed, can miss the ground: its path is then a smaller ellipse, lowest on the far side of the planet.
+
+# Why a faster rocket's path is an ellipse
+Above the circular orbital speed, the rocket falls more slowly than the ground curves away, so it climbs. As it climbs, gravity slows it down. On the far side of the planet it is highest and slowest, and then it falls back in, speeding up, to where its engines stopped, moving at the same speed as before. Its path is an ellipse, a stretched circle, with the planet's centre at one end, and it goes round that ellipse again and again.
+The faster it starts, the further out the far side of the ellipse is, and the longer one orbit takes.
+
+# Why escape velocity is about 1.414 times circular orbital speed
+Escape velocity is the speed that is just enough to leave and never come back. Its formula is the same as the circular orbital speed's, with a 2 inside the square root:
+= escape velocity = √(2 × G × M ÷ r) = √2 × circular orbital speed
+The reason is energy. Leaving takes as much energy of motion as gravity would take away on the whole way out. A rocket at the circular orbital speed has exactly half that much. Twice the energy of motion needs √2 times the speed, because the energy of motion grows with the square of the speed. √2 is about 1.414.
+At escape velocity the path is a parabola, and the rocket leaves, slowing down for ever but never stopping. Faster still, the path is a hyperbola, and it leaves with speed to spare. From low Earth orbit, escape velocity is about 11.0 kilometres a second; the 11.2 kilometres a second often quoted is escape velocity from Earth's surface.
+
+# What the tutorial leaves out
+- Air: on Earth, air slows a rocket down, so a real orbit needs to be above most of the air, at least about 200 kilometres up. The Moon has no air, so there it is exact.
+- The planet's spin, its bulge at the equator, and the pull of the Sun and other moons and planets.
+- A real rocket's engines usually stop when it is moving at an angle, not exactly sideways. Its path is still a circle, an ellipse, a parabola or a hyperbola, but it starts somewhere else on it.

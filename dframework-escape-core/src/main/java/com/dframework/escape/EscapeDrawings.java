@@ -275,7 +275,7 @@ public final class EscapeDrawings {
     }
 
     /** A line through the points, drawn in dashes 6 long with gaps of 4. */
-    static void dashed(Pen pen, double[] xs, double[] ys, double lineWidth) {
+    public static void dashed(Pen pen, double[] xs, double[] ys, double lineWidth) {
         double on = 6;
         double off = 4;
         double along = 0;

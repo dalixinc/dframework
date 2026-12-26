@@ -249,6 +249,13 @@ graph LR
     spfx["dframework-spring-fx<br/><i>Spring and Spring Boot for JavaFX</i>"] --> spcore
     spfx --> srfx
     fxdemo -. "runtime (ServiceLoader)" .-> spfx
+    orcore["dframework-orbits-core<br/><i>Orbits' engine and drawings</i>"] --> evcore
+    or["dframework-orbits<br/><i>Orbits for Swing</i>"] --> orcore
+    or --> sr
+    demo -. "runtime (ServiceLoader)" .-> or
+    orfx["dframework-orbits-fx<br/><i>Orbits for JavaFX</i>"] --> orcore
+    orfx --> srfx
+    fxdemo -. "runtime (ServiceLoader)" .-> orfx
     bcore["dframework-builder-core<br/><i>Cartridge Builder's engine</i>"] --> concore
     b["dframework-builder<br/><i>Cartridge Builder for Swing</i>"] --> swing
     b --> bcore
@@ -313,6 +320,9 @@ graph LR
 | `dframework-spring-core` | Spring and Spring Boot's engine, a JPMS module (`com.dframework.spring`) with no user interface, requiring `com.dframework.relativity` for its `Pen` and background format: `SpringTour` (the four parts, read from `tour.txt`), `SpringPlace` (the part and each part's step), `SpringText`, `SpringBackground` and `SpringDrawings` |
 | `dframework-spring` | Spring and Spring Boot for Swing (`com.dframework.spring.swing`), using Special Relativity's `Drawing`, `WrappedText` and `BackgroundWindow` |
 | `dframework-spring-fx` | Spring and Spring Boot for JavaFX (`com.dframework.spring.fx`), a JPMS module that `provides` an `FxPlugin`, using Special Relativity's `FxDrawing` and `BackgroundWindow`. Same engine, same plugin id |
+| `dframework-orbits-core` | Orbits' engine, a JPMS module (`com.dframework.orbits`) with no user interface, requiring `com.dframework.escape` transitively for its planets, the speed read from what's typed and its words for numbers, and through it Special Relativity's `Pen` and background format |
+| `dframework-orbits` | Orbits for Swing (`com.dframework.orbits.swing`), using Special Relativity's `Drawing`, `WrappedText` and `BackgroundWindow` |
+| `dframework-orbits-fx` | Orbits for JavaFX (`com.dframework.orbits.fx`), a JPMS module that `provides` an `FxPlugin`, using Special Relativity's `FxDrawing` and `BackgroundWindow` |
 | `dframework-builder-core` | Cartridge Builder's engine, a JPMS module (`com.dframework.builder`) with no user interface: a built Cartridge's design (widgets, connectors, buttons' actions), its JSON file, the checks on it, filling in `{name}`s, and running its connectors through Connectors Demo's engine |
 | `dframework-builder` | Cartridge Builder for Swing (`com.dframework.builder.swing`): the palette, the page with drag and drop, the property sheets, and Try it |
 | `dframework-builder-fx` | Cartridge Builder for JavaFX (`com.dframework.builder.fx`), a JPMS module that `provides` an `FxPlugin` (the builder) and an `FxPluginSource` (built Cartridges): the same screens as Swing, on the same engine and files |
@@ -471,8 +481,8 @@ third-party dependencies, so the Kunststoff problem doesn't arise there.
   4.4.15 Cartridge Builder, 4.4.16 built Cartridges on the Outlook
   bar, 4.4.17 built Cartridges in App Decks, 4.4.18 Special
   Relativity, the first of the Tutorials, 4.4.19 Cartridge Builder for
-  JavaFX, 4.4.20 Escape Velocity, the second, and 4.4.21 Spring and
-  Spring Boot, the third.
+  JavaFX, 4.4.20 Escape Velocity, the second, 4.4.21 Spring and
+  Spring Boot, the third, and 4.4.22 Orbits, the fourth.
   `-SNAPSHOT` isn't used while the library is only built from source.
 
 ---
@@ -3883,12 +3893,115 @@ that the tour parses into the same parts. The picture's labels are drawn at
 screen's stale-build warning and the web check on GitHub watch `tour.txt`
 and `background.txt` too. Nothing is written to the audit log.
 
+### 6.42 Orbits (`dframework-orbits-core`, `dframework-orbits`, `dframework-orbits-fx`)
+
+From Quartus's brief: a fourth entry under *Tutorials*, after Spring and
+Spring Boot, in both demos and DFramework Web, web App Decks included. It
+follows Escape Velocity: an orbit is falling around a planet. The user
+chooses the planet, the height above the surface and the sideways speed
+when the engines stop, which are taken to stop while the rocket moves
+parallel to the ground. It says `order()` 3.
+
+**Built on Escape Velocity's engine.** `dframework-orbits-core` requires
+`com.dframework.escape` transitively: its `Planet`s, `EscapeSpeedInput` for
+the speed, and `EscapeText`'s words for numbers (speeds, distances,
+durations, ticks, time units, scientific notation). `EscapeDrawings.dashed`
+is now public, for the dashed lines both draw. Its own classes are `Orbit`,
+`OrbitText`, `OrbitHeightInput`, `OrbitBackground`, `OrbitDrawings` and
+`OrbitInfo`, each named so it can't clash with another tutorial's in the
+User Guide's compiled examples.
+
+**The path, exactly.** `Orbit(planet, height, speed)` works out the path as
+a conic, not step by step. With r₀ the distance from the centre, the
+circular orbital speed v_c = √(GM ÷ r₀) and escape velocity v_e = √2 × v_c.
+With k = (v ÷ v_c)², the eccentricity is |k − 1| and half the long axis is
+r₀ ÷ |2 − k|. `kind()` gives one of six:
+
+| Kind | When | Where it starts |
+|---|---|---|
+| `FALLS_BACK` | below v_c, and the path's closest point, r₀k ÷ (2 − k), is under the surface | at the top of an ellipse |
+| `LOW_ELLIPSE` | below v_c, but that point is above the surface | at the top of a smaller ellipse |
+| `CIRCLE` | within 5 metres a second of v_c | anywhere: k is taken as exactly 1 |
+| `ELLIPSE` | between v_c and v_e | at the bottom of an ellipse |
+| `PARABOLA` | within 5 metres a second of v_e | at the bottom: k is taken as exactly 2 |
+| `HYPERBOLA` | above v_e | at the bottom of a hyperbola |
+
+The brief's five cases are these, with one more: a rocket a little below
+the circular orbital speed but high above the planet misses the ground, so
+its path is a smaller ellipse, lowest on the far side. The screen says so in
+words. Position and time use the eccentric anomaly for an ellipse
+(r = a(1 − e cos E), t = (E − e sin E) ÷ n, starting at π below v_c), D =
+tan(half the angle) for a parabola (r = q(1 + D²), t = √(2q³ ÷ GM) × (D + D³
+÷ 3)) and H for a hyperbola (r = a(e cosh H − 1), t = (e sinh H − H) ÷ n),
+each solved for the time by halving, 100 times, the same way in Java and
+TypeScript. It gives the time to land and how far round the planet, the
+lowest and highest points, the period, the speed far away, the height at
+any time, and the path as points from the planet's centre. The tests check
+it against an hour and a half an orbit in low Earth orbit, a sidereal day
+for a geostationary one, about five minutes to fall straight down from 400
+kilometres, √2 between the two speeds at every height, and the far side
+of an ellipse half an orbit on.
+
+**What's typed.** `OrbitHeightInput.read` takes kilometres, `400`, `35,786`,
+`35 786`, `0,5`, with or without *km* or *kilometres*: a comma followed by
+exactly three digits marks thousands, and otherwise it's the decimal mark.
+It reads a `BigDecimal`, refuses below 0 and above 100,000, and says in a
+sentence what's wrong. The height slider goes to twice the planet's radius
+in steps of 10 kilometres, the speed slider to 1.6 times escape velocity at
+that height in steps of 10 metres a second; the two *Set to* buttons, also in
+the palette, make the speed exact. While either box holds a problem, the
+pictures keep the last good orbit.
+
+**Drawn once, with Special Relativity's pen.** `OrbitDrawings`:
+- **The path:** the planet to scale, centred on its own centre, a dashed
+  circle at the starting height, and the path from the rocket at the top,
+  pointing right. What's fitted is the planet, the circle and the path, no
+  further out than five times the starting distance; a path that leaves is
+  drawn to three times it, and lines are cut where they leave the picture.
+  A cross marks *Lands*; a dot the far side of an ellipse, with *Highest:* or
+  *Lowest:* under it, in a line kept free for it; an arrow and *Leaves, never
+  comes back* the end of a path that leaves, on the side the path doesn't
+  come from.
+- **The graph:** height against time, in Escape Velocity's units and ticks,
+  for one orbit when it goes round, until it lands when it falls back, and
+  one circular orbit's time when it leaves. Three lines, named in a key: the
+  speed chosen, solid; the circular orbital speed, a dashed line at the
+  starting height; and escape velocity from that height, dashed, cut where
+  it leaves the top. An ellipse's highest point is marked and named; a low
+  ellipse's lowest point is only marked, as there's no room for words in the
+  dip, and the path picture names it. The left margin is as wide as the
+  widest number on the axis.
+
+**The screens.** The same pieces as Escape Velocity's: a row for the planet
+and height with the height's slider, a row for the speed with its slider, a
+row for the two buttons and *How it works*, the two speeds in bold, the
+verdict, then the path and graph side by side, and the formulas at the foot.
+
+**How it works.** `OrbitBackground` reads `background.txt` beside it, in
+Special Relativity's format, and adds a last section, *For the planet,
+height and speed you chose*: r₀ worked out from the radius and height, both
+formulas with the planet's mass in them, and what happens at the speed
+chosen. It follows the choices while it's open. The brief asked for escape
+velocity from low Earth orbit as about 11.2 kilometres a second; that's from
+the surface, and from 200 kilometres up it's 11.0, so the background says
+both.
+
+**DFramework Web** has it as `OrbitsScreen`, with `web/src/cartridges/orbits`:
+the engine, words and drawings ported line for line, using the web's
+Escape Velocity engine for the planets, the speed and the words for
+numbers, under *Tutorials* and live in web App Decks. Vite writes the
+background in as `__ORBITS_BACKGROUND__`; a test reads `OrbitText.java` and
+`OrbitBackground.java` and checks every word. The two speeds are drawn at
+the page's size there, so they keep to one line at 1000×640 and leave the
+graph room. The Web screen's stale-build warning and the web check on
+GitHub watch its `background.txt` too. Nothing is written to the audit log.
+
 ---
 
 ## 7. Testing strategy
 
-**1329 tests**, all run by `./gradlew build`, at home and on GitHub.
-DFramework Web has 218 more of its own, run by `npm test` in `web/` with
+**1362 tests**, all run by `./gradlew build`, at home and on GitHub.
+DFramework Web has 233 more of its own, run by `npm test` in `web/` with
 Vitest and jsdom.
 
 ### Checks on GitHub
@@ -4102,6 +4215,9 @@ static void requireDisplay() {
 | Spring and Spring Boot's engine | `SpringTourTest`: the four parts, Spring, Spring Boot, a stream and a task; each covering the brief's words (dependency injection, the application context, beans, configuration, Spring MVC, data access, transactions; starters, auto-configuration, the embedded server, properties, Actuator, one runnable jar; a stream from source through processor to sink; a task that starts and finishes); every box lit in some step; request 42 moving through Spring and back; a bar inside what a move carries; and the line of a mistake named. `SpringPlaceTest`: the first step of Spring, each part keeping its step, both ends and Start again. `SpringTextTest` and `SpringBackgroundTest`: where you are, and How it works covering Spring, Spring Boot and Data Flow. `SpringDrawingsTest`: every step inside its box at four sizes, nothing cut short at the screen's size, the moving dot and its key, a long name broken after its hyphen |
 | Spring and Spring Boot's screens | `SpringPluginTest` (Swing and JavaFX): under *Tutorials* after Escape Velocity, found by the host; at 1000 × 640, and in Swing at four widths from 760 to 1100, every step of every part on the screen with the picture at least 230 high and no sentence cut short; with the real font, no word in the picture cut short at any step; Back, Next and Start again; Next and the picture in the same place at every step of every part; each part keeping its step; How it works opening, following the part and closing |
 | Spring and Spring Boot on the web | `spring.test.ts`: the tour from the desktop's own file, parsing into the same parts, every word checked against `SpringText.java` and `SpringBackground.java`, the place and where you are; `drawings.test.ts`: inside its box, nothing cut short at the screen's size, the dot, a hyphenated name; `SpringScreen.test.tsx`: the parts and the first step with plain labels, Back, Next and Start again, each part keeping its step, How it works following the part and closing; `DeckApp.test.tsx`: live in a web App Deck |
+| Orbits' engine | `OrbitTest`: about 7.8 and 11.0 kilometres a second, and an hour and a half an orbit, 200 kilometres above Earth; escape velocity √2 times the circular orbital speed for every planet and height; each speed's path, with a slow rocket high up missing the ground; a geostationary orbit taking a sidereal day; a circle staying at its height; an ellipse highest half an orbit on and back at the start after one; falling back, landing on the surface further round, and sooner and nearer when slower; falling straight down with no sideways speed; leaving, rising all the time; the escape curve at escape velocity; heights and speeds outside the tutorial's refused. `OrbitTextTest`: both speeds in words, each path's sentence, heights read as typed, and How it works with both formulas worked through. `OrbitDrawingsTest`: both pictures inside their boxes for every planet at five heights from 0 to 100,000 kilometres and ten speeds, at four sizes, and saying what happens |
+| Orbits' screens | `OrbitsPluginTest` (Swing and JavaFX): fourth under *Tutorials*, found by the host; at 1000 × 640, and in Swing at six other widths, both pictures tall enough and inside the screen, no sentence cut short and no button off the edge; typing and dragging the height and speed; the two *Set to* buttons giving a circle and a parabola, which typing the speed as shown keeps; a new planet keeping the height and speed; a height or speed that isn't one saying why and keeping the pictures; How it works opening, following the planet, closing and going with the screen |
+| Orbits on the web | `orbits.test.ts`: the desktop's numbers and words, every word checked against `OrbitText.java` and `OrbitBackground.java`, heights read as the desktop reads them, and the background from the desktop's own file; `drawings.test.ts`: both pictures inside their boxes at every planet, height, speed and size; `OrbitsScreen.test.tsx`: the planet, height, speed, sliders, both buttons, a wrong height or speed, and How it works; `DeckApp.test.tsx`: Orbits live in a web App Deck |
 | exporting Connectors Demo | `AppDeckExportTest` (both demos) makes Swing and JavaFX zips and native app images of it and runs `DriverCheck` with only the export's own jars, on the class path and on the module path; the app images' runtimes must hold `java.sql`, `java.net.http` and `jdk.httpserver` |
 | Port Watch's views | `PortsPluginTest` (Swing and JavaFX) puts Port Watch on an Outlook bar beside a stand-in App Manager with the same id, which records the requests it hears, and hands the view canned scans through `show` |
 | looking at computers we don't have | `TestSystems` describes Zorin, Arch and Windows 11 machines for `FakeComputer`, a `Probe`. `CommanderTest` gives operations sample output and checks the tables; `OperationLibraryTest` checks every bundled file, including that no read-only command contains a word that changes a system |
@@ -4372,6 +4488,23 @@ it and the room under it fits the longest step; the boxes filled their
 cells, so the moving dot was hidden, so they're now a little narrower; and
 on the web, at the page's larger line spacing, the boxes held only two
 lines, so the picture's labels are now drawn at 0.9 em.
+
+Orbits was tried the same way, in the Swing demo (FlatLaf Light) and the
+JavaFX demo (Primer Light) at 1000×640, and in DFramework Web in a browser
+at 1000×640, light and dark, with no scrolling. It sat fourth under
+*Tutorials*. 400 kilometres above Earth, 7 kilometres a second landed 5,171
+kilometres round after 13 minutes; *Set to circular orbital speed* gave 7.67
+and a circle of 92 minutes; 9.5 an ellipse out to 15,860 kilometres every 4
+hours 50 minutes; *Set to escape velocity* 10.85 and a parabola; 12 a
+hyperbola keeping 5.12 far off; and 3,000 kilometres above the Moon at 0.8,
+a low ellipse down to 385 kilometres. How it works ended with both formulas
+worked for the planet and height. Four things were fixed: the far side's
+*Highest:* sat on the ellipse, so a line is now kept free for it; *Leaves,
+never comes back* sat on the path, so it's now on the other side; a low
+ellipse's *Lowest:* sat on the graph's curve, so there it's only a dot; and
+on the web a long speeds line wrapped and squeezed the graph, so it's now at
+the page's size. A test had found the graph's axis numbers, such as 0.2,
+wider than the top one, so the margin is now as wide as the widest.
 ---
 
 ## 8. Legacy to modern mapping
@@ -4504,6 +4637,12 @@ lines, so the picture's labels are now drawn at 0.9 em.
   Data Flow. *In code* is cut down to the line that matters, not code that
   compiles on its own. At widths under about 760 pixels the part buttons
   no longer fit on one row. Its icon is `services` until Erin draws a leaf.
+- **Orbits starts sideways.** The engines stop with the rocket moving
+  parallel to the ground, as the brief asks, never at an angle; no air,
+  spin, bulge, or other bodies' pull. A long ellipse is cut at five times
+  the starting distance, and the path picture shows the whole planet, so in
+  a low orbit the gap between the path and the ground is thin. Its icon is
+  `refresh` until Erin draws an orbit.
 - **Substack RSS reader reads public feeds only.** No sign-in, so no
   subscriptions, paid posts beyond what their feed gives, or comments.
   A feed holds only a publication's latest posts (20, for Astral Codex Ten),
