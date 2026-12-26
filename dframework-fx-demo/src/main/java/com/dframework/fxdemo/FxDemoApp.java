@@ -163,8 +163,9 @@ public final class FxDemoApp extends Application {
      * The Outlook bar, as in the Swing demo: the showcase screens, then every
      * plugin found on the module path (such as DNS Dig, from dframework-dig-fx),
      * grouped by category, and the Plugin Manager and Meta Creator. Nothing here names a plugin.
+     * Package-private so a test can build every screen, as starting the demo does.
      */
-    private DOutlookBar navigation(StackPane screens, DBreadcrumbBar crumbs) {
+    DOutlookBar navigation(StackPane screens, DBreadcrumbBar crumbs) {
         DOutlookBar bar = new DOutlookBar();
         // Jewels are drawn for 48 pixels and up; the flat and classic icons for 32.
         bar.setIconSize(DIcons.barIconSize(DIcons.iconSet()));
