@@ -16,6 +16,7 @@ on:
       - dframework-escape-core/src/main/**
       - dframework-spring-core/src/main/**
       - dframework-orbits-core/src/main/**
+      - dframework-gravity-core/src/main/**
       - .github/workflows/web.yml
   push:
     branches: [main]
@@ -27,6 +28,7 @@ on:
       - dframework-escape-core/src/main/**
       - dframework-spring-core/src/main/**
       - dframework-orbits-core/src/main/**
+      - dframework-gravity-core/src/main/**
       - .github/workflows/web.yml
 
 # The check only needs to read the code.

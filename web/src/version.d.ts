@@ -14,3 +14,6 @@ declare const __SPRING_BACKGROUND__: string;
 
 // Orbits' background, background.txt from dframework-orbits-core, the same way.
 declare const __ORBITS_BACKGROUND__: string;
+
+// General Relativity's background, background.txt from dframework-gravity-core, the same way.
+declare const __GRAVITY_BACKGROUND__: string;

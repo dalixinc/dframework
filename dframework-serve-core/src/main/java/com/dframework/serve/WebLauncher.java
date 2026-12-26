@@ -183,7 +183,7 @@ public final class WebLauncher implements AutoCloseable {
     /**
      * What the build is made from, in {@code web}: the app's own files, the version beside it, and the tutorials'
      * files, which the build reads from the desktop's engines: Special Relativity's and Escape Velocity's
-     * backgrounds, Spring and Spring Boot's tour and background, and Orbits' background.
+     * backgrounds, Spring and Spring Boot's tour and background, and Orbits' and General Relativity's backgrounds.
      */
     private static final List<String> SOURCES = List.of(
             "src", "scripts", "index.html", "package.json", "package-lock.json", "vite.config.ts", "tsconfig.json",
@@ -192,7 +192,8 @@ public final class WebLauncher implements AutoCloseable {
             "../dframework-escape-core/src/main/resources/com/dframework/escape/background.txt",
             "../dframework-spring-core/src/main/resources/com/dframework/spring/tour.txt",
             "../dframework-spring-core/src/main/resources/com/dframework/spring/background.txt",
-            "../dframework-orbits-core/src/main/resources/com/dframework/orbits/background.txt");
+            "../dframework-orbits-core/src/main/resources/com/dframework/orbits/background.txt",
+            "../dframework-gravity-core/src/main/resources/com/dframework/gravity/background.txt");
 
     /**
      * A source of the build in {@code web} that changed after {@code web/dist/index.html} was written, or empty.

@@ -615,11 +615,11 @@ table.dig-answers td:last-child { word-break: break-all; }
 /* Special Relativity: everything on one screen. The pictures take what the words leave. */
 /* The screen takes the height the breadcrumbs above it leave, so the pictures can share it. */
 .app-content:has(> .relativity-screen), .app-content:has(> .escape-screen), .app-content:has(> .spring-screen),
-.app-content:has(> .orbits-screen) {
+.app-content:has(> .orbits-screen), .app-content:has(> .gravity-screen) {
   display: flex;
   flex-direction: column;
 }
-.relativity-screen, .escape-screen, .spring-screen, .orbits-screen {
+.relativity-screen, .escape-screen, .spring-screen, .orbits-screen, .gravity-screen {
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -654,6 +654,16 @@ table.dig-answers td:last-child { word-break: break-all; }
 .escape-verdict { margin: 0; }
 /* Orbits: the same, with the two speeds at the page's size, so they keep to one line and leave the graph room. */
 .orbits-screen .relativity-factor { font-size: 1em; }
+/* General Relativity: the parts as Spring's, the part's own choice, and room for the longest words, so the pictures
+   keep their size from part to part. */
+.gravity-screen .relativity-factor { font-size: 1em; }
+.gravity-words { position: relative; display: flex; flex-direction: column; gap: 4px; }
+.gravity-words p, .gravity-measure p { margin: 0; }
+.gravity-measure { position: absolute; left: 0; right: 0; top: 0; height: 0; overflow: hidden; visibility: hidden; pointer-events: none; }
+.gravity-measure > div { display: flex; flex-direction: column; gap: 4px; }
+.gravity-controls { display: grid; }
+.gravity-controls > * { grid-area: 1 / 1; }
+.gravity-controls > [hidden] { display: flex !important; visibility: hidden; }
 /* Spring and Spring Boot: the parts, the picture taking what's left, and the step under it. */
 .spring-parts { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .spring-parts button[aria-pressed='true'] { background: var(--item-selected); font-weight: 600; }
