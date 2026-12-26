@@ -214,6 +214,10 @@ public final class DemoApp {
         DOutlookBar.Item about = admin.addItem("About\nDFramework", icon("alien10.gif"), e -> showAbout(bar));
         themed(about, "alien10.gif", "about");
 
+        // App Decks that run as their own application, each started in its own window and process.
+        addScreen(bar.addGroup("App Decks"), screens, cards, "Tracker\nThree", "company.gif", "tracker",
+                new DeckScreen(DeckScreen.TRACKER_THREE, DeckScreen.TRACKER_THREE_INTRO, "tracker"));
+
         // DFramework Web, the browser version in web/: served on this computer and opened in the browser.
         addScreen(bar.addGroup(WebLauncher.GROUP), screens, cards, "DFramework\nWeb", "apiIcon.gif", "dframework",
                 new WebScreen(new WebLauncher(WebApi.forDemos())));

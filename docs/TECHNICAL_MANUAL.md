@@ -270,6 +270,11 @@ graph LR
     pcfx["dframework-processor-fx<br/><i>How a Processor Works for JavaFX</i>"] --> pccore
     pcfx --> srfx
     fxdemo -. "runtime (ServiceLoader)" .-> pcfx
+    tcore["dframework-tracker-core<br/><i>Tracker Three's engine, database and reports</i>"] --> core
+    t["dframework-tracker<br/><i>Tracker Three for Swing, its own app</i>"] --> tcore
+    t --> swing
+    tfx["dframework-tracker-fx<br/><i>Tracker Three for JavaFX, its own app</i>"] --> tcore
+    tfx --> fx
     bcore["dframework-builder-core<br/><i>Cartridge Builder's engine</i>"] --> concore
     b["dframework-builder<br/><i>Cartridge Builder for Swing</i>"] --> swing
     b --> bcore
@@ -343,6 +348,9 @@ graph LR
 | `dframework-processor-core` | How a Processor Works' engine, a JPMS module (`com.dframework.processor`) with no user interface, requiring `com.dframework.relativity` transitively for the pen and the How it works format: the processor, its program and every stage of it, the place in each choice, the words, the background and the picture |
 | `dframework-processor` | How a Processor Works for Swing (`com.dframework.processor.swing`), using Special Relativity's `Drawing`, `WrappedText` and `BackgroundWindow` |
 | `dframework-processor-fx` | How a Processor Works for JavaFX (`com.dframework.processor.fx`), a JPMS module that `provides` an `FxPlugin`, using Special Relativity's `FxDrawing` and `BackgroundWindow` |
+| `dframework-tracker-core` | Tracker Three's engine, a JPMS module (`com.dframework.tracker`) with no user interface, requiring `com.dframework.core`, `java.sql`, `java.prefs` and JasperReports (an automatic module) transitively: the screens as toolkit-neutral pages, the access flags and templates, the store and its SQLite connector, the sample data, password hashes, settings in Java Preferences, the App Deck file, and seven report designs compiled at build time |
+| `dframework-tracker` | Tracker Three for Swing (`com.dframework.tracker.swing`, on the class path): one renderer for every page, 19 Cartridges, JasperReports' viewer for reports, and `TrackerThreeApp`, the application |
+| `dframework-tracker-fx` | Tracker Three for JavaFX (`com.dframework.tracker.fx`, on the class path): the same, with the reports' pages drawn as pictures, and `TrackerThreeFx`, which starts the application |
 | `dframework-builder-core` | Cartridge Builder's engine, a JPMS module (`com.dframework.builder`) with no user interface: a built Cartridge's design (widgets, connectors, buttons' actions), its JSON file, the checks on it, filling in `{name}`s, and running its connectors through Connectors Demo's engine |
 | `dframework-builder` | Cartridge Builder for Swing (`com.dframework.builder.swing`): the palette, the page with drag and drop, the property sheets, and Try it |
 | `dframework-builder-fx` | Cartridge Builder for JavaFX (`com.dframework.builder.fx`), a JPMS module that `provides` an `FxPlugin` (the builder) and an `FxPluginSource` (built Cartridges): the same screens as Swing, on the same engine and files |
@@ -503,8 +511,8 @@ third-party dependencies, so the Kunststoff problem doesn't arise there.
   Relativity, the first of the Tutorials, 4.4.19 Cartridge Builder for
   JavaFX, 4.4.20 Escape Velocity, the second, 4.4.21 Spring and
   Spring Boot, the third, 4.4.22 Orbits, the fourth, 4.4.23
-  General Relativity, the fifth, and 4.4.24 How a Processor Works, the
-  sixth.
+  General Relativity, the fifth, 4.4.24 How a Processor Works, the
+  sixth, and 4.4.25 Tracker Three.
   `-SNAPSHOT` isn't used while the library is only built from source.
 
 ---
@@ -4205,11 +4213,82 @@ drawing calls at three sizes, 46,871 lines in all, identical. The Web
 screen's stale-build warning and the web check on GitHub watch its
 `background.txt` too. Nothing is written to the audit log.
 
+### 6.45 Tracker Three (`dframework-tracker-core`, `dframework-tracker`, `dframework-tracker-fx`)
+
+Tracker Three rebuilds **Tracker Two**, a Visual Basic 6 call tracker from
+the private repository `dalixinc/tracker-two-vb6` (`main` at `80bd48d`, read
+and not changed), as a standalone App Deck. The map of the old program, its
+screens, bar, tables and reports, and what's left for later, is in
+[docs/tracker-three/MAP.md](tracker-three/MAP.md).
+
+**Its own application.** `TrackerThreeApp` (Swing) and `TrackerThreeFxApp`
+(JavaFX, started by `TrackerThreeFx` so it can run from the class path) show
+a splash with the Image 7 Synthetics logo for at least two seconds while the
+database opens, then a login, then `DApplet` or `FxApplet` with the deck in
+`tracker-three.json`, filtered by `TrackerDeck.forSession` to what the
+user's flags allow. `setAbout`, new on both, replaces the App Deck's usual
+About box with Tracker Three's, which says it's built by Image 7 Synthetics.
+Neither demo shows its Cartridges. Both apps run on the class path:
+JasperReports and the libraries it brings aren't modules.
+
+**One page, two toolkits.** The 19 screens are written once, in
+`com.dframework.tracker.page`, as `Page`s: sections of `Field`s, `Table`s
+whose rows come from the store, `Action`s that give an `Outcome`, and the
+hooks the views call (`opened`, `changed`, `request`, `locked`, `disabled`).
+Pages may group their parts in tabs, as Open Call does. `PageView` (Swing)
+and `FxPageView` (JavaFX) draw any page and refresh it after each change.
+An `Outcome` can open another screen, which the view passes to
+`PluginServices.open` with the request (`{"call": "12"}` to Open Call), or
+carry a filled report, which the view shows.
+
+**Access.** `AccessFlag` keeps Tracker Two's 24 flags in their order, and a
+25th, Individual Call Report, which Tracker Two's code checked but its
+Access database didn't have.
+`AccessTemplate` keeps its five templates. `Screen` names what each bar item
+needs, and `Pages.create` gives `NotAllowedPage` to anyone without it. Locks
+inside a screen follow the flags too, such as Edit Customers and Delete
+Contacts. Tracker Two's `LoadMenu` set `flgAdmin = 1` before choosing a
+menu, so only its first bar was ever shown; the others belonged to an
+earlier product and are left out.
+
+**One connector.** `TrackerStore` holds all the SQL, written to run on any
+SQL database: no `||`, no `LIMIT`, no database's own date functions. Dates
+and times go through the connector's `Dialect`. `SqliteConnector` is the only
+`TrackerConnector` so far. The schema is Tracker Two's, translated by hand
+from its MySQL-style `tracker2.sql`. A new database is filled by
+`SampleData`, with made-up records dated from the clock: none of Tracker
+Two's real ones were read or copied.
+
+**Passwords.** `AccessControl` holds a PBKDF2-SHA256 hash (210,000 rounds,
+a 16-byte salt), never the password. A sample user has none until they
+choose one at their first login. A refused login says only that it's
+refused, not why.
+
+**Settings.** `TrackerSettings` keeps Tracker Two's registry settings in
+Java Preferences (`com/dframework/trackerthree`): the database's type and
+place, the priority colours, and who last logged in. No password is kept.
+The shared settings (`ShowDeletedCustomers` and the rest) stay in the
+`GlobalSettings` table, as in Tracker Two.
+
+**Reports.** The seven Crystal Reports 8.5 reports are rebuilt in
+JasperReports 7.1. The Crystal files aren't text, so their layouts couldn't
+be read; each design says so, and is a plain listing of the columns the old
+report's query chose, grouped where the old screen grouped. A small
+`reportCompiler` source set compiles the `.jrxml` files at build time, so
+the app needs no compiler. `ReportPage` turns each screen's options into
+rows; `Reports` fills, prints and saves. `Reports.warmUp` fills an empty
+report in the background during the splash, because JasperReports' first
+start takes some seconds.
+
+**The Meta Creator.** Someone with Set System Parameters gets **Tools › Meta
+Creator**, with Test run starting the app on the edited deck (`--applet
+file`). A Cartridge that isn't a Tracker Three screen is shown to everyone.
+
 ---
 
 ## 7. Testing strategy
 
-**1423 tests**, all run by `./gradlew build`, at home and on GitHub.
+**1470 tests**, all run by `./gradlew build`, at home and on GitHub.
 DFramework Web has 271 more of its own, run by `npm test` in `web/` with
 Vitest and jsdom.
 
@@ -4898,6 +4977,15 @@ colour.
   larger than it is. The numbers are exact: the bend at the Sun only, and
   the clocks Earth's, without its spin or the clocks' speed, which the
   background mentions. Its icon is `download` until Erin draws one.
+- **Tracker Three's reports are plain listings.** Tracker Two's Crystal
+  Reports layouts couldn't be read from the source, and
+  `crpIndividCallOLEDBAccess.Dsr` isn't in it at all, so the reports show
+  the right rows and columns without the old look. There's no PDF export:
+  the PDF library JasperReports 7 uses isn't on Maven Central. Swing saves
+  web pages, Word, OpenDocument, RTF, CSV and Excel files; JavaFX saves web
+  pages. SQLite is the only database so far. The import programs, the
+  updater, the system tray, mail and the Excel export from My Calls are
+  left for later (see the map). Tracker Two's icons aren't redrawn yet.
 - **How a Processor Works' processor is a sketch.** Two registers, five
   instructions written in words, one program, and no jumps, comparisons,
   bus, caches or clock; the background says what's left out. The program

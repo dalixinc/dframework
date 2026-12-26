@@ -64,6 +64,7 @@ public final class FxApplet {
     private final DOutlookBar bar = new DOutlookBar();
     private final StackPane screens = new StackPane();
     private final DStage stage;
+    private Runnable about = this::showUsualAbout;
 
     /**
      * Builds the applet from the plugins on the module path or class path, ready to show.
@@ -216,8 +217,21 @@ public final class FxApplet {
         return new MenuBar(new Menu("File", null, exit), theme, new Menu("Help", null, about));
     }
 
-    /** Help › About: the App Deck's name, and what it's made with. The right-click menu opens it too. */
+    /**
+     * Shows this in place of the usual About box, for an App Deck that runs as its own application and has its own.
+     * Help › About and the right-click menu both open it.
+     */
+    public FxApplet setAbout(Runnable showAbout) {
+        this.about = java.util.Objects.requireNonNull(showAbout);
+        return this;
+    }
+
     private void showAbout() {
+        about.run();
+    }
+
+    /** Help › About: the App Deck's name, and what it's made with. The right-click menu opens it too. */
+    private void showUsualAbout() {
         Alert box = new Alert(Alert.AlertType.INFORMATION);
         box.initOwner(stage);
         box.setTitle("About " + config.name());

@@ -53,6 +53,32 @@ dependencies {
     testImplementation(project(":dframework-gravity-core"))
     testImplementation(project(":dframework-processor-core"))
     testImplementation(project(":dframework-builder-core"))
+    testImplementation(project(":dframework-tracker-core"))
+}
+
+// Tracker Three, an App Deck that runs on its own: not on this demo's class path, so its Cartridges stay off the
+// demo's bar, but beside it, for the App Decks group to start in its own process. The run task names its jars; a
+// download has them in a tracker-three folder.
+val trackerThree: Configuration by configurations.creating {
+    isCanBeConsumed = false
+    attributes {
+        attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage.JAVA_RUNTIME))
+        attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category.LIBRARY))
+        attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements.JAR))
+        attribute(Bundling.BUNDLING_ATTRIBUTE, objects.named(Bundling.EXTERNAL))
+    }
+}
+dependencies {
+    trackerThree(project(":dframework-tracker"))
+}
+tasks.named<JavaExec>("run") {
+    inputs.files(trackerThree)
+    doFirst { systemProperty("dframework.deck.tracker-three.path", trackerThree.asPath) }
+}
+distributions.main {
+    contents {
+        from(trackerThree) { into("tracker-three") }
+    }
 }
 
 // The User Guide's examples are compiled by a test, so it must re-run when the guide changes.

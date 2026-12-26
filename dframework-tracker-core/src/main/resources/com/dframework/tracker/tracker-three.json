@@ -1,0 +1,39 @@
+// Tracker Three: Tracker Two's call tracker, rebuilt as an App Deck of Cartridges.
+// Its bar has the three groups Tracker Two's bar had (frmMDI's LoadMenu), in the same order.
+// When someone logs in, Tracker Three hides the items their access level doesn't allow.
+// Open this file in the Meta Creator to add other Cartridges: those are shown to everyone.
+{
+  "format": 1,
+  "name": "Tracker Three",
+  "global": {
+    "theme": {"swing": "FlatLaf Light", "javafx": "Primer Light"},
+    "breadcrumbs": false
+  },
+  "bar": [
+    {"group": "Logging", "items": [
+      {"plugin": "com.dframework.tracker.log-call"},
+      {"plugin": "com.dframework.tracker.open-call"},
+      {"plugin": "com.dframework.tracker.my-calls"},
+      {"plugin": "com.dframework.tracker.time-sheet"}
+    ]},
+    {"group": "Reports", "items": [
+      {"plugin": "com.dframework.tracker.report-customers"},
+      {"plugin": "com.dframework.tracker.report-customer-groups"},
+      {"plugin": "com.dframework.tracker.report-call-summary"},
+      {"plugin": "com.dframework.tracker.report-calls-by-customer"},
+      {"plugin": "com.dframework.tracker.report-individual-call"},
+      {"plugin": "com.dframework.tracker.report-call-analysis"},
+      {"plugin": "com.dframework.tracker.report-time-sheet"}
+    ]},
+    {"group": "Admin", "items": [
+      {"plugin": "com.dframework.tracker.add-user"},
+      {"plugin": "com.dframework.tracker.user-list"},
+      {"plugin": "com.dframework.tracker.add-customer"},
+      {"plugin": "com.dframework.tracker.customer-list"},
+      {"plugin": "com.dframework.tracker.add-contact"},
+      {"plugin": "com.dframework.tracker.contact-list"},
+      {"plugin": "com.dframework.tracker.edit"},
+      {"plugin": "com.dframework.tracker.settings"}
+    ]}
+  ]
+}
