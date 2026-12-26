@@ -22,6 +22,7 @@ import { EscapeScreen } from './screens/EscapeScreen';
 import { SpringScreen } from './screens/SpringScreen';
 import { OrbitsScreen } from './screens/OrbitsScreen';
 import { GravityScreen } from './screens/GravityScreen';
+import { ProcessorScreen } from './screens/ProcessorScreen';
 import { RelativityScreen } from './screens/RelativityScreen';
 import { IconsScreen } from './screens/IconsScreen';
 import { ToastsScreen } from './screens/ToastsScreen';
@@ -56,6 +57,7 @@ export const BAR: BarGroup[] = [
       { id: 'spring', title: 'Spring and Spring Boot', iconId: 'services' },
       { id: 'orbits', title: 'Orbits', iconId: 'refresh' },
       { id: 'gravity', title: 'General Relativity', iconId: 'download' },
+      { id: 'processor', title: 'How a Processor Works', iconId: 'cpu' },
     ],
   },
   {
@@ -77,6 +79,7 @@ const SCREENS: Record<string, ComponentType<ScreenProps>> = {
   spring: SpringScreen,
   orbits: OrbitsScreen,
   gravity: GravityScreen,
+  processor: ProcessorScreen,
   'disk-doctor': DiskDoctor,
 };
 

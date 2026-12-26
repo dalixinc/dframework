@@ -1,0 +1,21 @@
+# Fetch, decode, execute
+A processor carries out a program one instruction at a time. Every instruction goes through the same cycle:
+- fetch: the processor reads the next instruction from memory, at the address in the program counter, into the instruction register
+- decode: the control unit works out what the instruction asks it to do, and which registers and addresses it needs
+- execute: the processor does it: it loads a number, adds or subtracts, stores a number, or stops
+Then the program counter moves on to the next instruction, unless the instruction was stop, and the cycle starts again.
+
+# The program counter
+The program counter holds the address of the next instruction. That's how the processor keeps its place in the program. Each time round the cycle it goes up by one, so the instructions are carried out in order. Real processors also have jump instructions, which put a new address in the program counter, so a program can repeat a part, or choose between two parts.
+
+# Registers
+A register is a tiny, very fast store inside the processor, holding one number. The processor works on numbers in its registers: it loads them from memory, adds and subtracts them in the arithmetic unit, and stores the answers back in memory. Memory is much bigger, but much slower to reach, so a program keeps the numbers it's working on in registers. The instruction register is a register too: it holds the instruction being carried out.
+
+# Memory holds the program and the numbers
+Memory is a long row of places, each with an address, a number starting from 0. The same memory holds the program and the numbers it works on. In a real computer each instruction is stored as a number too, a code that the control unit decodes; the tutorial writes each one in words instead.
+
+# Very fast, over and over
+A real processor repeats this cycle very quickly: millions or billions of times a second. A processor running at 3 gigahertz has a clock that ticks 3 billion times a second. It overlaps the stages, fetching one instruction while it decodes the one before and executes the one before that, and it has several cores, each running its own cycle. However fast it goes, each instruction is still fetched, decoded and executed.
+
+# What the tutorial leaves out
+The tutorial's processor is far simpler than a real one. It has two registers and five instructions, and it leaves out jumps, comparisons, multiplying and dividing, the bus that carries numbers between the processor and memory, caches, and the clock.

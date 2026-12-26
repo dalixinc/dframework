@@ -31,6 +31,7 @@ dependencies {
     runtimeOnly(project(":dframework-spring"))
     runtimeOnly(project(":dframework-orbits"))
     runtimeOnly(project(":dframework-gravity"))
+    runtimeOnly(project(":dframework-processor"))
     runtimeOnly(project(":dframework-builder"))
     // The Claude-backed AI assistant, also found at runtime (needs ANTHROPIC_API_KEY to answer).
     runtimeOnly(project(":dframework-ai"))
@@ -50,6 +51,7 @@ dependencies {
     testImplementation(project(":dframework-spring-core"))
     testImplementation(project(":dframework-orbits-core"))
     testImplementation(project(":dframework-gravity-core"))
+    testImplementation(project(":dframework-processor-core"))
     testImplementation(project(":dframework-builder-core"))
 }
 

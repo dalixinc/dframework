@@ -59,6 +59,9 @@ export const KNOWN_PLUGINS: KnownPlugin[] = [
   { id: 'com.dframework.gravity', name: 'General Relativity', iconId: 'download',
     description: 'A visual tutorial of general relativity: gravity is the curving of space and time by mass, seen in '
       + 'a lift, a dipped grid, starlight bending past the Sun, and clocks at different heights.' },
+  { id: 'com.dframework.processor', name: 'How a Processor Works', iconId: 'cpu',
+    description: 'A visual tutorial of how a processor carries out a program: step through fetch, decode and execute, '
+      + 'and watch memory, the registers and the program counter change.' },
 ];
 
 export function knownPlugin(id: string): KnownPlugin | undefined {

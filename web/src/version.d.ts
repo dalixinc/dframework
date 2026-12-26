@@ -17,3 +17,6 @@ declare const __ORBITS_BACKGROUND__: string;
 
 // General Relativity's background, background.txt from dframework-gravity-core, the same way.
 declare const __GRAVITY_BACKGROUND__: string;
+
+// How a Processor Works' background, background.txt from dframework-processor-core, the same way.
+declare const __PROCESSOR_BACKGROUND__: string;
