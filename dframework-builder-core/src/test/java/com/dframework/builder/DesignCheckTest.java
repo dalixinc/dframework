@@ -99,4 +99,41 @@ class DesignCheckTest {
                 "The connector r needs an address that starts with http:// or https://.",
                 "The connector r: Header line 1 should look like Name: value, such as Accept: application/json.");
     }
+
+    @Test
+    void aFieldsCheckIsTheSameInEitherToolkit() {
+        var required = DesignCheck.validator("required", "Title").orElseThrow();
+        assertThat(required.validate("  ")).contains("Title needs something in it.");
+        assertThat(required.validate("Emma")).isEmpty();
+        var number = DesignCheck.validator("number", "").orElseThrow();
+        assertThat(number.validate("3.5")).isEmpty();
+        assertThat(number.validate("two")).contains("This should be a number, such as 12 or 3.5.");
+        assertThat(DesignCheck.validator("email", "Email")).isPresent();
+        assertThat(DesignCheck.validator("", "Title")).isEmpty();
+    }
+
+    @Test
+    void aConnectorReadsTheWidgetsItNames() {
+        Connector sql = new Connector("books", ConnectorKind.SQL).with("sql",
+                "SELECT * FROM books WHERE title LIKE {title} AND stock > {min}");
+        assertThat(DesignCheck.reads(sql)).containsExactly("title", "min");
+        Connector rest = new Connector("api", ConnectorKind.REST).with("address", "http://localhost/books/{book}")
+                .with("headers", "X-Who: {who}").with("body", "");
+        assertThat(DesignCheck.reads(rest)).containsExactly("book", "who");
+    }
+
+    @Test
+    void aButtonShowsOnlyWhatItsActionUses() {
+        Widget run = new Widget("go", WidgetKind.BUTTON, Map.of("action", "run"));
+        Widget say = new Widget("say", WidgetKind.BUTTON, Map.of("action", "message"));
+        java.util.function.BiFunction<Widget, String, Boolean> shows = (w, name) -> DesignCheck.shows(w,
+                WidgetKind.BUTTON.properties().stream().filter(p -> p.name().equals(name)).findFirst().orElseThrow());
+        assertThat(shows.apply(run, "connector")).isTrue();
+        assertThat(shows.apply(run, "message")).isFalse();
+        assertThat(shows.apply(say, "message")).isTrue();
+        assertThat(shows.apply(say, "connector")).isFalse();
+        assertThat(shows.apply(say, "label")).isTrue();
+        Widget field = new Widget("title", WidgetKind.FIELD);
+        assertThat(field.kind().properties()).allMatch(p -> DesignCheck.shows(field, p));
+    }
 }

@@ -134,6 +134,39 @@ class AppDeckExportTest {
         assertThat(output).contains("Every Cartridge it uses is here.");
     }
 
+    /** A Cartridge built in Cartridge Builder goes in a JavaFX zip with its design, and its runner finds it there. */
+    @Test
+    void exportsABuiltCartridgeAsAJavaFxZip() throws Exception {
+        String bookFinder = com.dframework.builder.BuilderInfo.builtId("book-finder");
+        Path store = temp.resolve("built-cartridges");
+        new com.dframework.builder.DesignStore(store).save(com.dframework.builder.Examples.bookFinder());
+        String property = com.dframework.core.export.AppDeckFile.CARTRIDGES_PROPERTY;
+        String was = System.getProperty(property);
+        List<com.dframework.fx.plugin.FxPlugin> installed;
+        try {
+            System.setProperty(property, store.toString());
+            installed = FxPluginHost.discover();
+        } finally {
+            System.setProperty(property, was);
+        }
+        assertThat(installed).extracting(p -> p.id()).contains(bookFinder);
+        Path zip = temp.resolve("built-fx.zip");
+        List<String> said = new ArrayList<>();
+        AppDeckExporter.export(new ExportRequest(deck("built", "Built", List.of(bookFinder)), installed,
+                ExportKind.DESKTOP, Toolkit.JAVAFX, false, AdminItem.usual(), Optional.empty(), zip, false), said::add);
+        assertThat(said).contains("Adding Book Finder's file, book-finder.json");
+
+        Path folder = only(unzip(zip, temp.resolve("built-fx")));
+        assertThat(folder.resolve("applets/cartridges/book-finder.json")).hasSameTextualContentAs(
+                store.resolve("book-finder.json"));
+        assertThat(names(folder.resolve("lib"))).anyMatch(jar -> jar.startsWith("dframework-builder-fx-"))
+                .anyMatch(jar -> jar.startsWith("dframework-builder-core-"));
+        String output = run(folder, "--module-path", folder.resolve("lib").toString(), "--add-modules=ALL-MODULE-PATH",
+                "--module", Toolkit.JAVAFX.runnerModule() + "/" + Toolkit.JAVAFX.runner(), "--check",
+                folder.resolve("applets/built.json").toString());
+        assertThat(output).contains("found:   " + bookFinder, "Every Cartridge it uses is here.");
+    }
+
     /** Every JavaFX Cartridge in one App Deck, so one whose libraries the export can't follow is caught here. */
     @Test
     void exportsAnAppDeckHoldingEveryCartridge() throws Exception {

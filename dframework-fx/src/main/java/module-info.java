@@ -26,4 +26,5 @@ module com.dframework.fx {
     exports com.dframework.fx.menu;
 
     uses com.dframework.fx.plugin.FxPlugin;
+    uses com.dframework.fx.plugin.FxPluginSource;
 }

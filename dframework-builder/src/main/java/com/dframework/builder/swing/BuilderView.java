@@ -565,7 +565,7 @@ final class BuilderView extends JPanel {
         List<Property> shown = new ArrayList<>();
         shown.add(NAME);
         for (Property p : w.kind().properties()) {
-            if (relevant(w, p)) {
+            if (DesignCheck.shows(w, p)) {
                 shown.add(p);
             }
         }
@@ -579,19 +579,6 @@ final class BuilderView extends JPanel {
                         }
                     }
                 }, this::choices);
-    }
-
-    /** A button shows only what its action uses. */
-    private static boolean relevant(Widget w, Property p) {
-        if (w.kind() != WidgetKind.BUTTON) {
-            return true;
-        }
-        return switch (p.name()) {
-            case "connector", "show" -> w.value("action").equals("run");
-            case "message" -> w.value("action").equals("message");
-            case "cartridge" -> w.value("action").equals("open");
-            default -> true;
-        };
     }
 
     private List<String> choices(Property p) {

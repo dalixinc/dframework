@@ -196,7 +196,7 @@ final class CartridgeView extends JPanel {
             return;
         }
         Connector connector = found.get();
-        for (String name : names(connector)) {
+        for (String name : DesignCheck.reads(connector)) {
             if (controls.get(name) instanceof DTextField f && !f.validateInput()) {
                 f.requestFocusInWindow();
                 DToast.warning(this, f.getValidationMessage().orElse("Check what's typed here."));
@@ -280,17 +280,5 @@ final class CartridgeView extends JPanel {
             }
         }
         status.setText(" ");
-    }
-
-    private static Set<String> names(Connector c) {
-        Set<String> out = new LinkedHashSet<>();
-        if (c.kind() == ConnectorKind.SQL) {
-            out.addAll(Template.names(c.value("sql")));
-        } else {
-            out.addAll(Template.names(c.value("address")));
-            out.addAll(Template.names(c.value("headers")));
-            out.addAll(Template.names(c.value("body")));
-        }
-        return out;
     }
 }

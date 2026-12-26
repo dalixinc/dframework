@@ -80,6 +80,7 @@ build (`UserGuideExamplesTest`), so they can't drift from the API.
 | `dframework-escape-fx` | **Escape Velocity** for JavaFX: the same screen |
 | `dframework-builder-core` | Cartridge Builder's engine, with no user interface: a built Cartridge's design, its JSON file, the checks on it, and running its SQL and REST connectors through Connectors Demo's engine |
 | `dframework-builder` | **Cartridge Builder** for Swing: drag DFramework's widgets onto a page, wire them to a SQL query or a REST request, try it, and save it as a file, in its own group, *Build*, on the Outlook bar; each Cartridge saved is on the bar too |
+| `dframework-builder-fx` | **Cartridge Builder** for JavaFX: the same builder, files and checks, and each Cartridge saved is on the JavaFX bar too |
 | `dframework-time-core` | Time in Java's engine, with no user interface: the lessons, the snippet runner (`javax.tools`, in memory), Java syntax colouring and what it reports |
 | `dframework-time` | **Time in Java**, a plugin for talks: Java's date and time APIs from 1996 to today, then GPS and Einstein, every example compiled and run live |
 | `dframework-time-fx` | **Time in Java** for JavaFX: the same lessons, settings and audit history as the Swing plugin |
@@ -312,7 +313,8 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   JSON file, which puts it on the Outlook bar beside the others, in the group
   and with the icon it names. What's typed is sent to the database as a
   value, never written into the SQL, and a key is read from an environment
-  variable, never kept in the file. Swing only, for now.
+  variable, never kept in the file. It's in both demos, and the two read the
+  same files, so a Cartridge built in either runs in both.
   **Special Relativity**, in its own group, *Tutorials*, is a visual
   tutorial of Einstein's special relativity. Type a speed, as a fraction of
   the speed of light, or drag the slider: a rocket at rest sits beside the

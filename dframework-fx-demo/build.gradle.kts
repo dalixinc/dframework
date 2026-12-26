@@ -25,6 +25,7 @@ dependencies {
     runtimeOnly(project(":dframework-substack-fx"))
     runtimeOnly(project(":dframework-kb-fx"))
     runtimeOnly(project(":dframework-relativity-fx"))
+    runtimeOnly(project(":dframework-builder-fx"))
     runtimeOnly(project(":dframework-escape-fx"))
     // The Claude-backed AI assistant, also found at run time (needs ANTHROPIC_API_KEY to answer).
     runtimeOnly(project(":dframework-ai"))
@@ -43,7 +44,13 @@ dependencies {
     runtimeOnly(project(":dframework-substack"))
     runtimeOnly(project(":dframework-kb"))
     runtimeOnly(project(":dframework-relativity"))
+    runtimeOnly(project(":dframework-builder"))
     runtimeOnly(project(":dframework-escape"))
+}
+
+dependencies {
+    // The JavaFX export test saves a built Cartridge, as Cartridge Builder does.
+    testImplementation(project(":dframework-builder-core"))
 }
 
 tasks.withType<JavaCompile>().configureEach {
