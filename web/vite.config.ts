@@ -45,6 +45,13 @@ function gravityBackground(): string {
     '../dframework-gravity-core/src/main/resources/com/dframework/gravity/background.txt', import.meta.url), 'utf8');
 }
 
+// How a Processor Works' background, the same way.
+function processorBackground(): string {
+  return readFileSync(new URL(
+    '../dframework-processor-core/src/main/resources/com/dframework/processor/background.txt', import.meta.url),
+  'utf8');
+}
+
 export default defineConfig({
   plugins: [react()],
   // Relative paths, so dist/ works at the root of a site or in any folder under it.
@@ -58,6 +65,7 @@ export default defineConfig({
     __SPRING_BACKGROUND__: JSON.stringify(springFile('background.txt')),
     __ORBITS_BACKGROUND__: JSON.stringify(orbitsBackground()),
     __GRAVITY_BACKGROUND__: JSON.stringify(gravityBackground()),
+    __PROCESSOR_BACKGROUND__: JSON.stringify(processorBackground()),
   },
   build: {
     outDir: 'dist',
