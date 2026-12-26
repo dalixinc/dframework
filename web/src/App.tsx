@@ -19,6 +19,7 @@ import { DigScreen } from './screens/DigScreen';
 import { CertsScreen } from './screens/CertsScreen';
 import { SigScreen } from './screens/SigScreen';
 import { EscapeScreen } from './screens/EscapeScreen';
+import { SpringScreen } from './screens/SpringScreen';
 import { RelativityScreen } from './screens/RelativityScreen';
 import { IconsScreen } from './screens/IconsScreen';
 import { ToastsScreen } from './screens/ToastsScreen';
@@ -50,6 +51,7 @@ export const BAR: BarGroup[] = [
     items: [
       { id: 'relativity', title: 'Special Relativity', iconId: 'time-in-java' },
       { id: 'escape', title: 'Escape Velocity', iconId: 'upload' },
+      { id: 'spring', title: 'Spring and Spring Boot', iconId: 'services' },
     ],
   },
   {
@@ -68,6 +70,7 @@ const SCREENS: Record<string, ComponentType<ScreenProps>> = {
   certs: CertsScreen,
   relativity: RelativityScreen,
   escape: EscapeScreen,
+  spring: SpringScreen,
   'disk-doctor': DiskDoctor,
 };
 

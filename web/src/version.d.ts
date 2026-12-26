@@ -7,3 +7,7 @@ declare const __RELATIVITY_BACKGROUND__: string;
 
 // Escape Velocity's, background.txt from dframework-escape-core, the same way.
 declare const __ESCAPE_BACKGROUND__: string;
+
+// Spring and Spring Boot's tour, tour.txt, and its background, background.txt, from dframework-spring-core.
+declare const __SPRING_TOUR__: string;
+declare const __SPRING_BACKGROUND__: string;

@@ -61,11 +61,12 @@ containing a sortable, searchable table with a live row count.
 31. [Cartridge Builder](#31-cartridge-builder)
 32. [Special Relativity](#32-special-relativity)
 33. [Escape Velocity](#33-escape-velocity)
-34. [Building tool plugins: `CommandRunner`, `DCommandPane`, `DExplainPane`](#34-building-tool-plugins-commandrunner-dcommandpane-dexplainpane)
-35. [Resources: `DResources`](#35-resources-dresources)
-36. [DFramework Web: the dframework look in a browser](#36-dframework-web-the-dframework-look-in-a-browser)
-37. [Putting it together](#37-putting-it-together)
-38. [Tips, rules and FAQ](#38-tips-rules-and-faq)
+34. [Spring and Spring Boot](#34-spring-and-spring-boot)
+35. [Building tool plugins: `CommandRunner`, `DCommandPane`, `DExplainPane`](#35-building-tool-plugins-commandrunner-dcommandpane-dexplainpane)
+36. [Resources: `DResources`](#36-resources-dresources)
+37. [DFramework Web: the dframework look in a browser](#37-dframework-web-the-dframework-look-in-a-browser)
+38. [Putting it together](#38-putting-it-together)
+39. [Tips, rules and FAQ](#39-tips-rules-and-faq)
 
 ---
 
@@ -109,7 +110,7 @@ repositories {
     mavenCentral()
 }
 dependencies {
-    implementation("com.dframework:dframework-swing:4.4.20")
+    implementation("com.dframework:dframework-swing:4.4.21")
 }
 ```
 
@@ -118,7 +119,7 @@ dependencies {
 <dependency>
     <groupId>com.dframework</groupId>
     <artifactId>dframework-swing</artifactId>
-    <version>4.4.20</version>
+    <version>4.4.21</version>
 </dependency>
 ```
 
@@ -190,6 +191,7 @@ Spectrum Jewels ([§35](#icons-dicons-swingicons-fxicons)):
 | | Substack RSS reader | Read the public feeds of the Substack publications you add, with no sign-in: hide and show publications, filter the posts by a subject, and read a post as plain text |
 | **Tutorials** | Special Relativity | A visual tutorial of Einstein's special relativity: type a speed, as a fraction of the speed of light, and see a moving rocket shorten and a moving clock slow down, with the Lorentz factor and graphs against speed (both demos) |
 | | Escape Velocity | A visual tutorial of escape velocity: choose Earth, the Moon or Mars and the speed a rocket has when its engines stop, and see whether it falls back or keeps going away, with its path and a graph of its height against time (both demos) |
+| | Spring and Spring Boot | A visual tutorial of Spring, Spring Boot and Spring Cloud Data Flow: step through a web request, what Spring Boot adds, a stream and a task, with the parts at work lit up and the code that does it (both demos) |
 | **Web** | DFramework Web | The browser version, in the repository's `web/` folder: served on this computer and opened in your browser (both demos) |
 
 Things to try:
@@ -295,6 +297,10 @@ Things to try:
   Back on Earth, drag the slider up past 11.19 and watch the path stop
   coming back, then press **Set to escape velocity**: the solid line on the
   graph lies on the dashed one.
+- **Tutorials › Spring and Spring Boot**: press **Next** to follow request
+  42 from the browser to the database and back. Halfway, switch to **3. Data
+  Flow: stream** and step it, then back to **1. Spring**: it's where you
+  left it. Open **How it works** and keep stepping: *Where you are* follows.
 - **Web › DFramework Web**, then **Cartridges › Certificate Inspector**: with
   **Local**, inspect `github.com` as the desktop does. Switch to
   **In-browser** and paste a certificate instead. On **Signature Manager**'s
@@ -314,7 +320,7 @@ Things to try:
   opens it in your browser. Closing the demo stops it. Opened this way, its
   Cartridges can choose **Local**, which does the work on this computer
   through the demo. See
-  [chapter 36](#36-dframework-web-the-dframework-look-in-a-browser).
+  [chapter 37](#37-dframework-web-the-dframework-look-in-a-browser).
 - **Help › About DFramework**: the library's version, also at the right of
   the status bar.
 
@@ -1131,7 +1137,7 @@ focused box.
   menu.
 - **An App Deck's** About item is named for it, such as *About Disk Doctor*,
   and opens its own About box.
-- **DFramework Web:** see [Using it](#using-it) in chapter 36.
+- **DFramework Web:** see [Using it](#using-it) in chapter 37.
 
 Install it once, on the window. A screen can then add its own items for the
 place under the pointer. They go above Command palette and About; an inner
@@ -2777,7 +2783,7 @@ Certificate Inspector**, with the same table and details. It has two modes:
 
 A web page can't open a connection to a server and read its certificates,
 which is why inspecting a server needs Local. See
-[chapter 36](#local-and-in-browser).
+[chapter 37](#local-and-in-browser).
 
 ```java
 // The engine, without a user interface:
@@ -3825,7 +3831,87 @@ EscapeSpeedInput.read("11.2 km/s").launch(Planet.MOON);   // from what's typed
 
 ---
 
-## 34. Building tool plugins: `CommandRunner`, `DCommandPane`, `DExplainPane`
+## 34. Spring and Spring Boot
+
+**Spring and Spring Boot** is the third entry under **Tutorials**, after
+Escape Velocity, in both demos and in DFramework Web. It's a picture you
+step through, of what Spring, Spring Boot and Spring Cloud Data Flow do and
+how a request or a piece of data moves through their parts.
+
+**The four parts.** The buttons beside **Part** choose one, and each part
+keeps its own step, so you can look at another part and come back to where
+you were:
+
+| Part | Steps | What moves through it |
+|---|---|---|
+| **1. Spring** | 10 | The application context starts from your configuration, makes the beans and gives each the others it needs (dependency injection). Then a web request, `GET /orders/42`, goes from the browser through Spring MVC's dispatcher to the controller, the service, a transaction, the repository and the database, and the answer goes back as JSON. A test hands the service stand-ins |
+| **2. Spring Boot** | 8 | Starters bring the libraries; one main method starts Spring; application properties and auto-configuration make the beans you'd otherwise write by hand; your beans join them; the embedded server takes requests; Actuator reports health and metrics; and the whole application is one runnable jar |
+| **3. Data Flow: stream** | 10 | Spring Cloud Data Flow, or SCDF, which some companies call *task and stream*. A stream is data flowing for ever: register the apps, define `orders = http \| transform \| jdbc`, deploy it, then follow an order from the http source through a message broker to the transform processor and into the jdbc sink. It never stops |
+| **4. Data Flow: task** | 8 | A task is a short job that starts, does its work and finishes: register it, define when it runs, launch it, and follow it recording its start, writing its report and finishing with an exit code |
+
+**The picture.** Each part is a picture of boxes joined by links. Boxes with
+a dashed edge are outside the application, such as the browser and the
+database, and a dashed frame groups the parts that belong together, such as
+the application context or the one runnable jar. At each step the parts at
+work are lit up, and when something moves, a dot on the link shows where it
+goes, named under the picture: *Moving now: GET /orders/42*.
+
+**The step.** Above the picture: the step's name, such as *Step 4 of 10: A
+request arrives*, with **Back**, **Next** and **Start again**, which stay in
+the same place whatever the step. Under it, what happens, in words, and *In
+code*: the line of Java, configuration or shell that does it. The code is
+cut down to the line that matters, not a whole program.
+
+All of it fits on one screen with no scrolling at 1000×640.
+
+**How it works**, at the end of the parts row, opens a short background in a
+window of its own, and **Close** or Escape closes it again. It covers:
+- **what Spring is:** the application context, beans and dependency
+  injection, then configuration, Spring MVC, data access and transactions;
+- **what Spring Boot adds:** starters, auto-configuration, the embedded
+  server, application properties, Actuator, and one runnable jar;
+- **what Spring Cloud Data Flow adds:** streams and tasks, each made of
+  ordinary Spring Boot applications, which Data Flow registers, joins and
+  deploys or launches;
+- **streams** and **tasks**, each in turn;
+- **what the tutorial leaves out**;
+- **where you are:** the part's steps, numbered, with *(you're here)* on the
+  current one. It follows as you step or change part while the window is
+  open.
+
+It's also in the command palette, as **Next Step in the Spring Tutorial**
+and **How Spring and Spring Boot Work**.
+
+It comes for Swing (`dframework-spring`) and JavaFX (`dframework-spring-fx`),
+which share one engine (`dframework-spring-core`). Its four parts are one
+text file, `tour.txt`, in the engine, so a new step or a better note is a
+change to that file, and the tests check that every part covers what it
+should and that every box lights up somewhere. It draws with Special
+Relativity's pen and uses its How it works window, so the three tutorials
+look alike, in the theme's colours, light or dark. Its icon, for now, is
+`services`, until Erin draws a leaf.
+
+It works in **DFramework Web** too, under *Tutorials*, and live in a web App
+Deck. The web version reads the desktop's own `tour.txt` and background, so
+all three say the same. Nothing it does is written to the audit log,
+because it changes nothing.
+
+```java
+// The engine, without a user interface.
+SpringPlace place = new SpringPlace();               // the four parts, each at its first step
+System.out.println(place.part().title());             // Spring
+place.next();
+place.next();
+place.next();
+System.out.println(place.step().title());             // A request arrives
+System.out.println(place.step().move().orElseThrow().what());   // GET /orders/42
+place.choose(2);                                      // Data Flow: stream, at its own first step
+System.out.println(SpringTour.part("task").steps().size());     // 8
+```
+
+---
+
+## 35. Building tool plugins: `CommandRunner`, `DCommandPane`, `DExplainPane`
 
 DNS Dig and the Git Browser are built from three library components, ready
 for your own command-line tools.
@@ -3887,7 +3973,7 @@ report failures with `DToast.error(body, ...)`.
 
 ---
 
-## 35. Resources: `DResources`
+## 36. Resources: `DResources`
 
 Icons and text load from the **classpath**, so they work the same from an
 IDE, a jar or an installer:
@@ -3905,8 +3991,8 @@ DFramework's own text, such as dialog titles and validation messages, is in
 ### The version: `DFramework.version()`
 
 ```java
-String v = DFramework.version();               // "4.4.20"
-JLabel about = new JLabel(DFramework.nameAndVersion());   // "DFramework 4.4.20"
+String v = DFramework.version();               // "4.4.21"
+JLabel about = new JLabel(DFramework.nameAndVersion());   // "DFramework 4.4.21"
 ```
 
 The build stamps the version from `gradle.properties` into the jar, so it
@@ -3985,7 +4071,7 @@ what each icon is for.
 
 ---
 
-## 36. DFramework Web: the dframework look in a browser
+## 37. DFramework Web: the dframework look in a browser
 
 DFramework Web is a sibling of the two demos that runs in a web browser. It's
 in the repository's `web/` folder, built with React and TypeScript, using
@@ -4008,6 +4094,7 @@ some can do more on this computer when a demo serves the page: see
 | | Certificate Inspector | Certificates you paste or choose, read in the browser; with Local, a server's chain, checked as the desktop does |
 | Tutorials | Special Relativity | The desktop's tutorial: the speed, the Lorentz factor, the rocket and clocks, the two graphs and How it works |
 | | Escape Velocity | The desktop's tutorial: the planet, the speed when the engines stop, the path, the height graph and How it works |
+| | Spring and Spring Boot | The desktop's tutorial: the four parts, the picture to step through, and How it works |
 | App Decks | Disk Doctor | `applets/disk-doctor.json`, the same file the demos run, read-only, with sample data |
 
 ### Build it
@@ -4034,9 +4121,10 @@ else, it says it can't find a lock file.
   app isn't built yet, run the two commands above and press **Look again**.
   If it was built before the latest changes, after a `git pull` say, the
   screen says so: the page would be the old version. That includes a change
-  to Special Relativity's or Escape Velocity's background, which the build
-  reads from the desktop's engines. Run `npm run build` again. The version on the page's status bar, such as **DFramework Web
-  4.4.20**, shows which build you have.
+  to Special Relativity's or Escape Velocity's background, or to Spring and
+  Spring Boot's tour or background, which the build reads from the desktop's
+  engines. Run `npm run build` again. The version on the page's status bar, such as **DFramework Web
+  4.4.21**, shows which build you have.
 - **While changing it:** `npm run dev` in `web/`, then open the address Vite
   prints, usually `http://localhost:5173/`. Changes show at once.
 - **Anywhere else:** `web/dist` is plain files, so any static web server
@@ -4134,13 +4222,13 @@ Local as well.
 
 ### Tests
 
-`npm test` in `web/` runs its 201 tests. GitHub runs `npm ci`, `npm test` and
+`npm test` in `web/` runs its 218 tests. GitHub runs `npm ci`, `npm test` and
 `npm run build` too, as the **web** check, when a pull request changes `web/`,
 Erin's icons or `applets/`.
 
 More, including how it's put together, is in `web/README.md`.
 
-## 37. Putting it together
+## 38. Putting it together
 
 A small but complete application using most of the framework:
 
@@ -4200,7 +4288,7 @@ public final class Tracker {
 
 ---
 
-## 38. Tips, rules and FAQ
+## 39. Tips, rules and FAQ
 
 **Do I have to use the Swing event thread?**
 Yes, as with all Swing: create and change components on the event dispatch

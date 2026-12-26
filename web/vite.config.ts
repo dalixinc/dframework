@@ -27,6 +27,12 @@ function escapeBackground(): string {
     '../dframework-escape-core/src/main/resources/com/dframework/escape/background.txt', import.meta.url), 'utf8');
 }
 
+// Spring and Spring Boot's tour and background, the same way.
+function springFile(name: string): string {
+  return readFileSync(new URL(
+    `../dframework-spring-core/src/main/resources/com/dframework/spring/${name}`, import.meta.url), 'utf8');
+}
+
 export default defineConfig({
   plugins: [react()],
   // Relative paths, so dist/ works at the root of a site or in any folder under it.
@@ -36,6 +42,8 @@ export default defineConfig({
     __DFRAMEWORK_VERSION__: JSON.stringify(dframeworkVersion()),
     __RELATIVITY_BACKGROUND__: JSON.stringify(relativityBackground()),
     __ESCAPE_BACKGROUND__: JSON.stringify(escapeBackground()),
+    __SPRING_TOUR__: JSON.stringify(springFile('tour.txt')),
+    __SPRING_BACKGROUND__: JSON.stringify(springFile('background.txt')),
   },
   build: {
     outDir: 'dist',

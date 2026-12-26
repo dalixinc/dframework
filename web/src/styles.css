@@ -614,8 +614,11 @@ table.dig-answers td:last-child { word-break: break-all; }
 
 /* Special Relativity: everything on one screen. The pictures take what the words leave. */
 /* The screen takes the height the breadcrumbs above it leave, so the pictures can share it. */
-.app-content:has(> .relativity-screen), .app-content:has(> .escape-screen) { display: flex; flex-direction: column; }
-.relativity-screen, .escape-screen {
+.app-content:has(> .relativity-screen), .app-content:has(> .escape-screen), .app-content:has(> .spring-screen) {
+  display: flex;
+  flex-direction: column;
+}
+.relativity-screen, .escape-screen, .spring-screen {
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -648,6 +651,21 @@ table.dig-answers td:last-child { word-break: break-all; }
 }
 .escape-speed-label { margin-left: 10px; }
 .escape-verdict { margin: 0; }
+/* Spring and Spring Boot: the parts, the picture taking what's left, and the step under it. */
+.spring-parts { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.spring-parts button[aria-pressed='true'] { background: var(--item-selected); font-weight: 600; }
+.spring-gap { flex: 1; }
+.spring-picture { flex: 1; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr); }
+/* The picture's labels a little smaller than the page's, near the desktop's size, so each box holds three lines. */
+.spring-picture .relativity-drawing { font-size: 0.9em; }
+.spring-step-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.spring-step-buttons { display: flex; gap: 6px; }
+/* At least as tall as the longest step's words, which the screen measures, so the picture keeps its size. */
+.spring-words { position: relative; display: flex; flex-direction: column; gap: 4px; }
+.spring-measure { position: absolute; left: 0; right: 0; top: 0; height: 0; overflow: hidden; visibility: hidden; pointer-events: none; }
+.spring-measure > div { display: flex; flex-direction: column; gap: 4px; }
+.spring-says, .spring-code { margin: 0; }
+.spring-code { color: var(--muted); }
 .relativity-drawing { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
 .relativity-drawing canvas { position: absolute; inset: 0; display: block; }
 

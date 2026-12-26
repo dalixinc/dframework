@@ -50,6 +50,9 @@ export const KNOWN_PLUGINS: KnownPlugin[] = [
   { id: 'com.dframework.escape', name: 'Escape Velocity', iconId: 'upload',
     description: 'A visual tutorial of escape velocity: choose a planet and the speed a rocket has when its engines '
       + 'stop, and see whether it falls back or keeps going away.' },
+  { id: 'com.dframework.spring', name: 'Spring and Spring Boot', iconId: 'services',
+    description: 'A visual tutorial of Spring, Spring Boot and Spring Cloud Data Flow: step through a web request, a '
+      + 'Spring Boot application, a stream and a task.' },
 ];
 
 export function knownPlugin(id: string): KnownPlugin | undefined {
