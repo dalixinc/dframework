@@ -109,6 +109,35 @@ class PagesTest {
     }
 
     @Test
+    void aTimeSheetLineForACallOpensItAsMyCallsDoes() throws Exception {
+        Tracker tracker = TestTracker.open(folder);
+        Session alex = TestTracker.login(tracker, "alex");
+        Page page = open(Pages.create(Screen.TIME_SHEET, tracker, alex));
+        LocalDate today = tracker.now().toLocalDate();
+        page.values().put(TimeSheetPage.FROM, today).put(TimeSheetPage.TO, today).put(TimeSheetPage.DATE, today)
+                .put(TimeSheetPage.START, java.time.LocalTime.of(14, 0)).put(TimeSheetPage.FINISH, java.time.LocalTime.of(15, 0))
+                .put(TimeSheetPage.DESCRIPTION, "On site").put(TimeSheetPage.CALL, 1);
+        assertThat(run(page, "add").message()).isEqualTo("Added the line.");
+        page.values().put(TimeSheetPage.DATE, today).put(TimeSheetPage.START, java.time.LocalTime.of(15, 0))
+                .put(TimeSheetPage.FINISH, java.time.LocalTime.of(16, 0)).put(TimeSheetPage.DESCRIPTION, "Paperwork");
+        assertThat(run(page, "add").message()).isEqualTo("Added the line.");
+
+        var table = page.tables().get(0);
+        assertThat(table.opens()).isEqualTo("open");   // what a double-click or Enter presses
+        List<Row> rows = table.rows().rows(page.values());
+        int withCall = rows.stream().filter(row -> Integer.valueOf(1).equals(row.get("call"))).findFirst().orElseThrow().id();
+        int without = rows.stream().filter(row -> "Paperwork".equals(row.get("description"))).findFirst().orElseThrow().id();
+
+        page.values().put(TimeSheetPage.LINES, without);
+        assertThat(page.disabled()).contains("open");
+        page.values().put(TimeSheetPage.LINES, withCall);
+        assertThat(page.disabled()).doesNotContain("open");
+        Outcome opened = run(page, "open");
+        assertThat(opened.open().pluginId()).isEqualTo(Screen.OPEN_CALL.pluginId());
+        assertThat(opened.open().request()).containsEntry("call", 1);
+    }
+
+    @Test
     void aScreenTheTemplateDoesntAllowSaysSo() throws Exception {
         Tracker tracker = TestTracker.open(folder);
         Session tom = TestTracker.login(tracker, "tom");

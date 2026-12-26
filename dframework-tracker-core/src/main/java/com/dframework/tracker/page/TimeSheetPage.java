@@ -1,6 +1,7 @@
 package com.dframework.tracker.page;
 
 import com.dframework.tracker.AccessFlag;
+import com.dframework.tracker.Screen;
 import com.dframework.tracker.Session;
 import com.dframework.tracker.Tracker;
 import com.dframework.tracker.data.Choice;
@@ -10,6 +11,7 @@ import java.time.Duration;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -28,6 +30,8 @@ public final class TimeSheetPage extends Page {
             KM_IN = "line.kmIn", KM_OUT = "line.kmOut";
 
     private final Session me;
+    /** Each line's call, by the line's id, from the rows last listed: 0 for a line with none. */
+    private final Map<Integer, Integer> callOf = new HashMap<>();
 
     public TimeSheetPage(Tracker tracker, Session me) {
         super(tracker);
@@ -41,7 +45,8 @@ public final class TimeSheetPage extends Page {
 
     @Override
     public String intro() {
-        return "Your jobs between two dates. Add a line below; choose a line to delete it.";
+        return "Your jobs between two dates. Add a line below; choose a line to delete it. Double-click a line with a "
+                + "call to open the call.";
     }
 
     @Override
@@ -65,12 +70,12 @@ public final class TimeSheetPage extends Page {
                 new Column("description", "What was done", 28), new Column("completed", "Done", 5),
                 new Column("customer", "Customer", 16), new Column("call", "Call", 5), new Column("kmIn", "Km in", 7),
                 new Column("kmOut", "Km out", 7), new Column("who", "Who", 13)), v -> rows(),
-                "No time between these dates.", ""));
+                "No time between these dates.", "open"));
     }
 
     @Override
     public List<Action> actions() {
-        return List.of(Action.primary("add", "Add line", v -> add()),
+        return List.of(Action.primary("add", "Add line", v -> add()), Action.normal("open", "Open call", v -> open()),
                 Action.danger("delete", "Delete line", "Delete this line from the time sheet?", v -> delete()));
     }
 
@@ -88,7 +93,26 @@ public final class TimeSheetPage extends Page {
 
     @Override
     public Set<String> disabled() {
-        return values.id(LINES) == 0 ? Set.of("delete") : Set.of();
+        Set<String> off = new HashSet<>();
+        if (values.id(LINES) == 0) {
+            off.add("delete");
+        }
+        if (callOf.getOrDefault(values.id(LINES), 0) == 0 || !me.may(Screen.OPEN_CALL)) {
+            off.add("open");
+        }
+        return off;
+    }
+
+    /** Opens the chosen line's call in Open Call, as My Calls does. */
+    private Outcome open() {
+        int call = callOf.getOrDefault(values.id(LINES), 0);
+        if (call == 0) {
+            return Outcome.problem("This line isn't for a call.");
+        }
+        if (!me.may(Screen.OPEN_CALL)) {
+            return Outcome.problem("Your access level can't open calls.");
+        }
+        return Outcome.open(Screen.OPEN_CALL.pluginId(), Map.of("call", call));
     }
 
     private Outcome add() throws SQLException {
@@ -137,6 +161,7 @@ public final class TimeSheetPage extends Page {
         }
         Duration total = Duration.ZERO;
         List<Row> rows = new ArrayList<>();
+        callOf.clear();
         for (TimeLine line : store.lines(person, values.date(FROM), values.date(TO), 0, 0)) {
             Map<String, Object> cells = new LinkedHashMap<>();
             cells.put("date", line.date());
@@ -151,6 +176,7 @@ public final class TimeSheetPage extends Page {
             cells.put("kmOut", line.kmOut());
             cells.put("who", people.getOrDefault(line.employeeId(), ""));
             rows.add(Row.of(line.id(), cells));
+            callOf.put(line.id(), line.callId());
             total = total.plus(line.duration());
         }
         values.put(TOTAL, total);
