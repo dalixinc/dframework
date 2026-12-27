@@ -12,12 +12,10 @@ import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.Graphics;
-import java.awt.Graphics2D;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
 import java.awt.Rectangle;
-import java.awt.RenderingHints;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -225,8 +223,19 @@ final class EquationsView extends JPanel {
     }
 
     /** The left side: as wide as there's room for, and scrolled only up and down. */
-    private static final class Column extends JPanel implements Scrollable {
+    static final class Column extends JPanel implements Scrollable {
         private static final long serialVersionUID = 1L;
+
+        /** Puts these one under another. */
+        Column(JComponent... parts) {
+            setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
+            setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+            for (JComponent part : parts) {
+                part.setAlignmentX(LEFT_ALIGNMENT);
+                add(part);
+                add(Box.createVerticalStrut(6));
+            }
+        }
 
         @Override
         public Dimension getPreferredScrollableViewportSize() {
@@ -254,28 +263,6 @@ final class EquationsView extends JPanel {
         }
     }
 
-    /** The graph, at whatever size it's given. */
-    private final class Picture extends JPanel {
-        private static final long serialVersionUID = 1L;
-
-        @Override
-        protected void paintComponent(Graphics graphics) {
-            Graphics2D g = (Graphics2D) graphics.create();
-            try {
-                Color paper = or(UIManager.getColor("TextArea.background"), Color.WHITE);
-                g.setColor(paper);
-                g.fillRect(0, 0, getWidth(), getHeight());
-                g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-                g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
-                graph.draw(new SwingGraphPen(g, or(UIManager.getFont("Label.font"), g.getFont()),
-                        or(UIManager.getColor("TextArea.foreground"), Color.BLACK), paper), getWidth(), getHeight());
-            } finally {
-                g.dispose();
-            }
-        }
-    }
-
     private final transient Sheet sheet;
     final transient List<Row> rows = new ArrayList<>();
     final transient Map<String, LetterRow> letters = new LinkedHashMap<>();
@@ -285,7 +272,7 @@ final class EquationsView extends JPanel {
     private final JPanel rowsPanel = new JPanel();
     private final JPanel lettersPanel = new JPanel(new GridBagLayout());
     private final JLabel lettersHeading = heading("Values");
-    private final Picture picture = new Picture();
+    private final GraphPanel picture = new GraphPanel();
     transient Graph graph;
 
     EquationsView(Sheet sheet) {
@@ -300,32 +287,11 @@ final class EquationsView extends JPanel {
 
         x = new RangeRow(sheet.x(), "x", () -> graph.x());
         y = new RangeRow(sheet.y(), "y", () -> graph.y());
-        JTextArea hint = problem();
-        hint.setText("Leave both ends empty for a range that shows the curves.");
-        hint.setVisible(true);
-        hint.setForeground(null);
+        JTextArea hint = words("Leave both ends empty for a range that shows the curves.");
 
-        Column column = new Column();
-        column.setLayout(new BoxLayout(column, BoxLayout.Y_AXIS));
-        column.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
-        for (JComponent part : new JComponent[] {head, rowsPanel, lettersHeading, lettersPanel, heading("Range of x"),
-                x.panel, x.problem, heading("Range of y"), y.panel, y.problem, hint}) {
-            part.setAlignmentX(LEFT_ALIGNMENT);
-            column.add(part);
-            column.add(Box.createVerticalStrut(6));
-        }
-        JScrollPane left = new JScrollPane(column, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
-                JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
-        left.setBorder(null);
-        left.setMinimumSize(new Dimension(200, 100));
-        picture.setMinimumSize(new Dimension(200, 100));
-        picture.getAccessibleContext().setAccessibleName("Graph");
-        JSplitPane split = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, left, picture);
-        split.setDividerLocation(300);
-        split.setResizeWeight(0);
-        split.setContinuousLayout(true);
-        split.setBorder(null);
-        add(split, BorderLayout.CENTER);
+        Column column = new Column(head, rowsPanel, lettersHeading, lettersPanel, heading("Range of x"), x.panel, x.problem,
+                heading("Range of y"), y.panel, y.problem, hint);
+        add(besideGraph(column, picture), BorderLayout.CENTER);
 
         sheet.lines().forEach(line -> rows.add(new Row(line)));
         layOutRows();
@@ -366,7 +332,7 @@ final class EquationsView extends JPanel {
         letters.forEach((letter, row) -> say(row.problem, sheet.letterProblem(letter)));
         say(x.problem, sheet.x().problem());
         say(y.problem, sheet.y().problem());
-        picture.repaint();
+        picture.show(graph);
     }
 
     private void layOutLetters() {
@@ -388,6 +354,20 @@ final class EquationsView extends JPanel {
         lettersPanel.repaint();
     }
 
+    /** The controls on the left, scrolled if they don't fit, and the graph on the right. */
+    static JSplitPane besideGraph(Column column, GraphPanel picture) {
+        JScrollPane left = new JScrollPane(column, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
+                JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        left.setBorder(null);
+        left.setMinimumSize(new Dimension(200, 100));
+        JSplitPane split = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, left, picture);
+        split.setDividerLocation(300);
+        split.setResizeWeight(0);
+        split.setContinuousLayout(true);
+        split.setBorder(null);
+        return split;
+    }
+
     private static void place(JPanel panel, JComponent part, int x, int y, double weight) {
         panel.add(part, new GridBagConstraints(x, y, 1, 1, weight, 0, GridBagConstraints.LINE_START,
                 GridBagConstraints.HORIZONTAL, new Insets(2, 0, 2, 6), 0, 0));
@@ -398,10 +378,19 @@ final class EquationsView extends JPanel {
         where.setVisible(!what.isEmpty());
     }
 
-    private static JLabel heading(String text) {
+    static JLabel heading(String text) {
         JLabel heading = new JLabel(text);
         heading.setFont(heading.getFont().deriveFont(Font.BOLD));
         return heading;
+    }
+
+    /** Words that wrap to the width there is. */
+    static JTextArea words(String text) {
+        JTextArea words = problem();
+        words.setText(text);
+        words.setVisible(true);
+        words.setForeground(null);
+        return words;
     }
 
     /** Words that wrap to the width there is, in red. */
@@ -471,9 +460,5 @@ final class EquationsView extends JPanel {
 
     private static boolean isDark(Color colour) {
         return colour.getRed() + colour.getGreen() + colour.getBlue() < 384;
-    }
-
-    private static <T> T or(T value, T otherwise) {
-        return value != null ? value : otherwise;
     }
 }

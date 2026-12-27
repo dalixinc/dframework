@@ -10,6 +10,7 @@ import com.dframework.dvisualiser.Graph;
 import com.dframework.dvisualiser.Palette;
 import com.dframework.dvisualiser.Range;
 import com.dframework.dvisualiser.Sheet;
+import com.dframework.dvisualiser.Waves;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
 import java.io.IOException;
@@ -21,6 +22,7 @@ import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.DoubleUnaryOperator;
 import java.util.regex.Pattern;
 
 /**
@@ -29,12 +31,13 @@ import java.util.regex.Pattern;
  * <ul>
  *   <li>{@code GET info}, {@code GET logo.png}: About;</li>
  *   <li>{@code POST graph}: what's on the screen, as typed. The answer is what to draw, and what's wrong beside each
- *       thing that is.</li>
+ *       thing that is;</li>
+ *   <li>{@code POST waves}: which sine waves to add on the Fourier screen. The answer is what to draw and say.</li>
  * </ul>
  *
- * <p>Nothing is kept between requests: each one builds a {@link Sheet}, so the browser has the desktop's own rules.
+ * <p>Nothing is kept between requests: each one builds a {@link Sheet} or {@link Waves}, so the browser has the desktop's own rules.
  * Requests must name this computer as {@code localhost}, which another site's page can't do by pointing its own name
- * here, and {@code graph} needs the header {@value #HEADER}, which another site's page can't send.
+ * here, and each {@code POST} needs the header {@value #HEADER}, which another site's page can't send.
  */
 final class GraphApi implements HttpHandler {
 
@@ -87,12 +90,8 @@ final class GraphApi implements HttpHandler {
             case "GET info" -> send(exchange, 200, Map.of("name", DVisualiserInfo.NAME, "version", DFramework.version(),
                     "about", DVisualiserInfo.about()));
             case "GET logo.png" -> logo(exchange);
-            case "POST graph" -> {
-                if (exchange.getRequestHeaders().getFirst(HEADER) == null) {
-                    throw new Refused(403, "This needs the " + HEADER + " header.");
-                }
-                send(exchange, 200, graph(json(exchange)));
-            }
+            case "POST graph" -> send(exchange, 200, graph(json(exchange)));
+            case "POST waves" -> send(exchange, 200, waves(json(exchange)));
             default -> throw new Refused(404, "There's nothing at " + route + ".");
         }
     }
@@ -131,10 +130,41 @@ final class GraphApi implements HttpHandler {
                 line.colour(), "light", hex(line.colour(), false), "dark", hex(line.colour(), true))).toList());
         answer.put("letters", sheet.letters().stream().map(letter -> Map.of("name", letter, "value",
                 sheet.letterText(letter), "problem", sheet.letterProblem(letter))).toList());
-        answer.put("x", axis(graph.x(), sheet.x()));
-        answer.put("y", axis(graph.y(), sheet.y()));
-        answer.put("curves", graph.curves().stream().map(GraphApi::curve).toList());
+        answer.put("x", axis(graph.x(), sheet.x().problem()));
+        answer.put("y", axis(graph.y(), sheet.y().problem()));
+        answer.put("curves", graph.curves().stream().map(curve -> curve(curve, value -> value)).toList());
         return answer;
+    }
+
+    /** The sine waves asked for. Anything left out is as it is when the desktop's Fourier screen opens. */
+    private static Map<String, Object> waves(Map<?, ?> body) throws Refused {
+        Waves waves = new Waves();
+        if (body.get("shape") != null) {
+            String wanted = text(body, "shape");
+            waves.setShape(Arrays.stream(Waves.Shape.values()).filter(shape -> shape.name().equals(wanted)).findFirst()
+                    .orElseThrow(() -> new Refused(400, "There's no shape called " + wanted + ".")));
+        }
+        if (body.get("count") instanceof Number count) {
+            waves.setCount(count.intValue());
+        }
+        waves.setEachShown(!Boolean.FALSE.equals(body.get("each")));
+        waves.setTargetShown(!Boolean.FALSE.equals(body.get("target")));
+        Graph graph = waves.graph();
+        Map<String, Object> answer = new LinkedHashMap<>();
+        answer.put("shapes", Arrays.stream(Waves.Shape.values())
+                .map(shape -> Map.of("id", shape.name(), "label", shape.label())).toList());
+        answer.put("most", Waves.MOST);
+        answer.put("formula", waves.formula());
+        answer.put("note", waves.shape().note());
+        answer.put("x", axis(graph.x(), ""));
+        answer.put("y", axis(graph.y(), ""));
+        answer.put("curves", graph.curves().stream().map(curve -> curve(curve, GraphApi::shorter)).toList());
+        return answer;
+    }
+
+    /** Up to 52 curves are sent several times a second, so their numbers have only the digits that can be seen. */
+    private static double shorter(double value) {
+        return Math.round(value * 1e4) / 1e4;
     }
 
     private static void set(Bounds bounds, Object typed) throws Refused {
@@ -154,18 +184,18 @@ final class GraphApi implements HttpHandler {
     }
 
     /** The range to draw, what's wrong with what's typed, and how far an arrow moves an end. */
-    private static Map<String, Object> axis(Range shown, Bounds bounds) {
-        return Map.of("from", shown.from(), "to", shown.to(), "step", Bounds.step(shown), "problem", bounds.problem());
+    private static Map<String, Object> axis(Range shown, String problem) {
+        return Map.of("from", shown.from(), "to", shown.to(), "step", Bounds.step(shown), "problem", problem);
     }
 
-    private static Map<String, Object> curve(Curve curve) {
+    private static Map<String, Object> curve(Curve curve, DoubleUnaryOperator digits) {
         return Map.of("text", curve.text(), "light", hex(curve.colour(), false), "dark", hex(curve.colour(), true),
-                "pieces", curve.pieces().stream().map(piece -> Map.of("xs", numbers(piece.xs()), "ys", numbers(piece.ys())))
-                        .toList());
+                "width", curve.width(), "pieces", curve.pieces().stream().map(piece -> Map.of(
+                        "xs", numbers(piece.xs(), digits), "ys", numbers(piece.ys(), digits))).toList());
     }
 
-    private static List<Double> numbers(double[] values) {
-        return Arrays.stream(values).boxed().toList();
+    private static List<Double> numbers(double[] values, DoubleUnaryOperator digits) {
+        return Arrays.stream(values).map(digits).boxed().toList();
     }
 
     private static String hex(int colour, boolean dark) {
@@ -175,6 +205,9 @@ final class GraphApi implements HttpHandler {
     // ---- requests and answers ---------------------------------------------------------------
 
     private static Map<?, ?> json(HttpExchange exchange) throws IOException, Refused {
+        if (exchange.getRequestHeaders().getFirst(HEADER) == null) {
+            throw new Refused(403, "This needs the " + HEADER + " header.");
+        }
         byte[] data = exchange.getRequestBody().readNBytes(MOST_TEXT + 1);
         if (data.length > MOST_TEXT) {
             throw new Refused(413, "That's too big: the most is " + (MOST_TEXT >> 20) + " MB.");

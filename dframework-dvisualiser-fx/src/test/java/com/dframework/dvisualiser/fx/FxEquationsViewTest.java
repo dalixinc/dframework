@@ -8,6 +8,7 @@ import com.dframework.dvisualiser.Curve;
 import com.dframework.dvisualiser.DVisualiserInfo;
 import com.dframework.dvisualiser.Palette;
 import com.dframework.dvisualiser.Range;
+import com.dframework.dvisualiser.Waves;
 import com.dframework.fx.plugin.FxPluginHost;
 import com.dframework.fx.plugin.FxPluginPane;
 import java.util.List;
@@ -67,7 +68,7 @@ class FxEquationsViewTest {
 
     @Test
     void theCartridgeIsInstalled() {
-        assertThat(FxPluginHost.discover()).extracting(p -> p.id()).contains(DVisualiserInfo.EQUATIONS_ID);
+        assertThat(FxPluginHost.discover()).extracting(p -> p.id()).contains(DVisualiserInfo.EQUATIONS_ID, DVisualiserInfo.FOURIER_ID);
     }
 
     @Test
@@ -166,6 +167,39 @@ class FxEquationsViewTest {
                 }
             }
             assertThat(found).isGreaterThan(200);
+        });
+    }
+
+    @Test
+    void sineWavesAreAddedTowardsAShape() throws Exception {
+        onFx(() -> {
+            FxFourierView waves = new FxFourierView(new Waves());
+            assertThat(waves.graph.curves()).hasSize(5);
+            waves.slider.setValue(7);
+            assertThat(waves.count.getValue()).isEqualTo(7);
+            assertThat(waves.graph.curves().getLast().text()).isEqualTo("Sum of 7 sine waves");
+            waves.count.getValueFactory().setValue(4);
+            assertThat((int) waves.slider.getValue()).isEqualTo(4);
+            waves.each.fire();
+            waves.target.fire();
+            assertThat(waves.graph.curves()).hasSize(1);
+            waves.shape.setValue(Waves.Shape.SAWTOOTH);
+            assertThat(waves.formula.getText()).startsWith("y = 2/\u03c0 (sin x \u2212 sin 2x / 2");
+            assertThat(waves.note.getText()).contains("Every sine wave");
+        });
+    }
+
+    @Test
+    void playAddsThemOneAtATimeAndStops() throws Exception {
+        onFx(() -> {
+            FxFourierView waves = new FxFourierView(new Waves());
+            waves.slider.setValue(Waves.MOST);
+            waves.play.fire();
+            assertThat(waves.play.getText()).isEqualTo("Stop");
+            assertThat(waves.count.getValue()).as("from the first again").isEqualTo(1);
+            waves.play.fire();
+            assertThat(waves.play.getText()).isEqualTo("Play");
+            assertThat(waves.timer.getStatus()).isEqualTo(javafx.animation.Animation.Status.STOPPED);
         });
     }
 

@@ -2,7 +2,7 @@
 
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import type { Answer, Asked, Axis, GraphApi } from './api';
+import type { Answer, Asked, AskedWaves, Axis, GraphApi, WavesAnswer } from './api';
 import { DVisualiserApp } from './DVisualiserApp';
 import { drawGraph, label, press, roundStep, ticks } from './drawing';
 
@@ -21,12 +21,22 @@ function answerTo(asked: Asked): Answer {
     letters: asked.equations.some((e) => e.text.includes('c')) ? [{ name: 'c', value: asked.letters.c ?? '1', problem: '' }] : [],
     x: axis(asked.x),
     y: axis(asked.y),
-    curves: good.map((e, i) => ({ text: e.text, ...shades(i), pieces: [{ xs: [-10, 10], ys: [0, 5] }] })),
+    curves: good.map((e, i) => ({ text: e.text, ...shades(i), width: 2, pieces: [{ xs: [-10, 10], ys: [0, 5] }] })),
+  };
+}
+
+function wavesTo({ shape, count = 3, each }: AskedWaves): WavesAnswer {
+  const curve = (text: string) => ({ text, light: '#000', dark: '#fff', width: 1, pieces: [] });
+  return {
+    shapes: [{ id: 'SQUARE', label: 'Square wave' }, { id: 'SAWTOOTH', label: 'Sawtooth wave' }], most: 5,
+    formula: `the formula of ${count}`, note: `about ${shape}`, x: axis({ from: '-6', to: '6' }), y: axis({ from: '-1', to: '1' }),
+    curves: [...(each ? [curve('sin x'), curve('')] : []), curve(`Sum of ${count}`)],
   };
 }
 
 async function open(fail = false) {
   const asked: Asked[] = [];
+  const waves: AskedWaves[] = [];
   const api: GraphApi = {
     logoUrl: 'logo.png',
     info: () => Promise.resolve({ name: 'DVisualiser', version: '1', about: 'DVisualiser 1\n\nBuilt by Image 7 Synthetics.' }),
@@ -34,10 +44,14 @@ async function open(fail = false) {
       asked.push(what);
       return fail ? Promise.reject(new Error("DVisualiser's server isn't answering.")) : Promise.resolve(answerTo(what));
     }),
+    waves: (what) => {
+      waves.push(what);
+      return Promise.resolve(wavesTo(what));
+    },
   };
   render(<DVisualiserApp api={api} />);
   await act(async () => { /* the first answer */ });
-  return { last: () => asked[asked.length - 1] };
+  return { last: () => asked[asked.length - 1], lastWaves: () => waves[waves.length - 1] };
 }
 
 beforeAll(() => {   // jsdom has no canvas
@@ -102,6 +116,52 @@ describe('DVisualiser', () => {
     fireEvent.click(screen.getByText('About DVisualiser'));
     expect(screen.getByRole('dialog').textContent).toContain('Built by Image 7 Synthetics');
     expect(screen.getByAltText('Image 7 Synthetics')).toBeTruthy();
+  });
+
+  it('adds sine waves together on the Fourier screen, and keeps the equations', async () => {
+    const { lastWaves } = await open();
+    fireEvent.change(screen.getByLabelText('Equation'), { target: { value: 'y = 2x' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Fourier' }));
+    await waitFor(() => expect(legend()).toEqual(['sin x', 'Sum of 3']));
+    fireEvent.change(screen.getByLabelText('Shape'), { target: { value: 'SAWTOOTH' } });
+    expect(await screen.findByText('about SAWTOOTH')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Sine waves, as a slider'), { target: { value: '4' } });
+    expect(await screen.findByText('the formula of 4')).toBeTruthy();
+    const box = screen.getByLabelText('Sine waves') as HTMLInputElement;
+    expect(box.value).toBe('4');
+    fireEvent.change(box, { target: { value: '' } });
+    fireEvent.change(box, { target: { value: '99' } });
+    await waitFor(() => expect(lastWaves().count).toBe(5));
+    fireEvent.click(screen.getByLabelText('Show each sine wave'));
+    await waitFor(() => expect(legend()).toEqual(['Sum of 5']));
+    fireEvent.click(screen.getByRole('button', { name: 'Equations' }));
+    expect(legend()).toEqual(['y = 2x']);
+  });
+
+  it('plays the sine waves one at a time, from the first, and stops at the last', async () => {
+    const { lastWaves } = await open();
+    fireEvent.click(screen.getByRole('button', { name: 'Fourier' }));
+    fireEvent.change(await screen.findByLabelText('Sine waves'), { target: { value: '5' } });
+    await waitFor(() => expect(lastWaves().count).toBe(5));
+    vi.useFakeTimers();
+    try {
+      fireEvent.click(screen.getByRole('button', { name: 'Play' }));
+      expect(lastWaves().count).toBe(1);
+      await act(() => vi.advanceTimersByTimeAsync(450));
+      expect(lastWaves().count).toBe(2);
+      expect(screen.getByRole('button', { name: 'Stop' })).toBeTruthy();
+      for (let i = 0; i < 4; i++) {
+        await act(() => vi.advanceTimersByTimeAsync(450));
+      }
+      expect(lastWaves().count).toBe(5);
+      expect(screen.getByRole('button', { name: 'Play' })).toBeTruthy();
+      fireEvent.click(screen.getByRole('button', { name: 'Play' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Equations' }));
+      await act(() => vi.advanceTimersByTimeAsync(2000));
+      expect(lastWaves().count).toBe(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('says when its server has stopped', async () => {

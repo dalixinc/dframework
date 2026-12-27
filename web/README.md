@@ -54,12 +54,12 @@ browser** in Master Studio. During `npm run dev`, Vite sends `/dscribbler-api/` 
 
 ## DVisualiser
 
-`dvisualiser/index.html` is a fourth page: **DVisualiser**, graphs of equations. Its server,
+`dvisualiser/index.html` is a fourth page: **DVisualiser**, graphs of equations and of sine waves added together. Its server,
 `dframework-dvisualiser-web`, reads the equations and works out the points with the desktop's engine, and the page draws
 them. `npm run build` here, then `./gradlew :dframework-dvisualiser-web:run --args="--open"` from the top folder, or **App
 Decks › DVisualiser › Open in browser** in Master Studio. During `npm run dev`, Vite sends `/dvisualiser-api/` to that
-server on port 8400; open <http://localhost:5173/dvisualiser/>. Its code is in `src/dvisualiser/`: `drawing.ts` draws the
-graph.
+server on port 8400; open <http://localhost:5173/dvisualiser/>. Its code is in `src/dvisualiser/`: `Equations.tsx` and
+`Fourier.tsx` are its screens, and `drawing.ts` draws the graph.
 
 ## DNS Dig
 

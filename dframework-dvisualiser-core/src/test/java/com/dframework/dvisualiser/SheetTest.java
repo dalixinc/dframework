@@ -151,8 +151,8 @@ class SheetTest {
 
     @Test
     void theAppDeckAndAboutComeWithIt() throws Exception {
-        assertThat(DVisualiserInfo.deck(null).items()).singleElement()
-                .satisfies(item -> assertThat(item.plugin()).isEqualTo(DVisualiserInfo.EQUATIONS_ID));
+        assertThat(DVisualiserInfo.deck(null).items()).extracting(item -> item.plugin())
+                .containsExactly(DVisualiserInfo.EQUATIONS_ID, DVisualiserInfo.FOURIER_ID);
         assertThat(DVisualiserInfo.about()).contains("DVisualiser", "Built by Image 7 Synthetics");
         assertThat(DVisualiserInfo.class.getResource(DVisualiserInfo.LOGO)).isNotNull();
     }

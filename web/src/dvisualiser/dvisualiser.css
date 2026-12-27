@@ -5,8 +5,12 @@
 .graph-desk {
   display: grid;
   grid-template: minmax(0, 1fr) / 290px minmax(0, 1fr);
+  height: 100%;
   min-height: 0;
 }
+
+.graph-screen { height: 100%; }
+.graph-screen[hidden] { display: none; }
 
 .graph-left {
   overflow-y: auto;
@@ -53,6 +57,14 @@
 .graph-range { display: flex; gap: 8px; }
 .graph-range label { display: flex; flex: 1; align-items: center; gap: 6px; min-width: 0; }
 .graph-range input { flex: 1; width: 0; min-width: 0; }
+
+.graph-left p { margin: 0 0 6px; }
+.graph-shape { width: 100%; }
+.graph-count { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.graph-count input[type='range'] { flex: 1; min-width: 0; }
+.graph-count input[type='number'] { width: 62px; }
+.graph-choice { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
+.graph-choice input { margin: 0; }
 
 .graph-right {
   display: flex;
@@ -109,8 +121,13 @@
 .graph-window p { white-space: pre-line; }
 .graph-window button { display: block; margin-left: auto; }
 
-/* A narrow window or a phone: the graph goes under the equations. */
+/* A narrow window or a phone: the graph goes under what's typed, and the bar goes along the top. */
 @media (max-width: 640px) {
+  .graph-app .app-body { flex-direction: column; }
+  .graph-app .outlook-bar { width: auto; border-right: 0; border-bottom: 1px solid var(--border); }
+  .graph-app .bar-header { display: none; }
+  .graph-app .bar-items { display: flex; flex-direction: row; }
+  .graph-app .bar-item { flex: 1; width: auto; }
   .graph-desk { grid-template: auto minmax(320px, 1fr) / minmax(0, 1fr); overflow-y: auto; }
-  .graph-left { border-right: 0; border-bottom: 1px solid var(--border); }
+  .graph-left { overflow: visible; border-right: 0; border-bottom: 1px solid var(--border); }
 }

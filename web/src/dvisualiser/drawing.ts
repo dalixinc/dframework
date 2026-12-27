@@ -1,7 +1,7 @@
 // Draws what the server worked out, laid out as the desktop's Graph.draw and Ticks do: the grid, the axes, the curves,
 // then the numbers.
 
-import type { Answer, Axis, Ends } from './api';
+import type { Axis, Drawing, Ends } from './api';
 
 /** The page's colours for the graph itself. */
 export interface Inks { text: string; muted: string; grid: string; paper: string; font: string; dark: boolean }
@@ -52,7 +52,7 @@ const LINE = 16;
 
 const clamp = (value: number, low: number, high: number) => Math.min(Math.max(value, low), high);
 
-export function drawGraph(g: CanvasRenderingContext2D, answer: Answer, width: number, height: number, inks: Inks): void {
+export function drawGraph(g: CanvasRenderingContext2D, answer: Drawing, width: number, height: number, inks: Inks): void {
   g.clearRect(0, 0, width, height);
   const { x, y } = answer;
   const left = MARGIN;
@@ -91,9 +91,9 @@ export function drawGraph(g: CanvasRenderingContext2D, answer: Answer, width: nu
   g.beginPath();
   g.rect(left, top, w, h);
   g.clip();
-  g.lineWidth = 2;
   g.lineJoin = 'round';
   for (const curve of answer.curves) {
+    g.lineWidth = curve.width;
     g.strokeStyle = inks.dark ? curve.dark : curve.light;
     for (const { xs, ys } of curve.pieces) {
       g.beginPath();

@@ -422,7 +422,8 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   as `y = x^2` or `y = a*x^2 + b*x + c`, and see them all on one graph, each in
   its own colour, drawn again as you type. Each letter has a box for its value,
   and the ranges of x and y can be typed, moved with arrows or left to be chosen.
-  It's an App Deck that runs on its own, in Swing
+  Its **Fourier** screen adds sine waves together, one at a time, into a square,
+  sawtooth or triangle wave. It's an App Deck that runs on its own, in Swing
   (`./gradlew :dframework-dvisualiser:run`), in JavaFX
   (`./gradlew :dframework-dvisualiser-fx:run`) and in a browser: **App Decks ›
   DVisualiser › Open in browser** in either Master Studio.
@@ -501,7 +502,7 @@ It needs [Node.js](https://nodejs.org/) 24 or 26 (long-term support; not 25). Fr
 ```sh
 cd web
 npm ci            # installs what package-lock.json lists
-npm test          # 300 tests
+npm test          # 302 tests
 npm run build     # makes web/dist, plain files any web server can serve
 ```
 
