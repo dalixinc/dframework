@@ -4,8 +4,8 @@ package com.dframework.dpaint;
 public enum Tool {
     /** Draws freehand. */
     PENCIL("Pencil", "Draw freehand", "M3 17 L4 13 L13 4 L16 7 L7 16 Z M11 6 L14 9"),
-    /** Paints white. */
-    ERASER("Eraser", "Rub out, back to white", "M3 12 L11 4 L17 10 L10 17 L8 17 Z M7 8 L13 14 M8 17 L17 17"),
+    /** Paints white, or takes away what is on a layer above. */
+    ERASER("Eraser", "Rub out, back to white, or to the layer below", "M3 12 L11 4 L17 10 L10 17 L8 17 Z M7 8 L13 14 M8 17 L17 17"),
     /** Draws one straight line. */
     LINE("Line", "Draw a straight line", "M4 16 L16 4"),
     /** Draws a rectangle from corner to corner. */
@@ -16,6 +16,15 @@ public enum Tool {
     /** Fills an area of one colour. */
     FILL("Fill", "Fill an area of one colour with the chosen colour",
             "M4 10 L10 4 L15 9 L8 16 Z M8 2 L11 5 M17 12 C15 15 15.5 17 17 17 C18.5 17 19 15 17 12 Z"),
+    /** Puts words on the picture. */
+    TEXT("Text", "Click where the words go. Drag them to move them",
+            "M4 6.5 L4 4 L16 4 L16 6.5 M10 4 L10 16 M7.5 16 L12.5 16"),
+    /** Changes colours but keeps their light and shade. */
+    RECOLOUR("Recolour", "Paint a new colour, and keep the light and shade",
+            "M10 3 C6 8 4.5 10 4.5 12.5 C4.5 15.5 7 17 10 17 C13 17 15.5 15.5 15.5 12.5 C15.5 10 14 8 10 3 Z M7 12.5 C7 14 8.3 15 10 15"),
+    /** Marks a part, and moves it. */
+    SELECT("Select", "Mark a part, then drag it to move it, or press Delete",
+            "M3 7 L3 5 L5 5 M8 5 L12 5 M15 5 L17 5 L17 7 M17 9 L17 11 M17 13 L17 15 L15 15 M12 15 L8 15 M5 15 L3 15 L3 13 M3 11 L3 9"),
     /** Marks the part to keep. */
     CROP("Crop", "Mark the part to keep, then choose Crop to it", "M6 2 L6 14 L18 14 M2 6 L14 6 L14 18");
 
@@ -46,11 +55,21 @@ public enum Tool {
 
     /** Whether it uses the thickness. */
     public boolean hasThickness() {
-        return this != FILL && this != CROP;
+        return this != FILL && this != TEXT && this != SELECT && this != CROP;
     }
 
     /** Whether its shape can be filled in. */
     public boolean canBeFilled() {
         return this == RECTANGLE || this == ELLIPSE;
+    }
+
+    /** Whether it can keep to colours like the one where it starts. */
+    public boolean canMatch() {
+        return this == RECOLOUR;
+    }
+
+    /** Whether it moves a part that's marked. */
+    public boolean canMove() {
+        return this == SELECT || this == TEXT;
     }
 }

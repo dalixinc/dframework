@@ -13,6 +13,8 @@ public final class Document {
     /** Where Save puts it, or null if that has to be asked. */
     private Path file;
     private String name = UNTITLED;
+    /** What has been said about what a file loses, so that it isn't said each time it's saved. */
+    private String told = "";
 
     /** A new picture. */
     public Document() {
@@ -28,6 +30,7 @@ public final class Document {
         studio.start(width, height);
         file = null;
         name = UNTITLED;
+        told = "";
     }
 
     /** Opens a file, and says anything there is to say about it. If it can't be opened, the picture that's open stays. */
@@ -35,7 +38,8 @@ public final class Document {
         Opened opened = PictureFile.open(from);
         studio.open(opened);
         name = from.getFileName().toString();
-        file = Kind.of(name) == null ? null : from;   // a GIF is opened but not saved
+        file = Kind.of(name) == null ? null : from;   // its name can say it's something else
+        told = "";
         return opened.notice();
     }
 
@@ -44,21 +48,26 @@ public final class Document {
         return file != null;
     }
 
-    public void save() throws PaintException {
-        PictureFile.save(studio.image(), file);
-        studio.saved();
+    /** Saves it, and says what the file doesn't keep, unless that's been said. Otherwise it's empty. */
+    public String save() throws PaintException {
+        return saveAs(file);
     }
 
-    public void saveAs(Path to) throws PaintException {
-        PictureFile.save(studio.image(), to);
+    /** Saves it there from now on, and says what {@link #save} does. */
+    public String saveAs(Path to) throws PaintException {
+        PictureFile.save(studio.picture(), studio.frame(), to);
         file = to;
         name = to.getFileName().toString();
         studio.saved();
+        String lost = PictureFile.lost(studio.picture(), studio.frame(), Kind.of(name));
+        boolean again = lost.equals(told);
+        told = lost;
+        return again ? "" : lost;
     }
 
     /** What to call it in Save as, to begin with. */
     public String suggestedName() {
-        return Kind.of(name) == null ? PictureFile.named(name, Kind.PNG) : name;
+        return PictureFile.named(name, Kind.best(studio.picture(), Kind.of(name)));
     }
 
     /** Its folder, or {@code null}. */

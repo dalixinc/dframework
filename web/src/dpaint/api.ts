@@ -4,6 +4,8 @@
 
 export interface Area { x: number; y: number; width: number; height: number }
 
+export interface Layer { name: string; visible: boolean; opacity: number; animated: boolean }
+
 /** What the server says about the picture after each request. */
 export interface State {
   id: string;
@@ -11,8 +13,20 @@ export interface State {
   height: number;
   /** The part to show again, whose pixels come with this. */
   area: Area;
-  /** The part that's marked to keep. */
+  /** The part that's marked, to keep or to move. */
   marked: Area;
+  /** Whether it can be moved. Otherwise it's for a crop. */
+  selection: boolean;
+  /** The bottom layer is first. */
+  layers: Layer[];
+  /** The layer that's drawn on. */
+  layer: number;
+  frames: number;
+  frame: number;
+  /** How long this frame is shown for. */
+  milliseconds: number;
+  /** Anything to know about the layer, such as that it's hidden. */
+  hint: string;
   undo: boolean;
   redo: boolean;
   changed: boolean;
@@ -22,7 +36,9 @@ export interface State {
 /** The state, and the area's pixels: red, green, blue and alpha, row by row. */
 export interface Shown { state: State; pixels: Uint8ClampedArray<ArrayBuffer> }
 
-export interface Tool { id: string; label: string; hint: string; glyph: string; thickness: boolean; fills: boolean }
+export interface Tool { id: string; label: string; hint: string; glyph: string; thickness: boolean; fills: boolean; matches: boolean; moves: boolean }
+
+export interface Filter { id: string; label: string; least: number; most: number }
 
 export interface Info {
   name: string;
@@ -30,20 +46,25 @@ export interface Info {
   about: string;
   tools: Tool[];
   colours: string[];
+  filters: Filter[];
   thickest: number;
   zooms: number[];
 }
 
-export interface Brush { tool: string; colour: number; thickness: number; filled: boolean }
+export interface Brush { tool: string; colour: number; thickness: number; filled: boolean; matching: boolean }
 
-export type Kind = 'PNG' | 'JPEG';
+export interface Words { words: string; font: string; size: number; bold: boolean; italic: boolean }
+
+export type Kind = 'PNG' | 'JPEG' | 'GIF' | 'ORA';
 
 export interface PaintApi {
   logoUrl: string;
   info(): Promise<Info>;
+  /** The fonts on this computer. */
+  fonts(): Promise<string[]>;
   /** A new blank picture, for this page. */
   start(): Promise<Shown>;
-  /** new, press, drag, release, cancel, undo, redo, crop, scale, saved or here. */
+  /** One of the things PaintApi.java lists, such as press, undo, crop, write, filter, add or frame. */
   act(id: string, route: string, asked?: object): Promise<Shown>;
   /** Puts a file's picture in place of this one. */
   open(id: string, file: Blob): Promise<Shown>;
@@ -79,6 +100,7 @@ export function serverApi(base = '../dpaint-api/'): PaintApi {
   return {
     logoUrl: `${base}logo.png`,
     info: async () => await (await ask('info')).json() as Info,
+    fonts: async () => (await (await ask('fonts')).json() as { fonts: string[] }).fonts,
     start: () => shown(post('start', '{}')),
     act: (id, route, asked = {}) => shown(post(`${route}?id=${id}`, JSON.stringify(asked))),
     open: (id, file) => shown(post(`open?id=${id}`, file)),

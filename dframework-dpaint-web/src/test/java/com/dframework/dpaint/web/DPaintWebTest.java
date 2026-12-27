@@ -4,6 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.dframework.core.json.Json;
+import com.dframework.dpaint.Layer;
+import com.dframework.dpaint.Picture;
+import com.dframework.dpaint.PictureFile;
+import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.net.Socket;
 import java.net.URI;
@@ -18,6 +22,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -135,7 +140,7 @@ class DPaintWebTest {
         shown("undo" + id, Map.of());
         assertThat(shown("undo" + id, Map.of()).number("width")).isEqualTo(100);
         assertThat(shown("redo" + id, Map.of()).number("height")).isEqualTo(25);
-        assertThat(shown("saved" + id, Map.of()).state().get("changed")).isEqualTo(false);
+        assertThat(shown("saved" + id, Map.of("kind", "PNG")).state().get("changed")).isEqualTo(false);
     }
 
     @Test
@@ -148,11 +153,63 @@ class DPaintWebTest {
         shown("new" + id, Map.of("width", 5, "height", 5));
         assertThat(shown("open" + id, png).number("width")).isEqualTo(20);
         assertThat(problem("open" + id, "words".getBytes(StandardCharsets.UTF_8), 422))
-                .isEqualTo("It isn't a PNG, JPEG or GIF picture.");
+                .isEqualTo("It isn't a PNG, JPEG, GIF or ORA picture.");
         assertThat(shown("open" + id, jpeg.body()).number("height")).isEqualTo(10);
         assertThat(problem("scale" + id, "{\"width\": 0, \"height\": 5}".getBytes(StandardCharsets.UTF_8), 422))
                 .contains("1 pixel");
         assertThat(problem("crop" + id, new byte[0], 422)).contains("Mark the part");
+    }
+
+    @Test
+    void layersTextMovingAndFilters() throws Exception {
+        String id = "?id=" + shown("start", Map.of()).id();
+        shown("new" + id, Map.of("width", 100, "height", 60));
+        Shown added = shown("add" + id, Map.of());
+        assertThat(added.number("layer")).isEqualTo(1);
+        assertThat((List<?>) added.state().get("layers")).hasSize(2);
+        shown("name" + id, Map.of("layer", 1, "name", "Words"));
+        Shown written = shown("write" + id, Map.of("words", "Hi", "font", "SansSerif", "size", 20, "colour", 0xFF0000, "x", 5, "y", 5));
+        assertThat(written.state().get("selection")).isEqualTo(true);
+        assertThat(written.state().get("layers").toString()).contains("Words");
+        assertThat(shown("clear" + id, Map.of()).state().get("marked")).isNotEqualTo(written.state().get("marked"));
+        shown("choose" + id, Map.of("layer", 0));
+        Shown dark = shown("filter" + id, Map.of("BRIGHTNESS", -100));
+        assertThat(Arrays.copyOf(dark.pixels(), 3)).containsExactly((byte) 105, (byte) 105, (byte) 105);
+        shown("keep" + id, Map.of("every", true));
+        assertThat(shown("undo" + id, Map.of()).pixels()[0]).isEqualTo((byte) 0xFF);
+        shown("fade" + id, Map.of("layer", 1, "opacity", 40));
+        shown("show" + id, Map.of("layer", 1, "visible", false));
+        assertThat(shown("here" + id, Map.of()).state().get("layers").toString()).contains("40").contains("false");
+        assertThat(problem("choose" + id, "{\"layer\": 7}".getBytes(StandardCharsets.UTF_8), 400)).contains("no such layer");
+        assertThat(send(at("dpaint-api/fonts")).body()).contains("SansSerif");
+        assertThat(shown("saved" + id, Map.of("kind", "JPEG")).state().get("notice").toString()).isNotEmpty();
+        byte[] kept = post("file" + id + "&kind=ORA", new byte[0]).body();
+        shown("new" + id, Map.of("width", 5, "height", 5));
+        assertThat((List<?>) shown("open" + id, kept).state().get("layers")).hasSize(2);
+        assertThat(problem("file" + id + "&kind=BMP", new byte[0], 400)).contains("no such kind");
+    }
+
+    @Test
+    void keepsAnAnimatedGifAnimated() throws Exception {
+        List<BufferedImage> pictures = new ArrayList<>();
+        for (int colour : new int[] {0xFF0000, 0x00FF00, 0x0000FF}) {
+            BufferedImage picture = new BufferedImage(8, 6, BufferedImage.TYPE_INT_ARGB);
+            for (int i = 0; i < 48; i++) {
+                picture.setRGB(i % 8, i / 8, 0xFF000000 | colour);
+            }
+            pictures.add(picture);
+        }
+        Picture animated = new Picture(8, 6, List.of(new Layer("Animation", true, 100, false, pictures)), List.of(10, 20, 30), 0);
+        String id = "?id=" + shown("start", Map.of()).id();
+        Shown opened = shown("open" + id, PictureFile.bytes(animated, 0, PictureFile.Kind.GIF));
+        assertThat(opened.number("frames")).isEqualTo(3);
+        assertThat(opened.number("milliseconds")).isEqualTo(100);
+        Shown second = shown("frame" + id, Map.of("frame", 1));
+        assertThat(second.number("frame")).isEqualTo(1);
+        assertThat(Arrays.copyOf(second.pixels(), 3)).containsExactly((byte) 0, (byte) 0xFF, (byte) 0);
+        HttpResponse<byte[]> gif = post("file" + id + "&kind=GIF", new byte[0]);
+        assertThat(gif.headers().firstValue("Content-Type")).contains("image/gif");
+        assertThat(shown("open" + id, gif.body()).number("frames")).isEqualTo(3);
     }
 
     @Test

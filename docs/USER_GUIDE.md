@@ -5096,8 +5096,9 @@ an App Deck, so they can join it as more Cartridges:
 
 ## 46. DPaint
 
-**DPaint** is a paint program. Open a picture or start a blank one, draw on it,
-crop it, scale it and save it. It's a standalone App Deck, in Swing, in JavaFX
+**DPaint** is a paint program. Open a picture or start a blank one, draw and write
+on it, in layers if you like, change its colours, crop it, scale it and save it. An
+animated GIF stays animated. It's a standalone App Deck, in Swing, in JavaFX
 and [in a browser](#dpaint-in-a-browser), and all three paint in the same way:
 
 ```bash
@@ -5116,18 +5117,21 @@ bottom has the picture's name, whether it's saved, and its size.
 | To | Do this |
 |---|---|
 | Start a blank picture | **New**, or <kbd>Ctrl</kbd>+<kbd>N</kbd>. Type its width and height |
-| Open a PNG, JPEG or GIF | **Open**, or <kbd>Ctrl</kbd>+<kbd>O</kbd> |
+| Open a PNG, JPEG, GIF or ORA | **Open**, or <kbd>Ctrl</kbd>+<kbd>O</kbd> |
 | Save it | **Save**, or <kbd>Ctrl</kbd>+<kbd>S</kbd>. The first time, it asks where |
-| Save it under another name, or as the other kind | **Save as**, or <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd>. Choose PNG or JPEG |
+| Save it under another name, or as another kind | **Save as**, or <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd>. Choose PNG, JPEG, GIF or ORA |
 
 On a Mac, use <kbd>Cmd</kbd> for <kbd>Ctrl</kbd>.
 
-- **PNG or JPEG?** A PNG keeps every pixel as it is, and suits drawings and
-  screenshots. A JPEG is a smaller file and suits photos, but loses a little each
-  time it's saved, and has no see-through parts: they're saved as white.
-- **A GIF** opens as a still picture. If it's animated, DPaint opens its first
-  frame and says so. **Save** then asks for a new PNG or JPEG, so your GIF is
-  never saved over.
+| Kind | Best for | What it doesn't keep |
+|---|---|---|
+| **PNG** | Drawings and screenshots. It keeps every pixel as it is | Layers: they're saved as one. Animation: only the frame you see is saved |
+| **JPEG** | Photos, as the file is smaller | The same, and a little detail each time it's saved. See-through parts are saved as white |
+| **GIF** | [Animations](#animated-gifs) | Layers, and more than 256 colours in a frame |
+| **ORA** (OpenRaster) | A picture with [layers](#layers) that you'll come back to. GIMP and Krita open it too | Animation |
+
+- **When a file can't keep all of your picture**, DPaint saves what it can and says
+  what was left out. The whole picture is still open, so you can save it as another kind.
 - **If a file can't be opened**, DPaint says why, and the picture you had stays.
 - **If the picture isn't saved**, DPaint asks before you open another, start a new
   one or close the window.
@@ -5140,17 +5144,80 @@ Choose what to draw with on the left, then press and drag on the picture:
 | Choose | To |
 |---|---|
 | **Pencil** | Draw freehand |
-| **Eraser** | Rub out, back to white |
+| **Eraser** | Rub out: back to white on the background, and to see-through on a layer you added |
 | **Line** | Draw a straight line |
 | **Rectangle**, **Ellipse** | Draw its outline, or tick **Filled in** for a solid one |
 | **Fill** | Click an area of one colour to fill it with the chosen colour |
+| **Text** | Click where the [words](#text) go |
+| **Recolour** | Paint a [new colour](#recolouring) over an old one, keeping its light and shade |
+| **Select** | Mark a part, to [move or delete](#moving-a-part) it |
 | **Crop** | Mark the part to keep |
 
-**Thickness** is for the pencil, the eraser and the lines, from 1 to 100 pixels.
+**Thickness** is for the pencil, the eraser, the lines and recolouring, from 1 to 100 pixels.
 The chosen colour is shown under **Colour**. Click one of the 24 below it, or choose
 any other: **Other…** in Swing, or the colour itself in JavaFX and the browser.
 
 <kbd>Esc</kbd> stops a line or shape while you're still drawing it.
+
+### Text
+
+Choose **Text** and click the picture where the words should go. Type them, on as many
+lines as you like, and choose their font, their size in pixels, **Bold** and **Italic**. They're
+written in the chosen colour. Until you do something else you can drag them into place, or press
+<kbd>Delete</kbd> to take them away. After that they're part of the picture, and can't be
+typed over. To keep them separate, [add a layer](#layers) for them first.
+
+### Moving a part
+
+Choose **Select** and drag a rectangle round the part. Then drag inside it to move it, as often as
+you like, or press <kbd>Delete</kbd> to clear it. White is left behind on the background,
+and nothing on a layer you added. Click outside it, or press <kbd>Esc</kbd>, when you're done.
+**Crop to it** works on a selected part too.
+
+### Recolouring
+
+**Recolour** changes a colour but keeps its light and shade, so a red car can be a blue one. Choose
+the new colour, then paint over the old. With **Similar colours only** ticked, it changes only
+what's like the colour where you started, so you needn't be careful at the edges. Black stays
+black and white stays white, as they have no colour to change. For those, use **Fill**.
+
+### Filters
+
+**Filters** has a slider each for **Brightness**, **Contrast**, **Colour** (from grey to vivid),
+**Blur** and **Sharpen**. The picture shows how it looks as you move them. **OK** keeps it, and
+**Cancel** puts it back. They change the chosen layer, or only the part you've marked with **Select**.
+
+### Layers
+
+Layers are like clear sheets, one on top of another. Draw on one, and the others stay as they are.
+They're listed on the right, the top one first. The **Layers** button hides the list and shows it again.
+
+| To | Do this |
+|---|---|
+| Draw on a layer | Click its name |
+| Hide it, or show it | Untick it, or tick it. A hidden layer can't be drawn on |
+| Rename it | Double-click its name |
+| Make it fainter | Move **Opacity** |
+| Add an empty one, or a copy of this one | **Add**, or **Copy** |
+| Change which is on top | **Up**, or **Down** |
+| Make it one with the layer below | **Merge** |
+| Take it away | **Delete** |
+
+A picture can have up to 50 layers, or fewer if it's very large. To keep them for another
+day, save it as an **ORA** file.
+
+### Animated GIFs
+
+Open an animated GIF and a bar appears below the picture. **Play** plays it, and **◀**, **▶** and
+the slider go from frame to frame.
+
+- **Drawing** changes only the frame you see.
+- **To put something on every frame**, such as a title, **Add** a layer and draw on that. It's
+  there in all of them.
+- **Filters** ask whether you mean every frame or only this one. **Crop** and **Scale** always
+  change them all.
+- **Save it as a GIF** and it keeps its speed and how often it repeats. The layers are saved as one.
+  No kind of file keeps both layers and animation, so do the layers last.
 
 ### Undo and redo
 
@@ -5205,9 +5272,9 @@ Synthetics, with their logo.
 
 ### What DPaint doesn't do yet
 
-These come later: layers, text on the picture, selecting an area and moving it, filters
-such as brightness, contrast and blur, recolouring part of a picture, and keeping an
-animated GIF animated. DPaint is an App Deck, so more Cartridges can join it:
+It can't start an animation from nothing, or add, remove or retime an animation's frames. It can't
+turn a part of the picture round, or copy and paste between programs, and words can't be typed over once
+they're part of the picture. DPaint is an App Deck, so more Cartridges can join it:
 `--args="--applet my-deck.json"` starts it with an App Deck file of your own.
 
 ---

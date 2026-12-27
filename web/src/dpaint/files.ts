@@ -15,8 +15,14 @@ interface Pickers {
 }
 
 const pickers = () => window as unknown as Pickers;
-const PNG = { description: 'PNG picture', accept: { 'image/png': ['.png'] } };
-const JPEG = { description: 'JPEG picture', accept: { 'image/jpeg': ['.jpg', '.jpeg', '.jfif'] } };
+export const KINDS: Record<Kind, { description: string; accept: Record<string, string[]> }> = {
+  PNG: { description: 'PNG picture', accept: { 'image/png': ['.png'] } },
+  JPEG: { description: 'JPEG picture', accept: { 'image/jpeg': ['.jpg', '.jpeg', '.jfif'] } },
+  GIF: { description: 'GIF, which can be animated', accept: { 'image/gif': ['.gif'] } },
+  ORA: { description: 'ORA, which keeps the layers', accept: { 'image/openraster': ['.ora'] } },
+};
+const ENDINGS: Record<Kind, string> = { PNG: '.png', JPEG: '.jpg', GIF: '.gif', ORA: '.ora' };
+const EVERY = Object.values(KINDS).flatMap((kind) => Object.values(kind.accept).flat());
 
 /** Whether a file can be saved where the person chooses. */
 export const canChoose = () => pickers().showSaveFilePicker !== undefined;
@@ -26,11 +32,20 @@ export function named(name: string, kind: Kind): string {
   if (kindOf(name) === kind) {
     return name;
   }
-  return name.replace(/\.(png|jpe?g|jfif|gif)$/i, '') + (kind === 'PNG' ? '.png' : '.jpg');
+  return bare(name) + ENDINGS[kind];
+}
+
+/** The name without its ending. */
+export const bare = (name: string) => name.replace(/\.(png|jpe?g|jfif|gif|ora)$/i, '');
+
+/** What keeps all of the picture, or else the kind it has now. The same rule as the desktop's. */
+export function best(picture: { frames: number; layers: unknown[] } | null, name: string): Kind {
+  return picture && picture.frames > 1 ? 'GIF' : picture && picture.layers.length > 1 ? 'ORA' : kindOf(name) ?? 'PNG';
 }
 
 export function kindOf(name: string): Kind | null {
-  return /\.png$/i.test(name) ? 'PNG' : /\.(jpe?g|jfif)$/i.test(name) ? 'JPEG' : null;
+  const ending = /\.[^.]*$/.exec(name.toLowerCase())?.[0] ?? '';
+  return (Object.keys(KINDS) as Kind[]).find((kind) => Object.values(KINDS[kind].accept).flat().includes(ending)) ?? null;
 }
 
 /** Null is for when the person cancels. */
@@ -49,24 +64,24 @@ export async function chooseToOpen(): Promise<{ file: File; handle: Handle | nul
   const picker = pickers().showOpenFilePicker;
   if (picker) {
     const handles = await chosen(picker.call(window, {
-      types: [{ description: 'Pictures', accept: { 'image/*': ['.png', '.jpg', '.jpeg', '.jfif', '.gif'] } }],
+      types: [{ description: 'Pictures', accept: { 'image/*': EVERY } }],
     }));
     return handles && { file: await handles[0].getFile(), handle: handles[0] };
   }
   return new Promise((done) => {
     const input = document.createElement('input');
     input.type = 'file';
-    input.accept = '.png,.jpg,.jpeg,.jfif,.gif,image/png,image/jpeg,image/gif';
+    input.accept = [...EVERY, 'image/png', 'image/jpeg', 'image/gif'].join();
     input.addEventListener('change', () => done(input.files?.[0] ? { file: input.files[0], handle: null } : null));
     input.addEventListener('cancel', () => done(null));
     input.click();
   });
 }
 
-export function chooseWhereToSave(name: string): Promise<Handle | null> {
-  const jpeg = kindOf(name) === 'JPEG';
+export function chooseWhereToSave(name: string, kind: Kind): Promise<Handle | null> {
+  const others = (Object.keys(KINDS) as Kind[]).filter((each) => each !== kind);
   return chosen(pickers().showSaveFilePicker!.call(window, {
-    suggestedName: named(name, jpeg ? 'JPEG' : 'PNG'), types: jpeg ? [JPEG, PNG] : [PNG, JPEG],
+    suggestedName: named(name, kind), types: [kind, ...others].map((each) => KINDS[each]),
   }));
 }
 

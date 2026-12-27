@@ -22,7 +22,7 @@ class StudioTest {
     }
 
     private static Brush brush(Tool tool, int colour, int thickness, boolean filled) {
-        return new Brush(tool, colour, thickness, filled);
+        return new Brush(tool, colour, thickness, filled, false);
     }
 
     private int at(int x, int y) {

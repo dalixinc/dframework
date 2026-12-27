@@ -1,18 +1,27 @@
 package com.dframework.dpaint.swing;
 
 import com.dframework.dpaint.Document;
+import com.dframework.dpaint.Filters;
 import com.dframework.dpaint.NewSize;
-import com.dframework.dpaint.PictureFile;
 import com.dframework.dpaint.PictureFile.Kind;
+import com.dframework.dpaint.PictureFile;
+import com.dframework.dpaint.Words;
 import java.awt.Color;
 import java.awt.Component;
+import java.awt.Window;
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 import javax.swing.JColorChooser;
+import javax.swing.JDialog;
 import javax.swing.JFileChooser;
 import javax.swing.JOptionPane;
+import javax.swing.SwingUtilities;
+import javax.swing.filechooser.FileFilter;
 import javax.swing.filechooser.FileNameExtensionFilter;
 
 /** Asks a person, with Swing's own dialogs. */
@@ -29,7 +38,8 @@ final class SwingDialogs implements Dialogs {
     public Path open() {
         JFileChooser chooser = new JFileChooser(folder);
         chooser.setDialogTitle("Open a Picture");
-        chooser.setFileFilter(new FileNameExtensionFilter("Pictures (PNG, JPEG, GIF)", "png", "jpg", "jpeg", "jfif", "gif"));
+        chooser.setFileFilter(new FileNameExtensionFilter("Pictures (PNG, JPEG, GIF, ORA)", "png", "jpg", "jpeg",
+                "jfif", "gif", "ora"));
         if (chooser.showOpenDialog(owner.get()) != JFileChooser.APPROVE_OPTION) {
             return null;
         }
@@ -43,18 +53,24 @@ final class SwingDialogs implements Dialogs {
         JFileChooser chooser = new JFileChooser(start);
         chooser.setDialogTitle("Save the Picture As");
         chooser.setAcceptAllFileFilterUsed(false);
-        FileNameExtensionFilter png = new FileNameExtensionFilter("PNG picture (*.png)", "png");
-        FileNameExtensionFilter jpeg = new FileNameExtensionFilter("JPEG picture (*.jpg)", "jpg", "jpeg", "jfif");
-        chooser.addChoosableFileFilter(png);
-        chooser.addChoosableFileFilter(jpeg);
-        chooser.setFileFilter(Kind.of(document.suggestedName()) == Kind.JPEG ? jpeg : png);
+        Map<FileFilter, Kind> kinds = new LinkedHashMap<>();
+        kinds.put(new FileNameExtensionFilter("PNG picture (*.png)", "png"), Kind.PNG);
+        kinds.put(new FileNameExtensionFilter("JPEG picture (*.jpg)", "jpg", "jpeg", "jfif"), Kind.JPEG);
+        kinds.put(new FileNameExtensionFilter("GIF, which can be animated (*.gif)", "gif"), Kind.GIF);
+        kinds.put(new FileNameExtensionFilter("ORA, which keeps the layers (*.ora)", "ora"), Kind.ORA);
+        kinds.keySet().forEach(chooser::addChoosableFileFilter);
+        kinds.forEach((filter, kind) -> {
+            if (kind == Kind.of(document.suggestedName())) {
+                chooser.setFileFilter(filter);
+            }
+        });
         chooser.setSelectedFile(new File(chooser.getCurrentDirectory(), document.suggestedName()));
-        // Choosing the other kind changes the name to match.
+        // Choosing another kind changes the name to match.
         chooser.addPropertyChangeListener(JFileChooser.FILE_FILTER_CHANGED_PROPERTY, e -> {
             String name = chooser.getUI() instanceof javax.swing.plaf.basic.BasicFileChooserUI ui ? ui.getFileName() : null;
             if (name != null && !name.isBlank()) {
                 chooser.setSelectedFile(new File(chooser.getCurrentDirectory(),
-                        PictureFile.named(new File(name).getName(), chooser.getFileFilter() == jpeg ? Kind.JPEG : Kind.PNG)));
+                        PictureFile.named(new File(name).getName(), kinds.get(chooser.getFileFilter()))));
             }
         });
         while (chooser.showSaveDialog(owner.get()) == JFileChooser.APPROVE_OPTION) {
@@ -62,7 +78,7 @@ final class SwingDialogs implements Dialogs {
             Path chosen = chooser.getSelectedFile().toPath();
             String name = chosen.getFileName().toString();
             if (Kind.of(name) == null) {
-                chosen = chosen.resolveSibling(PictureFile.named(name, chooser.getFileFilter() == jpeg ? Kind.JPEG : Kind.PNG));
+                chosen = chosen.resolveSibling(PictureFile.named(name, kinds.get(chooser.getFileFilter())));
             }
             if (!Files.exists(chosen) || JOptionPane.showConfirmDialog(owner.get(), chosen.getFileName()
                     + " is there already. Replace it?", "Save As", JOptionPane.YES_NO_OPTION,
@@ -90,6 +106,44 @@ final class SwingDialogs implements Dialogs {
         }
         form.finish();
         return true;
+    }
+
+    @Override
+    public Boolean filters(boolean animated, Consumer<Filters> show) {
+        FiltersForm form = new FiltersForm(animated, show);
+        JOptionPane pane = new JOptionPane(form, JOptionPane.PLAIN_MESSAGE, JOptionPane.OK_CANCEL_OPTION);
+        JDialog dialog = pane.createDialog(owner.get(), "Filters");
+        // At the right of the window, where it hides less of the picture.
+        Window window = SwingUtilities.getWindowAncestor(owner.get());
+        if (window != null) {
+            dialog.setLocation(Math.max(window.getX(), window.getX() + window.getWidth() - dialog.getWidth() - 20),
+                    window.getY() + Math.max(0, (window.getHeight() - dialog.getHeight()) / 2));
+        }
+        dialog.setVisible(true);
+        dialog.dispose();
+        if (!Integer.valueOf(JOptionPane.OK_OPTION).equals(pane.getValue())) {
+            form.stop();
+            return null;
+        }
+        form.finish();
+        return animated && form.every.isSelected();
+    }
+
+    @Override
+    public Words words(Words last) {
+        WordsForm form = new WordsForm(last);
+        JOptionPane pane = new JOptionPane(form, JOptionPane.PLAIN_MESSAGE, JOptionPane.OK_CANCEL_OPTION) {
+            private static final long serialVersionUID = 1L;
+
+            @Override
+            public void selectInitialValue() {
+                form.text.requestFocusInWindow();
+            }
+        };
+        JDialog dialog = pane.createDialog(owner.get(), "Text");
+        dialog.setVisible(true);
+        dialog.dispose();
+        return Integer.valueOf(JOptionPane.OK_OPTION).equals(pane.getValue()) ? form.words() : null;
     }
 
     @Override

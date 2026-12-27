@@ -4,10 +4,12 @@ import com.dframework.dpaint.Area;
 import com.dframework.dpaint.Brush;
 import com.dframework.dpaint.Colours;
 import com.dframework.dpaint.Document;
+import com.dframework.dpaint.Filters;
 import com.dframework.dpaint.NewSize;
 import com.dframework.dpaint.PaintException;
 import com.dframework.dpaint.Studio;
 import com.dframework.dpaint.Tool;
+import com.dframework.dpaint.Words;
 import com.dframework.dpaint.Zoom;
 import com.dframework.swing.util.SwingIcons;
 import java.awt.BorderLayout;
@@ -55,6 +57,8 @@ final class PaintView extends JPanel {
 
     private static final long serialVersionUID = 1L;
 
+    private static final String NO_LAYER = "Can't Change the Layers";
+
     /** Something that can be done: a button, a key and a command. */
     record Act(String name, Runnable run) {
     }
@@ -70,16 +74,23 @@ final class PaintView extends JPanel {
     final JSlider slider = new JSlider(1, Brush.THICKEST, Brush.FIRST.thickness());
     final JSpinner thickness = new JSpinner(new SpinnerNumberModel(Brush.FIRST.thickness(), 1, Brush.THICKEST, 1));
     final JCheckBox filled = new JCheckBox("Filled in");
+    final JCheckBox matching = new JCheckBox("Similar colours only", Brush.FIRST.matching());
     final JLabel colour = new JLabel();
     final JButton undo = button("Undo", "undo", "Undo the last change (Ctrl+Z)", this::undo);
     final JButton redo = button("Redo", "redo", "Make it again (Ctrl+Y)", this::redo);
     final JButton crop = button("Crop to it", "success", "Keep only the marked part (Enter)", this::crop);
+    final JToggleButton layersShown = new JToggleButton("Layers", true);
+    final LayersPanel layers;
+    final FramesPanel frames;
     final JLabel about = new JLabel();
     final JLabel place = new JLabel(" ", SwingConstants.TRAILING);
     final JButton percent = new JButton("100%");
     private final transient List<Act> acts = new ArrayList<>();
     private boolean setting;
     private boolean drawing;
+    /** Where words will go once the button is let go, or null. */
+    private transient double[] wordsAt;
+    private transient Words lastWords = Words.FIRST;
 
     PaintView(Document document, Dialogs dialogs) {
         super(new BorderLayout());
@@ -93,18 +104,28 @@ final class PaintView extends JPanel {
         scroll.getHorizontalScrollBar().setUnitIncrement(20);
         scroll.getViewport().setScrollMode(JViewport.SIMPLE_SCROLL_MODE);
 
-        JPanel top = new JPanel(new FlowLayout(FlowLayout.LEADING, 4, 4));
+        JPanel top = new JPanel(new FlowLayout(FlowLayout.LEADING, 3, 4));
         top.add(button("New", "new", "Start a blank picture (Ctrl+N)", this::startNew));
-        top.add(button("Open", "open", "Open a PNG, JPEG or GIF (Ctrl+O)", this::open));
+        top.add(button("Open", "open", "Open a PNG, JPEG, GIF or ORA (Ctrl+O)", this::open));
         top.add(button("Save", "save", "Save it (Ctrl+S)", this::save));
-        top.add(button("Save as", "save", "Save it as a PNG or JPEG (Ctrl+Shift+S)", this::saveAs));
-        top.add(Box.createHorizontalStrut(8));
+        top.add(button("Save as", "save", "Save it as a PNG, JPEG, GIF or ORA (Ctrl+Shift+S)", this::saveAs));
+        top.add(Box.createHorizontalStrut(1));
         top.add(undo);
         top.add(redo);
-        top.add(Box.createHorizontalStrut(8));
+        top.add(Box.createHorizontalStrut(1));
         top.add(button("Scale", "expand", "Change the picture's width and height", this::scale));
         top.add(crop);
+        top.add(button("Filters", "theme", "Change the brightness, contrast and colour, or blur or sharpen it", this::filters));
+        layersShown.setToolTipText("Show or hide the layers");
+        top.add(layersShown);
+        layers = new LayersPanel(studio, layerActions());
+        layersShown.addActionListener(e -> {
+            layers.setVisible(layersShown.isSelected());
+            revalidate();
+        });
+        frames = new FramesPanel(studio, this::showFrame);
         add(top, BorderLayout.NORTH);
+        add(layers, BorderLayout.EAST);
         add(left(), BorderLayout.WEST);
         add(scroll, BorderLayout.CENTER);
         add(bottom(), BorderLayout.SOUTH);
@@ -116,6 +137,9 @@ final class PaintView extends JPanel {
         acts.add(new Act("Undo", this::undo));
         acts.add(new Act("Redo", this::redo));
         acts.add(new Act("Scale the Picture", this::scale));
+        acts.add(new Act("Filters", this::filters));
+        acts.add(new Act("Add a Layer", () -> attempt(NO_LAYER, studio::addLayer)));
+        acts.add(new Act("Merge the Layer Down", () -> attempt(NO_LAYER, studio::mergeDown)));
         acts.add(new Act("Zoom In", () -> zoom(Zoom.in(canvas.zoom()))));
         acts.add(new Act("Zoom Out", () -> zoom(Zoom.out(canvas.zoom()))));
         acts.add(new Act("Zoom to Fit", this::fit));
@@ -145,11 +169,13 @@ final class PaintView extends JPanel {
         column.setLayout(new BoxLayout(column, BoxLayout.Y_AXIS));
         column.setBorder(BorderFactory.createEmptyBorder(4, 6, 6, 6));
         ButtonGroup group = new ButtonGroup();
-        JPanel choices = new JPanel(new GridLayout(0, 1, 0, 2));
+        JPanel choices = new JPanel(new GridLayout(0, 2, 2, 2));
         for (Tool tool : Tool.values()) {
             JToggleButton button = new JToggleButton(tool.label(), new GlyphIcon(tool), tool == brush.tool());
             button.setToolTipText(tool.hint());
             button.setHorizontalAlignment(SwingConstants.LEADING);
+            button.setMargin(new java.awt.Insets(2, 4, 2, 2));
+            button.setIconTextGap(3);
             button.addActionListener(e -> choose(tool));
             group.add(button);
             choices.add(button);
@@ -170,6 +196,9 @@ final class PaintView extends JPanel {
         filled.setToolTipText("Fill in rectangles and ellipses");
         filled.addActionListener(e -> brush = brush.withFilled(filled.isSelected()));
         put(column, filled);
+        matching.setToolTipText("Recolour only what's like the colour where you start");
+        matching.addActionListener(e -> brush = brush.withMatching(matching.isSelected()));
+        put(column, matching);
 
         colour.setOpaque(true);
         colour.setPreferredSize(new Dimension(44, 24));
@@ -197,7 +226,7 @@ final class PaintView extends JPanel {
         JScrollPane left = new JScrollPane(holder, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
                 JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
         left.setBorder(BorderFactory.createEmptyBorder());
-        left.setPreferredSize(new Dimension(170, 200));
+        left.setPreferredSize(new Dimension(204, 200));
         return left;
     }
 
@@ -252,11 +281,14 @@ final class PaintView extends JPanel {
         for (JButton each : List.of(out, percent, in, fit)) {
             zooms.add(each);
         }
-        JPanel bottom = new JPanel(new BorderLayout(8, 0));
-        bottom.setBorder(BorderFactory.createEmptyBorder(4, 8, 4, 4));
+        JPanel line = new JPanel(new BorderLayout(8, 0));
+        line.setBorder(BorderFactory.createEmptyBorder(4, 8, 4, 4));
         about.setMinimumSize(new Dimension(50, 10));
-        bottom.add(about, BorderLayout.CENTER);
-        bottom.add(zooms, BorderLayout.EAST);
+        line.add(about, BorderLayout.CENTER);
+        line.add(zooms, BorderLayout.EAST);
+        JPanel bottom = new JPanel(new BorderLayout());
+        bottom.add(frames, BorderLayout.NORTH);
+        bottom.add(line, BorderLayout.SOUTH);
         return bottom;
     }
 
@@ -285,10 +317,17 @@ final class PaintView extends JPanel {
         }
         key(this, WHEN_IN_FOCUSED_WINDOW, KeyEvent.VK_0, ctrl, () -> zoom(100));
         key(canvas, WHEN_FOCUSED, KeyEvent.VK_ENTER, 0, () -> {
-            if (crop.isEnabled()) {
+            if (crop.isEnabled() && !studio.isSelection()) {
                 crop();
             }
         });
+        for (int delete : new int[] {KeyEvent.VK_DELETE, KeyEvent.VK_BACK_SPACE}) {
+            key(canvas, WHEN_FOCUSED, delete, 0, () -> {
+                if (studio.isSelection() && !drawing) {
+                    attempt("Can't Delete It", studio::clear);
+                }
+            });
+        }
         key(canvas, WHEN_FOCUSED, KeyEvent.VK_ESCAPE, 0, this::cancel);
     }
 
@@ -314,6 +353,8 @@ final class PaintView extends JPanel {
                 if (SwingUtilities.isLeftMouseButton(e) && !drawing) {
                     double[] at = canvas.inPicture(e.getPoint());
                     drawing = true;
+                    frames.stop();
+                    wordsAt = brush.tool() == Tool.TEXT && !studio.holds(at[0], at[1]) ? at : null;
                     again(studio.press(brush, at[0], at[1]));
                 }
             }
@@ -332,6 +373,9 @@ final class PaintView extends JPanel {
                     drawing = false;
                     studio.release();
                     refresh();
+                    if (wordsAt != null) {
+                        write(wordsAt[0], wordsAt[1]);
+                    }
                 }
             }
 
@@ -367,11 +411,13 @@ final class PaintView extends JPanel {
         int y = (int) Math.floor(in[1]);
         boolean inside = x >= 0 && y >= 0 && x < studio.width() && y < studio.height();
         place.setText(inside ? x + ", " + y : " ");
+        canvas.setCursor(Cursor.getPredefinedCursor(brush.tool().canMove() && studio.holds(in[0], in[1])
+                ? Cursor.MOVE_CURSOR : Cursor.CROSSHAIR_CURSOR));
     }
 
     private void again(Area area) {
-        if (brush.tool() == Tool.CROP) {
-            canvas.repaint();   // what's marked darkens all the rest
+        if (brush.tool() == Tool.CROP || brush.tool().canMove()) {
+            canvas.repaint();   // there's a line round what's marked, and a crop darkens all the rest
         } else {
             canvas.show(area);
         }
@@ -401,6 +447,7 @@ final class PaintView extends JPanel {
     /** Stops the line or shape being drawn, or unmarks what's marked. */
     void cancel() {
         drawing = false;
+        frames.stop();
         studio.cancel();
         canvas.repaint();
         refresh();
@@ -408,12 +455,14 @@ final class PaintView extends JPanel {
 
     void undo() {
         drawing = false;
+        frames.stop();
         studio.undo();
         changed();
     }
 
     void redo() {
         drawing = false;
+        frames.stop();
         studio.redo();
         changed();
     }
@@ -427,6 +476,89 @@ final class PaintView extends JPanel {
         if (dialogs.size("Scale the Picture", size, true)) {
             attempt("Can't Scale", () -> studio.scale(size.pixelsWide(), size.pixelsHigh()));
         }
+    }
+
+    /** Tries filters on the picture, or on the part that's marked. */
+    void filters() {
+        if (!attempt("Can't Change It", () -> studio.filter(Filters.NONE))) {
+            return;
+        }
+        Boolean everyFrame = dialogs.filters(studio.picture().layers().get(studio.layer()).isAnimated(),
+                filters -> attempt("Can't Change It", () -> studio.filter(filters)));
+        attempt("Can't Change It", () -> {
+            if (everyFrame == null) {
+                studio.filter(Filters.NONE);
+            }
+            studio.keepFilters(Boolean.TRUE.equals(everyFrame));
+        });
+    }
+
+    private void write(double x, double y) {
+        Words words = studio.hint().contains("hidden") ? lastWords : dialogs.words(lastWords);
+        if (words != null) {
+            lastWords = words;
+            attempt("Can't Write There", () -> studio.write(words, brush.colour(), x, y));
+        }
+    }
+
+    private void showFrame(int which) {
+        boolean marked = !studio.marked().isEmpty();
+        studio.showFrame(which);
+        canvas.repaint();
+        if (marked || !frames.isPlaying()) {
+            refresh();
+        } else {
+            frames.refresh();
+        }
+    }
+
+    private LayersPanel.Actions layerActions() {
+        return new LayersPanel.Actions() {
+            @Override
+            public void choose(int layer) {
+                attempt(NO_LAYER, () -> studio.choose(layer));
+            }
+
+            @Override
+            public void name(int layer, String name) {
+                attempt(NO_LAYER, () -> studio.nameLayer(layer, name));
+            }
+
+            @Override
+            public void show(int layer, boolean visible) {
+                attempt(NO_LAYER, () -> studio.showLayer(layer, visible));
+            }
+
+            @Override
+            public void fade(int layer, int opacity) {
+                attempt(NO_LAYER, () -> studio.fadeLayer(layer, opacity));
+            }
+
+            @Override
+            public void add() {
+                attempt(NO_LAYER, studio::addLayer);
+            }
+
+            @Override
+            public void copy() {
+                attempt(NO_LAYER, studio::copyLayer);
+            }
+
+            @Override
+            public void remove() {
+                attempt(NO_LAYER, studio::removeLayer);
+            }
+
+            @Override
+            public void move(int by) {
+                attempt(NO_LAYER, () -> studio.moveLayer(by));
+            }
+
+            @Override
+            public void merge() {
+                attempt(NO_LAYER, studio::mergeDown);
+            }
+        };
     }
 
     void startNew() {
@@ -457,12 +589,26 @@ final class PaintView extends JPanel {
 
     /** Saves it, and says whether it's saved now. */
     boolean save() {
-        return document.hasFile() ? attempt("Can't Save", document::save) : saveAs();
+        return document.hasFile() ? write(document::save) : saveAs();
     }
 
     boolean saveAs() {
         Path to = dialogs.saveAs(document);
-        return to != null && attempt("Can't Save", () -> document.saveAs(to));
+        return to != null && write(() -> document.saveAs(to));
+    }
+
+    /** Saving, which can have something to say about what the file doesn't keep. */
+    private interface Saving {
+        String save() throws PaintException;
+    }
+
+    private boolean write(Saving how) {
+        String[] notice = {""};
+        boolean saved = attempt("Can't Save", () -> notice[0] = how.save());
+        if (saved && !notice[0].isEmpty()) {
+            dialogs.say(document.name(), notice[0]);
+        }
+        return saved;
     }
 
     /** Whether the picture can go: it's saved, or it doesn't need to be. */
@@ -485,6 +631,7 @@ final class PaintView extends JPanel {
 
     private boolean attempt(String title, Attempt what) {
         drawing = false;
+        frames.stop();
         try {
             what.run();
         } catch (PaintException e) {
@@ -512,6 +659,8 @@ final class PaintView extends JPanel {
         slider.setEnabled(brush.tool().hasThickness());
         thickness.setEnabled(brush.tool().hasThickness());
         filled.setEnabled(brush.tool().canBeFilled());
+        filled.setVisible(!brush.tool().canMatch());
+        matching.setVisible(brush.tool().canMatch());
         setting = false;
         colour.setBackground(new Color(brush.colour()));
         colour.setToolTipText("The chosen colour: " + Colours.hex(brush.colour()));
@@ -520,7 +669,9 @@ final class PaintView extends JPanel {
         crop.setEnabled(!studio.marked().isEmpty());
         Area marked = studio.marked();
         about.setText(document.describe() + (marked.isEmpty() ? "" : ". Marked: "
-                + Document.size(marked.width(), marked.height())));
+                + Document.size(marked.width(), marked.height())) + (studio.hint().isEmpty() ? "" : ". " + studio.hint()));
+        layers.refresh();
+        frames.refresh();
     }
 
     // ---- zooming ----------------------------------------------------------------------------

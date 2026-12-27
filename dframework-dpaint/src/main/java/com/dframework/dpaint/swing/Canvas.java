@@ -143,15 +143,17 @@ final class Canvas extends JPanel {
         g.drawImage(studio.image(), x1, y1, x2, y2, x1, y1, x2, y2, null);
     }
 
-    /** Darkens what a crop would take away, and draws a line round the rest. */
+    /** Draws a line round what's marked. For a crop, it darkens what would be taken away. */
     private void mark(Graphics2D g, Rectangle whole, Area marked) {
         Point from = onScreen(marked.x(), marked.y());
         Point to = onScreen(marked.x() + marked.width(), marked.y() + marked.height());
         Rectangle keep = new Rectangle(from.x, from.y, to.x - from.x, to.y - from.y);
         java.awt.geom.Area rest = new java.awt.geom.Area(whole);
         rest.subtract(new java.awt.geom.Area(keep));
-        g.setColor(new Color(0, 0, 0, 90));
-        g.fill(rest);
+        if (!studio.isSelection()) {
+            g.setColor(new Color(0, 0, 0, 90));
+            g.fill(rest);
+        }
         g.setColor(Color.WHITE);
         g.drawRect(keep.x, keep.y, keep.width - 1, keep.height - 1);
         g.setColor(Color.BLACK);

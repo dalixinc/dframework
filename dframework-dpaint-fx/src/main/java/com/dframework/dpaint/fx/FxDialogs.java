@@ -1,21 +1,28 @@
 package com.dframework.dpaint.fx;
 
 import com.dframework.dpaint.Document;
+import com.dframework.dpaint.Filters;
 import com.dframework.dpaint.NewSize;
-import com.dframework.dpaint.PictureFile;
 import com.dframework.dpaint.PictureFile.Kind;
+import com.dframework.dpaint.PictureFile;
+import com.dframework.dpaint.Words;
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
-import javafx.scene.control.Alert;
+import javafx.application.Platform;
+import javafx.scene.Node;
 import javafx.scene.control.Alert.AlertType;
+import javafx.scene.control.Alert;
 import javafx.scene.control.ButtonBar.ButtonData;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.Dialog;
 import javafx.scene.layout.Region;
-import javafx.stage.FileChooser;
 import javafx.stage.FileChooser.ExtensionFilter;
+import javafx.stage.FileChooser;
 import javafx.stage.Window;
 
 /** Asks a person, with JavaFX's own dialogs. */
@@ -41,8 +48,8 @@ final class FxDialogs implements Dialogs {
     @Override
     public Path open() {
         FileChooser chooser = chooser("Open a Picture", null);
-        chooser.getExtensionFilters().add(new ExtensionFilter("Pictures (PNG, JPEG, GIF)", "*.png", "*.jpg", "*.jpeg",
-                "*.jfif", "*.gif", "*.PNG", "*.JPG", "*.JPEG", "*.GIF"));
+        chooser.getExtensionFilters().add(new ExtensionFilter("Pictures (PNG, JPEG, GIF, ORA)", "*.png", "*.jpg",
+                "*.jpeg", "*.jfif", "*.gif", "*.ora", "*.PNG", "*.JPG", "*.JPEG", "*.GIF", "*.ORA"));
         File chosen = chooser.showOpenDialog(owner.get());
         if (chosen == null) {
             return null;
@@ -54,10 +61,17 @@ final class FxDialogs implements Dialogs {
     @Override
     public Path saveAs(Document document) {
         FileChooser chooser = chooser("Save the Picture As", document.folder());
-        ExtensionFilter png = new ExtensionFilter("PNG picture (*.png)", "*.png");
-        ExtensionFilter jpeg = new ExtensionFilter("JPEG picture (*.jpg)", "*.jpg", "*.jpeg", "*.jfif");
-        chooser.getExtensionFilters().addAll(png, jpeg);
-        chooser.setSelectedExtensionFilter(Kind.of(document.suggestedName()) == Kind.JPEG ? jpeg : png);
+        Map<ExtensionFilter, Kind> kinds = new LinkedHashMap<>();
+        kinds.put(new ExtensionFilter("PNG picture (*.png)", "*.png"), Kind.PNG);
+        kinds.put(new ExtensionFilter("JPEG picture (*.jpg)", "*.jpg", "*.jpeg", "*.jfif"), Kind.JPEG);
+        kinds.put(new ExtensionFilter("GIF, which can be animated (*.gif)", "*.gif"), Kind.GIF);
+        kinds.put(new ExtensionFilter("ORA, which keeps the layers (*.ora)", "*.ora"), Kind.ORA);
+        chooser.getExtensionFilters().addAll(kinds.keySet());
+        kinds.forEach((filter, kind) -> {
+            if (kind == Kind.of(document.suggestedName())) {
+                chooser.setSelectedExtensionFilter(filter);
+            }
+        });
         chooser.setInitialFileName(document.suggestedName());
         File chosen = chooser.showSaveDialog(owner.get());
         if (chosen == null) {
@@ -67,7 +81,7 @@ final class FxDialogs implements Dialogs {
         Path to = chosen.toPath();
         if (Kind.of(chosen.getName()) == null) {
             to = to.resolveSibling(PictureFile.named(chosen.getName(),
-                    chooser.getSelectedExtensionFilter() == jpeg ? Kind.JPEG : Kind.PNG));
+                    kinds.getOrDefault(chooser.getSelectedExtensionFilter(), Kind.PNG)));
             // The chooser asked about the name as it was typed, not this one.
             if (Files.exists(to) && !replace(to.getFileName().toString())) {
                 return null;
@@ -107,15 +121,45 @@ final class FxDialogs implements Dialogs {
     @Override
     public boolean size(String title, NewSize size, boolean scaling) {
         FxSizeForm form = new FxSizeForm(size, scaling);
-        Dialog<ButtonType> dialog = new Dialog<>();
-        dialog.setTitle(title);
-        dialog.getDialogPane().setContent(form);
-        dialog.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
-        if (ask(dialog) != ButtonType.OK) {
+        if (ask(dialog(title, form)) != ButtonType.OK) {
             return false;
         }
         form.finish();
         return true;
+    }
+
+    @Override
+    public Boolean filters(boolean animated, Consumer<Filters> show) {
+        FxFiltersForm form = new FxFiltersForm(animated, show);
+        Dialog<ButtonType> dialog = dialog("Filters", form);
+        // At the right of the window, where it hides less of the picture.
+        Window window = owner.get();
+        dialog.setOnShown(e -> Platform.runLater(() -> {   // JavaFX puts it in the middle first
+            Window shown = form.getScene().getWindow();
+            shown.setX(Math.max(window.getX(), window.getX() + window.getWidth() - shown.getWidth() - 20));
+        }));
+        if (ask(dialog) != ButtonType.OK) {
+            form.stop();
+            return null;
+        }
+        form.finish();
+        return animated && form.every.isSelected();
+    }
+
+    @Override
+    public Words words(Words last) {
+        FxWordsForm form = new FxWordsForm(last);
+        Dialog<ButtonType> dialog = dialog("Text", form);
+        dialog.setOnShown(e -> Platform.runLater(form.text::requestFocus));
+        return ask(dialog) == ButtonType.OK ? form.words() : null;
+    }
+
+    private static Dialog<ButtonType> dialog(String title, Node form) {
+        Dialog<ButtonType> dialog = new Dialog<>();
+        dialog.setTitle(title);
+        dialog.getDialogPane().setContent(form);
+        dialog.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
+        return dialog;
     }
 
     @Override

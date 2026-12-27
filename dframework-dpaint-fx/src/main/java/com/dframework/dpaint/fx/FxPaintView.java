@@ -4,10 +4,12 @@ import com.dframework.dpaint.Area;
 import com.dframework.dpaint.Brush;
 import com.dframework.dpaint.Colours;
 import com.dframework.dpaint.Document;
+import com.dframework.dpaint.Filters;
 import com.dframework.dpaint.NewSize;
 import com.dframework.dpaint.PaintException;
 import com.dframework.dpaint.Studio;
 import com.dframework.dpaint.Tool;
+import com.dframework.dpaint.Words;
 import com.dframework.dpaint.Zoom;
 import com.dframework.fx.FxIcons;
 import java.nio.file.Path;
@@ -18,6 +20,7 @@ import java.util.Map;
 import javafx.event.ActionEvent;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.Cursor;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
@@ -32,8 +35,8 @@ import javafx.scene.control.ToggleGroup;
 import javafx.scene.control.Tooltip;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyCodeCombination;
-import javafx.scene.input.KeyCombination;
 import javafx.scene.input.KeyCombination.Modifier;
+import javafx.scene.input.KeyCombination;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
@@ -56,6 +59,8 @@ final class FxPaintView extends BorderPane {
     /** What the application finds it by, to ask before it closes. */
     static final String ID = "dpaint-view";
 
+    private static final String NO_LAYER = "Can't Change the Layers";
+
     /** Something that can be done: a button, a key and a command. */
     record Act(String name, Runnable run) {
     }
@@ -71,10 +76,14 @@ final class FxPaintView extends BorderPane {
     final Slider slider = new Slider(1, Brush.THICKEST, Brush.FIRST.thickness());
     final Spinner<Integer> thickness = new Spinner<>(1, Brush.THICKEST, Brush.FIRST.thickness());
     final CheckBox filled = new CheckBox("Filled in");
+    final CheckBox matching = new CheckBox("Similar colours only");
     final ColorPicker colour = new ColorPicker(Color.BLACK);
     final Button undo = button("Undo", "undo", "Undo the last change (Ctrl+Z)", this::undo);
     final Button redo = button("Redo", "redo", "Make it again (Ctrl+Y)", this::redo);
     final Button crop = button("Crop to it", "success", "Keep only the marked part (Enter)", this::crop);
+    final ToggleButton layersShown = new ToggleButton("Layers");
+    final FxLayersPanel layers;
+    final FxFramesPanel frames;
     final Label about = new Label();
     final Label place = new Label();
     final Button percent = new Button("100%");
@@ -82,6 +91,9 @@ final class FxPaintView extends BorderPane {
     private final List<Act> acts;
     private boolean setting;
     private boolean drawing;
+    /** Where words will go once the button is let go, or null. */
+    private double[] wordsAt;
+    private Words lastWords = Words.FIRST;
 
     FxPaintView(Document document, Dialogs dialogs) {
         this.document = document;
@@ -95,12 +107,23 @@ final class FxPaintView extends BorderPane {
         scroll.setStyle("-fx-background-insets: 0; -fx-padding: 0;");
 
         HBox top = new HBox(4, button("New", "new", "Start a blank picture (Ctrl+N)", this::startNew),
-                button("Open", "open", "Open a PNG, JPEG or GIF (Ctrl+O)", this::open),
+                button("Open", "open", "Open a PNG, JPEG, GIF or ORA (Ctrl+O)", this::open),
                 button("Save", "save", "Save it (Ctrl+S)", this::save),
-                button("Save as", "save", "Save it as a PNG or JPEG (Ctrl+Shift+S)", this::saveAs), gap(), undo, redo, gap(),
-                button("Scale", "expand", "Change the picture's width and height", this::scale), crop);
+                button("Save as", "save", "Save it as a PNG, JPEG, GIF or ORA (Ctrl+Shift+S)", this::saveAs), undo, redo,
+                button("Scale", "expand", "Change the picture's width and height", this::scale), crop,
+                button("Filters", "theme", "Change the brightness, contrast and colour, or blur or sharpen it", this::filters),
+                layersShown);
         top.setPadding(new Insets(4));
+        layersShown.setSelected(true);
+        layersShown.setTooltip(new Tooltip("Show or hide the layers"));
+        layersShown.setMinWidth(Region.USE_PREF_SIZE);
+        layersShown.setPadding(new Insets(5, 8, 5, 8));
+        layers = new FxLayersPanel(studio, layerActions());
+        layers.visibleProperty().bind(layersShown.selectedProperty());
+        layers.managedProperty().bind(layersShown.selectedProperty());
+        frames = new FxFramesPanel(studio, this::showFrame);
         setTop(top);
+        setRight(layers);
         setLeft(left());
         setCenter(scroll);
         setBottom(bottom());
@@ -108,6 +131,8 @@ final class FxPaintView extends BorderPane {
         acts = List.of(new Act("New Picture", this::startNew), new Act("Open a Picture", this::open),
                 new Act("Save the Picture", this::save), new Act("Save the Picture As", this::saveAs),
                 new Act("Undo", this::undo), new Act("Redo", this::redo), new Act("Scale the Picture", this::scale),
+                new Act("Filters", this::filters), new Act("Add a Layer", () -> layers(studio::addLayer)),
+                new Act("Merge the Layer Down", () -> layers(studio::mergeDown)),
                 new Act("Zoom In", () -> zoom(Zoom.in(canvas.zoom()))),
                 new Act("Zoom Out", () -> zoom(Zoom.out(canvas.zoom()))), new Act("Zoom to Fit", this::fit));
         listenToKeys();
@@ -120,12 +145,6 @@ final class FxPaintView extends BorderPane {
     }
 
     // ---- laying it out ----------------------------------------------------------------------
-
-    private static Region gap() {
-        Region gap = new Region();
-        gap.setMinWidth(6);
-        return gap;
-    }
 
     private static Button button(String words, String icon, String hint, Runnable run) {
         Button button = plain(words, hint, run);
@@ -159,14 +178,17 @@ final class FxPaintView extends BorderPane {
 
     private Node left() {
         ToggleGroup group = new ToggleGroup();
-        VBox choices = new VBox(2);
+        TilePane choices = new TilePane(2, 2);
+        choices.setPrefColumns(2);
+        choices.setPrefTileWidth(96);
         for (Tool tool : Tool.values()) {
             ToggleButton button = new ToggleButton(tool.label());
             button.setGraphic(glyph(tool, button));
             button.setTooltip(new Tooltip(tool.hint()));
             button.setAlignment(Pos.CENTER_LEFT);
             button.setMaxWidth(Double.MAX_VALUE);
-            button.setPadding(new Insets(3, 8, 3, 8));
+            button.setPadding(new Insets(3, 2, 3, 4));
+            button.setGraphicTextGap(3);
             button.setToggleGroup(group);
             button.setSelected(tool == brush.tool());
             button.setOnAction(e -> choose(tool));   // which chooses it again if clicking it unchose it
@@ -192,22 +214,25 @@ final class FxPaintView extends BorderPane {
         HBox.setHgrow(slider, Priority.ALWAYS);
         filled.setTooltip(new Tooltip("Fill in rectangles and ellipses"));
         filled.setOnAction(e -> brush = brush.withFilled(filled.isSelected()));
+        matching.setSelected(brush.matching());
+        matching.setTooltip(new Tooltip("Recolour only what's like the colour where you start"));
+        matching.setOnAction(e -> brush = brush.withMatching(matching.isSelected()));
 
         colour.setAccessibleText("The chosen colour");
         colour.setTooltip(new Tooltip("The chosen colour. Click for any other"));
         colour.setMaxWidth(Double.MAX_VALUE);
         colour.setOnAction(e -> colour(rgb(colour.getValue())));
-        TilePane palette = new TilePane(2, 2);
+        TilePane palette = new TilePane(8, 2);   // which leaves no room for a seventh
         palette.setPrefColumns(Colours.ROW);
         Colours.ALL.forEach(each -> palette.getChildren().add(swatch(each)));
 
-        VBox column = new VBox(5, choices, new Label("Thickness"), thick, filled, new Label("Colour"), colour, palette);
+        VBox column = new VBox(5, choices, new Label("Thickness"), thick, filled, matching, new Label("Colour"), colour, palette);
         column.setPadding(new Insets(4, 6, 6, 6));
         ScrollPane left = new ScrollPane(column);
         left.setFitToWidth(true);
         left.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
-        left.setPrefWidth(172);
-        left.setMinWidth(172);
+        left.setPrefWidth(208);
+        left.setMinWidth(208);
         left.setStyle("-fx-background-color: transparent; -fx-padding: 0;");
         return left;
     }
@@ -239,7 +264,7 @@ final class FxPaintView extends BorderPane {
                 plain("Fit", "Show the whole picture", this::fit));
         bottom.setAlignment(Pos.CENTER_LEFT);
         bottom.setPadding(new Insets(4, 4, 4, 8));
-        return bottom;
+        return new VBox(frames, bottom);
     }
 
     private static int rgb(Color chosen) {
@@ -281,8 +306,10 @@ final class FxPaintView extends BorderPane {
             }
         });
         canvas.setOnKeyPressed(e -> {
-            if (e.getCode() == KeyCode.ENTER && !crop.isDisabled()) {
+            if (e.getCode() == KeyCode.ENTER && !crop.isDisabled() && !studio.isSelection()) {
                 crop();
+            } else if ((e.getCode() == KeyCode.DELETE || e.getCode() == KeyCode.BACK_SPACE) && studio.isSelection() && !drawing) {
+                change("Can't Delete It", studio::clear);
             } else if (e.getCode() == KeyCode.ESCAPE) {
                 cancel();
             }
@@ -310,6 +337,8 @@ final class FxPaintView extends BorderPane {
             if (e.getButton() == MouseButton.PRIMARY && !drawing) {
                 double[] at = middle(e);
                 drawing = true;
+                frames.stop();
+                wordsAt = brush.tool() == Tool.TEXT && !studio.holds(at[0], at[1]) ? at : null;
                 again(studio.press(brush, at[0], at[1]));
             }
         });
@@ -324,6 +353,9 @@ final class FxPaintView extends BorderPane {
                 drawing = false;
                 studio.release();
                 refresh();
+                if (wordsAt != null) {
+                    write(wordsAt[0], wordsAt[1]);
+                }
             }
         });
         canvas.setOnMouseMoved(e -> where(e.getX(), e.getY()));
@@ -350,6 +382,7 @@ final class FxPaintView extends BorderPane {
         int row = (int) Math.floor(in[1]);
         boolean inside = column >= 0 && row >= 0 && column < studio.width() && row < studio.height();
         place.setText(inside ? column + ", " + row : "");
+        canvas.setCursor(brush.tool().canMove() && studio.holds(in[0], in[1]) ? Cursor.MOVE : Cursor.CROSSHAIR);
     }
 
     private void again(Area area) {
@@ -381,30 +414,125 @@ final class FxPaintView extends BorderPane {
     /** Stops the line or shape being drawn, or unmarks what's marked. */
     void cancel() {
         drawing = false;
+        frames.stop();
         again(studio.cancel());
         refresh();
     }
 
     void undo() {
-        change(studio::undo);
+        change("Can't Undo", studio::undo);
     }
 
     void redo() {
-        change(studio::redo);
+        change("Can't Redo", studio::redo);
     }
 
-    private void change(java.util.function.Supplier<Area> what) {
+    /** Something that changes part of the picture. */
+    private interface Change {
+        Area run() throws PaintException;
+    }
+
+    private boolean change(String title, Change what) {
         drawing = false;
+        frames.stop();
         int wide = studio.width();
         int high = studio.height();
-        Area area = what.get();
+        Area[] area = {Area.NONE};
+        boolean done = tried(title, () -> area[0] = what.run());
         if (wide != studio.width() || high != studio.height()) {
             canvas.resized();
         } else {
-            again(area);
+            again(area[0]);
         }
         refresh();
+        return done;
     }
+
+    private void layers(Change what) {
+        change(NO_LAYER, what);
+    }
+
+    /** Tries filters on the picture, or on the part that's marked. */
+    void filters() {
+        if (!change("Can't Change It", () -> studio.filter(Filters.NONE))) {
+            return;
+        }
+        Boolean everyFrame = dialogs.filters(studio.picture().layers().get(studio.layer()).isAnimated(),
+                filters -> change("Can't Change It", () -> studio.filter(filters)));
+        change("Can't Change It", () -> {
+            Area again = everyFrame == null ? studio.filter(Filters.NONE) : Area.NONE;
+            studio.keepFilters(Boolean.TRUE.equals(everyFrame));
+            return again;
+        });
+    }
+
+    private void write(double x, double y) {
+        Words words = studio.hint().contains("hidden") ? lastWords : dialogs.words(lastWords);
+        if (words != null) {
+            lastWords = words;
+            change("Can't Write There", () -> studio.write(words, brush.colour(), x, y));
+        }
+    }
+
+    private void showFrame(int which) {
+        boolean marked = !studio.marked().isEmpty();
+        again(studio.showFrame(which));
+        if (marked || !frames.isPlaying()) {
+            refresh();
+        } else {
+            frames.refresh();
+        }
+    }
+
+    private FxLayersPanel.Actions layerActions() {
+        return new FxLayersPanel.Actions() {
+            @Override
+            public void choose(int layer) {
+                layers(() -> studio.choose(layer));
+            }
+
+            @Override
+            public void name(int layer, String name) {
+                layers(() -> studio.nameLayer(layer, name));
+            }
+
+            @Override
+            public void show(int layer, boolean visible) {
+                layers(() -> studio.showLayer(layer, visible));
+            }
+
+            @Override
+            public void fade(int layer, int opacity) {
+                layers(() -> studio.fadeLayer(layer, opacity));
+            }
+
+            @Override
+            public void add() {
+                layers(studio::addLayer);
+            }
+
+            @Override
+            public void copy() {
+                layers(studio::copyLayer);
+            }
+
+            @Override
+            public void remove() {
+                layers(studio::removeLayer);
+            }
+
+            @Override
+            public void move(int by) {
+                layers(() -> studio.moveLayer(by));
+            }
+
+            @Override
+            public void merge() {
+                layers(studio::mergeDown);
+            }
+        };
+    }
+
 
     void crop() {
         attempt("Can't Crop", studio::crop);
@@ -469,15 +597,25 @@ final class FxPaintView extends BorderPane {
         void run() throws PaintException;
     }
 
-    private boolean write(Attempt save) {
-        boolean saved = tried("Can't Save", save);
+    /** Saving, which can have something to say about what the file doesn't keep. */
+    private interface Saving {
+        String save() throws PaintException;
+    }
+
+    private boolean write(Saving how) {
+        String[] notice = {""};
+        boolean saved = tried("Can't Save", () -> notice[0] = how.save());
         refresh();
+        if (saved && !notice[0].isEmpty()) {
+            dialogs.say(document.name(), notice[0]);
+        }
         return saved;
     }
 
     /** Something that puts another picture in place of this one. */
     private boolean attempt(String title, Attempt what) {
         drawing = false;
+        frames.stop();
         boolean done = tried(title, what);
         if (done) {
             canvas.resized();
@@ -506,13 +644,19 @@ final class FxPaintView extends BorderPane {
         slider.setDisable(!brush.tool().hasThickness());
         thickness.setDisable(!brush.tool().hasThickness());
         filled.setDisable(!brush.tool().canBeFilled());
+        matching.setVisible(brush.tool().canMatch());
+        matching.setManaged(brush.tool().canMatch());
+        filled.setVisible(!brush.tool().canMatch());
+        filled.setManaged(!brush.tool().canMatch());
         colour.setValue(Color.web(Colours.hex(brush.colour())));
         undo.setDisable(!studio.canUndo());
         redo.setDisable(!studio.canRedo());
         Area marked = studio.marked();
         crop.setDisable(marked.isEmpty());
         about.setText(document.describe() + (marked.isEmpty() ? "" : ". Marked: "
-                + Document.size(marked.width(), marked.height())));
+                + Document.size(marked.width(), marked.height())) + (studio.hint().isEmpty() ? "" : ". " + studio.hint()));
+        layers.refresh();
+        frames.refresh();
     }
 
     // ---- zooming ----------------------------------------------------------------------------

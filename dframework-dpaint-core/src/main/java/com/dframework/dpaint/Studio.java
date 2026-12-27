@@ -6,15 +6,19 @@ import java.awt.RenderingHints;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.Path2D;
 import java.awt.image.BufferedImage;
-import java.awt.image.DataBufferInt;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.Deque;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Set;
 
 /**
  * The picture that's open, and everything that's done to it. The screen passes on where the pointer is, in the picture's
  * own pixels: {@link #press}, {@link #drag}, then {@link #release} or {@link #cancel}. Each answers with the area to show
- * again, so a line or shape is seen as it's drawn. Use it from one thread.
+ * again, so a line or shape is seen as it's drawn. Drawing goes on one layer, in one frame. Use it from one thread.
  */
 public final class Studio {
 
@@ -22,30 +26,81 @@ public final class Studio {
     public static final int USUAL_WIDTH = 800;
     /** What a new picture's size is, until another is chosen. */
     public static final int USUAL_HEIGHT = 600;
-    /** The eraser's colour, and a new picture's. */
+    /** A new picture's colour, and what rubbing it out leaves. */
     public static final int PAPER = 0xFFFFFF;
     /** The most pixels kept for undo. The last change can always be undone. */
     private static final long MOST_KEPT = 60_000_000;
     /** Far enough outside any picture. */
     private static final double FAR = 30_000;
 
-    /** A change that can be undone: either part of the picture, or a whole one of another size. */
-    private static final class Change {
-        private final Tiles part;
-        private BufferedImage whole;
+    /** What's being worked on. */
+    private record State(Picture picture, int layer, int frame) {
+    }
 
-        Change(Tiles part, BufferedImage whole) {
-            this.part = part;
-            this.whole = whole;
+    /** What part of one layer, in one frame, was before. */
+    private record Part(int[] pixels, Tiles before) {
+    }
+
+    /** A change that can be undone: either to parts of one layer, or to what the picture is made of. */
+    private static final class Change {
+        private final int layer;
+        private final int frame;
+        private final List<Part> parts;
+        private State whole;
+        /** What makes the next change part of this one, or null if nothing does. */
+        private final Object like;
+        private final long size;
+
+        Change(int layer, int frame, List<Part> parts) {
+            this.layer = layer;
+            this.frame = frame;
+            this.parts = parts;
+            this.like = null;
+            this.size = parts.stream().mapToLong(part -> part.before().size()).sum();
         }
 
-        long size() {
-            return part != null ? part.size() : (long) whole.getWidth() * whole.getHeight();
+        Change(State whole, Object like, long size) {
+            this.layer = whole.layer();
+            this.frame = whole.frame();
+            this.parts = null;
+            this.whole = whole;
+            this.like = like;
+            this.size = size;
         }
     }
 
-    private BufferedImage image;
+    /** A part of the picture that has been picked up, or some words, still on the move. */
+    private static final class Floating {
+        private final BufferedImage drawn;
+        /** Where it was picked up from, or nowhere if it's words. */
+        private final Area hole;
+        private final Tiles before;
+        private int x;
+        private int y;
+        private Change change;
+
+        Floating(BufferedImage drawn, Area hole, Tiles before, int x, int y) {
+            this.drawn = drawn;
+            this.hole = hole;
+            this.before = before;
+            this.x = x;
+            this.y = y;
+        }
+
+        Area area() {
+            return new Area(x, y, drawn.getWidth(), drawn.getHeight());
+        }
+    }
+
+    private Picture picture;
+    private int layer;
+    private int frame;
+    /** The pixels of the layer that's being drawn on. */
     private int[] pixels;
+    /** What's seen: all the layers together. If there's only one, and it's plain, it's that. */
+    private BufferedImage image;
+    private boolean mixed;
+
     private final Deque<Change> undo = new ArrayDeque<>();
     private final Deque<Change> redo = new ArrayDeque<>();
     /** The last change when it was saved, or null if that was before any. */
@@ -55,46 +110,92 @@ public final class Studio {
 
     /** What's being drawn with, or null when nothing is. */
     private Brush brush;
+    private Ink ink;
     private Tiles drawing;
     private double startX;
     private double startY;
     private double lastX;
     private double lastY;
     private Area shape = Area.NONE;
+
+    /** What's marked, some of which can be outside the picture once it's been moved. */
     private Area marked = Area.NONE;
+    private boolean selecting;
+    private Floating floating;
+    /** Whether the marked part is being dragged, and where it was before that. */
+    private boolean moving;
+    private int fromX;
+    private int fromY;
+
+    private Filters filters = Filters.NONE;
+    private Tiles unfiltered;
 
     /** A blank picture of the usual size. */
     public Studio() {
-        show(blank(USUAL_WIDTH, USUAL_HEIGHT));
+        show(new State(Picture.of(blank(USUAL_WIDTH, USUAL_HEIGHT)), 0, 0));
     }
 
     private static BufferedImage blank(int width, int height) {
         BufferedImage blank = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
-        Arrays.fill(((DataBufferInt) blank.getRaster().getDataBuffer()).getData(), 0xFF000000 | PAPER);
+        Arrays.fill(Picture.pixels(blank), 0xFF000000 | PAPER);
         return blank;
     }
 
-    private void show(BufferedImage now) {
-        image = now;
-        pixels = ((DataBufferInt) now.getRaster().getDataBuffer()).getData();
+    private Area show(State now) {
+        picture = now.picture();
+        layer = Math.min(now.layer(), picture.layers().size() - 1);
+        frame = Math.min(now.frame(), picture.frames() - 1);
+        pixels = Picture.pixels(drawnOn());
         marked = Area.NONE;
+        floating = null;
+        moving = false;
         brush = null;
         drawing = null;
+        unfiltered = null;
+        boolean was = mixed;
+        mixed = picture.layers().size() > 1 || !picture.layers().getFirst().isPlain();
+        if (!mixed) {
+            image = drawnOn();
+        } else {
+            if (!was || image.getWidth() != width() || image.getHeight() != height()) {
+                image = new BufferedImage(width(), height(), BufferedImage.TYPE_INT_ARGB);
+            }
+            seen(all());
+        }
+        return all();
+    }
+
+    private BufferedImage drawnOn() {
+        return picture.layers().get(layer).picture(frame);
+    }
+
+    /** Brings what's seen up to date with the layers, here. */
+    private Area seen(Area changed) {
+        Area area = changed.within(width(), height());
+        if (mixed && !area.isEmpty()) {
+            picture.flatten(picture.layers(), frame, Picture.pixels(image), area);
+        }
+        return area;
     }
 
     // ---- the picture ------------------------------------------------------------------------
 
-    /** The picture. It changes as it's drawn on, and is another one after a crop or a scale. */
+    /** All the layers and frames. They change as they're drawn on. */
+    public Picture picture() {
+        return picture;
+    }
+
+    /** What's seen. It changes as it's drawn on, and is another one after a crop or a scale. */
     public BufferedImage image() {
         return image;
     }
 
     public int width() {
-        return image.getWidth();
+        return picture.width();
     }
 
     public int height() {
-        return image.getHeight();
+        return picture.height();
     }
 
     /** All of it. */
@@ -102,12 +203,15 @@ public final class Studio {
         return new Area(0, 0, width(), height());
     }
 
-    /** An area's pixels, row by row, each as alpha, red, green and blue. */
+    /** What's seen in an area, row by row, each pixel as alpha, red, green and blue. */
     public int[] pixels(Area area) {
-        Area part = area.within(width(), height());
+        return copy(Picture.pixels(image), area.within(width(), height()));
+    }
+
+    private int[] copy(int[] from, Area part) {
         int[] copy = new int[part.width() * part.height()];
         for (int row = 0; row < part.height(); row++) {
-            System.arraycopy(pixels, (part.y() + row) * width() + part.x(), copy, row * part.width(), part.width());
+            System.arraycopy(from, (part.y() + row) * width() + part.x(), copy, row * part.width(), part.width());
         }
         return copy;
     }
@@ -115,27 +219,20 @@ public final class Studio {
     /** Starts a blank picture. */
     public void start(int width, int height) throws PaintException {
         PictureFile.check(width, height);
-        begin(blank(width, height));
+        begin(Picture.of(blank(width, height)));
     }
 
     /** Puts a picture that's been opened in place of this one. */
     public void open(PictureFile.Opened opened) {
-        begin(opened.image());
+        begin(opened.picture());
     }
 
-    private void begin(BufferedImage picture) {
-        BufferedImage own = picture;
-        if (picture.getType() != BufferedImage.TYPE_INT_ARGB) {
-            own = new BufferedImage(picture.getWidth(), picture.getHeight(), BufferedImage.TYPE_INT_ARGB);
-            Graphics2D g = own.createGraphics();
-            g.drawImage(picture, 0, 0, null);
-            g.dispose();
-        }
+    private void begin(Picture now) {
         undo.clear();
         redo.clear();
         savedAt = null;
         savedKept = true;
-        show(own);
+        show(new State(now, now.layers().size() - 1, 0));
     }
 
     /** Whether it's changed since it was started, opened or saved. */
@@ -149,17 +246,45 @@ public final class Studio {
         savedKept = true;
     }
 
+    /** Something to know about where drawing goes, or empty. */
+    public String hint() {
+        Layer on = picture.layers().get(layer);
+        return !on.visible() ? on.name() + " is hidden, so it can't be changed."
+                : picture.frames() > 1 && !on.isAnimated() ? on.name() + " is there in every frame." : "";
+    }
+
+    private void checkVisible() throws PaintException {
+        if (!picture.layers().get(layer).visible()) {
+            throw new PaintException(hint() + " Show it first.");
+        }
+    }
+
     // ---- drawing ----------------------------------------------------------------------------
 
-    /** The pointer goes down here. */
+    /** The pointer goes down here. Nothing can be drawn on a hidden layer. */
     public Area press(Brush with, double x, double y) {
+        if (with.tool().canMove() && holds(x, y)) {
+            if (picture.layers().get(layer).visible()) {
+                brush = with;
+                startX = near(x);
+                startY = near(y);
+                moving = true;
+                fromX = marked.x();
+                fromY = marked.y();
+            }
+            return Area.NONE;
+        }
         Area again = cancel();
         brush = with;
         startX = lastX = near(x);
         startY = lastY = near(y);
         shape = Area.NONE;
-        if (with.tool() == Tool.CROP) {
-            marked = Area.NONE;
+        if (with.tool() == Tool.CROP || with.tool() == Tool.SELECT) {
+            selecting = with.tool() == Tool.SELECT;
+            return again;
+        }
+        if (with.tool() == Tool.TEXT || !picture.layers().get(layer).visible()) {
+            brush = null;
             return again;
         }
         drawing = new Tiles(width(), height());
@@ -168,7 +293,19 @@ public final class Studio {
             brush = null;
             return again.and(filled);
         }
+        ink = switch (with.tool()) {
+            case ERASER -> picture.layers().get(layer).paper() ? Ink.paint(PAPER) : Ink.clear();
+            case RECOLOUR -> Ink.recolour(with.colour(), with.matching() ? start() : null);
+            default -> Ink.paint(with.colour());
+        };
         return again.and(draw(startX, startY));
+    }
+
+    /** The pixel where the pointer went down, or null if that's outside the picture. */
+    private Integer start() {
+        int x = (int) Math.floor(startX);
+        int y = (int) Math.floor(startY);
+        return x < 0 || y < 0 || x >= width() || y >= height() ? null : (Integer) pixels[y * width() + x];
     }
 
     /** The pointer moves, still down, through these places: x, y, x, y and so on. */
@@ -176,8 +313,13 @@ public final class Studio {
         if (brush == null || places.length < 2) {
             return Area.NONE;
         }
-        if (brush.tool() != Tool.PENCIL && brush.tool() != Tool.ERASER) {
-            return draw(near(places[places.length - 2]), near(places[places.length - 1]));
+        double x = near(places[places.length - 2]);
+        double y = near(places[places.length - 1]);
+        if (moving) {
+            return moveTo(fromX + (int) (Math.floor(x) - Math.floor(startX)), fromY + (int) (Math.floor(y) - Math.floor(startY)));
+        }
+        if (brush.tool() != Tool.PENCIL && brush.tool() != Tool.ERASER && brush.tool() != Tool.RECOLOUR) {
+            return draw(x, y);
         }
         Area drawn = Area.NONE;
         for (int i = 0; i + 1 < places.length; i += 2) {
@@ -188,29 +330,45 @@ public final class Studio {
 
     /** The pointer comes up: what was drawn is now part of the picture. */
     public void release() {
-        if (brush != null && brush.tool() != Tool.CROP) {
+        if (moving) {
+            moving = false;
+            keepMove();
+        } else if (drawing != null) {
             commit();
         }
         brush = null;
         drawing = null;
     }
 
-    /** Forgets what's being drawn, or the part that's marked. */
+    /** Forgets what's being drawn or tried, and unmarks what's marked. What's been moved stays where it is. */
     public Area cancel() {
-        Area again = Area.NONE;
-        if (brush != null && drawing != null) {
-            again = drawing.swap(pixels);
+        Area again = marked.within(width(), height());
+        if (moving && floating != null) {
+            if (floating.change == null) {
+                again = again.and(floating.before.swap(pixels));
+            } else {
+                again = again.and(moveTo(fromX, fromY));
+            }
+        }
+        if (drawing != null) {
+            again = again.and(drawing.swap(pixels));
+        }
+        if (unfiltered != null) {
+            again = again.and(unfiltered.swap(pixels));
         }
         marked = Area.NONE;
+        floating = null;
+        moving = false;
         brush = null;
         drawing = null;
-        return again;
+        unfiltered = null;
+        return seen(again);
     }
 
     private void commit() {
         drawing.finish();
         if (drawing.differs(pixels)) {
-            did(new Change(drawing, null));
+            did(new Change(layer, frame, List.of(new Part(pixels, drawing))));
         }
         drawing = null;
     }
@@ -221,12 +379,11 @@ public final class Studio {
 
     private Area draw(double x, double y) {
         Area drawn = switch (brush.tool()) {
-            case PENCIL -> stroke(lastX, lastY, x, y, brush.colour());
-            case ERASER -> stroke(lastX, lastY, x, y, PAPER);
+            case PENCIL, ERASER, RECOLOUR -> stroke(lastX, lastY, x, y, ink);
             case LINE -> {
                 drawing.restore(pixels);
                 Area was = shape;
-                shape = stroke(startX, startY, x, y, brush.colour());
+                shape = stroke(startX, startY, x, y, ink);
                 yield was.and(shape);
             }
             case RECTANGLE, ELLIPSE -> {
@@ -235,19 +392,19 @@ public final class Studio {
                 shape = shape(Area.between(startX, startY, x, y));
                 yield was.and(shape);
             }
-            case CROP -> {
+            case CROP, SELECT -> {
                 marked = Area.between(startX, startY, x, y).within(width(), height());
                 yield Area.NONE;
             }
-            case FILL -> Area.NONE;
+            case FILL, TEXT -> Area.NONE;
         };
         lastX = x;
         lastY = y;
-        return drawn;
+        return seen(drawn);
     }
 
     /** A straight line with round ends. Each pixel is covered by how near its middle is. */
-    private Area stroke(double x1, double y1, double x2, double y2, int colour) {
+    private Area stroke(double x1, double y1, double x2, double y2, Ink ink) {
         // A line one pixel thick goes from the middle of one pixel to the middle of another, so that it's sharp.
         double shift = brush.thickness() == 1 ? 0.5 : 0;
         double ax = shift == 0 ? x1 : Math.floor(x1) + shift;
@@ -283,7 +440,7 @@ public final class Studio {
                 double away = Math.hypot(px - along * dx, py - along * dy);
                 int amount = (int) Math.round(255 * Math.clamp(reach - away, 0, 1));
                 if (amount > 0) {
-                    drawing.cover(pixels, x, y, amount, colour);
+                    drawing.cover(pixels, x, y, amount, ink);
                 }
             }
         }
@@ -299,7 +456,7 @@ public final class Studio {
         drawing.keep(pixels, area);
         int thick = brush.thickness();
         boolean solid = brush.filled() || 2 * thick >= Math.min(space.width(), space.height());
-        Graphics2D g = image.createGraphics();
+        Graphics2D g = drawnOn().createGraphics();
         g.setColor(new Color(brush.colour()));
         if (brush.tool() == Tool.RECTANGLE) {
             if (solid) {
@@ -326,55 +483,356 @@ public final class Studio {
     }
 
     private Area fill() {
-        int x = (int) Math.floor(startX);
-        int y = (int) Math.floor(startY);
-        if (x < 0 || y < 0 || x >= width() || y >= height()) {
-            return Area.NONE;
+        Integer from = start();
+        if (from == null || from == (0xFF000000 | brush.colour())) {
+            return Area.NONE;   // it's outside, or it's that colour already
         }
-        if (pixels[y * width() + x] == (0xFF000000 | brush.colour())) {
-            return Area.NONE;   // it's that colour already
-        }
-        Filler filler = new Filler(pixels, width(), height(), x, y);
+        Filler filler = new Filler(pixels, width(), height(), (int) Math.floor(startX), (int) Math.floor(startY));
         drawing.keep(pixels, filler.area());
         filler.fill(brush.colour());
         commit();
-        return filler.area();
+        return seen(filler.area());
+    }
+
+    // ---- a marked part ----------------------------------------------------------------------
+
+    /** The part that's marked, to keep or to move, or {@link Area#NONE}. */
+    public Area marked() {
+        return marked.within(width(), height());
+    }
+
+    /** Whether what's marked is to move or change, rather than to crop to. */
+    public boolean isSelection() {
+        return selecting && !marked.isEmpty();
+    }
+
+    /** Whether this place is in the part that can be moved. */
+    public boolean holds(double x, double y) {
+        return isSelection() && x >= marked.x() && y >= marked.y() && x < marked.x() + marked.width()
+                && y < marked.y() + marked.height();
+    }
+
+    private Area moveTo(int x, int y) {
+        if (floating == null) {
+            if (x == marked.x() && y == marked.y()) {
+                return Area.NONE;
+            }
+            BufferedImage part = new BufferedImage(marked.width(), marked.height(), BufferedImage.TYPE_INT_ARGB);
+            int[] copy = copy(pixels, marked);
+            System.arraycopy(copy, 0, Picture.pixels(part), 0, copy.length);
+            Tiles before = new Tiles(width(), height());
+            before.keep(pixels, marked);
+            floating = new Floating(part, marked, before, marked.x(), marked.y());
+        }
+        Area was = floating.area().within(width(), height()).and(floating.hole);
+        floating.x = Math.clamp(x, -(int) FAR, (int) FAR);
+        floating.y = Math.clamp(y, -(int) FAR, (int) FAR);
+        marked = floating.area();
+        return seen(was.and(putDown()));
+    }
+
+    /** Draws what's on the move where it is now, on the picture as it was before. */
+    private Area putDown() {
+        floating.before.restore(pixels);
+        empty(floating.hole);
+        Area here = floating.area().within(width(), height());
+        floating.before.keep(pixels, here);
+        int[] from = Picture.pixels(floating.drawn);
+        for (int y = here.y(); y < here.y() + here.height(); y++) {
+            for (int x = here.x(); x < here.x() + here.width(); x++) {
+                int top = from[(y - floating.y) * floating.drawn.getWidth() + x - floating.x];
+                int at = y * width() + x;
+                pixels[at] = Ink.over(pixels[at], top, top >>> 24);
+            }
+        }
+        return here;
+    }
+
+    private void empty(Area area) {
+        int nothing = picture.layers().get(layer).paper() ? 0xFF000000 | PAPER : 0;
+        for (int y = area.y(); y < area.y() + area.height(); y++) {
+            Arrays.fill(pixels, y * width() + area.x(), y * width() + area.x() + area.width(), nothing);
+        }
+    }
+
+    /** However often one part is moved, it's one change. */
+    private void keepMove() {
+        if (floating == null || floating.x == fromX && floating.y == fromY && floating.change != null) {
+            return;
+        }
+        if (floating.change == null) {
+            floating.change = new Change(layer, frame, List.of(new Part(pixels, floating.before)));
+            did(floating.change);
+        } else if (savedAt == floating.change) {
+            savedKept = false;   // what was saved had it somewhere else
+        }
+    }
+
+    /** Takes away what's in the marked part. */
+    public Area clear() throws PaintException {
+        checkVisible();
+        if (marked().isEmpty() || !selecting || brush != null) {
+            return Area.NONE;
+        }
+        Area again = marked();
+        if (floating != null) {
+            again = again.and(floating.hole);
+            floating.before.restore(pixels);
+            empty(floating.hole);
+            if (savedAt == floating.change) {
+                savedKept = false;
+            }
+        } else {
+            drawing = new Tiles(width(), height());
+            drawing.keep(pixels, again);
+            empty(again);
+            commit();
+        }
+        again = seen(again);
+        cancel();
+        return again;
+    }
+
+    /** Puts words on the picture, with their top left corner here. They can be moved until something else is done. */
+    public Area write(Words words, int colour, double x, double y) throws PaintException {
+        checkVisible();
+        BufferedImage drawn = words.draw(colour);
+        Area again = cancel();
+        selecting = true;
+        floating = new Floating(drawn, Area.NONE, new Tiles(width(), height()), (int) Math.floor(near(x)), (int) Math.floor(near(y)));
+        marked = floating.area();
+        again = again.and(seen(putDown()));
+        keepMove();
+        return again;
+    }
+
+    // ---- filters ----------------------------------------------------------------------------
+
+    /** Shows how the layer, or the marked part of it, looks with these, until {@link #keepFilters} or {@link #cancel}. */
+    public Area filter(Filters now) throws PaintException {
+        checkVisible();
+        if (brush != null) {
+            cancel();
+        }
+        Area area = marked().isEmpty() ? all() : marked();
+        if (unfiltered == null) {
+            floating = null;   // it stays where it is, as part of the picture
+            unfiltered = new Tiles(width(), height());
+            unfiltered.keep(pixels, area);
+        } else {
+            unfiltered.restore(pixels);
+        }
+        filters = now;
+        now.apply(pixels, width(), height(), area);
+        return seen(area);
+    }
+
+    /** Keeps what {@link #filter} shows, and does the same to the layer's other frames if asked. */
+    public void keepFilters(boolean everyFrame) {
+        if (unfiltered == null) {
+            return;
+        }
+        Area area = marked().isEmpty() ? all() : marked();
+        if (!filters.isNone()) {
+            List<Part> parts = new ArrayList<>(List.of(new Part(pixels, unfiltered)));
+            for (BufferedImage each : everyFrame ? picture.layers().get(layer).pictures() : List.<BufferedImage>of()) {
+                int[] other = Picture.pixels(each);
+                if (other != pixels) {
+                    Tiles before = new Tiles(width(), height());
+                    before.keep(other, area);
+                    filters.apply(other, width(), height(), area);
+                    parts.add(new Part(other, before));
+                }
+            }
+            did(new Change(layer, frame, List.copyOf(parts)));
+        }
+        unfiltered = null;
+    }
+
+    // ---- layers -----------------------------------------------------------------------------
+
+    /** Which layer is drawn on, counting from 0 at the bottom. */
+    public int layer() {
+        return layer;
+    }
+
+    /** Draws on this one from now on. */
+    public Area choose(int which) {
+        Area again = cancel();
+        layer = Math.clamp(which, 0, picture.layers().size() - 1);
+        pixels = Picture.pixels(drawnOn());
+        return again;
+    }
+
+    /** Adds an empty layer above this one. */
+    public Area addLayer() throws PaintException {
+        int number = picture.layers().size() + 1;
+        while (named("Layer " + number)) {
+            number++;
+        }
+        return add(new Layer("Layer " + number, true, 100, false,
+                List.of(new BufferedImage(width(), height(), BufferedImage.TYPE_INT_ARGB))));
+    }
+
+    private boolean named(String name) {
+        return picture.layers().stream().anyMatch(each -> each.name().equals(name));
+    }
+
+    /** Adds a copy of this layer, above it. */
+    public Area copyLayer() throws PaintException {
+        cancel();
+        Layer from = picture.layers().get(layer);
+        checkRoom(from.pictures().size());
+        return add(new Layer(from.name() + " copy", from.visible(), from.opacity(), false,
+                from.pictures().stream().map(each -> {
+                    BufferedImage copy = new BufferedImage(width(), height(), BufferedImage.TYPE_INT_ARGB);
+                    System.arraycopy(Picture.pixels(each), 0, Picture.pixels(copy), 0, width() * height());
+                    return copy;
+                }).toList()));
+    }
+
+    private void checkRoom(int pictures) throws PaintException {
+        if (picture.layers().size() >= Picture.MOST_LAYERS) {
+            throw new PaintException("A picture can have " + Picture.MOST_LAYERS + " layers at most.");
+        }
+        Picture.checkHeld(picture.held() + (long) pictures * width() * height());
+    }
+
+    private Area add(Layer added) throws PaintException {
+        checkRoom(added.pictures().size());
+        List<Layer> layers = new ArrayList<>(picture.layers());
+        layers.add(layer + 1, added);
+        return rebuild(picture.withLayers(layers), layer + 1, null);
+    }
+
+    /** Takes this layer away. */
+    public Area removeLayer() throws PaintException {
+        if (picture.layers().size() == 1) {
+            throw new PaintException("It's the only layer, and a picture needs one.");
+        }
+        List<Layer> layers = new ArrayList<>(picture.layers());
+        layers.remove(layer);
+        return rebuild(picture.withLayers(layers), Math.max(0, layer - 1), null);
+    }
+
+    /** Moves this layer up, or down if it's less than 0. */
+    public Area moveLayer(int by) {
+        int to = layer + Integer.signum(by);
+        if (to == layer || to < 0 || to >= picture.layers().size()) {
+            return Area.NONE;
+        }
+        List<Layer> layers = new ArrayList<>(picture.layers());
+        Collections.swap(layers, layer, to);
+        return rebuild(picture.withLayers(layers), to, null);
+    }
+
+    /** Makes this layer and the one below it into one, which looks the same. */
+    public Area mergeDown() throws PaintException {
+        if (layer == 0) {
+            throw new PaintException("There's no layer below this one.");
+        }
+        Layer below = picture.layers().get(layer - 1);
+        Layer above = picture.layers().get(layer);
+        if (!below.visible() || !above.visible()) {
+            throw new PaintException("One of the two layers is hidden. Show them both first.");
+        }
+        cancel();
+        List<BufferedImage> merged = new ArrayList<>();
+        for (int i = 0; i < Math.max(below.pictures().size(), above.pictures().size()); i++) {
+            BufferedImage one = new BufferedImage(width(), height(), BufferedImage.TYPE_INT_ARGB);
+            picture.flatten(List.of(below, above), i, Picture.pixels(one), all());
+            merged.add(one);
+        }
+        List<Layer> layers = new ArrayList<>(picture.layers());
+        layers.remove(layer);
+        layers.set(layer - 1, new Layer(below.name(), true, 100, below.paper() && below.opacity() == 100, merged));
+        return rebuild(picture.withLayers(layers), layer - 1, null);
+    }
+
+    public Area nameLayer(int which, String name) {
+        return change(which, picture.layers().get(which).withName(name), "name " + which);
+    }
+
+    public Area showLayer(int which, boolean visible) {
+        return change(which, picture.layers().get(which).withVisible(visible), "show " + which);
+    }
+
+    /** As a percentage. Changing it again straight away is the same change. */
+    public Area fadeLayer(int which, int opacity) {
+        return change(which, picture.layers().get(which).withOpacity(opacity), "fade " + which);
+    }
+
+    private Area change(int which, Layer now, Object like) {
+        if (now.equals(picture.layers().get(which))) {
+            return Area.NONE;
+        }
+        List<Layer> layers = new ArrayList<>(picture.layers());
+        layers.set(which, now);
+        return rebuild(picture.withLayers(layers), layer, like);
+    }
+
+    private Area rebuild(Picture now, int which, Object like) {
+        cancel();
+        Change last = undo.peek();
+        if (like == null || last == null || !like.equals(last.like) || last == savedAt || !redo.isEmpty()) {
+            Set<BufferedImage> kept = Collections.newSetFromMap(new IdentityHashMap<>());
+            now.layers().forEach(each -> kept.addAll(each.pictures()));
+            long gone = picture.layers().stream().flatMap(each -> each.pictures().stream()).filter(each -> !kept.contains(each))
+                    .count();
+            did(new Change(new State(picture, layer, frame), like, gone * width() * height()));
+        }
+        return show(new State(now, which, frame));
+    }
+
+    // ---- frames -----------------------------------------------------------------------------
+
+    /** Which frame is seen, counting from 0. */
+    public int frame() {
+        return frame;
+    }
+
+    /** Shows this frame. After the last comes the first again. */
+    public Area showFrame(int which) {
+        cancel();
+        return show(new State(picture, layer, Math.floorMod(which, picture.frames())));
     }
 
     // ---- the whole picture ------------------------------------------------------------------
 
-    /** The part that's marked to keep, or {@link Area#NONE}. */
-    public Area marked() {
-        return marked;
-    }
-
-    /** Keeps only the marked part. */
+    /** Keeps only the marked part, of every layer and frame. */
     public Area crop() throws PaintException {
-        Area keep = marked;
+        Area keep = marked();
         if (keep.isEmpty()) {
             throw new PaintException("Mark the part to keep first: choose Crop, and drag across the picture.");
         }
         cancel();
-        BufferedImage part = new BufferedImage(keep.width(), keep.height(), BufferedImage.TYPE_INT_ARGB);
-        int[] to = ((DataBufferInt) part.getRaster().getDataBuffer()).getData();
-        System.arraycopy(pixels(keep), 0, to, 0, to.length);
-        return replace(part);
+        return rebuild(picture.each(keep.width(), keep.height(), each -> {
+            BufferedImage part = new BufferedImage(keep.width(), keep.height(), BufferedImage.TYPE_INT_ARGB);
+            int[] copy = copy(Picture.pixels(each), keep);
+            System.arraycopy(copy, 0, Picture.pixels(part), 0, copy.length);
+            return part;
+        }), layer, null);
     }
 
     /** Makes the picture this size, smoothly. */
     public Area scale(int width, int height) throws PaintException {
         PictureFile.check(width, height);
+        Picture.checkHeld(picture.held() / width() / height() * width * height);
         cancel();
         if (width == width() && height == height()) {
             return Area.NONE;
         }
+        return rebuild(picture.each(width, height, each -> scaled(each, width, height)), layer, null);
+    }
+
+    private static BufferedImage scaled(BufferedImage from, int width, int height) {
         // Halving first, as often as it takes, counts every pixel. One big step would skip some.
-        BufferedImage now = image;
+        BufferedImage now = from;
         while (now.getWidth() > 2 * width || now.getHeight() > 2 * height) {
             now = resized(now, Math.max(width, (now.getWidth() + 1) / 2), Math.max(height, (now.getHeight() + 1) / 2),
                     BufferedImage.TYPE_INT_ARGB_PRE, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
         }
-        return replace(resized(now, width, height, BufferedImage.TYPE_INT_ARGB, RenderingHints.VALUE_INTERPOLATION_BICUBIC));
+        return resized(now, width, height, BufferedImage.TYPE_INT_ARGB, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
     }
 
     private static BufferedImage resized(BufferedImage from, int width, int height, int type, Object how) {
@@ -387,12 +845,6 @@ public final class Studio {
         return to;
     }
 
-    private Area replace(BufferedImage with) {
-        did(new Change(null, image));
-        show(with);
-        return all();
-    }
-
     // ---- undo and redo ----------------------------------------------------------------------
 
     private void did(Change change) {
@@ -401,10 +853,10 @@ public final class Studio {
         }
         redo.clear();
         undo.push(change);
-        long kept = undo.stream().mapToLong(Change::size).sum();
+        long kept = undo.stream().mapToLong(each -> each.size).sum();
         while (kept > MOST_KEPT && undo.size() > 1) {
             Change oldest = undo.removeLast();
-            kept -= oldest.size();
+            kept -= oldest.size;
             if (savedAt == null) {
                 savedKept = false;   // it was saved before a change that can no longer be undone
             } else if (savedAt == oldest) {
@@ -438,12 +890,19 @@ public final class Studio {
             return again;
         }
         to.push(change);
-        if (change.part != null) {
-            return again.and(change.part.swap(pixels));
+        if (change.parts == null) {
+            State now = new State(picture, layer, frame);
+            show(change.whole);
+            change.whole = now;
+            return all();
         }
-        BufferedImage now = image;
-        show(change.whole);
-        change.whole = now;
-        return all();
+        Area area = Area.NONE;
+        for (Part part : change.parts) {
+            area = area.and(part.before().swap(part.pixels()));
+        }
+        if (layer != change.layer || frame != change.frame) {   // so that what's changed is seen
+            return show(new State(picture, change.layer, change.frame));
+        }
+        return again.and(seen(area));
     }
 }
