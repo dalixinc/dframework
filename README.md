@@ -469,7 +469,7 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   and plugins name theirs with `iconId()`. Both Master Studios have it under
   *Theme › Icon Set*.
 - **`DFramework.version()`**: the library's version, stamped by the build
-  from `gradle.properties` (now 4.4.33). Both Master Studios show it at the right of
+  from `gradle.properties` (now 4.4.34). Both Master Studios show it at the right of
   the status bar, and so does DFramework Web's and in *Help › About DFramework*.
 
 ## DFramework Web
@@ -489,7 +489,7 @@ It needs [Node.js](https://nodejs.org/) 24 or 26 (long-term support; not 25). Fr
 ```sh
 cd web
 npm ci            # installs what package-lock.json lists
-npm test          # 290 tests
+npm test          # 292 tests
 npm run build     # makes web/dist, plain files any web server can serve
 ```
 

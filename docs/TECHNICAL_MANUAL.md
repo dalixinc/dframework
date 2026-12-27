@@ -533,8 +533,9 @@ third-party dependencies, so the Kunststoff problem doesn't arise there.
   JavaFX Master Studio that starts again, 4.4.28 a menu of things to ask the AI
   in Certificate Inspector, 4.4.29 State of Play brought up to date,
   4.4.30 the two demos renamed Master Studio, 4.4.31 DScribbler, a note
-  program for Swing and JavaFX, 4.4.32 pictures in DScribbler, and 4.4.33
-  DScribbler for the web. (4.4.30 and 4.4.31 were set together, and so were
+  program for Swing and JavaFX, 4.4.32 pictures in DScribbler, 4.4.33
+  DScribbler for the web, and 4.4.34 Kunststoff on every Swing App Deck's
+  Theme menu and the Dark switch on the web App Decks. (4.4.30 and 4.4.31 were set together, and so were
   4.4.32 and 4.4.33, so no build says 4.4.30 or 4.4.32.)
   `-SNAPSHOT` isn't used while the library is only built from source.
 
@@ -4423,8 +4424,8 @@ notes, through the same `Notes`. `web/src/dscribbler/` is the browser's side.
 
 ## 7. Testing strategy
 
-**1544 tests**, all run by `./gradlew build`, at home and on GitHub.
-DFramework Web has 290 more of its own, run by `npm test` in `web/` with
+**1546 tests**, all run by `./gradlew build`, at home and on GitHub.
+DFramework Web has 292 more of its own, run by `npm test` in `web/` with
 Vitest and jsdom.
 
 ### Checks on GitHub

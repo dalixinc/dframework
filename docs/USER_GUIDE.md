@@ -4715,7 +4715,7 @@ Local as well.
 
 ### Tests
 
-`npm test` in `web/` runs its 290 tests. GitHub runs `npm ci`, `npm test` and
+`npm test` in `web/` runs its 292 tests. GitHub runs `npm ci`, `npm test` and
 `npm run build` too, as the **web** check, when a pull request changes `web/`,
 Erin's icons or `applets/`.
 
