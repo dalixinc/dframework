@@ -85,7 +85,7 @@ describe('DScribbler', () => {
     const { api, pages } = server();
     render(<DScribblerApp api={api} />);
     expect(await screen.findByDisplayValue('First')).toBeTruthy();
-    expect(within(text()).getByRole('img').getAttribute('src')).toBe(`picture/${ONE}/p1-picture-1.gif`);
+    expect((await within(text()).findByRole('img')).getAttribute('src')).toBe(`picture/${ONE}/p1-picture-1.gif`);
     expect(readText(text())).toBe(pages[ONE].text);
     type('new words');
     await waitFor(() => expect(pages[ONE].text).toBe('new words'), { timeout: 2000 });
