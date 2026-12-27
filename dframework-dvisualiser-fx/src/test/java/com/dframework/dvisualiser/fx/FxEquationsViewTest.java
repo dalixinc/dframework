@@ -10,6 +10,7 @@ import com.dframework.dvisualiser.Palette;
 import com.dframework.dvisualiser.Range;
 import com.dframework.fx.plugin.FxPluginHost;
 import com.dframework.fx.plugin.FxPluginPane;
+import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
@@ -105,16 +106,43 @@ class FxEquationsViewTest {
     }
 
     @Test
-    void theRangeCanBeTypedOrLeftToBeChosen() throws Exception {
+    void theRangesCanBeTypedOrLeftToBeChosen() throws Exception {
         onFx(() -> {
-            view.from.setText("0");
-            assertThat(view.rangeProblem.isVisible()).isTrue();
-            view.to.setText("3");
-            assertThat(view.rangeProblem.isVisible()).isFalse();
-            assertThat(view.graph.x()).isEqualTo(new Range(0, 3));
-            view.from.setText("");
-            view.to.setText("");
+            Range chosen = view.graph.y();
+            view.x.from.getEditor().setText("0");
+            assertThat(view.x.problem.isVisible()).isTrue();
+            view.x.to.getEditor().setText("pi");
+            assertThat(view.x.problem.isVisible()).isFalse();
+            assertThat(view.graph.x()).isEqualTo(new Range(0, Math.PI));
+            view.y.from.getEditor().setText("3");
+            view.y.to.getEditor().setText("2");
+            assertThat(view.y.problem.getText()).contains("less than");
+            view.y.to.getEditor().setText("5");
+            assertThat(view.y.problem.isVisible()).isFalse();
+            assertThat(view.graph.y()).isEqualTo(new Range(3, 5));
+            for (var end : List.of(view.x.from, view.x.to, view.y.from, view.y.to)) {
+                end.getEditor().setText("");
+            }
             assertThat(view.graph.x()).isEqualTo(new Range(-10, 10));
+            assertThat(view.graph.y()).isEqualTo(chosen);
+        });
+    }
+
+    @Test
+    void theArrowsMoveTheEndsAndDrawTheGraphAgain() throws Exception {
+        onFx(() -> {
+            view.x.to.increment();
+            assertThat(view.graph.x()).isEqualTo(new Range(-10, 11));
+            view.x.to.increment();
+            view.x.from.decrement();
+            assertThat(view.graph.x()).isEqualTo(new Range(-12, 12));
+            assertThat(view.x.from.getEditor().getText()).isEqualTo("-12");
+            view.x.to.getEditor().setText("");
+            view.x.to.increment();
+            assertThat(view.x.to.getEditor().getText()).as("empty again, then from the graph's").isEqualTo("11");
+            view.y.to.decrement();
+            assertThat(view.graph.y().to()).as("down to a round number").isEqualTo(150);
+            assertThat(view.y.problem.isVisible()).isFalse();
         });
     }
 

@@ -13,6 +13,7 @@ import com.dframework.swing.theme.DTheme;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.image.BufferedImage;
+import java.util.List;
 import java.util.UUID;
 import java.util.prefs.Preferences;
 import javax.swing.JTextArea;
@@ -84,17 +85,45 @@ class EquationsViewTest {
     }
 
     @Test
-    void theRangeCanBeTypedOrLeftToBeChosen() throws Exception {
+    void theRangesCanBeTypedOrLeftToBeChosen() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
             EquationsView view = view();
-            view.from.setText("0");
-            assertThat(view.rangeProblem.isVisible()).isTrue();
-            view.to.setText("3");
-            assertThat(view.rangeProblem.isVisible()).isFalse();
-            assertThat(view.graph.x()).isEqualTo(new Range(0, 3));
-            view.from.setText("");
-            view.to.setText("");
+            Range chosen = view.graph.y();
+            EquationsView.box(view.x.from).setText("0");
+            assertThat(view.x.problem.isVisible()).isTrue();
+            EquationsView.box(view.x.to).setText("pi");
+            assertThat(view.x.problem.isVisible()).isFalse();
+            assertThat(view.graph.x()).isEqualTo(new Range(0, Math.PI));
+            EquationsView.box(view.y.from).setText("3");
+            EquationsView.box(view.y.to).setText("2");
+            assertThat(view.y.problem.getText()).contains("less than");
+            EquationsView.box(view.y.to).setText("5");
+            assertThat(view.y.problem.isVisible()).isFalse();
+            assertThat(view.graph.y()).isEqualTo(new Range(3, 5));
+            for (var end : List.of(view.x.from, view.x.to, view.y.from, view.y.to)) {
+                EquationsView.box(end).setText("");
+            }
             assertThat(view.graph.x()).isEqualTo(new Range(-10, 10));
+            assertThat(view.graph.y()).isEqualTo(chosen);
+        });
+    }
+
+    @Test
+    void theArrowsMoveTheEndsAndDrawTheGraphAgain() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            EquationsView view = view();
+            view.x.to.setValue(view.x.to.getNextValue());
+            assertThat(view.graph.x()).isEqualTo(new Range(-10, 11));
+            view.x.to.setValue(view.x.to.getNextValue());
+            view.x.from.setValue(view.x.from.getPreviousValue());
+            assertThat(view.graph.x()).isEqualTo(new Range(-12, 12));
+            assertThat(EquationsView.box(view.x.from).getText()).isEqualTo("-12");
+            EquationsView.box(view.x.to).setText("");
+            view.x.to.setValue(view.x.to.getNextValue());
+            assertThat(EquationsView.box(view.x.to).getText()).as("empty again, then from the graph's").isEqualTo("11");
+            view.y.to.setValue(view.y.to.getPreviousValue());
+            assertThat(view.graph.y().to()).as("down to a round number").isEqualTo(150);
+            assertThat(view.y.problem.isVisible()).isFalse();
         });
     }
 

@@ -8,15 +8,17 @@ import java.util.SortedSet;
 import java.util.TreeSet;
 
 /**
- * What's on DVisualiser's screen: the equations one under another, the values of their letters, and the range of x. The
- * Swing and JavaFX Cartridges show it and tell it what's typed, and a web version can do the same. Use it from one thread.
+ * What's on DVisualiser's screen: the equations one under another, the values of their letters, and the ranges of x and
+ * y. The Swing and JavaFX Cartridges and the web server tell it what's typed and show what it says. Use it from one thread.
  */
 public final class Sheet {
 
     /** What a letter is worth until it's given a value. */
     private static final double USUAL_VALUE = 1;
-    /** Further from zero than this, the numbers on the axis run out of digits. */
-    private static final double FURTHEST = 1e9;
+    /** Further from zero than this, there's no telling the places along x apart. */
+    private static final double FURTHEST_X = 1e9;
+    /** Curves grow fast, so y can go much further: x^3 is 1e27 at the end of x. */
+    private static final double FURTHEST_Y = 1e100;
 
     /** One equation, as it's typed, with its colour. */
     public final class Line {
@@ -79,13 +81,12 @@ public final class Sheet {
     }
 
     private static final String NOWHERE = "It has no value anywhere in this range of x.";
+    private static final String OUTSIDE = "All of it is above or below this range of y.";
 
     private final List<Line> lines = new ArrayList<>();
     private final Map<String, Value> values = new LinkedHashMap<>();
-    private String from = "";
-    private String to = "";
-    private Range range;
-    private String rangeProblem = "";
+    private final Bounds x = new Bounds(FURTHEST_X);
+    private final Bounds y = new Bounds(FURTHEST_Y);
 
     /** An empty one. */
     public Sheet() {
@@ -103,7 +104,12 @@ public final class Sheet {
         while (colour < Palette.size() && taken(colour)) {
             colour++;
         }
-        Line line = new Line(text, colour < Palette.size() ? colour : lines.size() % Palette.size());
+        return add(text, colour < Palette.size() ? colour : lines.size() % Palette.size());
+    }
+
+    /** Adds an equation at the end, in this colour of the {@link Palette}. */
+    public Line add(String text, int colour) {
+        Line line = new Line(text, Math.floorMod(colour, Palette.size()));
         lines.add(line);
         return line;
     }
@@ -149,47 +155,14 @@ public final class Sheet {
         return values.computeIfAbsent(letter, any -> new Value());
     }
 
-    public String from() {
-        return from;
+    /** The range of x. */
+    public Bounds x() {
+        return x;
     }
 
-    public String to() {
-        return to;
-    }
-
-    /** Sets the range of x as it's typed. With both ends empty, the graph chooses one that shows the curves. */
-    public void setRange(String fromTyped, String toTyped) {
-        from = fromTyped;
-        to = toTyped;
-        range = null;
-        rangeProblem = "";
-        if (from.isBlank() && to.isBlank()) {
-            return;
-        }
-        if (from.isBlank() || to.isBlank()) {
-            rangeProblem = "Type both ends, or neither to have the range chosen.";
-            return;
-        }
-        try {
-            double low = Equation.number(from);
-            double high = Equation.number(to);
-            if (low >= high) {
-                rangeProblem = "The first number has to be less than the second.";
-            } else if (Math.abs(low) > FURTHEST || Math.abs(high) > FURTHEST) {
-                rangeProblem = "That's too far from zero to draw.";
-            } else if (high - low < 1e-9 * Math.max(1, Math.max(Math.abs(low), Math.abs(high)))) {
-                rangeProblem = "Those are too close together to draw.";
-            } else {
-                range = new Range(low, high);
-            }
-        } catch (EquationException e) {
-            rangeProblem = e.getMessage();
-        }
-    }
-
-    /** What's wrong with the range that's typed, or empty. Until it's right, the graph chooses one. */
-    public String rangeProblem() {
-        return rangeProblem;
+    /** The range of y. */
+    public Bounds y() {
+        return y;
     }
 
     /** Works out the graph of what's here now, and notes beside an equation if there's nothing of it to see. */
@@ -197,11 +170,15 @@ public final class Sheet {
         List<Line> drawn = lines.stream().filter(line -> line.shown && line.equation != null).toList();
         Map<String, Double> numbers = new LinkedHashMap<>();
         letters().forEach(letter -> numbers.put(letter, value(letter).number));
-        Graph graph = Graph.of(drawn.stream().map(line -> new Graph.Plot(line.equation, line.colour)).toList(), numbers, range);
+        Graph graph = Graph.of(drawn.stream().map(line -> new Graph.Plot(line.equation, line.colour)).toList(), numbers,
+                x.range(), y.range());
         lines.stream().filter(line -> line.equation != null).forEach(line -> line.problem = "");
         for (int i = 0; i < drawn.size(); i++) {
-            if (graph.curves().get(i).pieces().isEmpty()) {
+            Curve curve = graph.curves().get(i);
+            if (curve.pieces().isEmpty()) {
                 drawn.get(i).problem = NOWHERE;
+            } else if (!curve.reaches(graph.y())) {
+                drawn.get(i).problem = OUTSIDE;
             }
         }
         return graph;

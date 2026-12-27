@@ -17,7 +17,7 @@ class GraphTest {
         for (String equation : equations) {
             plots.add(new Graph.Plot(Equation.read(equation), plots.size()));
         }
-        return Graph.of(plots, Map.of(), x);
+        return Graph.of(plots, Map.of(), x, null);
     }
 
     private static List<Curve.Piece> pieces(Range x, String equation) throws EquationException {
@@ -73,6 +73,17 @@ class GraphTest {
         assertThat(pieces(new Range(-1000, 1000), "x^3")).hasSize(1);
         assertThat(pieces(x, "abs(1000x)")).hasSize(1);
         assertThat(pieces(x, "sqrt(-1)")).isEmpty();
+    }
+
+    @Test
+    void aJumpIsStillOneWhateverTheRangeOfY() throws Exception {
+        for (Range y : new Range[] {new Range(-1000, 1000), new Range(-0.5, 0.5), new Range(1, 1.5)}) {
+            Graph step = Graph.of(List.of(new Graph.Plot(Equation.read("abs(x)/x"), 0)), Map.of(), new Range(-10, 10), y);
+            assertThat(step.y()).isEqualTo(y);
+            assertThat(step.curves().get(0).pieces()).as(y.toString()).hasSize(2);
+            Graph steep = Graph.of(List.of(new Graph.Plot(Equation.read("x^3"), 0)), Map.of(), new Range(-100, 100), y);
+            assertThat(steep.curves().get(0).pieces()).as(y.toString()).hasSize(1);
+        }
     }
 
     @Test

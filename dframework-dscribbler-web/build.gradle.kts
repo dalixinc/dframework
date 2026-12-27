@@ -22,7 +22,7 @@ distributions.main {
     contents {
         from(rootProject.layout.projectDirectory.dir("web/dist")) {
             into("site")
-            exclude("index.html", "tracker/**", "applets/**")
+            exclude("index.html", "tracker/**", "dvisualiser/**", "applets/**")
         }
     }
 }

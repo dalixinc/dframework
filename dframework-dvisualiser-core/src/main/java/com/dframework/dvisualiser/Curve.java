@@ -1,5 +1,6 @@
 package com.dframework.dvisualiser;
 
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -11,6 +12,12 @@ import java.util.List;
  *     has no value anywhere in the range
  */
 public record Curve(String text, int colour, List<Piece> pieces) {
+
+    /** Whether any of it is in this range of y. */
+    boolean reaches(Range y) {
+        return pieces.stream().anyMatch(piece -> Arrays.stream(piece.ys()).min().orElseThrow() <= y.to()
+                && Arrays.stream(piece.ys()).max().orElseThrow() >= y.from());
+    }
 
     /** A line through these points, from left to right, in the graph's own units. */
     public record Piece(double[] xs, double[] ys) {

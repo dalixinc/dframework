@@ -1,7 +1,9 @@
 package com.dframework.dvisualiser.fx;
 
+import com.dframework.dvisualiser.Bounds;
 import com.dframework.dvisualiser.Graph;
 import com.dframework.dvisualiser.Palette;
+import com.dframework.dvisualiser.Range;
 import com.dframework.dvisualiser.Sheet;
 import com.dframework.fx.FxIcons;
 import java.util.ArrayList;
@@ -9,6 +11,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -18,6 +21,8 @@ import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.Spinner;
+import javafx.scene.control.SpinnerValueFactory;
 import javafx.scene.control.SplitPane;
 import javafx.scene.control.TextField;
 import javafx.scene.control.Tooltip;
@@ -28,6 +33,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Rectangle;
+import javafx.util.converter.DefaultStringConverter;
 
 /** The equations, their letters and the range on the left, and their graph on the right. It's drawn again as you type. */
 final class FxEquationsView extends BorderPane {
@@ -96,6 +102,82 @@ final class FxEquationsView extends BorderPane {
         }
     }
 
+    /** An axis's range: a spinner for each end, and what's wrong with them. */
+    final class RangeRow extends VBox {
+        final Spinner<String> from;
+        final Spinner<String> to;
+        final Label problem = problem();
+        private final Bounds bounds;
+        private final Supplier<Range> shown;
+        private boolean setting;
+
+        /** @param shown this axis's range on the graph now */
+        RangeRow(Bounds bounds, String axis, Supplier<Range> shown) {
+            super(4);
+            this.bounds = bounds;
+            this.shown = shown;
+            from = spinner("Lowest " + axis, true);
+            to = spinner("Highest " + axis, false);
+            Label fromLabel = new Label("From");
+            Label toLabel = new Label("to");
+            fromLabel.setMinWidth(Region.USE_PREF_SIZE);
+            toLabel.setMinWidth(Region.USE_PREF_SIZE);
+            HBox boxes = new HBox(6, fromLabel, from, toLabel, to);
+            boxes.setAlignment(Pos.CENTER_LEFT);
+            getChildren().addAll(boxes, problem);
+        }
+
+        /** The box takes anything that comes to a number, or nothing. The sheet reads it, not the spinner. */
+        private Spinner<String> spinner(String name, boolean low) {
+            SpinnerValueFactory<String> arrows = new SpinnerValueFactory<>() {
+                @Override
+                public void decrement(int presses) {
+                    press(low, false);
+                }
+
+                @Override
+                public void increment(int presses) {
+                    press(low, true);
+                }
+            };
+            arrows.setConverter(new DefaultStringConverter());
+            arrows.setValue("");
+            Spinner<String> spinner = new Spinner<>(arrows);
+            spinner.setEditable(true);
+            spinner.setAccessibleText(name);
+            spinner.getEditor().setAccessibleText(name);
+            spinner.getEditor().setPromptText("auto");
+            spinner.getEditor().setPrefColumnCount(3);
+            spinner.getEditor().setStyle("-fx-padding: 6 2 6 6;");   // room for -1200000
+            spinner.getEditor().textProperty().addListener((o, was, now) -> typed());
+            spinner.setMinWidth(60);
+            spinner.setMaxWidth(Double.MAX_VALUE);
+            HBox.setHgrow(spinner, Priority.ALWAYS);
+            return spinner;
+        }
+
+        private void press(boolean low, boolean up) {
+            bounds.press(low, up, shown.get());
+            setting = true;
+            put(from, bounds.from());
+            put(to, bounds.to());
+            setting = false;
+            refresh();
+        }
+
+        private static void put(Spinner<String> spinner, String text) {
+            spinner.getValueFactory().setValue(text);
+            spinner.getEditor().setText(text);
+        }
+
+        private void typed() {
+            if (!setting) {
+                bounds.set(from.getEditor().getText(), to.getEditor().getText());
+                refresh();
+            }
+        }
+    }
+
     /** The graph, on a canvas the size of the space it's given. */
     private final class Picture extends Region {
         private final Canvas canvas = new Canvas();
@@ -132,9 +214,8 @@ final class FxEquationsView extends BorderPane {
     private final Sheet sheet;
     final List<Row> rows = new ArrayList<>();
     final Map<String, LetterRow> letters = new LinkedHashMap<>();
-    final TextField from;
-    final TextField to;
-    final Label rangeProblem = problem();
+    final RangeRow x;
+    final RangeRow y;
     final Button add;
     private final VBox rowsBox = new VBox(6);
     private final VBox lettersBox = new VBox(6);
@@ -151,36 +232,25 @@ final class FxEquationsView extends BorderPane {
         HBox head = new HBox(heading("Equations"), space, add);
         head.setAlignment(Pos.CENTER_LEFT);
 
-        from = field("", "Lowest x", typed -> setRange());
-        to = field("", "Highest x", typed -> setRange());
-        from.setPromptText("auto");
-        to.setPromptText("auto");
-        from.setPrefColumnCount(5);
-        to.setPrefColumnCount(5);
-        HBox.setHgrow(from, Priority.ALWAYS);
-        HBox.setHgrow(to, Priority.ALWAYS);
-        Label fromLabel = new Label("From");
-        Label toLabel = new Label("to");
-        fromLabel.setMinWidth(Region.USE_PREF_SIZE);
-        toLabel.setMinWidth(Region.USE_PREF_SIZE);
-        HBox range = new HBox(6, fromLabel, from, toLabel, to);
-        range.setAlignment(Pos.CENTER_LEFT);
-        Label hint = new Label("Leave both empty for a range that shows the curves.");
+        x = new RangeRow(sheet.x(), "x", () -> graph.x());
+        y = new RangeRow(sheet.y(), "y", () -> graph.y());
+        Label hint = new Label("Leave both ends empty for a range that shows the curves.");
         hint.setWrapText(true);
         hint.setMinHeight(Region.USE_PREF_SIZE);
 
-        VBox column = new VBox(8, head, rowsBox, lettersHeading, lettersBox, heading("Range of x"), range, rangeProblem, hint);
+        VBox column = new VBox(8, head, rowsBox, lettersHeading, lettersBox, heading("Range of x"), x,
+                heading("Range of y"), y, hint);
         column.setPadding(new Insets(10));
         left = new ScrollPane(column);
         left.setFitToWidth(true);
         left.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
         left.setMinWidth(200);
-        left.setPrefWidth(290);
+        left.setPrefWidth(310);
         left.setStyle("-fx-background-color: transparent;");
         picture.setAccessibleText("Graph");
         SplitPane split = new SplitPane(left, picture);
         SplitPane.setResizableWithParent(left, false);
-        split.setDividerPositions(0.33);
+        split.setDividerPositions(0.37);
         split.setStyle("-fx-background-color: transparent; -fx-padding: 0;");
         setCenter(split);
 
@@ -206,14 +276,9 @@ final class FxEquationsView extends BorderPane {
         });
     }
 
-    /** Puts the cursor in the range. */
-    void chooseRange() {
-        from.requestFocus();
-    }
-
-    private void setRange() {
-        sheet.setRange(from.getText(), to.getText());
-        refresh();
+    /** Puts the cursor in this range. */
+    void choose(RangeRow range) {
+        range.from.getEditor().requestFocus();
     }
 
     /** Works the graph out again, and shows what's wrong beside each thing that is. */
@@ -230,7 +295,8 @@ final class FxEquationsView extends BorderPane {
         show(lettersHeading, !letters.isEmpty());
         show(lettersBox, !letters.isEmpty());
         letters.forEach((letter, row) -> say(row.problem, sheet.letterProblem(letter)));
-        say(rangeProblem, sheet.rangeProblem());
+        say(x.problem, sheet.x().problem());
+        say(y.problem, sheet.y().problem());
         picture.draw();
     }
 

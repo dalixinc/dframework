@@ -59,17 +59,20 @@ class DeckScreenTest {
     }
 
     @Test
-    void dvisualiserStartsInItsOwnProcess() throws Exception {
+    void dvisualiserStartsInItsOwnProcessOrInTheBrowser() throws Exception {
         System.setProperty(DeckScreen.DVISUALISER.property(), "dvisualiser.jar");
+        System.setProperty(DeckScreen.DVISUALISER_WEB.property(), "dvisualiser-web.jar");
         try {
             SwingUtilities.invokeAndWait(() -> {
-                DeckScreen screen = new DeckScreen(DeckScreen.DVISUALISER, DeckScreen.DVISUALISER_INTRO, "processes");
+                DeckScreen screen = new DeckScreen(DeckScreen.DVISUALISER, DeckScreen.DVISUALISER_WEB,
+                        DeckScreen.DVISUALISER_INTRO, "processes");
                 assertThat(screen.open.isEnabled()).isTrue();
-                assertThat(screen.browser).isNull();
-                assertThat(screen.status.getText()).contains("com.dframework.dvisualiser.swing.DVisualiserApp");
+                assertThat(screen.status.getText()).contains("com.dframework.dvisualiser.swing.DVisualiserApp")
+                        .contains("com.dframework.dvisualiser.web.DVisualiserWeb --open");
             });
         } finally {
             System.clearProperty(DeckScreen.DVISUALISER.property());
+            System.clearProperty(DeckScreen.DVISUALISER_WEB.property());
         }
     }
 

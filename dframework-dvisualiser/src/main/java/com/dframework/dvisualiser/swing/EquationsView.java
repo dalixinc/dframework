@@ -1,7 +1,9 @@
 package com.dframework.dvisualiser.swing;
 
+import com.dframework.dvisualiser.Bounds;
 import com.dframework.dvisualiser.Graph;
 import com.dframework.dvisualiser.Palette;
+import com.dframework.dvisualiser.Range;
 import com.dframework.dvisualiser.Sheet;
 import com.dframework.swing.util.SwingIcons;
 import java.awt.BorderLayout;
@@ -21,6 +23,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
+import javax.swing.AbstractSpinnerModel;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -28,13 +32,16 @@ import javax.swing.Icon;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComponent;
+import javax.swing.JFormattedTextField;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
+import javax.swing.JSpinner;
 import javax.swing.JSplitPane;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.Scrollable;
+import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 import javax.swing.event.DocumentEvent;
@@ -102,6 +109,100 @@ final class EquationsView extends JPanel {
             });
             label.setLabelFor(value);
         }
+    }
+
+    /** An axis's range: a spinner for each end, and what's wrong with them. */
+    final class RangeRow {
+        final JSpinner from;
+        final JSpinner to;
+        final JTextArea problem = problem();
+        private final transient Bounds bounds;
+        private final transient Supplier<Range> shown;
+        private final JPanel panel = new JPanel(new GridBagLayout());
+        private boolean setting;
+
+        /** @param shown this axis's range on the graph now */
+        RangeRow(Bounds bounds, String axis, Supplier<Range> shown) {
+            this.bounds = bounds;
+            this.shown = shown;
+            from = spinner("Lowest " + axis, true);
+            to = spinner("Highest " + axis, false);
+            place(panel, new JLabel("From"), 0, 0, 0);
+            place(panel, from, 1, 0, 1);
+            place(panel, new JLabel("to"), 2, 0, 0);
+            place(panel, to, 3, 0, 1);
+        }
+
+        private JSpinner spinner(String name, boolean low) {
+            JSpinner spinner = new JSpinner(new AbstractSpinnerModel() {
+                private static final long serialVersionUID = 1L;
+
+                @Override
+                public Object getValue() {
+                    return low ? bounds.from() : bounds.to();
+                }
+
+                @Override
+                public void setValue(Object pressed) {
+                    if (pressed instanceof Boolean up) {
+                        press(low, up);
+                    }
+                }
+
+                // An arrow asks for the value to go to and sets it: these say which way, and press() works it out.
+                @Override
+                public Object getNextValue() {
+                    return true;
+                }
+
+                @Override
+                public Object getPreviousValue() {
+                    return false;
+                }
+            });
+            spinner.setEditor(new Typing(spinner, name, () -> typed()));
+            spinner.getAccessibleContext().setAccessibleName(name);
+            return spinner;
+        }
+
+        private void press(boolean low, boolean up) {
+            bounds.press(low, up, shown.get());
+            setting = true;
+            box(from).setText(bounds.from());
+            box(to).setText(bounds.to());
+            setting = false;
+            refresh();
+        }
+
+        private void typed() {
+            if (!setting) {
+                bounds.set(box(from).getText(), box(to).getText());
+                refresh();
+            }
+        }
+    }
+
+    /** A spinner's box, for typing anything that comes to a number, or nothing. The sheet reads it, not the box. */
+    private static final class Typing extends JSpinner.DefaultEditor {
+        private static final long serialVersionUID = 1L;
+
+        Typing(JSpinner spinner, String name, Runnable typed) {
+            super(spinner);
+            JFormattedTextField box = getTextField();
+            box.setFormatterFactory(null);
+            box.setFocusLostBehavior(JFormattedTextField.PERSIST);
+            box.setEditable(true);
+            box.setColumns(4);
+            box.setHorizontalAlignment(SwingConstants.LEADING);
+            box.putClientProperty("JTextField.placeholderText", "auto");
+            box.getAccessibleContext().setAccessibleName(name);
+            onTyping(box, text -> typed.run());
+        }
+    }
+
+    /** The box to type in, in a spinner. */
+    static JTextField box(JSpinner spinner) {
+        return ((JSpinner.DefaultEditor) spinner.getEditor()).getTextField();
     }
 
     /** A block of an equation's colour, in the shade that suits the theme. */
@@ -178,9 +279,8 @@ final class EquationsView extends JPanel {
     private final transient Sheet sheet;
     final transient List<Row> rows = new ArrayList<>();
     final transient Map<String, LetterRow> letters = new LinkedHashMap<>();
-    final JTextField from;
-    final JTextField to;
-    final JTextArea rangeProblem = problem();
+    final transient RangeRow x;
+    final transient RangeRow y;
     final JButton add;
     private final JPanel rowsPanel = new JPanel();
     private final JPanel lettersPanel = new JPanel(new GridBagLayout());
@@ -198,27 +298,18 @@ final class EquationsView extends JPanel {
         head.add(heading("Equations"), BorderLayout.CENTER);
         head.add(add, BorderLayout.EAST);
 
-        from = field("", "Lowest x", typed -> setRange());
-        to = field("", "Highest x", typed -> setRange());
-        from.setColumns(5);
-        to.setColumns(5);
-        from.putClientProperty("JTextField.placeholderText", "auto");
-        to.putClientProperty("JTextField.placeholderText", "auto");
-        JPanel range = new JPanel(new GridBagLayout());
-        place(range, new JLabel("From"), 0, 0, 0);
-        place(range, from, 1, 0, 1);
-        place(range, new JLabel("to"), 2, 0, 0);
-        place(range, to, 3, 0, 1);
+        x = new RangeRow(sheet.x(), "x", () -> graph.x());
+        y = new RangeRow(sheet.y(), "y", () -> graph.y());
         JTextArea hint = problem();
-        hint.setText("Leave both empty for a range that shows the curves.");
+        hint.setText("Leave both ends empty for a range that shows the curves.");
         hint.setVisible(true);
         hint.setForeground(null);
 
         Column column = new Column();
         column.setLayout(new BoxLayout(column, BoxLayout.Y_AXIS));
         column.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
-        for (JComponent part : new JComponent[] {head, rowsPanel, lettersHeading, lettersPanel, heading("Range of x"), range,
-                rangeProblem, hint}) {
+        for (JComponent part : new JComponent[] {head, rowsPanel, lettersHeading, lettersPanel, heading("Range of x"),
+                x.panel, x.problem, heading("Range of y"), y.panel, y.problem, hint}) {
             part.setAlignmentX(LEFT_ALIGNMENT);
             column.add(part);
             column.add(Box.createVerticalStrut(6));
@@ -230,7 +321,7 @@ final class EquationsView extends JPanel {
         picture.setMinimumSize(new Dimension(200, 100));
         picture.getAccessibleContext().setAccessibleName("Graph");
         JSplitPane split = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, left, picture);
-        split.setDividerLocation(280);
+        split.setDividerLocation(300);
         split.setResizeWeight(0);
         split.setContinuousLayout(true);
         split.setBorder(null);
@@ -253,14 +344,9 @@ final class EquationsView extends JPanel {
         SwingUtilities.invokeLater(() -> rowsPanel.scrollRectToVisible(row.panel.getBounds()));
     }
 
-    /** Puts the cursor in the range. */
-    void chooseRange() {
-        from.requestFocusInWindow();
-    }
-
-    private void setRange() {
-        sheet.setRange(from.getText(), to.getText());
-        refresh();
+    /** Puts the cursor in this range. */
+    void choose(RangeRow range) {
+        box(range.from).requestFocusInWindow();
     }
 
     private void layOutRows() {
@@ -278,7 +364,8 @@ final class EquationsView extends JPanel {
             layOutLetters();
         }
         letters.forEach((letter, row) -> say(row.problem, sheet.letterProblem(letter)));
-        say(rangeProblem, sheet.rangeProblem());
+        say(x.problem, sheet.x().problem());
+        say(y.problem, sheet.y().problem());
         picture.repaint();
     }
 
@@ -342,6 +429,11 @@ final class EquationsView extends JPanel {
     private static JTextField field(String text, String name, Consumer<String> typed) {
         JTextField field = new JTextField(text);
         field.getAccessibleContext().setAccessibleName(name);
+        onTyping(field, typed);
+        return field;
+    }
+
+    private static void onTyping(JTextField field, Consumer<String> typed) {
         field.getDocument().addDocumentListener(new DocumentListener() {
             @Override
             public void insertUpdate(DocumentEvent e) {
@@ -358,7 +450,6 @@ final class EquationsView extends JPanel {
                 // Plain text has no styles to change.
             }
         });
-        return field;
     }
 
     /** @param text what it says when the icon set, Classic, has no such icon */
