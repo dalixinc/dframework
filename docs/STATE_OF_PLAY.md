@@ -4,8 +4,8 @@
 |---|---|
 | **Date** | 26 December 2026 |
 | **`main`** | [`f942439`](https://github.com/dalixinc/dframework/commit/f942439), "Merge pull request #80 from dalixinc/open-any-call" (26 Dec) |
-| **Version** | 4.4.27 on this branch, 4.4.26 on `main` (4.4.25, 4.4.24, 4.4.23, 4.4.22, 4.4.21, 4.4.20, 4.4.19, 4.4.18, 4.4.17, 4.4.16, 4.4.15, 4.4.14, 4.4.13, 4.4.12, 4.4.11, 4.4.10, 4.4.9, 4.4.8, 4.4.7, 4.4.6, 4.4.5, 4.4.4, 4.4.3, 4.4.2, 4.4.1, 4.4.0, 4.3.0, 4.2.0, 4.1.2, 4.1.1 and 4.1.0 before that, 4.0.0 at the revival), shown at the right of both demos' status bars, in *Help › About DFramework*, and in DFramework Web's status bar |
-| **Open work** | A choice of Claude model for Explain with AI, on the branch `claude-model-choice`, as 4.4.27: with an Anthropic key, the **AI explanation** tab in every Cartridge now has the **Model** row it had only through OpenRouter, listing the models the key can use. It also gives the JavaFX demo an icon it had lacked since 4.4.25, without which it couldn't start. The Substack Viewer with sign-in is **parked**: Substack has no supported way for a desktop app to read a reader's subscriptions. Dale's tests of OS Commander on Windows and Arch, of Export App Deck on Windows, and of Signature Manager with Gpg4win, are still to come. |
+| **Version** | 4.4.28 on this branch, 4.4.26 on `main` (4.4.25, 4.4.24, 4.4.23, 4.4.22, 4.4.21, 4.4.20, 4.4.19, 4.4.18, 4.4.17, 4.4.16, 4.4.15, 4.4.14, 4.4.13, 4.4.12, 4.4.11, 4.4.10, 4.4.9, 4.4.8, 4.4.7, 4.4.6, 4.4.5, 4.4.4, 4.4.3, 4.4.2, 4.4.1, 4.4.0, 4.3.0, 4.2.0, 4.1.2, 4.1.1 and 4.1.0 before that, 4.0.0 at the revival), shown at the right of both demos' status bars, in *Help › About DFramework*, and in DFramework Web's status bar |
+| **Open work** | Two PRs, to merge in this order. First #81, on `claude-model-choice`, as 4.4.27: a choice of Claude model for Explain with AI, and a JavaFX demo that starts again. Then a menu of things to ask the AI in Certificate Inspector, on `certs-ai-asks`, as 4.4.28: explain, explain simply, full technical detail, what's wrong and how to fix it, how to renew it, and a security check. The Substack Viewer with sign-in is **parked**: Substack has no supported way for a desktop app to read a reader's subscriptions. Dale's tests of OS Commander on Windows and Arch, of Export App Deck on Windows, and of Signature Manager with Gpg4win, are still to come. |
 | **Repository** | https://github.com/dalixinc/dframework (public) |
 
 *A living document. It will be edited as the work moves on. It describes the branch `tracker-three`, which is `main` after #78 plus Tracker Three.*
@@ -463,9 +463,9 @@ As each JavaFX component was written, Claudelet moved the part that doesn't draw
 - **Headless first:** most component tests need no display.
 - **Seams instead of robots:** tests inject stand-ins (a `ConfirmCloser.Prompt` instead of a real dialog, `echo` and `sleep` instead of dig, a local fake server instead of Claude, a temporary git repository built by the test).
 
-### Results (26 Dec, on `claude-model-choice`)
+### Results (26 Dec, on `certs-ai-asks`)
 
-**1496 tests, no failures, two skipped** (1489 with Time Sheet lines that open their call, 1487 with Tracker Three's web version, 1470 with Tracker Three for the desktop, 1423 before it; Quartus counted 387 on 9 Dec; 598 on 13 Dec, before the icon gallery and OS Commander; 872 on 20 Dec, then 893 with Export App Deck, 956 with Signature Manager, 969 with DFramework Web's Local mode, and 1009 with Connectors Demo, 1020 on 22 Dec, then 1070 with the sample API's new requests and Substack RSS reader, then 1097 with OpenRouter, 1103 with the REST API tab's Clear request and Clear all, 1123 with the right-click menu, 1148 with the Knowledge Base, 1152 with Security Knowledge's article, 1156 with Control-M Knowledge, 1193 with Cartridge Builder, 1207 with built Cartridges on the Outlook bar, 1213 with built Cartridges in App Decks, 1246 with Special Relativity and its How it works, 1247 with the stale-build warning watching its background, 1266 with Cartridge Builder for JavaFX, 1297 with Escape Velocity, 1329 with Spring and Spring Boot, 1362 with Orbits, 1389 with General Relativity, and 1423 with How a Processor Works). Two skip themselves off Windows and off a full Linux desktop's operations. A third is skipped when port 8100 is busy, as when a demo is serving DFramework Web; here it was, by a demo already running, so it was skipped too. Signature Manager's real-gpg tests skip themselves where gpg isn't installed; here none did. Connectors Demo's tests need no database server and no internet, Substack RSS reader's read saved, made-up sample feeds instead of the web, and the Knowledge Base's read the article copied into DFramework. DFramework Web has 280 more, run by `npm test` in `web/`.
+**1499 tests, no failures, two skipped** (1496 with the choice of Claude model, 1489 with Time Sheet lines that open their call, 1487 with Tracker Three's web version, 1470 with Tracker Three for the desktop, 1423 before it; Quartus counted 387 on 9 Dec; 598 on 13 Dec, before the icon gallery and OS Commander; 872 on 20 Dec, then 893 with Export App Deck, 956 with Signature Manager, 969 with DFramework Web's Local mode, and 1009 with Connectors Demo, 1020 on 22 Dec, then 1070 with the sample API's new requests and Substack RSS reader, then 1097 with OpenRouter, 1103 with the REST API tab's Clear request and Clear all, 1123 with the right-click menu, 1148 with the Knowledge Base, 1152 with Security Knowledge's article, 1156 with Control-M Knowledge, 1193 with Cartridge Builder, 1207 with built Cartridges on the Outlook bar, 1213 with built Cartridges in App Decks, 1246 with Special Relativity and its How it works, 1247 with the stale-build warning watching its background, 1266 with Cartridge Builder for JavaFX, 1297 with Escape Velocity, 1329 with Spring and Spring Boot, 1362 with Orbits, 1389 with General Relativity, and 1423 with How a Processor Works). Two skip themselves off Windows and off a full Linux desktop's operations. A third is skipped when port 8100 is busy, as when a demo is serving DFramework Web; here it was, by a demo already running, so it was skipped too. Signature Manager's real-gpg tests skip themselves where gpg isn't installed; here none did. Connectors Demo's tests need no database server and no internet, Substack RSS reader's read saved, made-up sample feeds instead of the web, and the Knowledge Base's read the article copied into DFramework. DFramework Web has 280 more, run by `npm test` in `web/`.
 
 | Module | Tests |
 |---|---|
@@ -488,8 +488,8 @@ As each JavaFX component was written, Claudelet moved the part that doesn't draw
 | `dframework-substack-core` | 21 |
 | `dframework-orbits-core`, `dframework-relativity-core`, `dframework-spring-core` | 19 each |
 | `dframework-fx-demo` | 20 |
-| `dframework-kb-core` | 18 |
-| `dframework-certs-core`, `dframework-connectors-fx`, `dframework-escape-core` | 17 each |
+| `dframework-certs-core`, `dframework-kb-core` | 18 each |
+| `dframework-connectors-fx`, `dframework-escape-core` | 17 each |
 | `dframework-connectors`, `dframework-gravity-core`, `dframework-os`, `dframework-os-fx` | 16 each |
 | `dframework-ports-core` | 14 |
 | `dframework-builder-fx`, `dframework-web-api` | 13 each |
@@ -499,9 +499,9 @@ As each JavaFX component was written, Claudelet moved the part that doesn't draw
 | `dframework-orbits` | 9 |
 | `dframework-escape`, `dframework-kb`, `dframework-ports`, `dframework-ports-fx`, `dframework-sig`, `dframework-tracker` | 8 each |
 | `dframework-tracker-fx`, `dframework-gravity`, `dframework-kb-fx`, `dframework-processor`, `dframework-relativity`, `dframework-relativity-fx`, `dframework-sig-fx`, `dframework-spring` | 7 each |
-| `dframework-git-fx`, `dframework-time-fx` | 6 each |
-| `dframework-certs`, `dframework-escape-fx`, `dframework-orbits-fx`, `dframework-processor-fx`, `dframework-serve`, `dframework-spring-fx` | 5 each |
-| `dframework-certs-fx`, `dframework-dig-fx`, `dframework-gravity-fx`, `dframework-serve-fx` | 4 each |
+| `dframework-certs`, `dframework-git-fx`, `dframework-time-fx` | 6 each |
+| `dframework-certs-fx`, `dframework-escape-fx`, `dframework-orbits-fx`, `dframework-processor-fx`, `dframework-serve`, `dframework-spring-fx` | 5 each |
+| `dframework-dig-fx`, `dframework-gravity-fx`, `dframework-serve-fx` | 4 each |
 | `dframework-apps`, `dframework-apps-fx`, `dframework-dig` | 2 each |
 
 `dframework-demo`'s include compiling every Java example in the User Guide and loading its sample operation file. Its and `dframework-fx-demo`'s `AppDeckExportTest`s make real exports of every kind and start them.

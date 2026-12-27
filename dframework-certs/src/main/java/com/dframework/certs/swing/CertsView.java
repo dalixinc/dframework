@@ -18,7 +18,9 @@ import java.util.function.BiFunction;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JLabel;
+import javax.swing.JMenuItem;
 import javax.swing.JPanel;
+import javax.swing.JPopupMenu;
 import javax.swing.JScrollPane;
 import javax.swing.JTabbedPane;
 import javax.swing.JTable;
@@ -33,6 +35,7 @@ import javax.swing.table.DefaultTableCellRenderer;
 import com.dframework.certs.CertInfo;
 import com.dframework.certs.CertInspector;
 import com.dframework.certs.CertTarget;
+import com.dframework.certs.CertsAsk;
 import com.dframework.certs.CertsExplainPrompt;
 import com.dframework.certs.CertsInfo;
 import com.dframework.certs.CertsReport;
@@ -66,7 +69,8 @@ final class CertsView extends JPanel {
     private final DTextField address = new DTextField(30);
     private final JButton inspect = new JButton("Inspect");
     private final JButton stop = new JButton("Stop");
-    private final JButton explain = new JButton("Explain with AI");
+    private final JButton explain = new JButton("Explain with AI \u25BE");
+    private final JPopupMenu asks = new JPopupMenu();
     private final JButton copyPem = new JButton("Copy certificate");
     private final JLabel status = new JLabel(" ");
     private final JLabel connection = new JLabel(" ");
@@ -112,7 +116,13 @@ final class CertsView extends JPanel {
         explain.setVisible(explainPane != null);
         if (explainPane != null) {
             explain.setToolTipText("Have " + context.ai().orElseThrow().name()
-                    + " explain the chain and whether anything needs doing");
+                    + " explain the chain, find what's wrong, or say how to renew it");
+            for (CertsAsk ask : CertsAsk.values()) {
+                JMenuItem item = new JMenuItem(ask.title());
+                item.setToolTipText(ask.hint());
+                item.addActionListener(e -> ask(ask));
+                asks.add(item);
+            }
         }
         form.add(buttons, BorderLayout.EAST);
         JPanel top = new JPanel(new BorderLayout(0, 6));
@@ -199,7 +209,7 @@ final class CertsView extends JPanel {
         address.addActionListener(e -> inspect());
         inspect.addActionListener(e -> inspect());
         stop.addActionListener(e -> stop());
-        explain.addActionListener(e -> explainChain());
+        explain.addActionListener(e -> asks.show(explain, 0, explain.getHeight()));
         copyPem.addActionListener(e -> copyCertificate());
         chainTable.getSelectionModel().addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting()) {
@@ -289,7 +299,13 @@ final class CertsView extends JPanel {
         }
     }
 
-    void explainChain() {
+    /** What the Explain with AI menu offers. */
+    JPopupMenu asks() {
+        return asks;
+    }
+
+    /** Asks the assistant this about the chain shown. */
+    void ask(CertsAsk ask) {
         if (explainPane == null || explainPane.isRunning()) {
             return;
         }
@@ -298,7 +314,7 @@ final class CertsView extends JPanel {
             explainPane.showMessage("Nothing to explain yet: inspect a server first.");
             return;
         }
-        explainPane.explain(CertsReport.display(last.target()), CertsExplainPrompt.build(last));
+        explainPane.explain(CertsReport.display(last.target()), CertsExplainPrompt.build(last, ask));
     }
 
     void copyCertificate() {

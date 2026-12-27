@@ -516,8 +516,9 @@ third-party dependencies, so the Kunststoff problem doesn't arise there.
   General Relativity, the fifth, 4.4.24 How a Processor Works, the
   sixth, 4.4.25 Tracker Three, for Swing, JavaFX and the web, 4.4.26 Time Sheet lines that open their call and a login that
   doesn't hide on Windows, with the demo's old Tracker 2 group removed,
-  and 4.4.27 a choice of Claude model for Explain with AI, and a
-  JavaFX demo that starts again.
+  4.4.27 a choice of Claude model for Explain with AI, and a
+  JavaFX demo that starts again, and 4.4.28 a menu of things to ask the AI
+  in Certificate Inspector.
   `-SNAPSHOT` isn't used while the library is only built from source.
 
 ---
@@ -2634,7 +2635,11 @@ certificate expires.
 - **Layout.** The chain table is sized for four rows (a typical path to the
   root) and the details table takes the rest, rather than a split pane
   whose divider left the chain one row high at 1000×640.
-- **AI.** `CertsExplainPrompt` sends the path inside `<chain>` tags, marked
+- **AI.** `CertsAsk` holds what **Explain with AI**'s menu can ask, in menu
+  order: each has its words, its own instructions and a length. Both views
+  and their palette commands are built from it, so a new ask is one new
+  constant. `CertsExplainPrompt` adds the rules every ask shares, and
+  sends the path inside `<chain>` tags, marked
   as data, with `<`, `>` and line breaks replaced in every field, since a
   certificate's names are chosen by whoever made it.
 - **Its icon** is Erin's `certificate-inspector`, a jewel and a flat icon.
@@ -4323,7 +4328,7 @@ arguments, and both demos' **Open in browser** starts this one with
 
 ## 7. Testing strategy
 
-**1496 tests**, all run by `./gradlew build`, at home and on GitHub.
+**1499 tests**, all run by `./gradlew build`, at home and on GitHub.
 DFramework Web has 280 more of its own, run by `npm test` in `web/` with
 Vitest and jsdom.
 

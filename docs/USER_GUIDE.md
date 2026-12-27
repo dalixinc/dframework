@@ -2806,9 +2806,22 @@ openssl s_client -connect github.com:443 -servername github.com -showcerts < /de
 the right certificate; it's left out for an IP address. Each inspection is
 in the audit log, with whether it was trusted and the days left.
 
-With an AI assistant set up, **Explain with AI** explains the chain: what
-each certificate is for, who vouches for whom, and what to do about any
-problem.
+With an AI assistant set up, **Explain with AI** opens a menu of things to
+ask about the chain shown:
+
+| Ask | The answer |
+|---|---|
+| **Explain the chain** | what each certificate is for, who vouches for whom, and what to do about any problem |
+| **Explain simply** | the same in everyday words, for someone new to certificates |
+| **Full technical detail** | every certificate, key, signature and date, for an expert |
+| **What's wrong and how to fix it** | each problem, its likely cause, the steps to fix it and how to check; or that nothing is wrong |
+| **How to renew it** | when to renew, with whom, and the steps |
+| **Security check** | how strong the keys, signatures and connection are, and what this check can't tell |
+
+The answer comes in the **AI explanation** tab. Its **Model** row chooses which model
+answers, and **What was sent** shows the exact request. The command palette (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>) has
+each ask too. The AI sees only what the inspector found: it can't tell
+which server software you run, or whether a certificate has been revoked.
 
 ### In DFramework Web
 

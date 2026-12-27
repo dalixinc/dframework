@@ -11,6 +11,8 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Consumer;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.FutureTask;
@@ -18,6 +20,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.prefs.Preferences;
 
 import javafx.application.Platform;
+import javafx.scene.control.MenuItem;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -25,8 +28,12 @@ import org.junit.jupiter.api.Test;
 
 import com.dframework.certs.CertInfo;
 import com.dframework.certs.CertInspector;
+import com.dframework.certs.CertsAsk;
 import com.dframework.certs.CertTarget;
 import com.dframework.certs.CertsInfo;
+import com.dframework.core.ai.AiAnswer;
+import com.dframework.core.ai.AiAssistant;
+import com.dframework.core.ai.AiPrompt;
 import com.dframework.core.audit.AuditLog;
 import com.dframework.fx.plugin.FxPluginHost;
 import com.dframework.fx.plugin.FxPluginPane;
@@ -79,6 +86,37 @@ class CertsPluginTest {
                 problem, Optional.empty(), "", NOW, 85);
     }
 
+    /** An assistant that keeps what it's asked. */
+    private static AiAssistant assistant(List<AiPrompt> asked) {
+        return new AiAssistant() {
+            @Override
+            public String name() {
+                return "Stub";
+            }
+
+            @Override
+            public String model() {
+                return "stub-1";
+            }
+
+            @Override
+            public String provider() {
+                return "Nobody";
+            }
+
+            @Override
+            public Optional<String> setupHint() {
+                return Optional.empty();
+            }
+
+            @Override
+            public AiAnswer ask(AiPrompt prompt, Consumer<String> onText) {
+                asked.add(prompt);
+                return new AiAnswer("ok", "stub-1", 1, 1, "end_turn", 1);
+            }
+        };
+    }
+
     private CertsView view() throws Exception {
         return onFx(() -> {
             FxPluginPane pane = host.mount(new CertsPlugin(
@@ -87,6 +125,27 @@ class CertsPluginTest {
             assertThat(pane.isFailed()).as("view built").isFalse();
             return (CertsView) pane.getView().orElseThrow();
         });
+    }
+
+    @Test
+    void theExplainMenuSendsTheAskChosen() throws Exception {
+        List<AiPrompt> asked = new CopyOnWriteArrayList<>();
+        host.setAiAssistant(assistant(asked));
+        CertsView view = view();
+        onFx(() -> {
+            view.show(inspection(Optional.empty(), cert("example.com", "Issuer CA", 80, false)));
+            assertThat(view.asks()).extracting(MenuItem::getText)
+                    .containsExactly("Explain the chain", "Explain simply", "Full technical detail",
+                            "What's wrong and how to fix it", "How to renew it", "Security check");
+            view.asks().get(CertsAsk.RENEW.ordinal()).fire();
+            return null;
+        });
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(60);
+        while (asked.isEmpty() && System.nanoTime() < deadline) {
+            Thread.sleep(10);
+        }
+        assertThat(asked).singleElement().satisfies(p ->
+                assertThat(p.user()).startsWith("Say how to renew this server's certificate.").contains("example.com"));
     }
 
     private List<AuditLog.Entry> inspections() {

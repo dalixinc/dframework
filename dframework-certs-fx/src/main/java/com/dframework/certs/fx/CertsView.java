@@ -13,7 +13,10 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonBase;
 import javafx.scene.control.Label;
+import javafx.scene.control.MenuButton;
+import javafx.scene.control.MenuItem;
 import javafx.scene.control.SelectionMode;
 import javafx.scene.control.SplitPane;
 import javafx.scene.control.Tab;
@@ -33,6 +36,7 @@ import javafx.scene.layout.VBox;
 import com.dframework.certs.CertInfo;
 import com.dframework.certs.CertInspector;
 import com.dframework.certs.CertTarget;
+import com.dframework.certs.CertsAsk;
 import com.dframework.certs.CertsExplainPrompt;
 import com.dframework.certs.CertsInfo;
 import com.dframework.certs.CertsReport;
@@ -64,7 +68,7 @@ final class CertsView extends BorderPane {
     private final DTextField address = new DTextField();
     private final Button inspect = new Button("Inspect");
     private final Button stop = new Button("Stop");
-    private final Button explain = new Button("Explain with AI");
+    private final MenuButton explain = new MenuButton("Explain with AI");
     private final Button copyPem = new Button("Copy certificate");
     private final Label status = new Label(" ");
     private final Label connection = new Label(" ");
@@ -102,11 +106,16 @@ final class CertsView extends BorderPane {
         explain.setManaged(explainPane != null);
         if (explainPane != null) {
             explain.setTooltip(new Tooltip("Have " + context.ai().orElseThrow().name()
-                    + " explain the chain and whether anything needs doing"));
+                    + " explain the chain, find what's wrong, or say how to renew it"));
+            for (CertsAsk ask : CertsAsk.values()) {
+                MenuItem item = new MenuItem(ask.title());
+                item.setOnAction(e -> ask(ask));
+                explain.getItems().add(item);
+            }
         }
         Label label = new Label("Server");
         label.setMinWidth(Region.USE_PREF_SIZE);
-        for (Button b : List.of(inspect, stop, explain)) {
+        for (ButtonBase b : List.<ButtonBase>of(inspect, stop, explain)) {
             b.setMinWidth(Region.USE_PREF_SIZE);
         }
         HBox form = new HBox(8, label, address, inspect, stop, explain);
@@ -196,7 +205,6 @@ final class CertsView extends BorderPane {
         address.setOnAction(e -> inspect());
         inspect.setOnAction(e -> inspect());
         stop.setOnAction(e -> stop());
-        explain.setOnAction(e -> explainChain());
         copyPem.setOnAction(e -> copyCertificate());
         chainTable.getSelectionModel().selectedItemProperty().addListener((o, was, now) -> showSelected());
     }
@@ -285,7 +293,13 @@ final class CertsView extends BorderPane {
         }
     }
 
-    void explainChain() {
+    /** What the Explain with AI menu offers. */
+    List<MenuItem> asks() {
+        return explain.getItems();
+    }
+
+    /** Asks the assistant this about the chain shown. */
+    void ask(CertsAsk ask) {
         if (explainPane == null || explainPane.isRunning()) {
             return;
         }
@@ -294,7 +308,7 @@ final class CertsView extends BorderPane {
             explainPane.showMessage("Nothing to explain yet: inspect a server first.");
             return;
         }
-        explainPane.explain(CertsReport.display(last.target()), CertsExplainPrompt.build(last));
+        explainPane.explain(CertsReport.display(last.target()), CertsExplainPrompt.build(last, ask));
     }
 
     void copyCertificate() {

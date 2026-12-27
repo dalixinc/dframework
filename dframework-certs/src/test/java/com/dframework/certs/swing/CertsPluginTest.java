@@ -9,9 +9,12 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Consumer;
 import java.util.UUID;
 import java.util.prefs.Preferences;
 
+import javax.swing.JMenuItem;
 import javax.swing.SwingUtilities;
 
 import org.junit.jupiter.api.AfterEach;
@@ -19,8 +22,12 @@ import org.junit.jupiter.api.Test;
 
 import com.dframework.certs.CertInfo;
 import com.dframework.certs.CertInspector;
+import com.dframework.certs.CertsAsk;
 import com.dframework.certs.CertTarget;
 import com.dframework.certs.CertsInfo;
+import com.dframework.core.ai.AiAnswer;
+import com.dframework.core.ai.AiAssistant;
+import com.dframework.core.ai.AiPrompt;
 import com.dframework.core.audit.AuditLog;
 import com.dframework.swing.plugin.DPluginHost;
 import com.dframework.swing.plugin.DPluginPane;
@@ -57,8 +64,43 @@ class CertsPluginTest {
                 problem, Optional.empty(), problem.isPresent() ? "PKIX path building failed" : "", NOW, 85);
     }
 
+    /** An assistant that keeps what it's asked. */
+    private static AiAssistant assistant(List<AiPrompt> asked) {
+        return new AiAssistant() {
+            @Override
+            public String name() {
+                return "Stub";
+            }
+
+            @Override
+            public String model() {
+                return "stub-1";
+            }
+
+            @Override
+            public String provider() {
+                return "Nobody";
+            }
+
+            @Override
+            public Optional<String> setupHint() {
+                return Optional.empty();
+            }
+
+            @Override
+            public AiAnswer ask(AiPrompt prompt, Consumer<String> onText) {
+                asked.add(prompt);
+                return new AiAnswer("ok", "stub-1", 1, 1, "end_turn", 1);
+            }
+        };
+    }
+
     private CertsView view() {
-        DPluginPane pane = new DPluginHost(audit, settings).mount(new CertsPlugin(
+        return view(new DPluginHost(audit, settings));
+    }
+
+    private CertsView view(DPluginHost host) {
+        DPluginPane pane = host.mount(new CertsPlugin(
                 () -> new CertInspector(null, Duration.ofSeconds(2), Clock.systemUTC())));
         pane.start();
         assertThat(pane.isFailed()).isFalse();
@@ -67,6 +109,27 @@ class CertsPluginTest {
 
     private static void onEdt(Runnable work) throws Exception {
         SwingUtilities.invokeAndWait(work);
+    }
+
+    @Test
+    void theExplainMenuSendsTheAskChosen() throws Exception {
+        List<AiPrompt> asked = new CopyOnWriteArrayList<>();
+        host.setAiAssistant(assistant(asked));
+        CertsView[] view = new CertsView[1];
+        onEdt(() -> {
+            view[0] = view(host);
+            view[0].show(inspection(Optional.empty(), cert("example.com", "Issuer CA", 80, false)));
+            assertThat(view[0].asks().getSubElements()).extracting(item -> ((JMenuItem) item).getText())
+                    .containsExactly("Explain the chain", "Explain simply", "Full technical detail",
+                            "What's wrong and how to fix it", "How to renew it", "Security check");
+            ((JMenuItem) view[0].asks().getComponent(CertsAsk.RENEW.ordinal())).doClick();
+        });
+        long deadline = System.nanoTime() + Duration.ofSeconds(60).toNanos();
+        while (asked.isEmpty() && System.nanoTime() < deadline) {
+            Thread.sleep(10);
+        }
+        assertThat(asked).singleElement().satisfies(p ->
+                assertThat(p.user()).startsWith("Say how to renew this server's certificate.").contains("example.com"));
     }
 
     private List<AuditLog.Entry> inspections() {
