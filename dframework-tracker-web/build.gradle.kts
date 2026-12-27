@@ -24,7 +24,7 @@ distributions.main {
         from(rootProject.layout.projectDirectory.dir("web/dist")) {
             into("site")
             // DFramework Web's own page and App Decks aren't Tracker Three's; its scripts and icons are shared.
-            exclude("index.html", "applets/**")
+            exclude("index.html", "dscribbler/**", "dvisualiser/**", "applets/**")
         }
     }
 }

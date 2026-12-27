@@ -215,8 +215,8 @@ own window (**Open Tracker Three**) or in your browser (**Open in browser**)
 
 DScribbler, the note program, runs on its own too: **App Decks › DScribbler ›
 Open DScribbler** ([§44](#44-dscribbler)). So does DVisualiser, for graphs of
-equations: **App Decks › DVisualiser › Open DVisualiser**
-([§45](#45-dvisualiser)).
+equations: **App Decks › DVisualiser › Open DVisualiser**, or **Open in
+browser** ([§45](#45-dvisualiser)).
 
 Things to try:
 
@@ -4716,7 +4716,7 @@ Local as well.
 
 ### Tests
 
-`npm test` in `web/` runs its 290 tests. GitHub runs `npm ci`, `npm test` and
+`npm test` in `web/` runs its 298 tests. GitHub runs `npm ci`, `npm test` and
 `npm run build` too, as the **web** check, when a pull request changes `web/`,
 Erin's icons or `applets/`.
 
@@ -4969,7 +4969,8 @@ starts it with an App Deck file of your own.
 
 **DVisualiser** draws graphs of equations. Type several, one under another, and
 they're all drawn on one graph, each in its own colour. It's a standalone App
-Deck, in Swing and JavaFX, with the same screen and the same graphs:
+Deck, in Swing, in JavaFX and [in a browser](#dvisualiser-in-a-browser), with the same
+screen and the same graphs:
 
 ```bash
 ./gradlew :dframework-dvisualiser:run       # Swing
@@ -5018,22 +5019,49 @@ same value in every equation that uses it.
 
 `e` is a letter like any other: for 2.718…, type that in its box.
 
-### The range of x
+### The ranges of x and y
 
 Leave **From** and **to** empty for a range that shows the curves: where they
-cross the x axis, turn, start and stop. Or type both ends, such as `-2pi` and
-`2pi`. The range of y is always chosen to fit. Where a curve shoots off, as
-`1/x` does by zero, the graph stops short of its highest values, so that the
-rest isn't squashed flat.
+cross the x axis, turn, start and stop. The range of y is chosen to fit them.
+Where a curve shoots off, as `1/x` does by zero, the graph stops short of its
+highest values, so that the rest isn't squashed flat.
 
-**Help › About DVisualiser** says it's built by Image 7 Synthetics, with their
+Or type both ends, such as `-2pi` and `2pi`. If only one is typed, or the first
+isn't less than the second, DVisualiser says so and goes on choosing.
+
+The arrows beside each box, or <kbd>↑</kbd> and <kbd>↓</kbd> in it, move that end
+to the next round number, and the graph is drawn again. In an empty box they
+start from what's on the graph. To have the range chosen again, empty both.
+
+Set y when a curve grows fast. With x from -100 to 100, `y = x^3` reaches a
+million, and any other curve looks flat beside it. Set y from -50 to 50 and only that
+part is drawn: a curve that goes above or below is cut off at the edge.
+
+### DVisualiser in a browser
+
+**App Decks › DVisualiser › Open in browser**, in either Master Studio, opens
+DVisualiser in your browser: the same screen and the same graphs. To run it from
+the repository instead, build the page first:
+
+```bash
+(cd web && npm ci && npm run build)
+./gradlew :dframework-dvisualiser-web:run --args="--open"
+```
+
+- **This computer only.** Its small server, at <http://localhost:8400/>, works
+  the graphs out, and answers nobody else. If the page says it isn't answering,
+  open it from Master Studio again.
+- **The range boxes take plain numbers**, such as `-6.28`. Words such as `2pi`
+  are for the desktop versions, and for the *Values* boxes in all three.
+- **Dark** is the switch at the top. The browser remembers it.
+
+**Help › About DVisualiser**, or **About DVisualiser** in a browser, says it's built by Image 7 Synthetics, with their
 logo.
 
 ### What it doesn't do yet
 
-There's no version for the browser yet, but it's planned, and the part that
-reads and works out equations is ready for it. It doesn't save your equations:
-closing DVisualiser clears them. Adding sine waves together, as in Fourier
+It doesn't save your equations: closing DVisualiser, or reloading its page,
+clears them. Adding sine waves together, as in Fourier
 analysis, and histograms, bar charts and pie charts, come later. DVisualiser is
 an App Deck, so they can join it as more Cartridges:
 `--args="--applet my-deck.json"` starts it with an App Deck file of your own.

@@ -52,6 +52,15 @@ server is `dframework-dscribbler-web`, for this computer only: `npm run build` h
 browser** in Master Studio. During `npm run dev`, Vite sends `/dscribbler-api/` to that server on port 8300; open
 <http://localhost:5173/dscribbler/>. Its code is in `src/dscribbler/`: `PageEditor.tsx` is the page with its pictures.
 
+## DVisualiser
+
+`dvisualiser/index.html` is a fourth page: **DVisualiser**, graphs of equations. Its server,
+`dframework-dvisualiser-web`, reads the equations and works out the points with the desktop's engine, and the page draws
+them. `npm run build` here, then `./gradlew :dframework-dvisualiser-web:run --args="--open"` from the top folder, or **App
+Decks › DVisualiser › Open in browser** in Master Studio. During `npm run dev`, Vite sends `/dvisualiser-api/` to that
+server on port 8400; open <http://localhost:5173/dvisualiser/>. Its code is in `src/dvisualiser/`: `drawing.ts` draws the
+graph.
+
 ## DNS Dig
 
 The screen is the desktop DNS Dig's: Name, Type, **Dig** and **Stop**, then the server, the timeout and the
@@ -184,6 +193,7 @@ web/
   index.html            the page
   tracker/index.html    Tracker Three's page, served by its own server (dframework-tracker-web)
   dscribbler/index.html DScribbler's page, served by its own server (dframework-dscribbler-web)
+  dvisualiser/index.html DVisualiser's page, served by its own server (dframework-dvisualiser-web)
   scripts/
     sync-assets.mjs     copies Erin's icons and Disk Doctor in from the rest of the repository
   src/

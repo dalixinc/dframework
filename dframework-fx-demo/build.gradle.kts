@@ -106,8 +106,17 @@ val dscribblerWeb: Configuration by configurations.creating {
         attribute(Bundling.BUNDLING_ATTRIBUTE, objects.named(Bundling.EXTERNAL))
     }
 }
-// DVisualiser, for graphs, in the same way: its jars go in a dvisualiser folder. It has no web version yet.
+// DVisualiser, for graphs, in the same way: its jars go in a dvisualiser folder.
 val dvisualiser: Configuration by configurations.creating {
+    isCanBeConsumed = false
+    attributes {
+        attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage.JAVA_RUNTIME))
+        attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category.LIBRARY))
+        attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements.JAR))
+        attribute(Bundling.BUNDLING_ATTRIBUTE, objects.named(Bundling.EXTERNAL))
+    }
+}
+val dvisualiserWeb: Configuration by configurations.creating {
     isCanBeConsumed = false
     attributes {
         attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage.JAVA_RUNTIME))
@@ -122,15 +131,17 @@ dependencies {
     dvisualiser(project(":dframework-dvisualiser-fx"))
     trackerThreeWeb(project(":dframework-tracker-web"))
     dscribblerWeb(project(":dframework-dscribbler-web"))
+    dvisualiserWeb(project(":dframework-dvisualiser-web"))
 }
 tasks.named<JavaExec>("run") {
-    inputs.files(trackerThree, trackerThreeWeb, dscribbler, dscribblerWeb, dvisualiser)
+    inputs.files(trackerThree, trackerThreeWeb, dscribbler, dscribblerWeb, dvisualiser, dvisualiserWeb)
     doFirst {
         systemProperty("dframework.deck.tracker-three.path", trackerThree.asPath)
         systemProperty("dframework.deck.tracker-three-web.path", trackerThreeWeb.asPath)
         systemProperty("dframework.deck.dscribbler.path", dscribbler.asPath)
         systemProperty("dframework.deck.dscribbler-web.path", dscribblerWeb.asPath)
         systemProperty("dframework.deck.dvisualiser.path", dvisualiser.asPath)
+        systemProperty("dframework.deck.dvisualiser-web.path", dvisualiserWeb.asPath)
     }
 }
 distributions.main {
@@ -145,7 +156,13 @@ distributions.main {
         from(dscribblerWeb) { into("dscribbler-web") }
         from(rootProject.layout.projectDirectory.dir("web/dist")) {
             into("dscribbler-web/site")
-            exclude("index.html", "tracker/**", "applets/**")
+            exclude("index.html", "tracker/**", "dvisualiser/**", "applets/**")
+        }
+        // And DVisualiser for the web.
+        from(dvisualiserWeb) { into("dvisualiser-web") }
+        from(rootProject.layout.projectDirectory.dir("web/dist")) {
+            into("dvisualiser-web/site")
+            exclude("index.html", "tracker/**", "dscribbler/**", "applets/**")
         }
     }
 }

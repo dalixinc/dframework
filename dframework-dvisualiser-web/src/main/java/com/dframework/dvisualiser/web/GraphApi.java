@@ -1,0 +1,219 @@
+package com.dframework.dvisualiser.web;
+
+import com.dframework.core.DFramework;
+import com.dframework.core.json.Json;
+import com.dframework.core.json.JsonException;
+import com.dframework.dvisualiser.Bounds;
+import com.dframework.dvisualiser.Curve;
+import com.dframework.dvisualiser.DVisualiserInfo;
+import com.dframework.dvisualiser.Graph;
+import com.dframework.dvisualiser.Palette;
+import com.dframework.dvisualiser.Range;
+import com.dframework.dvisualiser.Sheet;
+import com.sun.net.httpserver.HttpExchange;
+import com.sun.net.httpserver.HttpHandler;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.regex.Pattern;
+
+/**
+ * DVisualiser's API for the browser, under {@value #PATH}.
+ *
+ * <ul>
+ *   <li>{@code GET info}, {@code GET logo.png}: About;</li>
+ *   <li>{@code POST graph}: what's on the screen, as typed. The answer is what to draw, and what's wrong beside each
+ *       thing that is.</li>
+ * </ul>
+ *
+ * <p>Nothing is kept between requests: each one builds a {@link Sheet}, so the browser has the desktop's own rules.
+ * Requests must name this computer as {@code localhost}, which another site's page can't do by pointing its own name
+ * here, and {@code graph} needs the header {@value #HEADER}, which another site's page can't send.
+ */
+final class GraphApi implements HttpHandler {
+
+    static final String PATH = "/dvisualiser-api/";
+    static final String HEADER = "X-DVisualiser";
+    /** The most text a request may send. */
+    static final int MOST_TEXT = 1 << 20;
+    /** The most equations: far more than can be told apart. */
+    static final int MOST_EQUATIONS = 100;
+
+    private static final Pattern LOCAL = Pattern.compile("(?i)(localhost|127\\.0\\.0\\.1|\\[::1])(:\\d+)?");
+    /** A letter that needs a value. */
+    private static final Pattern LETTER = Pattern.compile("[a-z]");
+
+    /** A request that can't be done, and why. */
+    private static final class Refused extends Exception {
+
+        private static final long serialVersionUID = 1L;
+        private final int status;
+
+        Refused(int status, String why) {
+            super(why);
+            this.status = status;
+        }
+    }
+
+    @Override
+    public void handle(HttpExchange exchange) throws IOException {
+        try (exchange) {
+            exchange.getResponseHeaders().set("Cache-Control", "no-store");
+            exchange.getResponseHeaders().set("X-Content-Type-Options", "nosniff");
+            exchange.getResponseHeaders().set("Cross-Origin-Resource-Policy", "same-origin");
+            try {
+                answer(exchange);
+            } catch (Refused e) {
+                send(exchange, e.status, Map.of("error", e.getMessage()));
+            } catch (IOException | RuntimeException e) {
+                send(exchange, 500, Map.of("error", e.getMessage() == null ? e.toString() : e.getMessage()));
+            }
+        }
+    }
+
+    private static void answer(HttpExchange exchange) throws IOException, Refused {
+        String host = exchange.getRequestHeaders().getFirst("Host");
+        if (host == null || !LOCAL.matcher(host).matches()) {
+            throw new Refused(403, "DVisualiser answers only this computer, at localhost.");
+        }
+        String route = exchange.getRequestURI().getPath().substring(PATH.length());
+        switch (exchange.getRequestMethod() + " " + route) {
+            case "GET info" -> send(exchange, 200, Map.of("name", DVisualiserInfo.NAME, "version", DFramework.version(),
+                    "about", DVisualiserInfo.about()));
+            case "GET logo.png" -> logo(exchange);
+            case "POST graph" -> {
+                if (exchange.getRequestHeaders().getFirst(HEADER) == null) {
+                    throw new Refused(403, "This needs the " + HEADER + " header.");
+                }
+                send(exchange, 200, graph(json(exchange)));
+            }
+            default -> throw new Refused(404, "There's nothing at " + route + ".");
+        }
+    }
+
+    // ---- the graph --------------------------------------------------------------------------
+
+    private static Map<String, Object> graph(Map<?, ?> body) throws Refused {
+        Sheet sheet = new Sheet();
+        List<?> equations = body.get("equations") instanceof List<?> list ? list : List.of();
+        if (equations.size() > MOST_EQUATIONS) {
+            throw new Refused(400, "That's too many equations: the most is " + MOST_EQUATIONS + ".");
+        }
+        for (Object each : equations) {
+            if (!(each instanceof Map<?, ?> equation)) {
+                throw new Refused(400, "An equation here isn't one.");
+            }
+            String text = text(equation, "text");
+            // One without a colour is new, and gets one no other has.
+            Sheet.Line line = equation.get("colour") instanceof Number colour ? sheet.add(text, colour.intValue())
+                    : sheet.add(text);
+            line.setShown(!Boolean.FALSE.equals(equation.get("shown")));
+        }
+        if (body.get("letters") instanceof Map<?, ?> letters) {
+            for (Object letter : letters.keySet()) {
+                if (LETTER.matcher(letter.toString()).matches()) {
+                    sheet.setLetter(letter.toString(), text(letters, letter.toString()));
+                }
+            }
+        }
+        set(sheet.x(), body.get("x"));
+        set(sheet.y(), body.get("y"));
+
+        Graph graph = sheet.graph();
+        Map<String, Object> answer = new LinkedHashMap<>();
+        answer.put("equations", sheet.lines().stream().map(line -> Map.of("problem", line.problem(), "colour",
+                line.colour(), "light", hex(line.colour(), false), "dark", hex(line.colour(), true))).toList());
+        answer.put("letters", sheet.letters().stream().map(letter -> Map.of("name", letter, "value",
+                sheet.letterText(letter), "problem", sheet.letterProblem(letter))).toList());
+        answer.put("x", axis(graph.x(), sheet.x()));
+        answer.put("y", axis(graph.y(), sheet.y()));
+        answer.put("curves", graph.curves().stream().map(GraphApi::curve).toList());
+        return answer;
+    }
+
+    private static void set(Bounds bounds, Object typed) throws Refused {
+        if (typed instanceof Map<?, ?> range) {
+            bounds.set(plain(text(range, "from")), plain(text(range, "to")));
+        }
+    }
+
+    /** A number box can hold 1e6, where an equation would read e as a letter. */
+    private static String plain(String number) {
+        try {
+            BigDecimal value = new BigDecimal(number.strip());
+            return Math.abs(value.scale()) > 400 ? number : value.toPlainString();
+        } catch (NumberFormatException notOne) {
+            return number;
+        }
+    }
+
+    /** The range to draw, what's wrong with what's typed, and how far an arrow moves an end. */
+    private static Map<String, Object> axis(Range shown, Bounds bounds) {
+        return Map.of("from", shown.from(), "to", shown.to(), "step", Bounds.step(shown), "problem", bounds.problem());
+    }
+
+    private static Map<String, Object> curve(Curve curve) {
+        return Map.of("text", curve.text(), "light", hex(curve.colour(), false), "dark", hex(curve.colour(), true),
+                "pieces", curve.pieces().stream().map(piece -> Map.of("xs", numbers(piece.xs()), "ys", numbers(piece.ys())))
+                        .toList());
+    }
+
+    private static List<Double> numbers(double[] values) {
+        return Arrays.stream(values).boxed().toList();
+    }
+
+    private static String hex(int colour, boolean dark) {
+        return String.format("#%06x", Palette.rgb(colour, dark));
+    }
+
+    // ---- requests and answers ---------------------------------------------------------------
+
+    private static Map<?, ?> json(HttpExchange exchange) throws IOException, Refused {
+        byte[] data = exchange.getRequestBody().readNBytes(MOST_TEXT + 1);
+        if (data.length > MOST_TEXT) {
+            throw new Refused(413, "That's too big: the most is " + (MOST_TEXT >> 20) + " MB.");
+        }
+        try {
+            if (Json.parse(new String(data, StandardCharsets.UTF_8)) instanceof Map<?, ?> map) {
+                return map;
+            }
+        } catch (JsonException e) {
+            // said below
+        }
+        throw new Refused(400, "That request isn't JSON.");
+    }
+
+    private static String text(Map<?, ?> body, String key) throws Refused {
+        if (body.get(key) instanceof String text) {
+            return text;
+        }
+        throw new Refused(400, "The request has no " + key + ".");
+    }
+
+    private static void logo(HttpExchange exchange) throws IOException {
+        try (InputStream in = DVisualiserInfo.class.getResourceAsStream(DVisualiserInfo.LOGO)) {
+            if (in == null) {
+                throw new IOException("The logo is missing.");
+            }
+            bytes(exchange, 200, "image/png", in.readAllBytes());
+        }
+    }
+
+    private static void send(HttpExchange exchange, int status, Map<String, ?> answer) throws IOException {
+        bytes(exchange, status, "application/json; charset=utf-8", Json.write(answer).getBytes(StandardCharsets.UTF_8));
+    }
+
+    private static void bytes(HttpExchange exchange, int status, String type, byte[] data) throws IOException {
+        exchange.getResponseHeaders().set("Content-Type", type);
+        exchange.sendResponseHeaders(status, data.length);
+        try (OutputStream out = exchange.getResponseBody()) {
+            out.write(data);
+        }
+    }
+}

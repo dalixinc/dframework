@@ -33,13 +33,14 @@ public final class Graph {
      * Works out a graph.
      *
      * @param letters the value of each letter in the equations
-     * @param chosen the range of x, or {@code null} to choose one that shows the curves
+     * @param givenX the range of x, or {@code null} to choose one that shows the curves
+     * @param givenY the range of y, or {@code null} to choose one. A curve that goes outside it is cut off at the edge
      */
-    public static Graph of(List<Plot> plots, Map<String, Double> letters, Range chosen) {
+    public static Graph of(List<Plot> plots, Map<String, Double> letters, Range givenX, Range givenY) {
         Map<String, Double> given = Map.copyOf(letters);
         List<DoubleUnaryOperator> values = plots.stream()
                 .<DoubleUnaryOperator>map(plot -> at -> plot.equation().at(at, given)).toList();
-        Range x = chosen != null ? chosen : Ranges.ofX(values);
+        Range x = givenX != null ? givenX : Ranges.ofX(values);
         List<double[]> ys = new ArrayList<>();
         for (DoubleUnaryOperator value : values) {
             double[] at = new double[COLUMNS + 1];
@@ -48,11 +49,14 @@ public final class Graph {
             }
             ys.add(at);
         }
-        Range y = Ranges.ofY(ys);
+        Range fits = Ranges.ofY(ys);
+        Range y = givenY != null ? givenY : fits;
+        // Steeper than this, a step might be a jump. Measured against the curves too, or a tall range would hide one.
+        double steep = Math.min(y.span(), fits.span()) / 4;
         List<Curve> curves = new ArrayList<>();
         for (int i = 0; i < plots.size(); i++) {
             curves.add(new Curve(plots.get(i).equation().text(), plots.get(i).colour(),
-                    pieces(values.get(i), ys.get(i), x, y)));
+                    pieces(values.get(i), ys.get(i), x, steep)));
         }
         return new Graph(x, y, curves);
     }
@@ -62,7 +66,7 @@ public final class Graph {
     }
 
     /** Joins the points up, except across a gap or a jump. */
-    private static List<Curve.Piece> pieces(DoubleUnaryOperator value, double[] ys, Range x, Range y) {
+    private static List<Curve.Piece> pieces(DoubleUnaryOperator value, double[] ys, Range x, double steep) {
         List<Curve.Piece> pieces = new ArrayList<>();
         List<double[]> line = new ArrayList<>();
         for (int i = 0; i <= COLUMNS; i++) {
@@ -75,7 +79,7 @@ public final class Graph {
             } else if (!there && was) {
                 line.add(edge(value, line.get(line.size() - 1), at));
                 end(line, pieces);
-            } else if (there && was && Math.abs(ys[i] - ys[i - 1]) > y.span() / 4) {
+            } else if (there && was && Math.abs(ys[i] - ys[i - 1]) > steep) {
                 double[][] sides = jump(value, line.get(line.size() - 1), here);
                 if (sides != null) {
                     // Drawn right up to the jump on each side, or 1/x would stop short of the edge of the graph.

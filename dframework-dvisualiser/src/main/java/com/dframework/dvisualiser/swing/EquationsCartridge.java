@@ -50,7 +50,8 @@ public final class EquationsCartridge implements DPlugin {
         sheet.add(FIRST);
         view = new EquationsView(sheet);
         context.addCommand(DVisualiserInfo.NAME, "Add Equation", view::addEquation);
-        context.addCommand(DVisualiserInfo.NAME, "Choose the Range of x", view::chooseRange);
+        context.addCommand(DVisualiserInfo.NAME, "Choose the Range of x", () -> view.choose(view.x));
+        context.addCommand(DVisualiserInfo.NAME, "Choose the Range of y", () -> view.choose(view.y));
         return view;
     }
 }
