@@ -278,6 +278,8 @@ graph LR
     tweb["dframework-tracker-web<br/><i>Tracker Three for the web, its own server</i>"] --> tcore
     dscore["dframework-dscribbler-core<br/><i>DScribbler's notes, files and search</i>"] --> core
     ds["dframework-dscribbler<br/><i>DScribbler for Swing, its own app</i>"] --> dscore
+    t -. runtime .-> kunst
+    ds -. runtime .-> kunst
     ds --> swing
     dsfx["dframework-dscribbler-fx<br/><i>DScribbler for JavaFX, its own app</i>"] --> dscore
     dsweb["dframework-dscribbler-web<br/><i>DScribbler for the web, its own server</i>"] --> dscore
@@ -487,7 +489,8 @@ third-party dependencies, so the Kunststoff problem doesn't arise there.
   FlatLaf only by class-name strings, so users get it at runtime without
   it leaking into their compile classpath.
 - **Kunststoff isn't on Maven Central**, so it's vendored in `libs/` and
-  added only to Master Studio's runtime classpath.
+  added only to the runtime classpath of the Swing applications: Master
+  Studio, Tracker Three and DScribbler. The library itself doesn't bring it.
 
 ### The version number
 
@@ -539,8 +542,9 @@ third-party dependencies, so the Kunststoff problem doesn't arise there.
   JavaFX Master Studio that starts again, 4.4.28 a menu of things to ask the AI
   in Certificate Inspector, 4.4.29 State of Play brought up to date,
   4.4.30 the two demos renamed Master Studio, 4.4.31 DScribbler, a note
-  program for Swing and JavaFX, 4.4.32 pictures in DScribbler, and 4.4.33
-  DScribbler for the web. (4.4.30 and 4.4.31 were set together, and so were
+  program for Swing and JavaFX, 4.4.32 pictures in DScribbler, 4.4.33
+  DScribbler for the web, and 4.4.34 Kunststoff on every Swing App Deck's
+  Theme menu and the Dark switch on the web App Decks. (4.4.30 and 4.4.31 were set together, and so were
   4.4.32 and 4.4.33, so no build says 4.4.30 or 4.4.32.)
   `-SNAPSHOT` isn't used while the library is only built from source.
 
@@ -2961,13 +2965,14 @@ file exactly as the runner will read it.
    has no module name and nothing else names. DFramework's own services
    (Cartridges, the assistant) aren't bound this way: those are chosen.
 4. **Never included:** the Master Studios' own jars, and anything nothing uses, such
-   as Kunststoff (named only as text), the other Cartridges, and the D Server
+   as the other Cartridges, and the D Server
    and the local web API unless the D Server is on the bar. The assistant and
    the Anthropic SDK are found only through `ServiceLoader`, so they're left
-   out unless asked for.
+   out unless asked for. Kunststoff is named only as text too, but a Swing
+   export always has it, for its Theme menu.
 
 So Disk Doctor's Swing zip has `dframework-core`, `dframework-swing`,
-FlatLaf, `dframework-os` with `dframework-os-core`, and `dframework-apps` with
+FlatLaf, Kunststoff, `dframework-os` with `dframework-os-core`, and `dframework-apps` with
 `dframework-apps-core`. Its JavaFX zip has `dframework-fx`, AtlantaFX,
 JavaFX's three jars for this system, and the `-fx` Cartridges with the
 same two engines.
@@ -4469,8 +4474,8 @@ DVisualiser › Open in browser**.
 
 ## 7. Testing strategy
 
-**1630 tests**, all run by `./gradlew build`, at home and on GitHub.
-DFramework Web has 290 more of its own, run by `npm test` in `web/` with
+**1632 tests**, all run by `./gradlew build`, at home and on GitHub.
+DFramework Web has 292 more of its own, run by `npm test` in `web/` with
 Vitest and jsdom.
 
 ### Checks on GitHub

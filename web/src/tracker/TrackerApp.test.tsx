@@ -134,6 +134,19 @@ describe('Tracker Three in the browser', () => {
     expect(document.body.textContent).not.toMatch(/Independent/);
   });
 
+  it('has the Dark switch on the login and at the top once logged in, and remembers it', async () => {
+    const { api } = fakeApi();
+    await start(api);
+    const dark = () => screen.getByRole('switch', { name: 'Dark' });
+    expect(dark().getAttribute('aria-checked')).toBe('false');
+    fireEvent.click(dark());
+    expect(document.documentElement.dataset.theme).toBe('dark');
+    await logIn();
+    expect(dark().getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(dark());
+    expect(document.documentElement.dataset.theme).toBe('light');
+  });
+
   it('starts the login with the name this browser used last, and says when it is wrong', async () => {
     window.localStorage.setItem(LAST_NAME_KEY, 'alex');
     const { api, asked } = fakeApi();
