@@ -434,7 +434,8 @@ final class PageText extends JTextPane {
             } catch (IOException e) {
                 data = new byte[0];
             }
-            image = new ImageIcon(Toolkit.getDefaultToolkit().createImage(data));
+            Image turned = Pictures.upright(data);
+            image = new ImageIcon(turned != null ? turned : Toolkit.getDefaultToolkit().createImage(data));
         }
 
         private boolean missing() {

@@ -4,6 +4,7 @@ import com.dframework.dscribbler.NotesDesk;
 import com.dframework.dscribbler.Pictures;
 import com.dframework.dscribbler.Pictures.Piece;
 import com.dframework.fx.menu.DContextMenu;
+import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
@@ -30,6 +31,7 @@ import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.image.PixelFormat;
+import javafx.scene.image.WritableImage;
 import javafx.scene.input.Clipboard;
 import javafx.scene.input.ClipboardContent;
 import javafx.scene.input.ContextMenuEvent;
@@ -337,7 +339,17 @@ final class PageArea extends GenericStyledArea<Boolean, Piece, Boolean> {
     private Image image(String name) {
         return images.computeIfAbsent(name, n -> {
             try {
-                Image image = new Image(new ByteArrayInputStream(Files.readAllBytes(desk.picture(n))));
+                byte[] data = Files.readAllBytes(desk.picture(n));
+                BufferedImage turned = Pictures.upright(data);
+                if (turned != null) {
+                    int width = turned.getWidth();
+                    int height = turned.getHeight();
+                    WritableImage upright = new WritableImage(width, height);
+                    upright.getPixelWriter().setPixels(0, 0, width, height, PixelFormat.getIntArgbInstance(),
+                            turned.getRGB(0, 0, width, height, null, 0, width), 0, width);
+                    return upright;
+                }
+                Image image = new Image(new ByteArrayInputStream(data));
                 return image.isError() ? null : image;
             } catch (IOException e) {
                 return null;

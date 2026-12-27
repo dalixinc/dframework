@@ -251,14 +251,49 @@ class NotesTest {
     }
 
     @Test
-    void onlyPngAndGifFilesCanBePasted() throws IOException {
+    void onlyPngGifAndJpegFilesCanBePasted() throws IOException {
         NotesDesk desk = desk();
         Path gif = Files.write(folder.resolve("A.GIF"), GIF);
-        Path jpg = Files.write(folder.resolve("b.jpg"), png());
+        Path jpg = Files.write(folder.resolve("b.JPEG"), photo(1));
+        Path other = Files.write(folder.resolve("b.bmp"), png());
         Path not = Files.writeString(folder.resolve("c.png"), "words");
-        assertThat(desk.addPictures(List.of(jpg, gif, gif))).contains("-picture-1.gif]\n[").contains("-picture-2.gif]");
-        assertThatThrownBy(() -> desk.addPictures(List.of(jpg))).hasMessageContaining("Only PNG and GIF");
-        assertThatThrownBy(() -> desk.addPictures(List.of(not))).hasMessageContaining("Only PNG and GIF");
+        assertThat(desk.addPictures(List.of(other, jpg, gif))).contains("-picture-1.jpg]\n[").contains("-picture-2.gif]");
+        assertThat(Files.readAllBytes(desk.picture(Pictures.stem(desk.page()) + "-picture-1.jpg"))).isEqualTo(photo(1));
+        assertThatThrownBy(() -> desk.addPictures(List.of(other))).hasMessageContaining("Only PNG, GIF and JPEG");
+        assertThatThrownBy(() -> desk.addPictures(List.of(not))).hasMessageContaining("Only PNG, GIF and JPEG");
+    }
+
+    /** A 32 by 16 JPEG, red on the left and blue on the right, with an EXIF note of how to turn it. */
+    private static byte[] photo(int orientation) throws IOException {
+        var image = new java.awt.image.BufferedImage(32, 16, java.awt.image.BufferedImage.TYPE_INT_RGB);
+        for (int x = 0; x < 32; x++) {
+            for (int y = 0; y < 16; y++) {
+                image.setRGB(x, y, x < 16 ? 0xFF0000 : 0x0000FF);
+            }
+        }
+        var jpeg = new java.io.ByteArrayOutputStream();
+        javax.imageio.ImageIO.write(image, "jpg", jpeg);
+        byte[] plain = jpeg.toByteArray();
+        var out = new java.io.ByteArrayOutputStream();
+        out.write(plain, 0, 2);
+        out.write(java.util.HexFormat.of().parseHex("ffe10022457869660000" + "4d4d002a00000008" + "0001"
+                + "01120003000000010" + "00" + orientation + "0000" + "00000000"));
+        out.write(plain, 2, plain.length - 2);
+        return out.toByteArray();
+    }
+
+    @Test
+    void aPhotoStoredSidewaysIsShownTheRightWayUp() throws IOException {
+        assertThat(Pictures.upright(photo(1))).isNull();
+        assertThat(Pictures.upright(GIF)).isNull();
+        assertThat(Pictures.upright(java.util.Arrays.copyOf(photo(6), 24))).isNull();   // cut short
+        var turned = Pictures.upright(photo(6));   // a quarter turn clockwise: the left goes to the top
+        assertThat(turned.getWidth()).isEqualTo(16);
+        assertThat(turned.getHeight()).isEqualTo(32);
+        assertThat(turned.getRGB(8, 4) & 0xFF).isLessThan(60);
+        assertThat(turned.getRGB(8, 28) & 0xFF).isGreaterThan(200);
+        assertThat(Pictures.upright(photo(8)).getRGB(8, 4) & 0xFF).isGreaterThan(200);
+        assertThat(Pictures.upright(photo(3)).getRGB(4, 8) & 0xFF).isGreaterThan(200);
     }
 
     @Test

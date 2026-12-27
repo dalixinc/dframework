@@ -1,8 +1,13 @@
 package com.dframework.dscribbler;
 
+import java.awt.Graphics2D;
+import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
@@ -10,7 +15,7 @@ import java.util.regex.Pattern;
 import javax.imageio.ImageIO;
 
 /**
- * Pictures on a page. Each is its own PNG or GIF file beside the page's, named after it, and the page's text has a
+ * Pictures on a page. Each is its own PNG, GIF or JPEG file beside the page's, named after it, and the page's text has a
  * marker where the picture goes:
  *
  * <pre>
@@ -26,7 +31,7 @@ public final class Pictures {
     public static final char PLACE = '\uFFFC';
 
     private static final Pattern MARKER =
-            Pattern.compile("\\[picture: ([^\\[\\]/\\\\\\r\\n]+)-picture-(\\d{1,9})\\.(png|gif)]");
+            Pattern.compile("\\[picture: ([^\\[\\]/\\\\\\r\\n]+)-picture-(\\d{1,9})\\.(png|gif|jpg)]");
 
     /** A piece of a page: some text, or the name of a picture's file. The other is {@code null}. */
     public record Piece(String text, String picture) {
@@ -78,12 +83,83 @@ public final class Pictures {
         return pieces;
     }
 
-    /** "png" or "gif", from how the data starts, whatever its file was called; {@code null} for anything else. */
+    /** "png", "gif" or "jpg", from how the data starts, whatever its file was called; {@code null} for anything else. */
     static String kind(byte[] data) {
         if (startsWith(data, 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n')) {
             return "png";
         }
-        return startsWith(data, 'G', 'I', 'F', '8') ? "gif" : null;
+        if (startsWith(data, 'G', 'I', 'F', '8')) {
+            return "gif";
+        }
+        return startsWith(data, 0xFF, 0xD8, 0xFF) ? "jpg" : null;
+    }
+
+    /**
+     * A photo the right way up. A phone often stores one sideways, with a note of how to turn it (its EXIF
+     * orientation), which browsers follow and Java doesn't. The file is left as it is.
+     *
+     * @return the picture turned, or {@code null} if it needs no turning, to be shown from its data
+     */
+    public static BufferedImage upright(byte[] data) {
+        int how = orientation(data);
+        if (how < 2 || how > 8) {
+            return null;
+        }
+        BufferedImage stored;
+        try {
+            stored = ImageIO.read(new ByteArrayInputStream(data));
+        } catch (IOException e) {
+            return null;   // the screen may still be able to show it
+        }
+        if (stored == null) {
+            return null;
+        }
+        int w = stored.getWidth();
+        int h = stored.getHeight();
+        AffineTransform turn = switch (how) {
+            case 2 -> new AffineTransform(-1, 0, 0, 1, w, 0);
+            case 3 -> new AffineTransform(-1, 0, 0, -1, w, h);
+            case 4 -> new AffineTransform(1, 0, 0, -1, 0, h);
+            case 5 -> new AffineTransform(0, 1, 1, 0, 0, 0);
+            case 6 -> new AffineTransform(0, 1, -1, 0, h, 0);
+            case 7 -> new AffineTransform(0, -1, -1, 0, h, w);
+            default -> new AffineTransform(0, -1, 1, 0, 0, w);
+        };
+        BufferedImage turned = new BufferedImage(how < 5 ? w : h, how < 5 ? h : w, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = turned.createGraphics();
+        g.drawImage(stored, turn, null);
+        g.dispose();
+        return turned;
+    }
+
+    /** A JPEG's EXIF orientation, 1 to 8, or 1 if it doesn't say. */
+    static int orientation(byte[] data) {
+        if (!"jpg".equals(kind(data))) {
+            return 1;
+        }
+        try {
+            ByteBuffer in = ByteBuffer.wrap(data);
+            int at = 2;
+            while ((in.get(at) & 0xFF) == 0xFF && (in.get(at + 1) & 0xFF) != 0xDA) {   // DA: the picture itself
+                int length = in.getShort(at + 2) & 0xFFFF;
+                if ((in.get(at + 1) & 0xFF) == 0xE1 && in.getInt(at + 4) == 0x45786966) {   // "Exif"
+                    int start = at + 10;
+                    in.order(in.getShort(start) == 0x4949 ? ByteOrder.LITTLE_ENDIAN : ByteOrder.BIG_ENDIAN);
+                    int entries = start + in.getInt(start + 4);
+                    for (int i = 0; i < (in.getShort(entries) & 0xFFFF); i++) {
+                        int entry = entries + 2 + 12 * i;
+                        if (in.getShort(entry) == 0x0112) {
+                            return in.getShort(entry + 8);
+                        }
+                    }
+                    return 1;
+                }
+                at += 2 + length;
+            }
+        } catch (IndexOutOfBoundsException e) {
+            // cut short or damaged: it doesn't say
+        }
+        return 1;
     }
 
     private static boolean startsWith(byte[] data, int... start) {
