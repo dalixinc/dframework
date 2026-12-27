@@ -41,16 +41,20 @@ class DeckScreenTest {
     }
 
     @Test
-    void dscribblerStartsInItsOwnProcess() throws Exception {
+    void dscribblerStartsInItsOwnProcessOrInTheBrowser() throws Exception {
         System.setProperty(DeckScreen.DSCRIBBLER.property(), "dscribbler.jar");
+        System.setProperty(DeckScreen.DSCRIBBLER_WEB.property(), "dscribbler-web.jar");
         try {
             SwingUtilities.invokeAndWait(() -> {
-                DeckScreen screen = new DeckScreen(DeckScreen.DSCRIBBLER, DeckScreen.DSCRIBBLER_INTRO, "notes");
+                DeckScreen screen = new DeckScreen(DeckScreen.DSCRIBBLER, DeckScreen.DSCRIBBLER_WEB,
+                        DeckScreen.DSCRIBBLER_INTRO, "notes");
                 assertThat(screen.open.isEnabled()).isTrue();
-                assertThat(screen.status.getText()).contains("com.dframework.dscribbler.swing.DScribblerApp");
+                assertThat(screen.status.getText()).contains("com.dframework.dscribbler.swing.DScribblerApp")
+                        .contains("com.dframework.dscribbler.web.DScribblerWeb --open");
             });
         } finally {
             System.clearProperty(DeckScreen.DSCRIBBLER.property());
+            System.clearProperty(DeckScreen.DSCRIBBLER_WEB.property());
         }
     }
 

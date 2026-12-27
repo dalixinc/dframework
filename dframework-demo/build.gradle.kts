@@ -87,17 +87,28 @@ val dscribbler: Configuration by configurations.creating {
         attribute(Bundling.BUNDLING_ATTRIBUTE, objects.named(Bundling.EXTERNAL))
     }
 }
+val dscribblerWeb: Configuration by configurations.creating {
+    isCanBeConsumed = false
+    attributes {
+        attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage.JAVA_RUNTIME))
+        attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category.LIBRARY))
+        attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements.JAR))
+        attribute(Bundling.BUNDLING_ATTRIBUTE, objects.named(Bundling.EXTERNAL))
+    }
+}
 dependencies {
     trackerThree(project(":dframework-tracker"))
     dscribbler(project(":dframework-dscribbler"))
     trackerThreeWeb(project(":dframework-tracker-web"))
+    dscribblerWeb(project(":dframework-dscribbler-web"))
 }
 tasks.named<JavaExec>("run") {
-    inputs.files(trackerThree, trackerThreeWeb, dscribbler)
+    inputs.files(trackerThree, trackerThreeWeb, dscribbler, dscribblerWeb)
     doFirst {
         systemProperty("dframework.deck.tracker-three.path", trackerThree.asPath)
         systemProperty("dframework.deck.tracker-three-web.path", trackerThreeWeb.asPath)
         systemProperty("dframework.deck.dscribbler.path", dscribbler.asPath)
+        systemProperty("dframework.deck.dscribbler-web.path", dscribblerWeb.asPath)
     }
 }
 distributions.main {
@@ -107,6 +118,12 @@ distributions.main {
         // Tracker Three for the web: its server, and the browser version built in web/, if it's built.
         from(trackerThreeWeb) { into("tracker-three-web") }
         from(rootProject.layout.projectDirectory.dir("web/dist")) { into("tracker-three-web/site") }
+        // DScribbler for the web, in the same way.
+        from(dscribblerWeb) { into("dscribbler-web") }
+        from(rootProject.layout.projectDirectory.dir("web/dist")) {
+            into("dscribbler-web/site")
+            exclude("index.html", "tracker/**", "applets/**")
+        }
     }
 }
 

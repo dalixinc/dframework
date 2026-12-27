@@ -280,6 +280,7 @@ graph LR
     ds["dframework-dscribbler<br/><i>DScribbler for Swing, its own app</i>"] --> dscore
     ds --> swing
     dsfx["dframework-dscribbler-fx<br/><i>DScribbler for JavaFX, its own app</i>"] --> dscore
+    dsweb["dframework-dscribbler-web<br/><i>DScribbler for the web, its own server</i>"] --> dscore
     dsfx --> fx
     bcore["dframework-builder-core<br/><i>Cartridge Builder's engine</i>"] --> concore
     b["dframework-builder<br/><i>Cartridge Builder for Swing</i>"] --> swing
@@ -357,6 +358,7 @@ graph LR
 | `dframework-dscribbler-core` | DScribbler's engine, a JPMS module (`com.dframework.dscribbler`) with no user interface: `Notes` (the files, the lock and search) and `NotesDesk` (what's chosen and typed), and its App Deck file |
 | `dframework-dscribbler` | DScribbler for Swing (`com.dframework.dscribbler.swing`, on the class path): `NotesCartridge`, `NotesView` and `DScribblerApp`, which starts it |
 | `dframework-dscribbler-fx` | DScribbler for JavaFX (`com.dframework.dscribbler.fx`, on the class path): the same, started by `DScribblerFx` |
+| `dframework-dscribbler-web` | DScribbler for the web (`com.dframework.dscribbler.web`, on the class path): `DScribblerWeb`, a server for this computer only, and `NotesApi`, which answers `/dscribbler-api/`. Its browser side is `web/src/dscribbler/` |
 | `dframework-tracker-core` | Tracker Three's engine, a JPMS module (`com.dframework.tracker`) with no user interface, requiring `com.dframework.core`, `java.sql`, `java.prefs` and JasperReports (an automatic module) transitively: the screens as toolkit-neutral pages, the access flags and templates, the store and its SQLite connector, the sample data, password hashes, settings in Java Preferences, the App Deck file, and seven report designs compiled at build time |
 | `dframework-tracker` | Tracker Three for Swing (`com.dframework.tracker.swing`, on the class path): one renderer for every page, 19 Cartridges, JasperReports' viewer for reports, and `TrackerThreeApp`, the application |
 | `dframework-tracker-fx` | Tracker Three for JavaFX (`com.dframework.tracker.fx`, on the class path): the same, with the reports' pages drawn as pictures, and `TrackerThreeFx`, which starts the application |
@@ -4335,7 +4337,7 @@ arguments, and both Master Studios' **Open in browser** starts this one with
 `--open`. How to run it and put it on a server:
 [docs/tracker-three/WEB.md](tracker-three/WEB.md).
 
-### 6.46 DScribbler (`dframework-dscribbler-core`, `dframework-dscribbler`, `dframework-dscribbler-fx`)
+### 6.46 DScribbler (`dframework-dscribbler-core`, `dframework-dscribbler`, `dframework-dscribbler-fx`, `dframework-dscribbler-web`)
 
 A note program inspired by Microsoft OneNote, from Quartus's brief, built as a
 standalone App Deck in the way Tracker Three is.
@@ -4387,12 +4389,37 @@ standalone App Deck in the way Tracker Three is.
 - **From Master Studio,** `StandaloneDeck` starts it in its own process, with
   the jars the build puts in a `dscribbler` folder, as for Tracker Three.
 
+**The web version.** `dframework-dscribbler-web` (`com.dframework.dscribbler.web`,
+on the class path) is `DScribblerWeb`, a server on the JDK's `HttpServer`, port
+8300, that serves `web/dscribbler/` from `web/dist` and answers
+`/dscribbler-api/` (`NotesApi`). Unlike Tracker Three's, whose screens live in
+the server, the browser holds the page being typed and the server only keeps
+notes, through the same `Notes`. `web/src/dscribbler/` is the browser's side.
+
+- **Safety.** There's no login, so it listens on the loopback address only. A
+  request must name it as `localhost`, which stops another site pointing its own
+  name at it, and a change needs the header `X-DScribbler`, which another site
+  can't send.
+- **The lock.** The notes are opened at the first request and closed when the
+  last tab says goodbye, so the desktop can have them though the server is still
+  running. Each tab says it's there every 30 seconds, and one not heard from for
+  two and a half minutes counts as closed, because browsers slow a hidden tab's
+  timers to one a minute.
+- **Two tabs.** A page comes with a version, made from its title and text, and a
+  save must give the version it began from. Otherwise it's refused, with a 409.
+- **The page** is a `contenteditable` box, edited with the browser's own
+  commands so that undo works. `readText` turns it into the page file's text,
+  with the markers, and `pieces` turns that back. A `beforeinput` listener asks
+  before a picture goes and keeps formatting out.
+- **Closing a tab** sends what isn't saved with a `keepalive` request. Browsers
+  limit that to 64 KB, so for a longer page the browser asks first.
+
 ---
 
 ## 7. Testing strategy
 
-**1536 tests**, all run by `./gradlew build`, at home and on GitHub.
-DFramework Web has 280 more of its own, run by `npm test` in `web/` with
+**1544 tests**, all run by `./gradlew build`, at home and on GitHub.
+DFramework Web has 290 more of its own, run by `npm test` in `web/` with
 Vitest and jsdom.
 
 ### Checks on GitHub
@@ -5096,8 +5123,9 @@ colour.
   server can't share them with another. The Meta Creator is the desktop's
   only. See [docs/tracker-three/WEB.md](tracker-three/WEB.md).
 - **DScribbler is young.** Plain text and pictures, on this computer only,
-  with no drawings and no web version. It reads every page into memory and searches them all at
-  each key, which suits notes rather than archives.
+  with no drawings. It reads every page into memory and searches them all at
+  each key, which suits notes rather than archives. Its web version has no
+  login, so it's for one person on one computer.
 - **How a Processor Works' processor is a sketch.** Two registers, five
   instructions written in words, one program, and no jumps, comparisons,
   bus, caches or clock; the background says what's left out. The program

@@ -212,7 +212,8 @@ public final class DemoApp {
                 new DeckScreen(DeckScreen.TRACKER_THREE, DeckScreen.TRACKER_THREE_WEB, DeckScreen.TRACKER_THREE_INTRO,
                         "tracker"));
         addScreen(decks, screens, cards, "DScribbler", "BOOK02.GIF", "notes",
-                new DeckScreen(DeckScreen.DSCRIBBLER, DeckScreen.DSCRIBBLER_INTRO, "notes"));
+                new DeckScreen(DeckScreen.DSCRIBBLER, DeckScreen.DSCRIBBLER_WEB, DeckScreen.DSCRIBBLER_INTRO,
+                        "notes"));
 
         // DFramework Web, the browser version in web/: served on this computer and opened in the browser.
         addScreen(bar.addGroup(WebLauncher.GROUP), screens, cards, "DFramework\nWeb", "apiIcon.gif", "dframework",
