@@ -529,9 +529,10 @@ third-party dependencies, so the Kunststoff problem doesn't arise there.
   4.4.27 a choice of Claude model for Explain with AI, and a
   JavaFX Master Studio that starts again, 4.4.28 a menu of things to ask the AI
   in Certificate Inspector, 4.4.29 State of Play brought up to date,
-  4.4.30 the two demos renamed Master Studio, and 4.4.31 DScribbler, a note
-  program for Swing and JavaFX. (4.4.30 and 4.4.31 were set together, so no
-  build says 4.4.30.)
+  4.4.30 the two demos renamed Master Studio, 4.4.31 DScribbler, a note
+  program for Swing and JavaFX, 4.4.32 pictures in DScribbler, and 4.4.33
+  DScribbler for the web. (4.4.30 and 4.4.31 were set together, and so were
+  4.4.32 and 4.4.33, so no build says 4.4.30 or 4.4.32.)
   `-SNAPSHOT` isn't used while the library is only built from source.
 
 ---
