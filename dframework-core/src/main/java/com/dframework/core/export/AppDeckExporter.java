@@ -163,7 +163,7 @@ public final class AppDeckExporter {
             return Optional.empty();
         } catch (ClassNotFoundException | LinkageError missing) {
             return Optional.of("This program hasn't got DFramework for " + toolkit.label() + ", so it can't export for "
-                    + toolkit.label() + "." + (toolkit == Toolkit.JAVAFX ? " Export it from the JavaFX demo." : ""));
+                    + toolkit.label() + "." + (toolkit == Toolkit.JAVAFX ? " Export it from Master Studio for JavaFX." : ""));
         }
     }
 
@@ -190,7 +190,7 @@ public final class AppDeckExporter {
         String runnerPackage = toolkit.runner().substring(0, toolkit.runner().lastIndexOf('.'));
         RuntimeJars.Unit base = jars.holding(runnerPackage).orElseThrow(() -> new ExportException(
                 "This program hasn't got DFramework for " + toolkit.label() + ", so it can't export for "
-                        + toolkit.label() + "." + (toolkit == Toolkit.JAVAFX ? " Export it from the JavaFX demo." : "")));
+                        + toolkit.label() + "." + (toolkit == Toolkit.JAVAFX ? " Export it from Master Studio for JavaFX." : "")));
 
         Map<String, Cartridges.Found> all = Cartridges.find(jars, toolkit, request.installed());
         Map<String, Cartridges.Found> used = new LinkedHashMap<>();

@@ -16,10 +16,10 @@ import com.dframework.core.plugin.PluginSetting;
 public final class MetaCreatorText {
 
     public static final String TITLE = "Meta Creator";
-    public static final String INTRO = "Build an application from plugins, and save it as a file that either demo can run.";
+    public static final String INTRO = "Build an application from plugins, and save it as a file that either Master Studio can run.";
     public static final String USUAL = "(the usual)";
     public static final String ID_HINT = "Leave it empty to make one from the name.";
-    public static final String OTHER_THEME_HINT = "The other demo checks this name when it runs the file.";
+    public static final String OTHER_THEME_HINT = "The other Master Studio checks this name when it runs the file.";
     public static final String TITLE_HINT = "Leave it empty for the plugin's own name.";
     public static final String WITH_HINT = "The name this copy's settings are kept under: small letters, digits and hyphens."
             + " Each copy of a plugin needs its own.";

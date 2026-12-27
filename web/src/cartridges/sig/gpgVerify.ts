@@ -27,7 +27,7 @@ export const GPG_CAPTION = 'This browser checks the signature itself, with OpenP
   + 'In a terminal, with the key in a keyring of its own, gpg does the same:';
 
 export const KEYS_IN_BROWSER = 'A browser can\'t read this computer\'s GPG keyring. To see its keys, open DFramework Web '
-  + 'from a desktop demo (Web › DFramework Web) and choose Local, or use Signature Manager in the Swing or JavaFX demo.';
+  + 'from Master Studio (Web › DFramework Web) and choose Local, or use Signature Manager in Master Studio.';
 
 // The desktop's words (GpgReport).
 export const CLEARSIGNED = "That's a clearsigned file: the signature is inside the text, not in a separate file. Signature "

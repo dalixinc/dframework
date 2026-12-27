@@ -20,7 +20,7 @@ export type LocalStatus =
 
 /** The page's reason when there's no endpoint, as the brief words it. */
 export const NO_ENDPOINT =
-  'Local dig is available when DFramework Web is opened from a desktop demo (Web › DFramework Web).';
+  'Local dig is available when DFramework Web is opened from Master Studio (Web › DFramework Web).';
 
 /** Asks whether the API is here and dig is installed. Never throws. */
 export async function probe(fetcher: typeof fetch = fetch): Promise<LocalStatus> {

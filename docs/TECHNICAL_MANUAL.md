@@ -128,7 +128,7 @@ its own popup windows, and transparency is unreliable.
 
 ```mermaid
 graph LR
-    demo["dframework-demo<br/><i>showcase application</i>"] --> swing["dframework-swing<br/><i>the library</i>"]
+    demo["dframework-demo<br/><i>Master Studio</i>"] --> swing["dframework-swing<br/><i>the library</i>"]
     dig["dframework-dig<br/><i>DNS Dig for Swing</i>"] --> swing
     dig --> digcore["dframework-dig-core<br/><i>DNS Dig's engine</i>"]
     digcore --> core
@@ -147,7 +147,7 @@ graph LR
     demo -. "runtime (ServiceLoader)" .-> time
     fx["dframework-fx<br/><i>JavaFX (early)</i>"] --> core
     fx --> openjfx["OpenJFX 21.0.12 + AtlantaFX 2.1.0"]
-    fxdemo["dframework-fx-demo<br/><i>JavaFX showcase</i>"] --> fx
+    fxdemo["dframework-fx-demo<br/><i>Master Studio for JavaFX</i>"] --> fx
     digfx["dframework-dig-fx<br/><i>DNS Dig for JavaFX</i>"] --> fx
     digfx --> digcore
     fxdemo -. "runtime (ServiceLoader)" .-> digfx
@@ -296,17 +296,17 @@ graph LR
 |---|---|
 | `dframework-core` | The toolkit-neutral logic both libraries share, published as `com.dframework:dframework-core`. A JPMS module that uses neither Swing nor JavaFX (it doesn't even require `java.desktop`), so a validator, filter or audit log behaves the same in both |
 | `dframework-swing` | The Swing library, published as `com.dframework:dframework-swing`. It depends on core through `api`, so applications get both |
-| `dframework-demo` | The showcase (`./gradlew :dframework-demo:run`). It's also the integration test bed: every component is used here as an application would use it |
+| `dframework-demo` | Master Studio, the workshop Dale and Image 7 use (`./gradlew :dframework-demo:run`). It's also the integration test bed: every component is used here as an application would use it |
 | `dframework-ai` | `ClaudeAssistant` and `OpenRouterAssistant`, `AiAssistant`s backed by the Anthropic Java SDK, and `AutoAssistant`, which chooses between them when the application starts. Optional, so the library itself carries no SDK dependencies; found through `ServiceLoader`. It depends only on core, so Swing and JavaFX hosts both use it |
 | `dframework-git-core` | The Git Browser's engine, a JPMS module (`com.dframework.git`) with no user interface: the presets and other commands, input rules, the log, tree and link parsers, the AI prompt, and `GitReport` (status text, audit details, the graph described for the AI) |
-| `dframework-git` | The Git Browser for Swing (`com.dframework.git.swing`). Like DNS Dig, the demo has it only on its runtime classpath |
+| `dframework-git` | The Git Browser for Swing (`com.dframework.git.swing`). Like DNS Dig, Master Studio has it only on its runtime classpath |
 | `dframework-git-fx` | The Git Browser for JavaFX (`com.dframework.git.fx`), a JPMS module that `provides` an `FxPlugin`. Same engine, same plugin id |
 | `dframework-fx` | DFramework for JavaFX, early days: `DStage`, `FxTheme`/`FxThemeManager`, `DTextField`, `DToast`, `DToggleSwitch`, `DBusyPane`, `DCollapsiblePane`, the searchable table (`DTableView`, `DTablePane`, `DSearchField`), the `DCommandPalette`, the `DOutlookBar` and `DBreadcrumbBar`, the `DCommitGraph`, the plugin host (`FxPlugin`, `FxPluginHost`, `FxPluginPane`) and the tool panes (`FxCommandPane`, `FxExplainPane`, `Splits.detailsBelow`). A JPMS module that `requires transitive com.dframework.core`, so it shares `Validator`, `InputFilter` and `CloseAction` with Swing without touching the Swing jar |
-| `dframework-fx-demo` | The JavaFX showcase, a JPMS application run from the module path: an Outlook bar with Fields and Calls (a `DTablePane`) screens and every JavaFX plugin it finds, and it runs with `--add-modules=ALL-MODULE-PATH` (see [§9](#9-known-limitations)) |
+| `dframework-fx-demo` | Master Studio for JavaFX, a JPMS application run from the module path: an Outlook bar with Fields and Calls (a `DTablePane`) screens and every JavaFX plugin it finds, and it runs with `--add-modules=ALL-MODULE-PATH` (see [§9](#9-known-limitations)) |
 | `dframework-apps-core` | App Manager's engine, a JPMS module (`com.dframework.apps`) with no user interface, for Linux and Windows. On Linux it reads the installed apps' desktop files, matches the user's processes (`ps`) to them and lists their systemd user services; on Windows one PowerShell listing gives the same (`WindowsApps`). It quits, restarts, resumes, launches, resets and restores, every command run without a shell and returned for showing and auditing. On Linux, Reset moves an app's data into a backup rather than deleting it |
 | `dframework-apps` | App Manager for Swing (`com.dframework.apps.swing`) |
 | `dframework-apps-fx` | App Manager for JavaFX (`com.dframework.apps.fx`), a JPMS module that `provides` an `FxPlugin`. Same engine, same plugin id |
-| `dframework-web-api` | DFramework Web's local API, a JPMS module (`com.dframework.webapi`) with no user interface: `WebApi` answers `/dframework-api/` for the demos' `WebLauncher`: `DigEndpoint` runs Local dig, `CertsEndpoint` inspects a server and `SigEndpoint` lists the GPG keyring, each with its Cartridge's own engine. See [§6.31](#631-dframework-web-web) |
+| `dframework-web-api` | DFramework Web's local API, a JPMS module (`com.dframework.webapi`) with no user interface: `WebApi` answers `/dframework-api/` for the Master Studios' `WebLauncher`: `DigEndpoint` runs Local dig, `CertsEndpoint` inspects a server and `SigEndpoint` lists the GPG keyring, each with its Cartridge's own engine. See [§6.31](#631-dframework-web-web) |
 | `dframework-serve-core` | The D Server's engine, a JPMS module (`com.dframework.serve`) with no user interface: serves a folder with the JDK's own file server (`jdk.httpserver`'s `SimpleFileServer`, the one behind `jwebserver`), reports each request, and gives the equivalent `jwebserver` command |
 | `dframework-serve` | The D Server for Swing (`com.dframework.serve.swing`) |
 | `dframework-serve-fx` | The D Server for JavaFX (`com.dframework.serve.fx`), a JPMS module that `provides` an `FxPlugin`. Same engine, same plugin id |
@@ -352,7 +352,7 @@ graph LR
 | `dframework-tracker-core` | Tracker Three's engine, a JPMS module (`com.dframework.tracker`) with no user interface, requiring `com.dframework.core`, `java.sql`, `java.prefs` and JasperReports (an automatic module) transitively: the screens as toolkit-neutral pages, the access flags and templates, the store and its SQLite connector, the sample data, password hashes, settings in Java Preferences, the App Deck file, and seven report designs compiled at build time |
 | `dframework-tracker` | Tracker Three for Swing (`com.dframework.tracker.swing`, on the class path): one renderer for every page, 19 Cartridges, JasperReports' viewer for reports, and `TrackerThreeApp`, the application |
 | `dframework-tracker-fx` | Tracker Three for JavaFX (`com.dframework.tracker.fx`, on the class path): the same, with the reports' pages drawn as pictures, and `TrackerThreeFx`, which starts the application |
-| `dframework-tracker-web` | Tracker Three for the web (`com.dframework.tracker.web`, on the class path): `TrackerWeb`, a server on the JDK's `HttpServer` that serves the browser version from `web/dist` and answers `/tracker-api/`; `TrackerApi`, with a `WebSession` per browser, and `PageState`, which does for a browser what `PageView` does. Runs on its own, as `tracker-three-web`, or from either demo's **Open in browser** |
+| `dframework-tracker-web` | Tracker Three for the web (`com.dframework.tracker.web`, on the class path): `TrackerWeb`, a server on the JDK's `HttpServer` that serves the browser version from `web/dist` and answers `/tracker-api/`; `TrackerApi`, with a `WebSession` per browser, and `PageState`, which does for a browser what `PageView` does. Runs on its own, as `tracker-three-web`, or from either Master Studio's **Open in browser** |
 | `dframework-builder-core` | Cartridge Builder's engine, a JPMS module (`com.dframework.builder`) with no user interface: a built Cartridge's design (widgets, connectors, buttons' actions), its JSON file, the checks on it, filling in `{name}`s, and running its connectors through Connectors Demo's engine |
 | `dframework-builder` | Cartridge Builder for Swing (`com.dframework.builder.swing`): the palette, the page with drag and drop, the property sheets, and Try it |
 | `dframework-builder-fx` | Cartridge Builder for JavaFX (`com.dframework.builder.fx`), a JPMS module that `provides` an `FxPlugin` (the builder) and an `FxPluginSource` (built Cartridges): the same screens as Swing, on the same engine and files |
@@ -360,7 +360,7 @@ graph LR
 | `dframework-time` | Time in Java for Swing (`com.dframework.time.swing`), a talk about date and time APIs whose examples are compiled and run live |
 | `dframework-time-fx` | Time in Java for JavaFX (`com.dframework.time.fx`), a JPMS module that `provides` an `FxPlugin`. Same engine, same plugin id |
 | `dframework-dig-core` | DNS Dig's engine, a JPMS module (`com.dframework.dig`) with no user interface: options, the command line, input rules, the output parser, the AI prompt, and `DigReport` (status text, audit details, saved settings) |
-| `dframework-dig` | DNS Dig for Swing (`com.dframework.dig.swing`). It depends on the library and the engine; the demo has it only on its *runtime* classpath and finds it through `ServiceLoader`, which proves the plugin mechanism end to end |
+| `dframework-dig` | DNS Dig for Swing (`com.dframework.dig.swing`). It depends on the library and the engine; Master Studio has it only on its *runtime* classpath and finds it through `ServiceLoader`, which proves the plugin mechanism end to end |
 | `dframework-dig-fx` | DNS Dig for JavaFX (`com.dframework.dig.fx`), a JPMS module that `provides` an `FxPlugin`. Same engine, same plugin id |
 | `buildSrc` | One convention plugin shared by every module |
 | `web/` | DFramework Web, the browser version: React and TypeScript, built with npm and Vite, outside the Gradle build. See [§6.31](#631-dframework-web-web) |
@@ -468,14 +468,14 @@ third-party dependencies, so the Kunststoff problem doesn't arise there.
   FlatLaf only by class-name strings, so users get it at runtime without
   it leaking into their compile classpath.
 - **Kunststoff isn't on Maven Central**, so it's vendored in `libs/` and
-  added only to the demo's runtime classpath.
+  added only to Master Studio's runtime classpath.
 
 ### The version number
 
 `version` in `gradle.properties` is the only place the version is written.
 - **Stamped into the jar:** `processResources` expands it into
   `com/dframework/core/version.properties`, which `DFramework.version()`
-  reads. Both demos show it at the right of the status bar and in
+  reads. Both Master Studios show it at the right of the status bar and in
   *Help › About DFramework*.
 - **In the manifest:** the jar records it as `Implementation-Version`.
   `Package.getImplementationVersion()` was the obvious source, but it only
@@ -515,9 +515,9 @@ third-party dependencies, so the Kunststoff problem doesn't arise there.
   Spring Boot, the third, 4.4.22 Orbits, the fourth, 4.4.23
   General Relativity, the fifth, 4.4.24 How a Processor Works, the
   sixth, 4.4.25 Tracker Three, for Swing, JavaFX and the web, 4.4.26 Time Sheet lines that open their call and a login that
-  doesn't hide on Windows, with the demo's old Tracker 2 group removed,
+  doesn't hide on Windows, with Master Studio's old Tracker 2 group removed,
   4.4.27 a choice of Claude model for Explain with AI, and a
-  JavaFX demo that starts again, 4.4.28 a menu of things to ask the AI
+  JavaFX Master Studio that starts again, 4.4.28 a menu of things to ask the AI
   in Certificate Inspector, and 4.4.29 State of Play brought up to date.
   `-SNAPSHOT` isn't used while the library is only built from source.
 
@@ -756,7 +756,7 @@ library's copies were re-encoded:
 3. Write full-size frames, "restore to background", with the original
    per-frame delays and an infinite loop.
 
-The untouched originals remain in the demo's icon folder.
+The untouched originals remain in Master Studio's icon folder.
 
 ### 6.6 `DTextField`, `InputFilter`, `Validator`
 
@@ -1073,7 +1073,7 @@ to shrink the bar and let it fold.
 - **Click order:** clicking trims the path *before* notifying listeners,
   so listeners see the final state.
 - **Using `Crumb.value`:** it's opaque by design, and holds whatever the
-  application navigates by. The demo uses Outlook bar items.
+  application navigates by. Master Studio uses Outlook bar items.
 
 **Folding is shared.** `BreadcrumbFolding` (`com.dframework.core.nav`)
 holds the rule: hide crumbs 1, 2, 3… until the rest fits, keeping the first
@@ -1206,7 +1206,7 @@ unchanged.
   inside the scene, so DFramework never has to wrap the application's root.
   It follows the window when it moves or resizes. Key events reach the
   popup's search field through JavaFX's event redirection from the owner
-  window. A real Ctrl+Shift+P, typing and Enter were checked in the demo.
+  window. A real Ctrl+Shift+P, typing and Enter were checked in Master Studio.
 - **Card styling:** the card carries the `context-menu` style class.
   Every theme, AtlantaFX, Modena and Caspian alike, styles that for
   floating surfaces, so the palette matches the theme with no colours of
@@ -1291,7 +1291,7 @@ current theme, so they read the same in AtlantaFX, Modena and Caspian.
   greying.
 
 **ActionListener versus ItemListener.** `setSelected` fires item events but
-not action events. The demo's dark-mode switch uses an `ActionListener` to
+not action events. Master Studio's dark-mode switch uses an `ActionListener` to
 apply themes and a theme listener to sync its state. With an
 `ItemListener`, syncing would re-apply a theme and loop (or turn Darcula
 into FlatLaf Dark).
@@ -1316,8 +1316,8 @@ into FlatLaf Dark).
   the window is showing, so tests and theme syncs see the final state.
 - **Why not AtlantaFX's `ToggleSwitch`:** it draws only in AtlantaFX
   themes; under Modena only its label showed. DNS Dig, Time in Java's
-  presenter mode and the showcase's Dark mode now use DFramework's, and
-  `dframework-dig-fx` and the demo no longer depend on AtlantaFX.
+  presenter mode and Master Studio's Dark mode now use DFramework's, and
+  `dframework-dig-fx` and Master Studio no longer depend on AtlantaFX.
 
 ### 6.15 `DBusyPanel`
 
@@ -1617,7 +1617,7 @@ work is in core, in `com.dframework.core.applet`, with no toolkit:
 | `AppletWriter` | Writes a draft laid out like `disk-doctor.json`, leaving out what's at its usual value. Reading what it writes gives the same `AppletConfig`: the tests try it with Disk Doctor and the guide's sample |
 | `AppletCheck` | Every problem, each with the group or item it's about. It has no rules of its own: it writes the draft and reads it back with `AppletReader`, part by part so it doesn't stop at the first, then the whole applet for what's only wrong between parts. Plugins' settings are checked with `PluginEnvironment.settingProblems`, the same as an applet starting |
 | `MetaCreatorText` | The screen's words, and small decisions such as turning typed text into a setting's value, shared by `DMetaCreator` and `FxMetaCreator` |
-| `TestRun` | Starts a saved file as a separate program: the same Java, the same jars, and the demo's main class with `--applet` |
+| `TestRun` | Starts a saved file as a separate program: the same Java, the same jars, and Master Studio's main class with `--applet` |
 
 - **`PluginEnvironment.settingProblems`** is new and public. It gives every
   problem with an item's settings rather than throwing at the first, and the
@@ -1628,8 +1628,8 @@ work is in core, in `com.dframework.core.applet`, with no toolkit:
 - **Test run is a separate program** because an applet sets the theme and
   icon set for its whole program, and closing an applet ends its program. It
   passes on `user.home`, `java.util.prefs.userRoot` and `prism.order`, so a
-  demo started with a throwaway settings folder test-runs with it too. A
-  modular program (the JavaFX demo) is started as a module again.
+  Master Studio started with a throwaway settings folder test-runs with it too. A
+  modular program (the JavaFX Master Studio) is started as a module again.
 - **Each toolkit lists its own themes.** The Swing library doesn't know
   JavaFX's themes, nor JavaFX Swing's, so the other one is typed. Listing both
   would need the theme names in core.
@@ -1714,7 +1714,7 @@ NXDOMAIN fixture now uses a top-level domain that doesn't exist.
   immediately.
 - **Cancelling:** sends `destroy()`, then `destroyForcibly()` after two
   seconds.
-- **On exit:** the demo's shutdown hook calls `DPluginHost.disposeAll()`
+- **On exit:** Master Studio's shutdown hook calls `DPluginHost.disposeAll()`
   (in JavaFX, `Application.stop()` calls `FxPluginHost.disposeAll()`), so a
   lookup still running when the application exits is stopped instead of
   being left behind as an orphan process.
@@ -1801,7 +1801,7 @@ SDK against a local fake of the Messages API: the JDK's
 - **cancelling:** stops within 1.5 seconds even with two-second gaps
   between events
 
-The same fake, given to the demo through `ANTHROPIC_BASE_URL`, was used for
+The same fake, given to Master Studio through `ANTHROPIC_BASE_URL`, was used for
 the end-to-end check of the button, tab, footer and audit. No live API call
 was made during development, because this machine has no API key.
 
@@ -1912,10 +1912,10 @@ checks:
   named when neither is set.
 
 `DExplainPaneTest` and `FxExplainPaneTest` drive the Model row with a
-stand-in assistant. Both demos were also tried at 1000×640 with a made-up
+stand-in assistant. Both Master Studios were also tried at 1000×640 with a made-up
 key and the real model list, without pressing Explain:
 - narrowing and picking, with the mouse and with the keyboard;
-- the choice carried from the Swing demo to the JavaFX one;
+- the choice carried from the Swing Master Studio to the JavaFX one;
 - with no keys set, Claude's tab, with no row, and the hint naming both
   variables.
 
@@ -2328,7 +2328,7 @@ Two rules keep the matcher honest:
   stop D-Bus, the session and the shells, and the views warn before
   restarting them.
 - **Itself:** `App.contains(selfPid)` also checks the pids below, so
-  quitting the terminal that started the demo warns that App Manager will
+  quitting the terminal that started Master Studio warns that App Manager will
   close too.
 - **Launching** discards the launcher's output. The app would inherit the
   pipe, and reading it would wait until the app quit.
@@ -2462,17 +2462,17 @@ Image 7 Synthetics.**
   separate `paletteIcon`, so the command palette shows a crisp 16-pixel flat
   icon rather than a shrunken 48-pixel jewel. In JavaFX, `iconSize` sets the
   size items are drawn at, whatever the image's own size.
-- **Where they're used:** the demos' bars, menus and breadcrumb root; the
+- **Where they're used:** the Master Studios' bars, menus and breadcrumb root; the
   plugin hosts, plugin headers and the palette; toasts and `MessageIcons`;
   App Manager's buttons and tabs. Every plugin and every item on the Swing
-  demo's bar has its own picture. Waiting for something to use them: the five
+  Master Studio's bar has its own picture. Waiting for something to use them: the five
   business jewels (`stock-control`, `point-of-sale` and others),
   `os-commander`, `hacking-tools` and `applet-builder`. The old GIFs, the
   Window Icon menu and `app.gif` are unchanged.
 - **The catalogue and the galleries:** `IconCatalogue` (core) reads each
   pack's `manifest.json` for the icons' names, groups and order, with two
   regular expressions, because the manifests are flat lists and the JDK has no
-  JSON parser. The Swing demo's `IconsScreen` and the JavaFX demo's `IconsPage`
+  JSON parser. The Swing Master Studio's `IconsScreen` and the JavaFX Master Studio's `IconsPage`
   are thin screens over it, so both list and search the same icons. They're also
   the way to check new artwork by eye. Swing uses a `JList`, which draws, and so
   loads, only the rows in view. JavaFX draws nothing until the page is shown.
@@ -2533,14 +2533,14 @@ written, so it's built on the JDK instead.
   `<requests>` tags, marked as data: request paths come from the network
   and can say anything.
 - **Its icon** is Erin's `d-server`, a jewel and a flat icon.
-- **DFramework Web from the demos.** `WebLauncher` serves the browser
-  version for the demos' *Web* group, which is why both demos depend on
-  this module directly. It looks for `web/dist` above where the demo started
-  and above its jars, so a demo run from Gradle or installed anywhere in the
+- **DFramework Web from the Master Studios.** `WebLauncher` serves the browser
+  version for the Master Studios' *Web* group, which is why both Master Studios depend on
+  this module directly. It looks for `web/dist` above where Master Studio started
+  and above its jars, so a Master Studio run from Gradle or installed anywhere in the
   repository finds it. It serves on port 8100 rather than the D Server's
   8000, so the two can run together, and on the same port each time,
   because the browser keeps the web app's choices for each address. If 8100
-  is taken, any free port does. `WebScreen` and `WebPage` in the demos only
+  is taken, any free port does. `WebScreen` and `WebPage` in the Master Studios only
   show it; `WebLauncherTest` serves a made-up build.
 
 **A layout catch found on the way.** In JavaFX, *Under the hood*'s history
@@ -2745,12 +2745,12 @@ doesn't touch it. Its own `web/README.md` has the layout and the steps.
 - **Applet files are read as they are.** They allow `//` comments and a
   trailing comma. `src/core/applet.ts` removes both, leaving quoted text
   alone, before `JSON.parse`.
-- **Opened from the demos.** `WebLauncher` in `dframework-serve-core` finds
-  `web/dist`, serves it on `127.0.0.1:8100` and the demos' Web screens open
+- **Opened from the Master Studios.** `WebLauncher` in `dframework-serve-core` finds
+  `web/dist`, serves it on `127.0.0.1:8100` and the Master Studios' Web screens open
   the browser ([§6.27](#627-the-d-server-dframework-serve-core-dframework-serve-dframework-serve-fx)).
   A fixed port matters because the browser keeps the saved theme and icon
   set separately for each address. The screens look again each time
-  they're shown, so a build made while a demo runs is found. `Built` also
+  they're shown, so a build made while a Master Studio runs is found. `Built` also
   notes a source newer than `dist/index.html` (`web/src`, `package.json`,
   the lock file, `gradle.properties` and so on): a `git pull` gives the
   files it changes the time of the pull, so an old build says so. Dale's
@@ -2762,14 +2762,14 @@ doesn't touch it. Its own `web/README.md` has the layout and the steps.
   address, `./dframework-api/status`, once per page, and shares the answer.
   A 404, an answer that isn't JSON, or no answer means there's no local
   bridge. The answer says what's offered (`localDig`, `digFound`, `certs`,
-  `sigKeys`, `gpgFound`, `missingGpg`); a demo from before 4.4.0 sends only
+  `sigKeys`, `gpgFound`, `missingGpg`); a Master Studio from before 4.4.0 sends only
   the first two, and the page reads that as "Local dig only".
 - **Local and In-browser.** `src/shell/ModeSwitch.tsx` is the choice each
   Cartridge shows, in DNS Dig's style (DNS Dig keeps its own, unchanged).
   Local is off, with the reason, when the bridge isn't there. Each
   Cartridge's choice is remembered under `dframework-web.mode.<id>`; with
   none, Local is used when it's there.
-- **The local bridge.** The demos give `WebLauncher` a
+- **The local bridge.** The Master Studios give `WebLauncher` a
   `WebApi` (module `dframework-web-api`), which it answers at
   `/dframework-api/` beside the files. `DServer` takes it through a
   package-private `start`, so the D Server plugin stays a plain file server.
@@ -2866,16 +2866,16 @@ doesn't touch it. Its own `web/README.md` has the layout and the steps.
   Local is the bridge's `certs`, so trust is checked only there. There's no
   Certificate Transparency lookup.
 - **The colours** are FlatLaf Light's and Dark's, as CSS variables in
-  `src/styles.css`, and the font size and bar width match the demos.
+  `src/styles.css`, and the font size and bar width match the Master Studios.
 - **Exported App Decks** run DNS Dig, Signature Manager and Certificate
   Inspector live (`LIVE` in `src/DeckApp.tsx`); the rest are previews.
-- **Not there yet:** Classic icons, the other Cartridges with live data, checking a GPG signature against the keyring in Local mode (it would mean uploading the file to the demo), and editing App Decks. The
+- **Not there yet:** Classic icons, the other Cartridges with live data, checking a GPG signature against the keyring in Local mode (it would mean uploading the file to Master Studio), and editing App Decks. The
   plugins' names and OS Commander's setting labels are a short copy in
   `src/core/plugins.ts` until the Java side can send them.
 
 ### 6.32 Export App Deck (`dframework-core`, `com.dframework.core.export`)
 
-Export App Deck makes an App Deck into a zip that runs without the demos and
+Export App Deck makes an App Deck into a zip that runs without the Master Studios and
 without Gradle. The work is all in `dframework-core`, with no toolkit, so
 both Meta Creators (`DExportDialog` in Swing, `FxExportDialog` in JavaFX)
 and the tests call the same `AppDeckExporter.export(request, progress)`.
@@ -2891,7 +2891,7 @@ and the tests call the same `AppDeckExporter.export(request, progress)`.
 | `ExportZip` | Writes the zip: safe entry names, and the executable flag kept |
 | `AppDeckFile` | Where a runner finds its App Deck, its `--check`, and the `cartridges` folder beside it (`prepare`), where built Cartridges' designs go |
 | `NativeTools` | jlink and jpackage in the running Java, and this system's name |
-| `WebBuild` | Where DFramework Web's build is. The demos pass it in from `WebLauncher.forExport`, so the Meta Creator needs nothing of the D Server |
+| `WebBuild` | Where DFramework Web's build is. The Master Studios pass it in from `WebLauncher.forExport`, so the Meta Creator needs nothing of the D Server |
 | `ExportText`, `OpenFolder` | The dialogs' shared words, and opening a folder without AWT (JavaFX has no way of its own) |
 
 **Checking first.** `AppletCheck.check` as Save does, refusing errors. A
@@ -2910,7 +2910,7 @@ file exactly as the runner will read it.
    `dframework-os-4.3.0.jar`, so the services file comes along.
 2. **The Cartridges.** For each Cartridge on the bar, the plugin's class
    says which jar it came from, from its `CodeSource`. Cartridges of the
-   other toolkit (Swing ones in the JavaFX demo) aren't running: their jars'
+   other toolkit (Swing ones in the JavaFX Master Studio) aren't running: their jars'
    service files (`META-INF/services`, or `provides` in a module-info) name
    their classes. Each is made in a throwaway `URLClassLoader` only to ask
    its `id()`.
@@ -2937,7 +2937,7 @@ file exactly as the runner will read it.
    how Connectors Demo's JDBC drivers come along, MySQL's included, which
    has no module name and nothing else names. DFramework's own services
    (Cartridges, the assistant) aren't bound this way: those are chosen.
-4. **Never included:** the demos' own jars, and anything nothing uses, such
+4. **Never included:** the Master Studios' own jars, and anything nothing uses, such
    as Kunststoff (named only as text), the other Cartridges, and the D Server
    and the local web API unless the D Server is on the bar. The assistant and
    the Anthropic SDK are found only through `ServiceLoader`, so they're left
@@ -2951,7 +2951,7 @@ same two engines.
 
 **The runners.** `DAppletRunner` (Swing, beside `DApplet`) and
 `FxAppletRunner` (JavaFX, beside `FxApplet`) read one App Deck file and open
-it, with no showcase. The file is the one given on the command line, or the
+it, without Master Studio. The file is the one given on the command line, or the
 `dframework.appdeck` property, or the one `.json` in an `applets` folder
 beside the runner's jar. `--check` reads it and says whether each Cartridge
 is found, without opening a window. The tests use it to start real
@@ -2999,7 +2999,7 @@ remove Settings, About or the Plugin Manager. The App Deck's settings, its
 switched-off Cartridges, and Backups' files use its own keys,
 `dframework-web.deck.<id>.…`.
 
-**Tests.** The demos' `AppDeckExportTest`s make real zips of every kind
+**Tests.** The Master Studios' `AppDeckExportTest`s make real zips of every kind
 from the test class path, open them, and start the desktop and native ones
 with only their own jars, using `--check`. Where the running Java has jlink
 and jpackage, as Gradle's toolchain JDK does on GitHub, they make real app
@@ -3361,7 +3361,7 @@ System (Version 2)*; the host sorts it first, by name.
 its Outlook bar group, and the hosts create a group the first time it's
 named, sorting plugins by category and then name. So each entry's plugin
 returns `KnowledgeBaseInfo.CATEGORY` ("Knowledge Base"), and the group
-appears before *Plugins* in both demos. Each entry is its own plugin, with
+appears before *Plugins* in both Master Studios. Each entry is its own plugin, with
 its own id (`com.dframework.kb.controlm`, `com.dframework.kb.java`,
 `com.dframework.kb.security`), so the Plugin Manager turns them off and on
 separately. All are in one jar per toolkit: the plugin class for each is a
@@ -3437,7 +3437,7 @@ renders the same blocks in its own toolkit.
 One menu for a whole window, in three places that work alike:
 `com.dframework.swing.menu.DContextMenu`, `com.dframework.fx.menu.DContextMenu`
 and `web/src/shell/ContextMenu.tsx`. Installed once on the window, by the
-two demos (`DemoApp`, `FxDemoApp`), both App Deck windows (`DApplet`,
+two Master Studios (`DemoApp`, `FxDemoApp`), both App Deck windows (`DApplet`,
 `FxApplet`), and DFramework Web's two shells (`App`, `DeckApp`).
 
 **What it holds.** The menu is built afresh each time it opens, in three
@@ -3670,8 +3670,8 @@ sources, as `DPluginHost` did in 4.4.16. Icons are set again on a theme
 change, through `FxIcons.onChange`.
 
 An export takes a built Cartridge along in either toolkit, but only from
-the demo of that toolkit: `Cartridges.find` matches a running plugin to its
-jar, and in the other demo the built Cartridge isn't running, while asking
+Master Studio of that toolkit: `Cartridges.find` matches a running plugin to its
+jar, and in the other Master Studio the built Cartridge isn't running, while asking
 each jar's plugins their ids doesn't ask sources.
 
 **Not yet.** Containers such as tabs or columns, and connectors that change
@@ -3680,7 +3680,7 @@ data, are later.
 ### 6.39 Special Relativity (`dframework-relativity-core`, `dframework-relativity`, `dframework-relativity-fx`)
 
 From Dale's brief: a group called *Tutorials* on the Outlook bar, in both
-demos, whose first entry, *Special Relativity*, is a visual tutorial of
+Master Studios, whose first entry, *Special Relativity*, is a visual tutorial of
 Einstein's special relativity. The user enters a speed, as a fraction of the
 speed of light, from 0 up to but not including 1, and sees the change in
 length and in time at that speed, as pictures and numbers, with the Lorentz
@@ -3787,7 +3787,7 @@ because it changes nothing.
 ### 6.40 Escape Velocity (`dframework-escape-core`, `dframework-escape`, `dframework-escape-fx`)
 
 From Quartus's brief: a second entry under *Tutorials*, after Special
-Relativity, in both demos and DFramework Web, web App Decks included. Its
+Relativity, in both Master Studios and DFramework Web, web App Decks included. Its
 point is that leaving a planet is about the speed a rocket reaches, not
 about keeping its engines running. The user chooses a planet, Earth, the
 Moon or Mars, and the speed the rocket has when its engines stop, and sees
@@ -3879,7 +3879,7 @@ stale-build warning and the web check on GitHub watch the new
 ### 6.41 Spring and Spring Boot (`dframework-spring-core`, `dframework-spring`, `dframework-spring-fx`)
 
 From Quartus's brief: a third entry under *Tutorials*, after Escape
-Velocity, in both demos and DFramework Web, web App Decks included. It's a
+Velocity, in both Master Studios and DFramework Web, web App Decks included. It's a
 visual tutorial of Spring (dependency injection and the application
 context, beans, configuration, Spring MVC, data access and transactions),
 of Spring Boot (starters, auto-configuration, the embedded server,
@@ -3944,7 +3944,7 @@ and `background.txt` too. Nothing is written to the audit log.
 ### 6.42 Orbits (`dframework-orbits-core`, `dframework-orbits`, `dframework-orbits-fx`)
 
 From Quartus's brief: a fourth entry under *Tutorials*, after Spring and
-Spring Boot, in both demos and DFramework Web, web App Decks included. It
+Spring Boot, in both Master Studios and DFramework Web, web App Decks included. It
 follows Escape Velocity: an orbit is falling around a planet. The user
 chooses the planet, the height above the surface and the sideways speed
 when the engines stop, which are taken to stop while the rocket moves
@@ -4047,7 +4047,7 @@ GitHub watch its `background.txt` too. Nothing is written to the audit log.
 ### 6.43 General Relativity (`dframework-gravity-core`, `dframework-gravity`, `dframework-gravity-fx`)
 
 From Quartus's brief: a fifth entry under *Tutorials*, after Orbits, in both
-demos and DFramework Web, web App Decks included. Gravity is the curving of
+Master Studios and DFramework Web, web App Decks included. Gravity is the curving of
 space and time by mass and energy, and anything falling freely follows the
 straightest path through it. It follows Special Relativity and Orbits, and
 says `order()` 4.
@@ -4149,7 +4149,7 @@ the audit log.
 ### 6.44 How a Processor Works (`dframework-processor-core`, `dframework-processor`, `dframework-processor-fx`)
 
 From Quartus's brief: a sixth entry under *Tutorials*, after General
-Relativity, in both demos and DFramework Web, web App Decks included. A
+Relativity, in both Master Studios and DFramework Web, web App Decks included. A
 processor carries out a program one instruction at a time, and every
 instruction goes through fetch, decode and execute; then the program
 counter moves on, unless the instruction was stop. It says `order()` 5.
@@ -4246,7 +4246,7 @@ database opens, then a login, then `DApplet` or `FxApplet` with the deck in
 `tracker-three.json`, filtered by `TrackerDeck.forSession` to what the
 user's flags allow. `setAbout`, new on both, replaces the App Deck's usual
 About box with Tracker Three's, which says it's built by Image 7 Synthetics.
-Neither demo shows its Cartridges. Both apps run on the class path:
+Neither Master Studio shows its Cartridges. Both apps run on the class path:
 JasperReports and the libraries it brings aren't modules.
 
 **One page, two toolkits.** The 19 screens are written once, in
@@ -4320,7 +4320,7 @@ Every POST must carry `X-Tracker-Three`, the cookie is `HttpOnly` and
 `SameSite=Strict`, and five wrong logins make an address wait. The browser
 side is `web/src/tracker/`, a second page built with DFramework Web, sharing
 its Outlook bar and look. `StandaloneDeck` can now start an App Deck with
-arguments, and both demos' **Open in browser** starts this one with
+arguments, and both Master Studios' **Open in browser** starts this one with
 `--open`. How to run it and put it on a server:
 [docs/tracker-three/WEB.md](tracker-three/WEB.md).
 
@@ -4343,7 +4343,7 @@ shows how `main` is doing.
 | `.github/workflows/build.yml` | Runs `./gradlew build` on all three systems, with Temurin Java 21. The checks are called `build (ubuntu)`, `build (windows)` and `build (macos)`. A failure on one doesn't stop the others |
 | `.github/scripts/TestSummary.java` | Counts the tests, and lists any that failed or were skipped, on the run's summary page |
 | `.github/workflows/web.yml` | Tests and builds DFramework Web (`npm ci`, `npm test`, `npm run build` in `web/`) on Linux, with each Node line `web/package.json` accepts: 22, 24 and 26. It runs only when `web/`, Erin's Spectrum icons, `applets/` or the workflow itself change, so most pull requests don't show it. The checks are called `web (node 22)`, `web (node 24)` and `web (node 26)` |
-| `.github/workflows/release.yml` | Puts the jars and the demos in a draft release when a version tag is pushed. See [Releases](#releases) below |
+| `.github/workflows/release.yml` | Puts the jars and the Master Studios in a draft release when a version tag is pushed. See [Releases](#releases) below |
 | `.github/dependabot.yml` | Each week, looks for newer libraries, actions and DFramework Web's npm packages, and opens a pull request for each. The web's small updates come together in one. It waits until a release is two weeks old, except for security fixes, and stays on JavaFX 21 and AtlantaFX 2 |
 
 **A green tick isn't the whole story.** A test that can't run on a system
@@ -4422,11 +4422,11 @@ Dale chooses both. To make a release:
 | Download | What it is |
 |---|---|
 | `dframework-4.3.0-jars.zip` | Every module's jar with its `-sources` and `-javadoc` jars, 90 in all, and a `SHA256SUMS.txt` for them |
-| `dframework-demo-4.3.0.zip` | The Swing showcase, for any system |
-| `dframework-fx-demo-4.3.0-linux.zip`, `-linux-aarch64`, `-win`, `-mac`, `-mac-aarch64` | The JavaFX showcase, one for each system |
+| `dframework-demo-4.3.0.zip` | Master Studio, for any system |
+| `dframework-fx-demo-4.3.0-linux.zip`, `-linux-aarch64`, `-win`, `-mac`, `-mac-aarch64` | Master Studio for JavaFX, one for each system |
 | `SHA256SUMS.txt` | Checksums for all the zips |
 
-Each demo is Gradle's usual distribution: a folder with `bin` (start
+Each is Gradle's usual distribution: a folder with `bin` (start
 scripts for Linux, macOS and Windows) and `lib` (every jar it needs). It
 needs Java 21 installed. JavaFX's own jars differ from system to system,
 so `dframework-fx/build.gradle.kts` takes `-PjavafxPlatform=win` (or `mac`,
@@ -4532,7 +4532,7 @@ static void requireDisplay() {
 | built Cartridges on the bar | `BuiltCartridgesTest`: each design in a temporary store as a plugin with its id, group, icon and file, an unreadable file skipped with its reason, none before there's a folder; a built Cartridge running Book Finder under its own id, then showing a design saved since; one that isn't finished saying what's left and asking the builder to open its file; the builder opening a file it's asked to; and a save in the store asking the host to look again, but not one saved elsewhere. `DPluginHostTest` finds sources' plugins through a class loader of its own, sorted with the rest, with a bad id, a source's skipped line and a failing source each reported, and a plugin asking the host to find new ones; `InstalledPluginsTest` adds only what's new, opens it only if it's on, and shows a plugin's `source()` |
 | Cartridge Builder's view | `CartridgeBuilderPluginTest` mounts it on a temporary store and sample: its group and icon, the palette, a widget dropped from the palette and one dragged into order, a dropped piece of text refused, Try it running Book Finder (the table, the status line, the audit record, the switch, Clear), a field's check stopping a run, and Save, and asking before changes are thrown away; and, under FlatLaf, each row on the page as tall as its cell needs from the start |
 | Cartridge Builder for JavaFX | `dframework-builder-fx`'s `CartridgeBuilderPluginTest` and `BuiltCartridgesTest`, the Swing ones again in JavaFX windows: the builder's group, palette and example; widgets dropped and moved through `accept`, and anything else refused; the property sheet changing the selected widget; Try it finding Emma, with the switch and Clear; a field's check stopping a run; saving and asking before changes are thrown away; built Cartridges from a store with their groups, icons and files; one running, then showing what was saved since; an unfinished one offering the builder; and a save asking the host to look again. `FxPluginSourceTest`: sources found through `ServiceLoader`, and `findNewPlugins` adding what's new. `DesignCheckTest` covers the three rules both toolkits now share |
-| built Cartridges in App Decks | `ExportPartsTest`: a runner reading built Cartridges from the `cartridges` folder beside its App Deck, only if there's one, never over a folder already set, and not for an App Deck that isn't there; the files Cartridges are made from copied once each, beside the App Deck, with a line in the output; a file that has gone, and two of the same name, refused; a web export saying which it can't run. `AppDeckExportTest` (Swing demo) saves Book Finder, exports it with Connectors Demo as a Desktop Zip, finds its design and CONTENTS line, and runs `--check` with only the export's jars in a fresh home: found, and missing once the folder is removed; one whose file has gone is refused with no zip; and the native image of every Cartridge holds Book Finder's design. The JavaFX demo's `AppDeckExportTest` exports it as a JavaFX Desktop Zip, with `dframework-builder-fx` and its design, and its runner, on the module path, finds it |
+| built Cartridges in App Decks | `ExportPartsTest`: a runner reading built Cartridges from the `cartridges` folder beside its App Deck, only if there's one, never over a folder already set, and not for an App Deck that isn't there; the files Cartridges are made from copied once each, beside the App Deck, with a line in the output; a file that has gone, and two of the same name, refused; a web export saying which it can't run. `AppDeckExportTest` (Swing Master Studio) saves Book Finder, exports it with Connectors Demo as a Desktop Zip, finds its design and CONTENTS line, and runs `--check` with only the export's jars in a fresh home: found, and missing once the folder is removed; one whose file has gone is refused with no zip; and the native image of every Cartridge holds Book Finder's design. The JavaFX Master Studio's `AppDeckExportTest` exports it as a JavaFX Desktop Zip, with `dframework-builder-fx` and its design, and its runner, on the module path, finds it |
 | Special Relativity's engine | `RelativityTest`: nothing changes at rest; the factor 5/3 at 0.8 and 1.25 at 0.6; accurate within a millionth of the speed of light, and finite at the last double below it; speeds outside 0 up to 1 refused; the curve from rest to the speed of light, closer near the end; fractions, commas and percentages read exactly, and a sentence for each wrong speed; every number named in words. `DrawingsTest` draws every picture with a pen that records what it's given, at five speeds and three sizes, and checks nothing is drawn outside its box; the moving rocket shorter by the factor and no lower; the clocks' names and times; the graphs' words and mark; wrapping |
 | Special Relativity's screens | `RelativityPluginTest` (Swing and JavaFX) mounts it at the size it has in a 1000 × 640 window, and the Swing one at six other widths, from 520 to 1100: listed under Tutorials and found by the host; the four pictures each at least 140 high and inside the screen, and no sentence cut short; typing a speed showing its numbers and moving the slider, `99.99%` included; dragging the slider typing the speed; a speed that isn't one saying why, the field marked, and the pictures kept; the clocks running only while it's shown; How it works opening at the speed chosen, following a new speed, closing, opening the same window again, and going with the screen |
 | Special Relativity's background | `RelativityBackgroundTest`: the sections in order, ending at the speed chosen; the equations there, and every letter in them said in words; the numbers in the words, such as 1.6667 at 0.8, the engine's own; the equations worked at 0.8, 0, and 0.999999; numbers to 4 figures; the file read line by line |
@@ -4552,13 +4552,13 @@ static void requireDisplay() {
 | How a Processor Works' engine | `ProcessorTest`: the six choices; the program adds and subtracts, stores 10 and 7, and stops with the program counter at 6, leaving the program itself unchanged; every instruction goes fetch, decode, execute, move on; what each stage reads, lights, moves and says; *Add* starts as the program reaches it. `ProcessorPlaceTest`: each choice keeps its step. `ProcessorTextTest`: headings, the screen reader's label, no part named by letters alone, How it works and where you are. `ProcessorDrawingsTest`: every step of every choice at five sizes inside the picture with nothing cut short; the parts at work lit; and no arrow crossing a box |
 | How a Processor Works' screens | `ProcessorPluginTest` (Swing and JavaFX): sixth under *Tutorials*, found by the host; at 1000 × 640, and in Swing at four other widths, for every choice, the picture tall enough and inside the screen, no sentence cut short and no button off the edge; every step drawn with the real font with nothing cut short; Back, Next and the picture in the same place at every step; each choice keeping its step; How it works opening, following and closing |
 | How a Processor Works on the web | `processor.test.ts`: every word checked against `ProcessorText.java` and `ProcessorBackground.java`, the program, stages and sentences, the place, and the background from the desktop's own file; `drawings.test.ts`: every step at five sizes inside the picture with nothing cut short, the parts lit, and no arrow crossing a box; `ProcessorScreen.test.tsx` and `DeckApp.test.tsx`: the choices, stepping, each choice keeping its step, How it works, and the tutorial live in an App Deck |
-| exporting Connectors Demo | `AppDeckExportTest` (both demos) makes Swing and JavaFX zips and native app images of it and runs `DriverCheck` with only the export's own jars, on the class path and on the module path; the app images' runtimes must hold `java.sql`, `java.net.http` and `jdk.httpserver` |
+| exporting Connectors Demo | `AppDeckExportTest` (both Master Studios) makes Swing and JavaFX zips and native app images of it and runs `DriverCheck` with only the export's own jars, on the class path and on the module path; the app images' runtimes must hold `java.sql`, `java.net.http` and `jdk.httpserver` |
 | Port Watch's views | `PortsPluginTest` (Swing and JavaFX) puts Port Watch on an Outlook bar beside a stand-in App Manager with the same id, which records the requests it hears, and hands the view canned scans through `show` |
 | looking at computers we don't have | `TestSystems` describes Zorin, Arch and Windows 11 machines for `FakeComputer`, a `Probe`. `CommanderTest` gives operations sample output and checks the tables; `OperationLibraryTest` checks every bundled file, including that no read-only command contains a word that changes a system |
 | OS Commander's views | `OsPluginTest` (Swing and JavaFX) mounts the plugin on a tiny made-up computer and a throwaway folder: runs, greyed operations, typed values, replaying from history, clearing it (the question answered through a hook) and settings |
 | the guide's sample operation file | `UserGuideExamplesTest` loads it with the real reader |
 | the Plugin Manager | `InstalledPluginsTest` turns plugins on and off with a list for a screen. `DPluginManagerTest` and `FxPluginManagerTest` do it on a real bar, with one plugin that can't start, and change settings through the form |
-| applets | `AppletReaderTest` and `ConfiguredPreferencesTest` need no toolkit. `DAppletTest` and `FxAppletTest` build a window from a file with one plugin twice and one missing. `AppletFilesTest` (both demos) checks every file in `applets/`, and the guide's sample, against the real plugins |
+| applets | `AppletReaderTest` and `ConfiguredPreferencesTest` need no toolkit. `DAppletTest` and `FxAppletTest` build a window from a file with one plugin twice and one missing. `AppletFilesTest` (both Master Studios) checks every file in `applets/`, and the guide's sample, against the real plugins |
 | the Meta Creator | `AppletWriterTest` writes Disk Doctor and the guide's sample and reads them back the same, and checks the layout. `AppletCheckTest` finds every kind of problem and warning, each in its place. `AppletDraftTest` builds a bar, and `TestRunTest` checks the command a test run starts. `DMetaCreatorTest` and `FxMetaCreatorTest` open Disk Doctor, change it, check it, save it and read it back, refuse to save one with errors, and build one from scratch with the same plugin twice |
 | one plugin opening another | `DPluginHostTest` and `FxPluginHostTest` open a plugin that understands one key, ignores another and throws on a third |
 | App Manager's views | `AppsPluginTest` (Swing and JavaFX) mounts the plugin on an engine pointed at a throwaway home, answers its questions through hooks, and starts, quits and resets the test app, checking the command preview, the audit records and the status line |
@@ -4633,15 +4633,15 @@ they do.
   `ConnectorsDemoPluginTest`)
 - an export with no way to find a driver only named in a service file
   (`ExportPartsTest.bindsTheJdksServicesAsJavaWouldButNotDFrameworksOwn`)
-- Signature Manager missing from the Swing Cartridges the JavaFX demo
+- Signature Manager missing from the Swing Cartridges the JavaFX Master Studio
   carries for exports, so a Swing export of it made there was refused (the
-  JavaFX demo's `exportsAnAppDeckHoldingEveryCartridgeAsASwingZipHere`)
+  JavaFX Master Studio's `exportsAnAppDeckHoldingEveryCartridgeAsASwingZipHere`)
 - Connectors Demo's empty Swing results table, no width at all with no
   columns, so its "Run a query…" text never showed
 
 ### Visual verification
 
-Each feature was also checked in the running demo with a scratch harness.
+Each feature was also checked in the running Master Studio with a scratch harness.
 The harness launches `DemoApp`, drives it through the public API, and
 paints the root pane offscreen to PNG files for inspection. This caught
 several problems the unit tests couldn't:
@@ -4658,7 +4658,7 @@ several problems the unit tests couldn't:
 - the same squeeze again in the first JavaFX DNS Dig, which left the Answers
   table one row high at 1000×640, and the history's short columns stretching
   to twice their width. Both were fixed before the first commit
-- the Claude assistant failing to load in the JavaFX demo, because nothing
+- the Claude assistant failing to load in the JavaFX Master Studio, because nothing
   `requires` the Anthropic SDK's automatic modules
 - in the JavaFX Calls screen:
   - dates cut short, because columns were packed in the default font before
@@ -4669,7 +4669,7 @@ several problems the unit tests couldn't:
 - DNS Dig's JavaFX form at the user's 914-pixel width in Cupertino: the
   labels and buttons shrank to "Na…" and "St…" while the text fields kept
   their width. Labels, buttons and pickers now keep their preferred width.
-- the JavaFX demo's *Classic Outlook Bar* menu item, run from the palette,
+- the JavaFX Master Studio's *Classic Outlook Bar* menu item, run from the palette,
   doing nothing: the palette fired the check item without ticking it.
 - App Manager at 1000×640:
   - in Swing, the app list's columns crushed to "…" and the action
@@ -4691,7 +4691,7 @@ several problems the unit tests couldn't:
 - OS Commander at 1000×640: the long command in History squeezed the times to
   "2026-12-14 00…" (the command now takes only the room left over), and in
   JavaFX the Operations tab never loaded its operations.
-- the JavaFX busy overlay on the showcase's Calls screen: the card said
+- the JavaFX busy overlay on Master Studio's Calls screen: the card said
   "Press Esc to cancel", but Esc did nothing, because focus was still on
   Refresh. The same gap was in Swing.
 
@@ -4707,15 +4707,15 @@ was still the usual page. A Swing desktop zip's `run.sh`, started from a
 folder with a space in its name, and Swing and JavaFX app images, each
 started from its own files, all showed Disk Doctor's real window.
 
-Connectors Demo was opened in both demos on a hidden 1000×640 screen. In
+Connectors Demo was opened in both Master Studios on a hidden 1000×640 screen. In
 JavaFX, the results table and the Run button were squeezed out of sight
 until Under the hood's content scrolled and the tabs' parts got minimum
-sizes. In the installed JavaFX demo, where MySQL's driver is on the class
+sizes. In the installed JavaFX Master Studio, where MySQL's driver is on the class
 path and the others on the module path, a MySQL connection to an empty
 port gave the driver's own "Communications link failure", and the audit
 log held no password.
 
-Substack RSS reader was opened in both demos on a hidden screen, with
+Substack RSS reader was opened in both Master Studios on a hidden screen, with
 throwaway settings, and given `daleman1.substack.com` and
 `www.astralcodexten.com`. A paid post showed only `...`, which is how the
 subtitle fallback came about. In JavaFX's smaller window the posts list
@@ -4723,7 +4723,7 @@ showed under two rows and both tables scrolled sideways, until the columns
 were fitted to the width, with minimum widths and compact rows, and the
 list was given half the height.
 
-The Knowledge Base was opened in both demos at 1000×640, with throwaway
+The Knowledge Base was opened in both Master Studios at 1000×640, with throwaway
 settings, in light and dark themes. The title showed three times (the
 host's header, a title line and the article's own heading), so the title
 line went. In JavaFX the group's name was cut to *Knowledge …*, so the bar
@@ -4731,7 +4731,7 @@ is now 140 pixels wide with a tooltip on each header; the contents rows
 were twice the height they needed, and a code block's Copy button covered
 the end of its first line.
 
-Cartridge Builder was tried in the Swing demo at 1000×640, with throwaway
+Cartridge Builder was tried in the Swing Master Studio at 1000×640, with throwaway
 settings: a Table dragged from the palette into the page, Book Finder found
 8 books for *the*, and Book API asked the sample API for a book and for all
 21. The three property tabs wrapped onto two rows, so they scroll in one
@@ -4759,7 +4759,7 @@ CONTENTS.txt said it was made from that file. Its own `run.sh`, with a new
 empty home folder, opened Book Finder, and Find with nothing typed showed
 all 21 books.
 
-Cartridge Builder for JavaFX was tried in the JavaFX demo at 1000×640, with
+Cartridge Builder for JavaFX was tried in the JavaFX Master Studio at 1000×640, with
 throwaway settings, in Primer Light and Primer Dark: an Output dragged from
 the palette onto the page, Try it finding 8 books for *the*, Save putting
 Book Finder at once in a new *Built* group, where it found all 21 under
@@ -4770,7 +4770,7 @@ table's columns were sized from their headings, so *stock* was cut off, and
 now fit what came back; the Title field was drawn on the page with no box;
 and after a dark theme and back, the builder kept its dark icons.
 
-Special Relativity was tried in both demos at 1000×640, with throwaway
+Special Relativity was tried in both Master Studios at 1000×640, with throwaway
 settings. At 0.8, the moving rocket was 60% of the one at rest, the moving
 clock showed 6 seconds for every 10, and both graphs were marked *0.8:
 60.0%*; at 0.99, the factor was 7.0888 and the rocket 14.1% long; in
@@ -4787,15 +4787,15 @@ How it works was tried the same way, in Swing (FlatLaf Light) and JavaFX
 (Primer Light): the button sits beside *Restart the clocks* with the screen
 still whole, the window opens over it with every section, its last ending
 *γ = 1 ÷ 0.6 = 1.6667*, and Escape and *Close* shut it. In Swing it first
-opened with no title bar where the demo draws its own, so it now takes the
-look and feel's, like the demo. DFramework Web was tried in a browser at
+opened with no title bar where Master Studio draws its own, so it now takes the
+look and feel's, like Master Studio. DFramework Web was tried in a browser at
 1000×640, light and dark: the same screen, How it works at 0.99 ending
 *γ = 1 ÷ 0.1411 = 7.0888*. Its note was first pushed just below the screen,
 because the screen was as tall as the area the breadcrumbs share, so it now
 takes what they leave.
 
-Escape Velocity was tried the same way, in the Swing demo (FlatLaf Light)
-and the JavaFX demo (Primer Dark) at 1000×640, and in DFramework Web in a
+Escape Velocity was tried the same way, in the Swing Master Studio (FlatLaf Light)
+and the JavaFX Master Studio (Primer Dark) at 1000×640, and in DFramework Web in a
 browser at 1000×640, light and dark, with no scrolling. It sat second under
 *Tutorials*. From Earth at 8 kilometres a second the path rose 6,670
 kilometres and fell back after 72 minutes; at 12 it kept going away at 4.34
@@ -4806,8 +4806,8 @@ metres a second. Two things were fixed: at a low speed the rocket beside the
 path dipped into the planet, and the graph's top number touched its axis
 title.
 
-Spring and Spring Boot was tried the same way, in the Swing demo (FlatLaf
-Light) and the JavaFX demo (Primer Dark) at 1000×640, and in DFramework Web
+Spring and Spring Boot was tried the same way, in the Swing Master Studio (FlatLaf
+Light) and the JavaFX Master Studio (Primer Dark) at 1000×640, and in DFramework Web
 in a browser at 1000×640, light and dark. It sat third under *Tutorials*.
 Every step of all four parts was shown: request 42 went from the browser
 through the dispatcher to the database and back, the stream's order went
@@ -4823,8 +4823,8 @@ cells, so the moving dot was hidden, so they're now a little narrower; and
 on the web, at the page's larger line spacing, the boxes held only two
 lines, so the picture's labels are now drawn at 0.9 em.
 
-Orbits was tried the same way, in the Swing demo (FlatLaf Light) and the
-JavaFX demo (Primer Light) at 1000×640, and in DFramework Web in a browser
+Orbits was tried the same way, in the Swing Master Studio (FlatLaf Light) and the
+JavaFX Master Studio (Primer Light) at 1000×640, and in DFramework Web in a browser
 at 1000×640, light and dark, with no scrolling. It sat fourth under
 *Tutorials*. 400 kilometres above Earth, 7 kilometres a second landed 5,171
 kilometres round after 13 minutes; *Set to circular orbital speed* gave 7.67
@@ -4840,8 +4840,8 @@ on the web a long speeds line wrapped and squeezed the graph, so it's now at
 the page's size. A test had found the graph's axis numbers, such as 0.2,
 wider than the top one, so the margin is now as wide as the widest.
 
-General Relativity was tried the same way, in the Swing demo (FlatLaf
-Light) and the JavaFX demo (Primer Light) at 1000×640, and in DFramework Web
+General Relativity was tried the same way, in the Swing Master Studio (FlatLaf
+Light) and the JavaFX Master Studio (Primer Light) at 1000×640, and in DFramework Web
 in a browser at 1000×640, light and dark, with no scrolling. It sat fifth
 under *Tutorials*. The lift showed 0.55 seconds either way, the inside the
 same in both; the Sun's dip was deeper than Earth's, its path more curved;
@@ -4858,8 +4858,8 @@ Sun's edge*, so that note now shows only further out. And on the web the
 pictures shrank in part 4, whose note is longer, so room is now kept for
 the longest note.
 
-How a Processor Works was tried the same way, in the Swing demo (FlatLaf
-Light) and the JavaFX demo (Primer Light and Primer Dark) at 1000×640, and
+How a Processor Works was tried the same way, in the Swing Master Studio (FlatLaf
+Light) and the JavaFX Master Studio (Primer Light and Primer Dark) at 1000×640, and
 in DFramework Web in a browser at 1000×640, light and dark, with no
 scrolling. It sat sixth under *Tutorials*, with the `cpu` icon. The whole
 program ran from Ready to Stop in 28 steps and left 10 and 7 at addresses 12
@@ -4978,9 +4978,9 @@ colour.
   can't select an article's text (each code block has Copy), and there's
   no search within an article.
 - **Cartridge Builder builds one page.** It and built Cartridges are in
-  both demos, on the Outlook bar and in App Decks and their exports, but
+  both Master Studios, on the Outlook bar and in App Decks and their exports, but
   not in DFramework Web. An export of a built Cartridge is made from the
-  demo of its toolkit: a Swing export made in the JavaFX demo stops. The
+  Master Studio of its toolkit: a Swing export made in the JavaFX Master Studio stops. The
   JavaFX builder's hand test was on Linux only. An export holds a copy of each design, and their connectors, but not
   their data: a database file of your own isn't taken along, and the
   sample API needs Connectors Demo in the App Deck to start it. A changed name, group or icon of one on the
@@ -5090,7 +5090,7 @@ colour.
   cells, and searches a value's `toString()`, not what a custom cell
   shows.
   Apps outside this build must pin JavaFX to 21 themselves.
-- **The JavaFX demo resolves every module on its module path**
+- **The JavaFX Master Studio resolves every module on its module path**
   (`--add-modules=ALL-MODULE-PATH`). Plugins and the AI assistant are found
   through `ServiceLoader`, so service binding brings in their modules. But
   nothing `requires` the Anthropic SDK, whose jars are automatic modules, so
@@ -5123,20 +5123,20 @@ colour.
 - **Validator and input-filter messages** are English only. The bundle
   is ready for translations.
 - **DFramework Web looks at the computer only through the local bridge**,
-  and only when a demo serves it: Local dig, a server's certificates, and
+  and only when a Master Studio serves it: Local dig, a server's certificates, and
   the GPG keyring's list. In-browser, certificates are read but not
   verified, and GPG signatures are checked against a chosen key file only,
   and only on a secure page. Disk Doctor shows sample data, read-only.
   Online dig isn't dig: it can't choose
   a server, trace, use TCP or turn off recursion, and its time is the
   browser's. There are no Classic icons, and the plugins'
-  names are a copy kept in `web/src/core/plugins.ts`. The demos serve it on
+  names are a copy kept in `web/src/core/plugins.ts`. The Master Studios serve it on
   port 8100, or any free port if that's taken, when the browser's saved
   choices start afresh.
 - **Export App Deck makes a native image for this system only**, as
   jpackage does, and doesn't sign it, notarise it or make an installer. A
   JavaFX export of either kind runs only on the system it was made on,
-  because JavaFX's jars are made for one system. The Swing demo can't make
+  because JavaFX's jars are made for one system. The Swing Master Studio can't make
   JavaFX exports, as it hasn't got JavaFX's jars. The jar finder can't see a
   class a library loads only by its name as text: Cartridges and the
   assistant are found from their service files for that reason, and any
@@ -5171,10 +5171,10 @@ colour.
 3. ~~**Navigation and tables:** the Outlook bar, breadcrumbs, the command
    palette and `DTableView`.~~ Done, December 2026: `DTableView`, `DTablePane` and
    the JavaFX `DSearchField` are done, December 2026, filtering through
-   the same `TableFilter` as Swing. DNS Dig's Answers tab and the
-   showcase's new Calls tab use them. The JavaFX `DCommandPalette` is done
+   the same `TableFilter` as Swing. DNS Dig's Answers tab and
+Master Studio's new Calls tab use them. The JavaFX `DCommandPalette` is done
    too, ranking with core's `CommandSearch`, shared with Swing, and so is
-   the JavaFX `DOutlookBar`, which now lays out the JavaFX showcase like
+   the JavaFX `DOutlookBar`, which now lays out the JavaFX Master Studio like
    the Swing one, and the JavaFX `DBreadcrumbBar`, folding by core's
    `BreadcrumbFolding`.
 4. **A plugin API shared by both toolkits** and a JavaFX plugin host. Then
@@ -5271,7 +5271,7 @@ from the module path, JavaFX's supported setup. Run it with
   then Certificate Inspector and Signature Manager's keyring (4.4.0). More
   Cartridges can join it, so the browser can show live data and run App Decks
 - checking a GPG signature against the keyring in Local mode, by uploading
-  the file to the demo
+  the file to Master Studio
 - the plugins' names and settings sent by that service, in place of the copy
   in `src/core/plugins.ts`
 - Classic icons, and editing applets as the Meta Creator does
@@ -5295,7 +5295,7 @@ from the module path, JavaFX's supported setup. Run it with
   ([§4](#why-the-this-escape-lint-is-disabled)).
 - **Tests:** every component gets tests, headless where possible, and
   every bug fixed gets a regression test.
-- **Demo:** every component appears in the demo, used as a real
+- **Master Studio:** every component appears in Master Studio, used as a real
   application would use it.
 - **Docs:** when an API changes, update `docs/USER_GUIDE.md` in the same
   commit (the build compiles its examples), then regenerate the handbook

@@ -11,7 +11,7 @@ export function Welcome({ icons }: ScreenProps) {
           <h1>DFramework Web</h1>
           <p><b>DFramework Web {__DFRAMEWORK_VERSION__}</b>, the browser version of DFramework.</p>
           <p>
-            The dframework look in a browser: a web sibling of the Swing and JavaFX demos, with the same Outlook bar,
+            The dframework look in a browser: a web sibling of Master Studio, for Swing and JavaFX, with the same Outlook bar,
             breadcrumbs, command palette, themes, toasts and Erin's icons.
           </p>
           <p>First written 2001, revived 2026. This is the first web version: a starter built with React.</p>
@@ -28,7 +28,7 @@ export function Welcome({ icons }: ScreenProps) {
         <li><b>Toasts</b> shows the four kinds of notification. <b>Icons</b> shows all of Erin's icons.</li>
         <li>Right-click anywhere for Copy, Cut and Paste, the command palette and this page. Shift+right-click
           gives the browser's own menu.</li>
-        <li><b>Disk Doctor</b> is an App Deck: an application made of Cartridges, built from the same file the desktop demos run.</li>
+        <li><b>Disk Doctor</b> is an App Deck: an application made of Cartridges, built from the same file Master Studio runs.</li>
       </ul>
 
       <p className="muted">

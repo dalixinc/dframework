@@ -42,7 +42,7 @@ public final class WebLauncher implements AutoCloseable {
     public static final String TITLE = "DFramework Web";
 
     public static final String INTRO = "The browser version of DFramework: the same Outlook bar, breadcrumbs, "
-            + "command palette, themes, toasts and Erin's icons, built with React. This demo serves it on this "
+            + "command palette, themes, toasts and Erin's icons, built with React. Master Studio serves it on this "
             + "computer only, and opens it in your browser.";
 
     /** What was found: where the built app is, or why there isn't one. */

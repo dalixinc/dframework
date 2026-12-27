@@ -103,7 +103,7 @@ final class WebPage extends VBox {
         boolean built = found instanceof WebLauncher.Built;
         // While it's served, an old build still says so: the served page is the old version.
         String outOfDate = found instanceof WebLauncher.Built b ? b.outOfDate().map(note -> " " + note).orElse("") : "";
-        status.setText(launcher.url().map(url -> "Serving it at " + url + " (this computer only). Closing the demo "
+        status.setText(launcher.url().map(url -> "Serving it at " + url + " (this computer only). Closing Master Studio "
                 + "stops it." + outOfDate).orElse(found.status()));
         open.setDisable(!built);
         stop.setDisable(launcher.url().isEmpty());

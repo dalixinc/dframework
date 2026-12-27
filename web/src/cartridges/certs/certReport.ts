@@ -32,7 +32,7 @@ export const BROWSER_CAPTION = "Read in this browser by DFramework's own small X
   + 'certificates; it doesn\'t check their signatures or whether they\'re trusted: choose Local for that. In a '
   + 'terminal, openssl does the same:';
 
-export const LOCAL_CAPTION = 'The desktop demo that opened this page connects to the server and checks the chain '
+export const LOCAL_CAPTION = 'The Master Studio that opened this page connects to the server and checks the chain '
   + 'against Java\'s trusted roots, as the desktop Certificate Inspector does. In a terminal, openssl does the same:';
 
 /** Whole days from now until it expires; negative once it has. */

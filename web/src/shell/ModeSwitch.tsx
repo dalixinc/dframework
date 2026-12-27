@@ -68,6 +68,6 @@ export function useMode(cartridge: string, offers: (b: Bridge) => boolean): {
   const available = found.here && offers(found);
   const localReason = !checked ? 'Looking for the local bridge…'
     : !found.here ? NO_LOCAL
-    : !offers(found) ? 'The desktop demo that opened this page doesn\'t offer this Cartridge\'s Local mode.' : null;
+    : !offers(found) ? 'The Master Studio that opened this page doesn\'t offer this Cartridge\'s Local mode.' : null;
   return { bridge: found, checked, mode: effectiveMode(chosen, available), setMode: setChosen, localReason };
 }
