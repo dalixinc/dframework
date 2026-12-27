@@ -38,6 +38,9 @@ class FxDemoAppTest {
                 DOutlookBar bar = demo.navigation(new StackPane(), new DBreadcrumbBar());
                 assertThat(bar.getGroups()).extracting(DOutlookBar.Group::getTitle)
                         .contains("Showcase", "Admin", "App Decks", "Plugins");
+                assertThat(bar.getGroups().stream().filter(g -> g.getTitle().equals("App Decks")).findFirst()
+                        .orElseThrow().getItems()).extracting(DOutlookBar.Item::getText)
+                        .containsExactly("Tracker\nThree", "DScribbler");
             } finally {
                 demo.stop();
             }

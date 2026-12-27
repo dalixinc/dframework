@@ -276,6 +276,11 @@ graph LR
     tfx["dframework-tracker-fx<br/><i>Tracker Three for JavaFX, its own app</i>"] --> tcore
     tfx --> fx
     tweb["dframework-tracker-web<br/><i>Tracker Three for the web, its own server</i>"] --> tcore
+    dscore["dframework-dscribbler-core<br/><i>DScribbler's notes, files and search</i>"] --> core
+    ds["dframework-dscribbler<br/><i>DScribbler for Swing, its own app</i>"] --> dscore
+    ds --> swing
+    dsfx["dframework-dscribbler-fx<br/><i>DScribbler for JavaFX, its own app</i>"] --> dscore
+    dsfx --> fx
     bcore["dframework-builder-core<br/><i>Cartridge Builder's engine</i>"] --> concore
     b["dframework-builder<br/><i>Cartridge Builder for Swing</i>"] --> swing
     b --> bcore
@@ -349,6 +354,9 @@ graph LR
 | `dframework-processor-core` | How a Processor Works' engine, a JPMS module (`com.dframework.processor`) with no user interface, requiring `com.dframework.relativity` transitively for the pen and the How it works format: the processor, its program and every stage of it, the place in each choice, the words, the background and the picture |
 | `dframework-processor` | How a Processor Works for Swing (`com.dframework.processor.swing`), using Special Relativity's `Drawing`, `WrappedText` and `BackgroundWindow` |
 | `dframework-processor-fx` | How a Processor Works for JavaFX (`com.dframework.processor.fx`), a JPMS module that `provides` an `FxPlugin`, using Special Relativity's `FxDrawing` and `BackgroundWindow` |
+| `dframework-dscribbler-core` | DScribbler's engine, a JPMS module (`com.dframework.dscribbler`) with no user interface: `Notes` (the files, the lock and search) and `NotesDesk` (what's chosen and typed), and its App Deck file |
+| `dframework-dscribbler` | DScribbler for Swing (`com.dframework.dscribbler.swing`, on the class path): `NotesCartridge`, `NotesView` and `DScribblerApp`, which starts it |
+| `dframework-dscribbler-fx` | DScribbler for JavaFX (`com.dframework.dscribbler.fx`, on the class path): the same, started by `DScribblerFx` |
 | `dframework-tracker-core` | Tracker Three's engine, a JPMS module (`com.dframework.tracker`) with no user interface, requiring `com.dframework.core`, `java.sql`, `java.prefs` and JasperReports (an automatic module) transitively: the screens as toolkit-neutral pages, the access flags and templates, the store and its SQLite connector, the sample data, password hashes, settings in Java Preferences, the App Deck file, and seven report designs compiled at build time |
 | `dframework-tracker` | Tracker Three for Swing (`com.dframework.tracker.swing`, on the class path): one renderer for every page, 19 Cartridges, JasperReports' viewer for reports, and `TrackerThreeApp`, the application |
 | `dframework-tracker-fx` | Tracker Three for JavaFX (`com.dframework.tracker.fx`, on the class path): the same, with the reports' pages drawn as pictures, and `TrackerThreeFx`, which starts the application |
@@ -4324,11 +4332,43 @@ arguments, and both Master Studios' **Open in browser** starts this one with
 `--open`. How to run it and put it on a server:
 [docs/tracker-three/WEB.md](tracker-three/WEB.md).
 
+### 6.46 DScribbler (`dframework-dscribbler-core`, `dframework-dscribbler`, `dframework-dscribbler-fx`)
+
+A note program inspired by Microsoft OneNote, from Quartus's brief, built as a
+standalone App Deck in the way Tracker Three is.
+
+- **One desk, two screens.** `NotesDesk` in core holds what's chosen and what's
+  being typed, and does everything the screen can: choose, add, rename, delete,
+  search and save. `NotesView` and `FxNotesView` only draw it, so the two
+  behave alike and most tests need no screen.
+- **Files, not a database.** `Notes` keeps a folder for each notebook and
+  section, with its name in `name.txt`, and a text file for each page: the
+  title, an empty line, then the text exactly as typed. There's no index to go
+  wrong. Folders and files are named by when they were made, to the
+  millisecond, which is their order and means a name can hold any character.
+- **Saving.** Half a second after the last key, before anything else is shown,
+  and from a shutdown hook. A page is written beside the old file and then
+  takes its place, so a crash leaves one or the other whole. When a save fails,
+  the desk doesn't move and keeps the text.
+- **One at a time.** Everything is read into memory at the start, so a second
+  DScribbler would overwrite the first one's pages. A lock on `in-use.lock`
+  stops it. The system lets go of the lock if DScribbler is killed.
+- **Deleting** takes only the files DScribbler made. Anything else in a folder
+  stays, with the folder.
+- **The App Deck** is `dscribbler.json`, with one group and one Cartridge,
+  `com.dframework.dscribbler.notes`. Another Cartridge is another line there and
+  a dependency; `--applet` runs a different deck file. A Cartridge that needs
+  the notes gets them from `Notes.get()`.
+- **Focus in JavaFX.** A `SplitPane` puts its contents in the window only when
+  it's first drawn, so `focusPage` waits for that before asking for the focus.
+- **From Master Studio,** `StandaloneDeck` starts it in its own process, with
+  the jars the build puts in a `dscribbler` folder, as for Tracker Three.
+
 ---
 
 ## 7. Testing strategy
 
-**1499 tests**, all run by `./gradlew build`, at home and on GitHub.
+**1520 tests**, all run by `./gradlew build`, at home and on GitHub.
 DFramework Web has 280 more of its own, run by `npm test` in `web/` with
 Vitest and jsdom.
 
@@ -5032,6 +5072,9 @@ colour.
   Its sessions live in memory, so a restart logs everyone out, and one
   server can't share them with another. The Meta Creator is the desktop's
   only. See [docs/tracker-three/WEB.md](tracker-three/WEB.md).
+- **DScribbler is a first version.** Plain text only, on this computer only,
+  with no web version. It reads every page into memory and searches them all at
+  each key, which suits notes rather than archives.
 - **How a Processor Works' processor is a sketch.** Two registers, five
   instructions written in words, one program, and no jumps, comparisons,
   bus, caches or clock; the background says what's left out. The program

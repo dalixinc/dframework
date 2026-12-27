@@ -90,6 +90,9 @@ build (`UserGuideExamplesTest`), so they can't drift from the API.
 | `dframework-processor-core` | How a Processor Works' engine, with no user interface: a small processor (memory, the program counter, the instruction register, the control unit, two registers and the arithmetic unit) carrying out a short program one stage at a time, the place in each choice, the words and background, and the picture, drawn once for both toolkits with Special Relativity's pen |
 | `dframework-processor` | **How a Processor Works** for Swing, under *Tutorials* after General Relativity: step through fetch, decode and execute for the whole program or one instruction, and watch memory, the registers and the program counter change |
 | `dframework-processor-fx` | **How a Processor Works** for JavaFX: the same screen |
+| `dframework-dscribbler-core` | DScribbler's engine, with no user interface: notebooks, sections and pages kept as plain text files, search, and the desk that Swing and JavaFX both draw |
+| `dframework-dscribbler` | **DScribbler** for Swing, a note program as a standalone App Deck (`./gradlew :dframework-dscribbler:run`) |
+| `dframework-dscribbler-fx` | **DScribbler** for JavaFX: the same App Deck, on the same notes (`DScribblerFx`) |
 | `dframework-tracker-core` | Tracker Three's engine, with no user interface: Tracker Two's call tracker rebuilt from its Visual Basic 6 source. The 19 screens as pages either toolkit draws, the access levels, the SQLite database behind one connector, the sample data, password hashes, Java Preferences for settings, and seven JasperReports reports |
 | `dframework-tracker` | **Tracker Three** for Swing, a standalone App Deck: the splash, the login, then the Logging, Reports and Admin groups, each item a Cartridge, showing only what the user's access level allows (`TrackerThreeApp`) |
 | `dframework-tracker-fx` | **Tracker Three** for JavaFX: the same App Deck (`TrackerThreeFx`) |
@@ -401,6 +404,13 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   browser too, with the same screens, bar and database: **App Decks ›
   Tracker Three › Open in browser** in either Master Studio, or on a server of its
   own ([docs/tracker-three/WEB.md](docs/tracker-three/WEB.md)).
+  **DScribbler** is a note program inspired by Microsoft OneNote: a place to
+  put down whatever you hear, read or think. Notebooks hold sections, sections
+  hold pages of plain text, and all of them are on one screen. A page is saved
+  as you type, a search looks through every page, and the notes are plain text
+  files on your own computer. It's an App Deck that runs on its own, in Swing
+  (`./gradlew :dframework-dscribbler:run`) and in JavaFX
+  (`./gradlew :dframework-dscribbler-fx:run`).
   **The Plugin Manager** (`DPluginManager`, `FxPluginManager`) lists what's
   installed, with versions, turns plugins on and off while the application
   runs, and changes the settings of those that describe them.

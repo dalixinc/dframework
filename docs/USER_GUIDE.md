@@ -71,6 +71,7 @@ containing a sortable, searchable table with a live row count.
 41. [DFramework Web: the dframework look in a browser](#41-dframework-web-the-dframework-look-in-a-browser)
 42. [Putting it together](#42-putting-it-together)
 43. [Tips, rules and FAQ](#43-tips-rules-and-faq)
+44. [DScribbler](#44-dscribbler)
 
 ---
 
@@ -210,6 +211,9 @@ Tracker Three, the call tracker rebuilt from Tracker Two, runs on its own,
 not as a screen in Master Studio: **App Decks › Tracker Three** starts it in its
 own window (**Open Tracker Three**) or in your browser (**Open in browser**)
 ([§38](#38-tracker-three)).
+
+DScribbler, the note program, runs on its own too: **App Decks › DScribbler ›
+Open DScribbler** ([§44](#44-dscribbler)).
 
 Things to try:
 
@@ -4835,6 +4839,72 @@ the keyboard. Animations can be turned off for reduced motion
 **Where's the original 2001-2012 code?**
 In the repository's history (commit *"Import original 2012 DFramework
 sources"*) and in `dframework.zip`.
+
+---
+
+## 44. DScribbler
+
+**DScribbler** is a place to put down whatever you hear, read or think. It's
+inspired by Microsoft OneNote, which began under the name Scribbler. It runs
+as its own application, in Swing or JavaFX:
+
+```sh
+./gradlew :dframework-dscribbler:run      # Swing
+./gradlew :dframework-dscribbler-fx:run   # JavaFX
+```
+
+Or, from Master Studio: **App Decks › DScribbler › Open DScribbler**. It opens
+in its own window, and stays open if Master Studio closes.
+
+### Taking notes
+
+A **notebook** holds **sections**, and a section holds **pages**. They're all
+on one screen: notebooks and sections on the left, the chosen section's pages
+beside them, then the page. The first time, there's one notebook with one
+section and one blank page, and you can start typing at once.
+
+A page has a title and plain text. **It's saved as you type**, half a second
+after you stop, and again when you go to another page or close DScribbler. The
+line under the page says *Saving…*, then *Saved*. If a page can't be saved, it
+says why in red, and DScribbler stays on that page so that nothing is lost.
+Next time, it opens at the page you left.
+
+| To | Do this |
+|---|---|
+| Add a notebook, section or page | The green **+** beside its heading. A new notebook or section comes with a blank page |
+| Rename one | The pencil beside the heading, or <kbd>F2</kbd> in the list. For a page, change its title |
+| Delete one | The bin beside the heading, or <kbd>Delete</kbd> in the list. DScribbler asks first, and says how many pages go with it. It can't be undone |
+| Undo typing | <kbd>Ctrl</kbd>+<kbd>Z</kbd> on the page |
+| Do any of these by name | The command palette: **New Page**, **New Section**, **New Notebook**, **Search Notes** |
+
+### Searching
+
+Type in **Search**: the pages found take the place of the section's pages, each
+with its notebook, its section and the words around the match. A page is found
+when its title and text between them have every word you typed, in any order
+and in capitals or not. Choose one to open it. Clear the search, or press
+<kbd>Esc</kbd> in it, to see the section's pages again.
+
+### Where the notes are
+
+They're text files on this computer, in `.dframework/dscribbler/notebooks/` in
+your home folder: a folder for each notebook, a folder in it for each section,
+and a file for each page, with the title on the first line. Any text editor can
+read them, and copying the folder is a backup. Close DScribbler before you
+change them with something else.
+
+The Swing and JavaFX versions share the same notes, so only one DScribbler can
+be open at a time. A second says so, and closes.
+
+**Help › About DScribbler** says it's built by Image 7 Synthetics, with their
+logo.
+
+### What it doesn't do yet
+
+This is the first version. It has no web version, no pictures or drawings, no
+mail or calendar link, and keeps notes on this computer only. DScribbler is an
+App Deck, so more Cartridges can join it: `--args="--applet my-deck.json"`
+starts it with an App Deck file of your own.
 
 ---
 

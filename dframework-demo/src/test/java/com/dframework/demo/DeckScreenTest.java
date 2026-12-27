@@ -41,6 +41,20 @@ class DeckScreenTest {
     }
 
     @Test
+    void dscribblerStartsInItsOwnProcess() throws Exception {
+        System.setProperty(DeckScreen.DSCRIBBLER.property(), "dscribbler.jar");
+        try {
+            SwingUtilities.invokeAndWait(() -> {
+                DeckScreen screen = new DeckScreen(DeckScreen.DSCRIBBLER, DeckScreen.DSCRIBBLER_INTRO, "notes");
+                assertThat(screen.open.isEnabled()).isTrue();
+                assertThat(screen.status.getText()).contains("com.dframework.dscribbler.swing.DScribblerApp");
+            });
+        } finally {
+            System.clearProperty(DeckScreen.DSCRIBBLER.property());
+        }
+    }
+
+    @Test
     void aDeckWithNoWebVersionHasNoBrowserButton() throws Exception {
         SwingUtilities.invokeAndWait(() -> assertThat(new DeckScreen(DeckScreen.TRACKER_THREE,
                 DeckScreen.TRACKER_THREE_INTRO, "tracker").browser).isNull());
