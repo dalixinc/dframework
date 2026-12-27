@@ -41,10 +41,15 @@ final class DeckScreen extends JPanel {
     static final StandaloneDeck DSCRIBBLER = new StandaloneDeck("dscribbler", "DScribbler",
             "com.dframework.dscribbler.swing.DScribblerApp");
 
+    /** DScribbler for the web: its server, started with --open, which opens it in the browser. */
+    static final StandaloneDeck DSCRIBBLER_WEB = new StandaloneDeck("dscribbler-web", "DScribbler for the web",
+            "com.dframework.dscribbler.web.DScribblerWeb");
+
     static final String DSCRIBBLER_INTRO = "A place to put down whatever you hear, read or think, inspired by "
-            + "Microsoft OneNote: notebooks, sections and pages of plain text on one screen, saved as you type, with "
-            + "a search across every page. It opens in its own window and carries on if Master Studio closes. Your "
-            + "notes are kept on this computer, as text files in .dframework/dscribbler in your home folder.";
+            + "Microsoft OneNote: notebooks, sections and pages of text and pictures on one screen, saved as you type, "
+            + "with a search across every page. It opens in its own window and carries on if Master Studio closes. Your "
+            + "notes are kept on this computer, in .dframework/dscribbler in your home folder. Open in browser starts the "
+            + "web version, with the same notes: close one DScribbler before you open the other.";
 
     /** What the web version is started with: open it in the browser once it's ready. */
     static final List<String> WEB_ARGS = List.of("--open");

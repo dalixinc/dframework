@@ -44,6 +44,14 @@ from the top folder, or **App Decks › Tracker Three › Open in browser** in a
 `src/tracker/`, and it shares the Outlook bar, toasts, icons and look. How to run it, and how to put it on a server,
 is in [`docs/tracker-three/WEB.md`](../docs/tracker-three/WEB.md).
 
+## DScribbler
+
+`dscribbler/index.html` is a third page: **DScribbler**, the note program, on the same notes as the desktop's. Its
+server is `dframework-dscribbler-web`, for this computer only: `npm run build` here, then
+`./gradlew :dframework-dscribbler-web:run --args="--open"` from the top folder, or **App Decks › DScribbler › Open in
+browser** in Master Studio. During `npm run dev`, Vite sends `/dscribbler-api/` to that server on port 8300; open
+<http://localhost:5173/dscribbler/>. Its code is in `src/dscribbler/`: `PageEditor.tsx` is the page with its pictures.
+
 ## DNS Dig
 
 The screen is the desktop DNS Dig's: Name, Type, **Dig** and **Stop**, then the server, the timeout and the
@@ -175,6 +183,7 @@ plain static server nothing answers there, and that's all.
 web/
   index.html            the page
   tracker/index.html    Tracker Three's page, served by its own server (dframework-tracker-web)
+  dscribbler/index.html DScribbler's page, served by its own server (dframework-dscribbler-web)
   scripts/
     sync-assets.mjs     copies Erin's icons and Disk Doctor in from the rest of the repository
   src/

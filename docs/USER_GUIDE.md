@@ -4713,7 +4713,7 @@ Local as well.
 
 ### Tests
 
-`npm test` in `web/` runs its 280 tests. GitHub runs `npm ci`, `npm test` and
+`npm test` in `web/` runs its 290 tests. GitHub runs `npm ci`, `npm test` and
 `npm run build` too, as the **web** check, when a pull request changes `web/`,
 Erin's icons or `applets/`.
 
@@ -4854,7 +4854,8 @@ as its own application, in Swing or JavaFX:
 ```
 
 Or, from Master Studio: **App Decks › DScribbler › Open DScribbler**. It opens
-in its own window, and stays open if Master Studio closes.
+in its own window, and stays open if Master Studio closes. **Open in browser**,
+beside it, opens the [web version](#in-a-browser) on the same notes.
 
 ### Taking notes
 
@@ -4917,15 +4918,42 @@ picture you remove keeps its file until DScribbler closes. Deleting a page
 deletes its pictures too. Close DScribbler before you
 change them with something else.
 
-The Swing and JavaFX versions share the same notes, so only one DScribbler can
-be open at a time. A second says so, and closes.
+The Swing, JavaFX and web versions share the same notes, so only one DScribbler
+can be open at a time. A second says so, and closes.
+
+### In a browser
+
+**App Decks › DScribbler › Open in browser**, in either Master Studio, opens
+DScribbler in your browser: the same screen, with the same notes. To run it from
+the repository:
+
+1. Build the browser version once: `npm ci`, then `npm run build`, in `web/`.
+2. In the top folder: `./gradlew :dframework-dscribbler-web:run --args="--open"`.
+
+It works as the desktop does, pictures included, with these differences:
+
+- **Close one before you open the other.** While DScribbler is open on the
+  desktop, the browser says so and has a **Try again** button. The browser lets
+  go of the notes when you close its last DScribbler tab, or up to three minutes
+  later if the browser crashed.
+- **Two tabs are fine.** If a page was changed in one, the other won't save over
+  it: it says so, and keeps what you typed on the screen for you to copy.
+- **To remove a picture,** click it and choose **Remove picture…**, or delete it
+  as you would a letter. The right-click menu is the browser's own; its
+  **Paste** puts in a picture too.
+- **Browsers hand over a copied picture in their own way.** Copying a picture
+  from a web page usually gives a still PNG, even of an animated GIF. Copy the
+  GIF's file in the file manager to keep it moving.
+
+**It's for this computer only.** There's no login, so nothing else on the
+network can connect, and there's no option to let it.
 
 **Help › About DScribbler** says it's built by Image 7 Synthetics, with their
 logo.
 
 ### What it doesn't do yet
 
-It has no web version, no drawings, no mail or calendar link, and keeps notes
+It has no drawings, no mail or calendar link, and keeps notes
 on this computer only. Search doesn't look inside pictures, and a picture can't
 be resized or dragged with the mouse. DScribbler is an
 App Deck, so more Cartridges can join it: `--args="--applet my-deck.json"`

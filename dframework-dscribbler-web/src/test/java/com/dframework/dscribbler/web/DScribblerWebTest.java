@@ -1,0 +1,209 @@
+package com.dframework.dscribbler.web;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.dframework.core.json.Json;
+import com.dframework.dscribbler.Notes;
+import java.io.IOException;
+import java.net.Socket;
+import java.net.URI;
+import java.net.URLEncoder;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+/** DScribbler's web server, used as its browser version uses it. */
+class DScribblerWebTest {
+
+    private static final byte[] GIF = "GIF89a, as it was".getBytes(StandardCharsets.US_ASCII);
+
+    @TempDir
+    Path folder;
+
+    private final HttpClient client = HttpClient.newHttpClient();
+    private Instant now = Instant.EPOCH;
+    private DScribblerWeb web;
+
+    @BeforeEach
+    void start() throws IOException {
+        Path site = Files.createDirectories(folder.resolve("site"));
+        Files.createDirectories(site.resolve("dscribbler"));
+        Files.writeString(site.resolve(DScribblerWeb.PAGE), "the page");
+        web = DScribblerWeb.start(folder.resolve("notes"), new DScribblerWeb.Options(0, true, Optional.of(site), false),
+                new Clock() {
+                    @Override
+                    public ZoneId getZone() {
+                        return ZoneOffset.UTC;
+                    }
+
+                    @Override
+                    public Clock withZone(ZoneId zone) {
+                        return this;
+                    }
+
+                    @Override
+                    public Instant instant() {
+                        return now;
+                    }
+                });
+    }
+
+    @AfterEach
+    void stop() {
+        web.close();
+    }
+
+    private record Answer(int status, Map<?, ?> body) {
+    }
+
+    private Answer send(HttpRequest.Builder request) throws Exception {
+        HttpResponse<String> response = client.send(request.build(), HttpResponse.BodyHandlers.ofString());
+        return new Answer(response.statusCode(), (Map<?, ?>) Json.parse(response.body()));
+    }
+
+    private HttpRequest.Builder at(String route) {
+        return HttpRequest.newBuilder(URI.create(web.url() + "dscribbler-api/" + route));
+    }
+
+    private Answer get(String route) throws Exception {
+        return send(at(route));
+    }
+
+    private Answer post(String route, Map<String, ?> body) throws Exception {
+        return send(at(route).header(NotesApi.HEADER, "tab-1").POST(HttpRequest.BodyPublishers.ofString(Json.write(body))));
+    }
+
+    private static Map<?, ?> first(Object list) {
+        return (Map<?, ?>) ((List<?>) list).getFirst();
+    }
+
+    private String firstPage() throws Exception {
+        Map<?, ?> notebook = first(get("notes").body().get("notebooks"));
+        return (String) first(first(notebook.get("sections")).get("pages")).get("id");
+    }
+
+    private static String encoded(String text) {
+        return URLEncoder.encode(text, StandardCharsets.UTF_8);
+    }
+
+    @Test
+    void aPageIsSavedInTheSameFilesAsTheDesktops() throws Exception {
+        String id = firstPage();
+        Map<?, ?> page = get("page?id=" + encoded(id)).body();
+        assertThat(post("page", Map.of("id", id, "title", "Trip", "text", "Ünïcode\n\n", "version",
+                page.get("version"))).status()).isEqualTo(200);
+        assertThat(get("search?q=" + encoded("ünï trip")).body().get("hits").toString()).contains("Trip");
+        assertThat(post("bye", Map.of()).status()).isEqualTo(200);
+        try (Notes desktop = Notes.open(folder.resolve("notes"))) {
+            assertThat(desktop.search("trip").getFirst().page().body()).isEqualTo("Ünïcode\n\n");
+        }
+    }
+
+    @Test
+    void anOldCopyOfAPageCannotOverwriteANewerOne() throws Exception {
+        String id = firstPage();
+        Object version = get("page?id=" + encoded(id)).body().get("version");
+        Map<String, Object> save = Map.of("id", id, "title", "", "text", "newer", "version", version);
+        assertThat(post("page", save).status()).isEqualTo(200);
+        assertThat(post("page", save).status()).isEqualTo(409);
+        assertThat(get("page?id=" + encoded(id)).body().get("text")).isEqualTo("newer");
+    }
+
+    @Test
+    void addingRenamingAndDeleting() throws Exception {
+        Answer added = post("add", Map.of("kind", "notebook", "name", "Work"));
+        String page = (String) added.body().get("page");
+        String notebook = page.substring(0, page.indexOf('/'));
+        String section = page.substring(0, page.lastIndexOf('/'));
+        assertThat(post("add", Map.of("kind", "page", "in", section)).status()).isEqualTo(200);
+        assertThat(post("add", Map.of("kind", "page", "in", notebook)).status()).isEqualTo(400);
+        assertThat(post("rename", Map.of("id", section, "name", "Meetings")).body().toString()).contains("Meetings");
+        assertThat(get("question?id=" + encoded(section)).body().get("question"))
+                .isEqualTo("Delete the section \u201cMeetings\u201d and its 2 pages? This can't be undone.");
+        assertThat(post("delete", Map.of("id", notebook)).body().toString()).doesNotContain("Work");
+        assertThat(post("delete", Map.of("id", "../../elsewhere")).status()).isEqualTo(404);
+    }
+
+    @Test
+    void picturesAreKeptAndShown() throws Exception {
+        String id = firstPage();
+        Answer kept = send(at("picture?id=" + encoded(id)).header(NotesApi.HEADER, "tab-1")
+                .POST(HttpRequest.BodyPublishers.ofByteArray(GIF)));
+        String name = (String) kept.body().get("name");
+        HttpResponse<byte[]> shown = client.send(at("picture?id=" + encoded(id) + "&name=" + name).build(),
+                HttpResponse.BodyHandlers.ofByteArray());
+        assertThat(shown.body()).isEqualTo(GIF);
+        assertThat(shown.headers().firstValue("Content-Type")).contains("image/gif");
+        assertThat(get("picture?id=" + encoded(id) + "&name=" + encoded("../name.txt")).status()).isEqualTo(404);
+        assertThat(send(at("picture?id=" + encoded(id)).header(NotesApi.HEADER, "tab-1")
+                .POST(HttpRequest.BodyPublishers.ofString("<svg>"))).status()).isEqualTo(400);
+        String marker = "[picture: " + name + "]";
+        assertThat(post("adopt", Map.of("id", id, "text", "a" + marker)).body().get("text")).isEqualTo("a" + marker);
+    }
+
+    @Test
+    void theNotesAreLetGoWhenTheLastTabCloses() throws Exception {
+        firstPage();
+        post("here", Map.of());
+        send(at("here").header(NotesApi.HEADER, "tab-2").POST(HttpRequest.BodyPublishers.noBody()));
+        post("bye", Map.of());
+        assertThatThrownBy(() -> Notes.open(folder.resolve("notes"))).hasMessageContaining("already open");
+        now = now.plus(NotesApi.IDLE).plusSeconds(1);   // tab-2 vanished without saying so
+        web.api().sweep();
+        try (Notes desktop = Notes.open(folder.resolve("notes"))) {
+            assertThat(desktop.notebooks()).hasSize(1);
+            Answer refused = get("notes");
+            assertThat(refused.status()).isEqualTo(423);
+            assertThat(refused.body().get("error").toString()).contains("already open");
+        }
+        assertThat(get("notes").status()).isEqualTo(200);   // and it's back once the desktop closes
+    }
+
+    @Test
+    void closingATabSavesWhatWasJustTyped() throws Exception {
+        String id = firstPage();
+        Object version = get("page?id=" + encoded(id)).body().get("version");
+        post("bye", Map.of("page", Map.of("id", id, "title", "", "text", "last words", "version", version)));
+        try (Notes desktop = Notes.open(folder.resolve("notes"))) {
+            assertThat(desktop.search("last words")).hasSize(1);
+        }
+    }
+
+    @Test
+    void anotherSiteCannotReachTheNotes() throws Exception {
+        assertThat(send(at("add").POST(HttpRequest.BodyPublishers.ofString("{\"kind\":\"notebook\",\"name\":\"x\"}")))
+                .status()).isEqualTo(403);
+        try (Socket socket = new Socket("localhost", web.port())) {   // a site whose own name points here
+            socket.getOutputStream().write("GET /dscribbler-api/notes HTTP/1.1\r\nHost: evil.example\r\nConnection: close\r\n\r\n"
+                    .getBytes(StandardCharsets.US_ASCII));
+            assertThat(new String(socket.getInputStream().readAllBytes(), StandardCharsets.UTF_8))
+                    .startsWith("HTTP/1.1 403");
+        }
+    }
+
+    @Test
+    void theTopOfTheSiteIsDScribblerAndItsOptionsAreChecked() throws Exception {
+        HttpResponse<String> top = client.send(HttpRequest.newBuilder(URI.create(web.url())).build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(top.headers().firstValue("Location")).contains("/dscribbler/");
+        assertThat(DScribblerWeb.isDScribbler(web.url())).isTrue();
+        assertThat(DScribblerWeb.Options.parse("--open", "--port", "81").port()).isEqualTo(81);
+        assertThatThrownBy(() -> DScribblerWeb.Options.parse("--network")).hasMessageContaining("doesn't know");
+        assertThatThrownBy(() -> DScribblerWeb.Options.parse("--port", "99999")).hasMessageContaining("65535");
+    }
+}

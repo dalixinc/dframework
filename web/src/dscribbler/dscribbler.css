@@ -1,0 +1,149 @@
+/* DScribbler's one screen, in DFramework Web's colours. */
+.notes-app { grid-template-rows: auto 1fr; }
+
+.notes-desk {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / minmax(130px, 1fr) minmax(130px, 1fr) minmax(220px, 2.6fr);
+  gap: 8px 10px;
+  padding: 8px 10px;
+  min-height: 0;
+}
+
+.notes-search { grid-column: 1 / -1; }
+
+.notes-left,
+.notes-middle,
+.notes-page {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  min-height: 0;
+}
+
+.notes-column {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.notes-column h2 {
+  display: flex;
+  align-items: center;
+  margin: 0 0 4px;
+  min-height: 26px;
+  font-size: 1em;
+}
+
+.notes-column h2 span { flex: 1; }
+
+.notes-column ul {
+  flex: 1;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  background: var(--field);
+  border: 1px solid var(--border);
+}
+
+.notes-column li button {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  padding: 3px 6px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.notes-column li button:hover { background: var(--item-hover); }
+.notes-column li button.chosen { background: var(--item-selected); }
+.notes-column li button:focus-visible { outline-offset: -2px; }
+
+.notes-column li b,
+.notes-column li i,
+.notes-column li span {
+  display: block;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.notes-tool {
+  padding: 4px;
+  border-color: transparent;
+  background: none;
+  line-height: 0;
+}
+
+.notes-tool:disabled { opacity: 0.4; cursor: default; }
+
+.notes-title { font-size: 1.4em; font-weight: 600; }
+
+.notes-paper {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.notes-text {
+  height: 100%;
+  overflow-y: auto;
+  padding: 6px 8px;
+  background: var(--field);
+  border: 1px solid var(--border);
+  font-size: 1.1em;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.notes-text:focus { border-color: var(--focus); outline: 1px solid var(--focus); }
+.notes-text[aria-disabled='true'] { opacity: 0.5; }
+
+.notes-text img {
+  max-width: calc(100% - 4px);
+  margin: 2px;
+  vertical-align: bottom;
+}
+
+.notes-remove {
+  position: absolute;
+  right: 18px;
+  bottom: 8px;
+  box-shadow: 0 1px 4px var(--shadow);
+}
+
+.notes-status { margin: 0; min-height: 1.4em; }
+.notes-problem { padding: 24px; }
+
+.notes-veil {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: var(--shadow);
+}
+
+.notes-window {
+  max-width: min(440px, 92vw);
+  padding: 16px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  box-shadow: 0 4px 18px var(--shadow);
+}
+
+.notes-window label input { display: block; width: 100%; margin-top: 6px; }
+.notes-window img { max-width: 100%; }
+.notes-about { white-space: pre-line; }
+
+.notes-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 14px;
+}

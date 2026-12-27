@@ -70,19 +70,22 @@ export default defineConfig({
   },
   build: {
     outDir: 'dist',
-    // Two pages: DFramework Web, and Tracker Three's browser version, which its own server serves (tracker/).
+    // Three pages: DFramework Web, and the browser versions of Tracker Three (tracker/) and DScribbler (dscribbler/),
+    // which their own servers serve.
     rolldownOptions: {
       input: {
         main: fileURLToPath(new URL('index.html', import.meta.url)),
         tracker: fileURLToPath(new URL('tracker/index.html', import.meta.url)),
+        dscribbler: fileURLToPath(new URL('dscribbler/index.html', import.meta.url)),
       },
     },
     // Under "assets", not a name starting with a dot: the D Server answers 404 for those.
     assetsDir: 'assets',
   },
-  // During npm run dev, Tracker Three's API is its Java server's: ./gradlew :dframework-tracker-web:run.
+  // During npm run dev, these APIs are their Java servers': ./gradlew :dframework-tracker-web:run, and
+  // :dframework-dscribbler-web:run.
   server: {
-    proxy: { '/tracker-api': 'http://localhost:8200' },
+    proxy: { '/tracker-api': 'http://localhost:8200', '/dscribbler-api': 'http://localhost:8300' },
   },
   test: {
     environment: 'jsdom',

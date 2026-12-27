@@ -93,6 +93,7 @@ build (`UserGuideExamplesTest`), so they can't drift from the API.
 | `dframework-dscribbler-core` | DScribbler's engine, with no user interface: notebooks, sections and pages kept as plain text files, search, and the desk that Swing and JavaFX both draw |
 | `dframework-dscribbler` | **DScribbler** for Swing, a note program as a standalone App Deck (`./gradlew :dframework-dscribbler:run`) |
 | `dframework-dscribbler-fx` | **DScribbler** for JavaFX: the same App Deck, on the same notes (`DScribblerFx`) |
+| `dframework-dscribbler-web` | **DScribbler** for the web: a server for this computer only, on the JDK's own HTTP server, that opens the same notes and serves the browser version built from `web/dscribbler/index.html`. Both Master Studios start it with **Open in browser** |
 | `dframework-tracker-core` | Tracker Three's engine, with no user interface: Tracker Two's call tracker rebuilt from its Visual Basic 6 source. The 19 screens as pages either toolkit draws, the access levels, the SQLite database behind one connector, the sample data, password hashes, Java Preferences for settings, and seven JasperReports reports |
 | `dframework-tracker` | **Tracker Three** for Swing, a standalone App Deck: the splash, the login, then the Logging, Reports and Admin groups, each item a Cartridge, showing only what the user's access level allows (`TrackerThreeApp`) |
 | `dframework-tracker-fx` | **Tracker Three** for JavaFX: the same App Deck (`TrackerThreeFx`) |
@@ -409,9 +410,10 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   hold pages of plain text, and all of them are on one screen. A page is saved
   as you type, a search looks through every page, and the notes are plain text
   files on your own computer. Paste a screenshot, or a PNG or GIF file, and it
-  goes on the page with the text; an animated GIF plays. It's an App Deck that runs on its own, in Swing
-  (`./gradlew :dframework-dscribbler:run`) and in JavaFX
-  (`./gradlew :dframework-dscribbler-fx:run`).
+  goes on the page with the text; an animated GIF plays. It's an App Deck that
+  runs on its own, in Swing (`./gradlew :dframework-dscribbler:run`), in JavaFX
+  (`./gradlew :dframework-dscribbler-fx:run`) and in a browser, with the same
+  notes: **App Decks › DScribbler › Open in browser** in either Master Studio.
   **The Plugin Manager** (`DPluginManager`, `FxPluginManager`) lists what's
   installed, with versions, turns plugins on and off while the application
   runs, and changes the settings of those that describe them.
@@ -487,7 +489,7 @@ It needs [Node.js](https://nodejs.org/) 24 or 26 (long-term support; not 25). Fr
 ```sh
 cd web
 npm ci            # installs what package-lock.json lists
-npm test          # 280 tests
+npm test          # 290 tests
 npm run build     # makes web/dist, plain files any web server can serve
 ```
 
