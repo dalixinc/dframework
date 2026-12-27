@@ -1,0 +1,552 @@
+package com.dframework.dpaint.swing;
+
+import com.dframework.dpaint.Area;
+import com.dframework.dpaint.Brush;
+import com.dframework.dpaint.Colours;
+import com.dframework.dpaint.Document;
+import com.dframework.dpaint.NewSize;
+import com.dframework.dpaint.PaintException;
+import com.dframework.dpaint.Studio;
+import com.dframework.dpaint.Tool;
+import com.dframework.dpaint.Zoom;
+import com.dframework.swing.util.SwingIcons;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Cursor;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.GridLayout;
+import java.awt.Point;
+import java.awt.Rectangle;
+import java.awt.Toolkit;
+import java.awt.event.ActionEvent;
+import java.awt.event.InputEvent;
+import java.awt.event.KeyEvent;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.awt.event.MouseWheelEvent;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import javax.swing.AbstractAction;
+import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import javax.swing.ButtonGroup;
+import javax.swing.JButton;
+import javax.swing.JCheckBox;
+import javax.swing.JComponent;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JSlider;
+import javax.swing.JSpinner;
+import javax.swing.JToggleButton;
+import javax.swing.JViewport;
+import javax.swing.KeyStroke;
+import javax.swing.SpinnerNumberModel;
+import javax.swing.SwingConstants;
+import javax.swing.SwingUtilities;
+
+/** DPaint's one screen: what to do along the top, what to draw with on the left, and the picture. */
+final class PaintView extends JPanel {
+
+    private static final long serialVersionUID = 1L;
+
+    /** Something that can be done: a button, a key and a command. */
+    record Act(String name, Runnable run) {
+    }
+
+    private final transient Document document;
+    private final transient Studio studio;
+    private final transient Dialogs dialogs;
+    transient Brush brush = Brush.FIRST;
+
+    final Canvas canvas;
+    final JScrollPane scroll;
+    final transient Map<Tool, JToggleButton> tools = new EnumMap<>(Tool.class);
+    final JSlider slider = new JSlider(1, Brush.THICKEST, Brush.FIRST.thickness());
+    final JSpinner thickness = new JSpinner(new SpinnerNumberModel(Brush.FIRST.thickness(), 1, Brush.THICKEST, 1));
+    final JCheckBox filled = new JCheckBox("Filled in");
+    final JLabel colour = new JLabel();
+    final JButton undo = button("Undo", "undo", "Undo the last change (Ctrl+Z)", this::undo);
+    final JButton redo = button("Redo", "redo", "Make it again (Ctrl+Y)", this::redo);
+    final JButton crop = button("Crop to it", "success", "Keep only the marked part (Enter)", this::crop);
+    final JLabel about = new JLabel();
+    final JLabel place = new JLabel(" ", SwingConstants.TRAILING);
+    final JButton percent = new JButton("100%");
+    private final transient List<Act> acts = new ArrayList<>();
+    private boolean setting;
+    private boolean drawing;
+
+    PaintView(Document document, Dialogs dialogs) {
+        super(new BorderLayout());
+        this.document = document;
+        this.studio = document.studio();
+        this.dialogs = dialogs;
+        canvas = new Canvas(studio);
+        scroll = new JScrollPane(canvas);
+        scroll.setBorder(BorderFactory.createEmptyBorder());
+        scroll.getVerticalScrollBar().setUnitIncrement(20);
+        scroll.getHorizontalScrollBar().setUnitIncrement(20);
+        scroll.getViewport().setScrollMode(JViewport.SIMPLE_SCROLL_MODE);
+
+        JPanel top = new JPanel(new FlowLayout(FlowLayout.LEADING, 4, 4));
+        top.add(button("New", "new", "Start a blank picture (Ctrl+N)", this::startNew));
+        top.add(button("Open", "open", "Open a PNG, JPEG or GIF (Ctrl+O)", this::open));
+        top.add(button("Save", "save", "Save it (Ctrl+S)", this::save));
+        top.add(button("Save as", "save", "Save it as a PNG or JPEG (Ctrl+Shift+S)", this::saveAs));
+        top.add(Box.createHorizontalStrut(8));
+        top.add(undo);
+        top.add(redo);
+        top.add(Box.createHorizontalStrut(8));
+        top.add(button("Scale", "expand", "Change the picture's width and height", this::scale));
+        top.add(crop);
+        add(top, BorderLayout.NORTH);
+        add(left(), BorderLayout.WEST);
+        add(scroll, BorderLayout.CENTER);
+        add(bottom(), BorderLayout.SOUTH);
+
+        acts.add(new Act("New Picture", this::startNew));
+        acts.add(new Act("Open a Picture", this::open));
+        acts.add(new Act("Save the Picture", this::save));
+        acts.add(new Act("Save the Picture As", this::saveAs));
+        acts.add(new Act("Undo", this::undo));
+        acts.add(new Act("Redo", this::redo));
+        acts.add(new Act("Scale the Picture", this::scale));
+        acts.add(new Act("Zoom In", () -> zoom(Zoom.in(canvas.zoom()))));
+        acts.add(new Act("Zoom Out", () -> zoom(Zoom.out(canvas.zoom()))));
+        acts.add(new Act("Zoom to Fit", this::fit));
+        listenToKeys();
+        listenToPointer();
+        refresh();
+    }
+
+    List<Act> actions() {
+        return List.copyOf(acts);
+    }
+
+    // ---- laying it out ----------------------------------------------------------------------
+
+    private static JButton button(String words, String icon, String hint, Runnable run) {
+        JButton button = new JButton(words);
+        button.setToolTipText(hint);
+        button.addActionListener(e -> run.run());
+        Runnable set = () -> button.setIcon(SwingIcons.small(icon, 16).orElse(null));
+        set.run();
+        SwingIcons.onChange(set);
+        return button;
+    }
+
+    private JComponent left() {
+        JPanel column = new JPanel();
+        column.setLayout(new BoxLayout(column, BoxLayout.Y_AXIS));
+        column.setBorder(BorderFactory.createEmptyBorder(4, 6, 6, 6));
+        ButtonGroup group = new ButtonGroup();
+        JPanel choices = new JPanel(new GridLayout(0, 1, 0, 2));
+        for (Tool tool : Tool.values()) {
+            JToggleButton button = new JToggleButton(tool.label(), new GlyphIcon(tool), tool == brush.tool());
+            button.setToolTipText(tool.hint());
+            button.setHorizontalAlignment(SwingConstants.LEADING);
+            button.addActionListener(e -> choose(tool));
+            group.add(button);
+            choices.add(button);
+            tools.put(tool, button);
+        }
+        put(column, choices);
+
+        slider.setPreferredSize(new Dimension(80, slider.getPreferredSize().height));
+        slider.getAccessibleContext().setAccessibleName("Thickness");
+        slider.addChangeListener(e -> thick(slider.getValue()));
+        thickness.addChangeListener(e -> thick((Integer) thickness.getValue()));
+        thickness.getAccessibleContext().setAccessibleName("Thickness, in pixels");
+        JPanel thick = new JPanel(new BorderLayout(4, 0));
+        thick.add(slider, BorderLayout.CENTER);
+        thick.add(thickness, BorderLayout.EAST);
+        put(column, new JLabel("Thickness"));
+        put(column, thick);
+        filled.setToolTipText("Fill in rectangles and ellipses");
+        filled.addActionListener(e -> brush = brush.withFilled(filled.isSelected()));
+        put(column, filled);
+
+        colour.setOpaque(true);
+        colour.setPreferredSize(new Dimension(44, 24));
+        colour.setBorder(BorderFactory.createLineBorder(Color.GRAY));
+        JButton more = new JButton("Other\u2026");
+        more.setToolTipText("Choose any colour");
+        more.addActionListener(e -> {
+            Integer chosen = dialogs.colour(brush.colour());
+            if (chosen != null) {
+                colour(chosen);
+            }
+        });
+        JPanel chosen = new JPanel(new BorderLayout(6, 0));
+        chosen.add(colour, BorderLayout.CENTER);
+        chosen.add(more, BorderLayout.EAST);
+        put(column, new JLabel("Colour"));
+        put(column, chosen);
+        JPanel palette = new JPanel(new GridLayout(0, Colours.ROW, 2, 2));
+        for (int each : Colours.ALL) {
+            palette.add(swatch(each));
+        }
+        put(column, palette);
+        JPanel holder = new JPanel(new BorderLayout());
+        holder.add(column, BorderLayout.NORTH);
+        JScrollPane left = new JScrollPane(holder, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
+                JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        left.setBorder(BorderFactory.createEmptyBorder());
+        left.setPreferredSize(new Dimension(170, 200));
+        return left;
+    }
+
+    private static void put(JPanel column, JComponent part) {
+        part.setAlignmentX(LEFT_ALIGNMENT);
+        column.add(part);
+        column.add(Box.createVerticalStrut(5));
+    }
+
+    private JButton swatch(int rgb) {
+        JButton swatch = new JButton(new javax.swing.Icon() {
+            @Override
+            public void paintIcon(java.awt.Component on, java.awt.Graphics g, int x, int y) {
+                g.setColor(new Color(rgb));
+                g.fillRect(x, y, getIconWidth(), getIconHeight());
+                g.setColor(on.isFocusOwner() ? on.getForeground() : Color.GRAY);
+                g.drawRect(x, y, getIconWidth() - 1, getIconHeight() - 1);
+            }
+
+            @Override
+            public int getIconWidth() {
+                return 22;
+            }
+
+            @Override
+            public int getIconHeight() {
+                return 20;
+            }
+        });
+        swatch.setBorder(BorderFactory.createEmptyBorder());
+        swatch.setContentAreaFilled(false);
+        swatch.setToolTipText(Colours.hex(rgb));
+        swatch.getAccessibleContext().setAccessibleName("Colour " + Colours.hex(rgb));
+        swatch.addActionListener(e -> colour(rgb));
+        return swatch;
+    }
+
+    private JComponent bottom() {
+        JPanel zooms = new JPanel(new FlowLayout(FlowLayout.TRAILING, 4, 0));
+        JButton out = new JButton("\u2212");
+        out.setToolTipText("Zoom out (Ctrl+minus)");
+        out.addActionListener(e -> zoom(Zoom.out(canvas.zoom())));
+        JButton in = new JButton("+");
+        in.setToolTipText("Zoom in (Ctrl+plus)");
+        in.addActionListener(e -> zoom(Zoom.in(canvas.zoom())));
+        percent.setToolTipText("Back to 100% (Ctrl+0)");
+        percent.addActionListener(e -> zoom(100));
+        JButton fit = new JButton("Fit");
+        fit.setToolTipText("Show the whole picture");
+        fit.addActionListener(e -> fit());
+        zooms.add(place);
+        for (JButton each : List.of(out, percent, in, fit)) {
+            zooms.add(each);
+        }
+        JPanel bottom = new JPanel(new BorderLayout(8, 0));
+        bottom.setBorder(BorderFactory.createEmptyBorder(4, 8, 4, 4));
+        about.setMinimumSize(new Dimension(50, 10));
+        bottom.add(about, BorderLayout.CENTER);
+        bottom.add(zooms, BorderLayout.EAST);
+        return bottom;
+    }
+
+    // ---- keys and the pointer ---------------------------------------------------------------
+
+    private void listenToKeys() {
+        int ctrl;
+        try {
+            ctrl = Toolkit.getDefaultToolkit().getMenuShortcutKeyMaskEx();
+        } catch (java.awt.HeadlessException e) {
+            ctrl = InputEvent.CTRL_DOWN_MASK;
+        }
+        int shift = InputEvent.SHIFT_DOWN_MASK;
+        key(this, WHEN_IN_FOCUSED_WINDOW, KeyEvent.VK_N, ctrl, this::startNew);
+        key(this, WHEN_IN_FOCUSED_WINDOW, KeyEvent.VK_O, ctrl, this::open);
+        key(this, WHEN_IN_FOCUSED_WINDOW, KeyEvent.VK_S, ctrl, this::save);
+        key(this, WHEN_IN_FOCUSED_WINDOW, KeyEvent.VK_S, ctrl | shift, this::saveAs);
+        key(this, WHEN_IN_FOCUSED_WINDOW, KeyEvent.VK_Z, ctrl, this::undo);
+        key(this, WHEN_IN_FOCUSED_WINDOW, KeyEvent.VK_Y, ctrl, this::redo);
+        key(this, WHEN_IN_FOCUSED_WINDOW, KeyEvent.VK_Z, ctrl | shift, this::redo);
+        for (int plus : new int[] {KeyEvent.VK_PLUS, KeyEvent.VK_EQUALS, KeyEvent.VK_ADD}) {
+            key(this, WHEN_IN_FOCUSED_WINDOW, plus, ctrl, () -> zoom(Zoom.in(canvas.zoom())));
+        }
+        for (int minus : new int[] {KeyEvent.VK_MINUS, KeyEvent.VK_SUBTRACT}) {
+            key(this, WHEN_IN_FOCUSED_WINDOW, minus, ctrl, () -> zoom(Zoom.out(canvas.zoom())));
+        }
+        key(this, WHEN_IN_FOCUSED_WINDOW, KeyEvent.VK_0, ctrl, () -> zoom(100));
+        key(canvas, WHEN_FOCUSED, KeyEvent.VK_ENTER, 0, () -> {
+            if (crop.isEnabled()) {
+                crop();
+            }
+        });
+        key(canvas, WHEN_FOCUSED, KeyEvent.VK_ESCAPE, 0, this::cancel);
+    }
+
+    private static void key(JComponent on, int when, int code, int modifiers, Runnable run) {
+        String name = code + "/" + modifiers;
+        on.getInputMap(when).put(KeyStroke.getKeyStroke(code, modifiers), name);
+        on.getActionMap().put(name, new AbstractAction() {
+            private static final long serialVersionUID = 1L;
+
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                run.run();
+            }
+        });
+    }
+
+    private void listenToPointer() {
+        canvas.setCursor(Cursor.getPredefinedCursor(Cursor.CROSSHAIR_CURSOR));
+        MouseAdapter pointer = new MouseAdapter() {
+            @Override
+            public void mousePressed(MouseEvent e) {
+                canvas.requestFocusInWindow();
+                if (SwingUtilities.isLeftMouseButton(e) && !drawing) {
+                    double[] at = canvas.inPicture(e.getPoint());
+                    drawing = true;
+                    again(studio.press(brush, at[0], at[1]));
+                }
+            }
+
+            @Override
+            public void mouseDragged(MouseEvent e) {
+                where(e.getPoint());
+                if (drawing) {
+                    again(studio.drag(canvas.inPicture(e.getPoint())));
+                }
+            }
+
+            @Override
+            public void mouseReleased(MouseEvent e) {
+                if (drawing && SwingUtilities.isLeftMouseButton(e)) {
+                    drawing = false;
+                    studio.release();
+                    refresh();
+                }
+            }
+
+            @Override
+            public void mouseMoved(MouseEvent e) {
+                where(e.getPoint());
+            }
+
+            @Override
+            public void mouseExited(MouseEvent e) {
+                place.setText(" ");
+            }
+
+            @Override
+            public void mouseWheelMoved(MouseWheelEvent e) {
+                if (e.isControlDown() || e.isMetaDown()) {
+                    int now = canvas.zoom();
+                    zoom(e.getWheelRotation() < 0 ? Zoom.in(now) : e.getWheelRotation() > 0 ? Zoom.out(now) : now,
+                            e.getPoint());
+                } else {
+                    scroll.dispatchEvent(SwingUtilities.convertMouseEvent(canvas, e, scroll));
+                }
+            }
+        };
+        canvas.addMouseListener(pointer);
+        canvas.addMouseMotionListener(pointer);
+        canvas.addMouseWheelListener(pointer);
+    }
+
+    private void where(Point at) {
+        double[] in = canvas.inPicture(at);
+        int x = (int) Math.floor(in[0]);
+        int y = (int) Math.floor(in[1]);
+        boolean inside = x >= 0 && y >= 0 && x < studio.width() && y < studio.height();
+        place.setText(inside ? x + ", " + y : " ");
+    }
+
+    private void again(Area area) {
+        if (brush.tool() == Tool.CROP) {
+            canvas.repaint();   // what's marked darkens all the rest
+        } else {
+            canvas.show(area);
+        }
+    }
+
+    // ---- what can be done -------------------------------------------------------------------
+
+    void choose(Tool tool) {
+        cancel();
+        brush = brush.with(tool);
+        tools.get(tool).setSelected(true);
+        refresh();
+    }
+
+    void colour(int rgb) {
+        brush = brush.withColour(rgb);
+        refresh();
+    }
+
+    private void thick(int pixels) {
+        if (!setting) {
+            brush = brush.withThickness(pixels);
+            refresh();
+        }
+    }
+
+    /** Stops the line or shape being drawn, or unmarks what's marked. */
+    void cancel() {
+        drawing = false;
+        studio.cancel();
+        canvas.repaint();
+        refresh();
+    }
+
+    void undo() {
+        drawing = false;
+        studio.undo();
+        changed();
+    }
+
+    void redo() {
+        drawing = false;
+        studio.redo();
+        changed();
+    }
+
+    void crop() {
+        attempt("Can't Crop", () -> studio.crop());
+    }
+
+    void scale() {
+        NewSize size = new NewSize(studio.width(), studio.height());
+        if (dialogs.size("Scale the Picture", size, true)) {
+            attempt("Can't Scale", () -> studio.scale(size.pixelsWide(), size.pixelsHigh()));
+        }
+    }
+
+    void startNew() {
+        NewSize size = new NewSize(Studio.USUAL_WIDTH, Studio.USUAL_HEIGHT);
+        size.setKept(false);
+        if (mayLeave() && dialogs.size("New Picture", size, false)) {
+            attempt("Can't Start It", () -> document.start(size.pixelsWide(), size.pixelsHigh()));
+            zoom(100);
+        }
+    }
+
+    void open() {
+        if (!mayLeave()) {
+            return;
+        }
+        Path file = dialogs.open();
+        if (file != null) {
+            attempt("Can't Open " + file.getFileName(), () -> {
+                String notice = document.open(file);
+                changed();
+                fit();
+                if (!notice.isEmpty()) {
+                    dialogs.say(document.name(), notice);
+                }
+            });
+        }
+    }
+
+    /** Saves it, and says whether it's saved now. */
+    boolean save() {
+        return document.hasFile() ? attempt("Can't Save", document::save) : saveAs();
+    }
+
+    boolean saveAs() {
+        Path to = dialogs.saveAs(document);
+        return to != null && attempt("Can't Save", () -> document.saveAs(to));
+    }
+
+    /** Whether the picture can go: it's saved, or it doesn't need to be. */
+    boolean mayLeave() {
+        cancel();
+        if (!studio.isChanged()) {
+            return true;
+        }
+        return switch (dialogs.unsaved(document.name())) {
+            case SAVE -> save();
+            case DISCARD -> true;
+            case CANCEL -> false;
+        };
+    }
+
+    /** Something that might not be possible. */
+    private interface Attempt {
+        void run() throws PaintException;
+    }
+
+    private boolean attempt(String title, Attempt what) {
+        drawing = false;
+        try {
+            what.run();
+        } catch (PaintException e) {
+            dialogs.problem(title, e.getMessage());
+            return false;
+        } catch (OutOfMemoryError e) {
+            dialogs.problem(title, "There isn't enough memory for a picture this large.");
+            return false;
+        } finally {
+            changed();
+        }
+        return true;
+    }
+
+    /** Anything about the picture could be different. */
+    private void changed() {
+        canvas.resized();
+        refresh();
+    }
+
+    private void refresh() {
+        setting = true;
+        slider.setValue(brush.thickness());
+        thickness.setValue(brush.thickness());
+        slider.setEnabled(brush.tool().hasThickness());
+        thickness.setEnabled(brush.tool().hasThickness());
+        filled.setEnabled(brush.tool().canBeFilled());
+        setting = false;
+        colour.setBackground(new Color(brush.colour()));
+        colour.setToolTipText("The chosen colour: " + Colours.hex(brush.colour()));
+        undo.setEnabled(studio.canUndo());
+        redo.setEnabled(studio.canRedo());
+        crop.setEnabled(!studio.marked().isEmpty());
+        Area marked = studio.marked();
+        about.setText(document.describe() + (marked.isEmpty() ? "" : ". Marked: "
+                + Document.size(marked.width(), marked.height())));
+    }
+
+    // ---- zooming ----------------------------------------------------------------------------
+
+    void zoom(int to) {
+        Rectangle seen = scroll.getViewport().getViewRect();
+        zoom(to, new Point(seen.x + seen.width / 2, seen.y + seen.height / 2));
+    }
+
+    /** Zooms, and keeps this place on the canvas where it is on the screen. */
+    private void zoom(int to, Point still) {
+        double[] in = canvas.inPicture(still);
+        Point view = scroll.getViewport().getViewPosition();
+        canvas.setZoom(to);
+        percent.setText(to + "%");
+        scroll.getViewport().validate();
+        scroll.validate();
+        Point now = canvas.onScreen(in[0], in[1]);
+        Dimension room = scroll.getViewport().getExtentSize();
+        scroll.getViewport().setViewPosition(new Point(
+                Math.clamp(view.x + now.x - still.x, 0, Math.max(0, canvas.getWidth() - room.width)),
+                Math.clamp(view.y + now.y - still.y, 0, Math.max(0, canvas.getHeight() - room.height))));
+    }
+
+    void fit() {
+        Dimension room = scroll.getSize();
+        zoom(Zoom.fit(studio.width(), studio.height(), Math.max(50, room.width - 4), Math.max(50, room.height - 4)));
+    }
+}

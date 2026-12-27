@@ -1,0 +1,72 @@
+package com.dframework.dpaint.fx;
+
+import com.dframework.core.applet.AppletException;
+import com.dframework.core.icon.DIcons;
+import com.dframework.dpaint.DPaintInfo;
+import com.dframework.fx.applet.FxApplet;
+import com.dframework.fx.theme.FxTheme;
+import com.dframework.fx.theme.FxThemeManager;
+import javafx.animation.PauseTransition;
+import javafx.application.Application;
+import javafx.application.Platform;
+import javafx.scene.control.Alert;
+import javafx.scene.image.Image;
+import javafx.stage.Stage;
+import javafx.stage.WindowEvent;
+import javafx.util.Duration;
+
+/**
+ * DPaint for JavaFX, as its own application.
+ *
+ * <p>{@code --applet file} runs that App Deck file instead of the one that comes with DPaint, such as one with more
+ * Cartridges.
+ */
+public final class DPaintFxApp extends Application {
+
+    /** How long the window is kept in front of every other as it opens. */
+    private static final Duration FRONT = Duration.seconds(1);
+
+    private FxApplet applet;
+
+    /** JavaFX makes it. */
+    public DPaintFxApp() {
+        // Nothing to set up until JavaFX calls start.
+    }
+
+    @Override
+    public void start(Stage ignored) {
+        FxThemeManager.apply(FxTheme.PRIMER_LIGHT);
+        try {
+            applet = FxApplet.create(DPaintInfo.deck(DPaintInfo.deckArgument(getParameters().getRaw())));
+        } catch (AppletException e) {
+            String what = DPaintInfo.NAME + " can't start";
+            System.err.println(what + ": " + e.getMessage());
+            Alert box = new Alert(Alert.AlertType.ERROR, e.getMessage());
+            box.setTitle(what);
+            box.setHeaderText(what);
+            box.showAndWait();
+            Platform.exit();
+            return;
+        }
+        Runtime.getRuntime().addShutdownHook(new Thread(applet::dispose, "dpaint-shutdown"));
+        Stage stage = applet.stage();
+        DIcons.spectrum(DPaintInfo.PAINT_ICON, 64, false)
+                .ifPresent(url -> stage.getIcons().setAll(new Image(url.toExternalForm())));
+        applet.setAbout(() -> FxBranding.showAbout(stage));
+        stage.setAlwaysOnTop(true);   // Windows can open a program started from another one behind it
+        PauseTransition front = new PauseTransition(FRONT);
+        front.setOnFinished(e -> stage.setAlwaysOnTop(false));
+        stage.setOnShown(e -> {
+            stage.toFront();
+            front.play();
+        });
+        // A picture that isn't saved is asked about first, and the window stays if that's cancelled.
+        stage.addEventFilter(WindowEvent.WINDOW_CLOSE_REQUEST, e -> {
+            if (stage.getScene().getRoot().lookup("#" + FxPaintView.ID) instanceof FxPaintView view && !view.mayLeave()) {
+                e.consume();
+            }
+        });
+        stage.setOnHidden(e -> Platform.exit());
+        stage.show();
+    }
+}

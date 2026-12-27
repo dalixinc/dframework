@@ -77,6 +77,24 @@ class DeckScreenTest {
     }
 
     @Test
+    void dpaintStartsInItsOwnProcessOrInTheBrowser() throws Exception {
+        System.setProperty(DeckScreen.DPAINT.property(), "dpaint.jar");
+        System.setProperty(DeckScreen.DPAINT_WEB.property(), "dpaint-web.jar");
+        try {
+            SwingUtilities.invokeAndWait(() -> {
+                DeckScreen screen = new DeckScreen(DeckScreen.DPAINT, DeckScreen.DPAINT_WEB,
+                        DeckScreen.DPAINT_INTRO, "theme");
+                assertThat(screen.open.isEnabled()).isTrue();
+                assertThat(screen.status.getText()).contains("com.dframework.dpaint.swing.DPaintApp")
+                        .contains("com.dframework.dpaint.web.DPaintWeb --open");
+            });
+        } finally {
+            System.clearProperty(DeckScreen.DPAINT.property());
+            System.clearProperty(DeckScreen.DPAINT_WEB.property());
+        }
+    }
+
+    @Test
     void aDeckWithNoWebVersionHasNoBrowserButton() throws Exception {
         SwingUtilities.invokeAndWait(() -> assertThat(new DeckScreen(DeckScreen.TRACKER_THREE,
                 DeckScreen.TRACKER_THREE_INTRO, "tracker").browser).isNull());

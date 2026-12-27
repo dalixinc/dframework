@@ -53,6 +53,19 @@ final class DeckPage extends VBox {
             + "value, and the graph is drawn again as you type. It opens in its own window and carries on if Master Studio "
             + "closes. Open in browser starts the web version, which draws the same graphs in your browser.";
 
+    /** DPaint for JavaFX, from the jars the build puts beside this program. */
+    static final StandaloneDeck DPAINT = new StandaloneDeck("dpaint", "DPaint",
+            "com.dframework.dpaint.fx.DPaintFx");
+
+    /** DPaint for the web: its server, started with --open, which opens it in the browser. */
+    static final StandaloneDeck DPAINT_WEB = new StandaloneDeck("dpaint-web", "DPaint for the web",
+            "com.dframework.dpaint.web.DPaintWeb");
+
+    static final String DPAINT_INTRO = "Paint on pictures: open a PNG, a JPEG or a GIF, or start with a blank one. Draw with a "
+            + "pencil, lines, rectangles and ellipses, fill an area with colour, crop it, scale it, and save it as a PNG or "
+            + "a JPEG. It opens in its own window and carries on if Master Studio closes. Open in browser starts the web "
+            + "version, which paints in the same way in your browser. Your pictures stay on this computer.";
+
     static final String DSCRIBBLER_INTRO = "A place to put down whatever you hear, read or think, inspired by "
             + "Microsoft OneNote: notebooks, sections and pages of text and pictures on one screen, saved as you type, "
             + "with a search across every page. It opens in its own window and carries on if Master Studio closes. Your "
