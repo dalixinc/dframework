@@ -514,9 +514,10 @@ third-party dependencies, so the Kunststoff problem doesn't arise there.
   JavaFX, 4.4.20 Escape Velocity, the second, 4.4.21 Spring and
   Spring Boot, the third, 4.4.22 Orbits, the fourth, 4.4.23
   General Relativity, the fifth, 4.4.24 How a Processor Works, the
-  sixth, 4.4.25 Tracker Three, for Swing, JavaFX and the web, and
-  4.4.26 Time Sheet lines that open their call and a login that
-  doesn't hide on Windows, with the demo's old Tracker 2 group removed.
+  sixth, 4.4.25 Tracker Three, for Swing, JavaFX and the web, 4.4.26 Time Sheet lines that open their call and a login that
+  doesn't hide on Windows, with the demo's old Tracker 2 group removed,
+  and 4.4.27 a choice of Claude model for Explain with AI, and a
+  JavaFX demo that starts again.
   `-SNAPSHOT` isn't used while the library is only built from source.
 
 ---
@@ -1735,10 +1736,18 @@ the record and line counts. Plugin start and stop are recorded by the host.
 
 **`ClaudeAssistant`** follows the Claude API guidance at the time of
 writing:
-- **Model:** Claude Opus 5.5 (`claude-opus-5-5`). Override it with
-  `-Ddframework.ai.model`.
+- **Model:** the user's choice, or Claude Opus 5.5 (`claude-opus-5-5`)
+  until there is one. It's kept in preferences node `com/dframework/ai`, key
+  `claude.model`. `-Ddframework.ai.model` starts with another, until the
+  user picks one.
+- **Models offered:** the Models API's list for the key, loaded once each
+  time the application starts, with a 20-second limit. If that fails,
+  `load()` returns five built-in models and a sentence saying why. Without a
+  key there is no `modelChoice()`.
 - **Effort:** set explicitly to medium (`BetaOutputConfig`), which suits
-  short explanations. Thinking is left at the model's adaptive default.
+  short explanations. It's left out for a model whose capabilities in the
+  list say it doesn't take medium effort, such as Claude Haiku 4.5, because
+  sending it would be an error. Thinking is left at the model's adaptive default.
 - **Streaming,** so the text appears as it's written, with `max_tokens`
   64,000.
 - **Refusal fallback:** server-side, via the `server-side-fallback-2026-07-01`
@@ -1873,7 +1882,7 @@ disclosure:
   model.
 - **While an explanation runs,** the row is disabled.
 
-Claude's assistant has no `modelChoice()`, so it gets no row.
+Claude's assistant offers one too, once it has a key.
 
 **Through a gateway.** `AiAssistant.gateway()` (here `"OpenRouter"`)
 changes `ExplainReport`:
@@ -4314,7 +4323,7 @@ arguments, and both demos' **Open in browser** starts this one with
 
 ## 7. Testing strategy
 
-**1489 tests**, all run by `./gradlew build`, at home and on GitHub.
+**1496 tests**, all run by `./gradlew build`, at home and on GitHub.
 DFramework Web has 280 more of its own, run by `npm test` in `web/` with
 Vitest and jsdom.
 

@@ -1971,7 +1971,8 @@ if (ai.isPresent() && ai.get().setupHint().isEmpty()) {
 application starts:
 - **Through OpenRouter**, when the `OPENROUTER_API_KEY` environment
   variable is set. The user chooses the model.
-- **To Anthropic**, as before, otherwise.
+- **To Anthropic**, otherwise. The user chooses among the Claude models the
+  key can use.
 
 An assistant that goes through a service such as OpenRouter says so with
 `gateway()`, and one that offers a choice of models has a `modelChoice()`.
@@ -2020,8 +2021,8 @@ isn't the user interface.
 
 **Explain with AI**
 
-After a lookup, **Explain with AI** asks Claude, or the model you chose
-through OpenRouter, to explain the result in plain English: what was asked,
+After a lookup, **Explain with AI** asks the model you chose, from
+Anthropic or through OpenRouter, to explain the result in plain English: what was asked,
 what the records mean, anything worth checking, and sometimes a follow-up
 command to try.
 - **Streaming:** the explanation appears in the **AI explanation** tab as
@@ -2045,10 +2046,23 @@ export ANTHROPIC_API_KEY=sk-ant-...
 ```
 
 Until then, the button explains what to do instead, and nothing is sent.
-Explanations use Claude Opus 5.5 at medium effort. A typical explanation is
-around a thousand tokens in and a few hundred out, a cent or two. To
-use another Claude model, start the application with
-`-Ddframework.ai.model=<model id>`.
+Explanations use Claude Opus 5.5 at medium effort until you choose another
+model. A typical explanation is around a thousand tokens in and a few hundred
+out, a cent or two with Opus 5.5.
+
+**Choosing a Claude model.** The **AI explanation** tab has a **Model** row
+at the top:
+- **The dropdown** lists the Claude models your key can use, from
+  Anthropic. Hover over one to see its full name. The box beside it narrows
+  the list as you type.
+- **Picking a model** chooses it in every Cartridge, and the application
+  remembers it for next time. Models differ in price, so check
+  Anthropic's prices before settling on one.
+- **If the list can't be loaded,** the tab says so, and the dropdown offers
+  a short built-in list instead.
+- **To start with another model,** start the application with
+  `-Ddframework.ai.model=<model id>`. It's used until you pick one in the
+  dropdown.
 
 #### Through OpenRouter
 
@@ -2089,8 +2103,8 @@ While `OPENROUTER_API_KEY` is set, Explain goes through OpenRouter even if
 before. With neither, the tab says how to set up either one, and nothing is
 sent.
 
-**The Model dropdown.** Through OpenRouter, the **AI explanation** tab has a
-**Model** row at the top:
+**The Model dropdown.** Through OpenRouter, the **Model** row offers models
+from many companies:
 - **The dropdown** lists OpenRouter's models by their ids, such as
   `anthropic/claude-opus-5.5`. Each company's models are together. Hover
   over one to see its full name.
