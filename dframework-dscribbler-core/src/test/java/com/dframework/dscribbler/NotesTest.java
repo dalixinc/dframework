@@ -152,6 +152,165 @@ class NotesTest {
         assertThat(notes.notebooks()).isEmpty();
     }
 
+    private static byte[] png() throws IOException {
+        return Pictures.png(2, 1, new int[] {0xFFFF0000, 0xFF00FF00});
+    }
+
+    private static final byte[] GIF = "GIF89a, as it was".getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+
+    private static List<String> files(Path folder) throws IOException {
+        try (Stream<Path> list = Files.list(folder)) {
+            return list.map(p -> p.getFileName().toString()).sorted().toList();
+        }
+    }
+
+    @Test
+    void aPictureIsAFileBesideThePageAndAMarkerInItsText() throws IOException {
+        NotesDesk desk = desk();
+        String gif = desk.addPicture(GIF);
+        String png = desk.addPicture(png());
+        desk.type("Trip", "before " + gif + " after\n" + png);
+        desk.save();
+        String stem = desk.page().path().getFileName().toString().replace(".txt", "");
+        assertThat(files(desk.section().path())).containsExactly(stem + "-picture-1.gif", stem + "-picture-2.png",
+                stem + ".txt", "name.txt");
+        assertThat(Files.readString(desk.page().path())).isEqualTo("Trip\n\nbefore [picture: " + stem
+                + "-picture-1.gif] after\n[picture: " + stem + "-picture-2.png]");
+        desk.close();
+        reopen();
+        assertThat(desk().pieces(desk().body())).extracting(Pictures.Piece::text)
+                .containsExactly("before ", null, " after\n", null);
+        assertThat(Files.readAllBytes(desk().picture(stem + "-picture-1.gif"))).isEqualTo(GIF);
+        assertThat(desk().search("picture")).isEmpty();   // the marker isn't words on the page
+        assertThat(desk().search("after").getFirst().extract()).isEqualTo("before after");
+        assertThat(NotesDesk.deleteQuestion(desk().page())).contains("and its 2 pictures?");
+    }
+
+    @Test
+    void textThatOnlyLooksLikeAMarkerStaysText() throws IOException {
+        NotesDesk desk = desk();
+        String text = "[picture: x.png] [picture: holiday-picture-1.png] [picture: ../../a-picture-1.png] \uFFFC";
+        desk.type("Plain", text);
+        desk.save();
+        assertThat(desk.pieces(text)).containsExactly(new Pictures.Piece(text, null));
+        assertThatThrownBy(() -> desk.picture("../name.txt")).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void aPictureTakenOffCanComeBackUntilDScribblerCloses() throws IOException {
+        NotesDesk desk = desk();
+        String one = desk.addPicture(png());
+        String two = desk.addPicture(png());
+        desk.type("", one + two);
+        desk.save();
+        desk.type("", two);
+        desk.save();
+        assertThat(files(desk.section().path())).hasSize(4);
+        desk.type("", one + two);   // undo
+        desk.close();
+        assertThat(files(desk.section().path())).hasSize(4);
+        desk.type("", two);
+        Path mine = Files.writeString(desk.section().path().resolve("mine-picture-1.png"), "not DScribbler's");
+        desk.close();
+        assertThat(files(desk.section().path())).hasSize(4).anyMatch(n -> n.endsWith("picture-2.png"))
+                .contains("mine-picture-1.png");
+        assertThat(mine).exists();
+    }
+
+    @Test
+    void aPictureCutFromOnePageCanGoOnAnother() throws IOException {
+        NotesDesk desk = desk();
+        String marker = desk.addPicture(GIF);
+        assertThat(desk.adopt("same " + marker)).isEqualTo("same " + marker);
+        desk.type("", marker);
+        desk.save();
+        desk.type("", "");
+        desk.addPage();
+        String here = desk.adopt("moved " + marker + " [picture: gone-picture-9.png]");
+        assertThat(here).startsWith("moved [picture: ").isNotEqualTo("moved " + marker + " ");
+        desk.type("", here);
+        desk.close();
+        assertThat(desk.page().pictures()).singleElement()
+                .satisfies(p -> assertThat(Files.readAllBytes(desk.picture(p))).isEqualTo(GIF));
+        assertThat(files(desk.section().path())).hasSize(4);
+    }
+
+    @Test
+    void deletingTakesThePicturesInsideAndNothingElse() throws IOException {
+        NotesDesk desk = desk();
+        Page first = desk.page();
+        desk.type("", desk.addPicture(png()));
+        desk.addPage();
+        desk.type("", desk.addPicture(GIF));
+        desk.save();
+        Path mine = Files.write(desk.section().path().resolve("holiday.png"), png());
+        desk.delete(first);
+        assertThat(files(desk.section().path())).hasSize(4);
+        desk.delete(desk.notebook());
+        assertThat(files(mine.getParent())).containsExactly("holiday.png");
+    }
+
+    @Test
+    void onlyPngGifAndJpegFilesCanBePasted() throws IOException {
+        NotesDesk desk = desk();
+        Path gif = Files.write(folder.resolve("A.GIF"), GIF);
+        Path jpg = Files.write(folder.resolve("b.JPEG"), photo(1));
+        Path other = Files.write(folder.resolve("b.bmp"), png());
+        Path not = Files.writeString(folder.resolve("c.png"), "words");
+        assertThat(desk.addPictures(List.of(other, jpg, gif))).contains("-picture-1.jpg]\n[").contains("-picture-2.gif]");
+        assertThat(Files.readAllBytes(desk.picture(Pictures.stem(desk.page()) + "-picture-1.jpg"))).isEqualTo(photo(1));
+        assertThatThrownBy(() -> desk.addPictures(List.of(other))).hasMessageContaining("Only PNG, GIF and JPEG");
+        assertThatThrownBy(() -> desk.addPictures(List.of(not))).hasMessageContaining("Only PNG, GIF and JPEG");
+    }
+
+    /** A 32 by 16 JPEG, red on the left and blue on the right, with an EXIF note of how to turn it. */
+    private static byte[] photo(int orientation) throws IOException {
+        var image = new java.awt.image.BufferedImage(32, 16, java.awt.image.BufferedImage.TYPE_INT_RGB);
+        for (int x = 0; x < 32; x++) {
+            for (int y = 0; y < 16; y++) {
+                image.setRGB(x, y, x < 16 ? 0xFF0000 : 0x0000FF);
+            }
+        }
+        var jpeg = new java.io.ByteArrayOutputStream();
+        javax.imageio.ImageIO.write(image, "jpg", jpeg);
+        byte[] plain = jpeg.toByteArray();
+        var out = new java.io.ByteArrayOutputStream();
+        out.write(plain, 0, 2);
+        out.write(java.util.HexFormat.of().parseHex("ffe10022457869660000" + "4d4d002a00000008" + "0001"
+                + "01120003000000010" + "00" + orientation + "0000" + "00000000"));
+        out.write(plain, 2, plain.length - 2);
+        return out.toByteArray();
+    }
+
+    @Test
+    void aPhotoStoredSidewaysIsShownTheRightWayUp() throws IOException {
+        assertThat(Pictures.upright(photo(1))).isNull();
+        assertThat(Pictures.upright(GIF)).isNull();
+        assertThat(Pictures.upright(java.util.Arrays.copyOf(photo(6), 24))).isNull();   // cut short
+        var turned = Pictures.upright(photo(6));   // a quarter turn clockwise: the left goes to the top
+        assertThat(turned.getWidth()).isEqualTo(16);
+        assertThat(turned.getHeight()).isEqualTo(32);
+        assertThat(turned.getRGB(8, 4) & 0xFF).isLessThan(60);
+        assertThat(turned.getRGB(8, 28) & 0xFF).isGreaterThan(200);
+        assertThat(Pictures.upright(photo(8)).getRGB(8, 4) & 0xFF).isGreaterThan(200);
+        assertThat(Pictures.upright(photo(3)).getRGB(4, 8) & 0xFF).isGreaterThan(200);
+    }
+
+    @Test
+    void whatThePasteMeansWhenTheClipboardHasBoth() {
+        assertThat(Pictures.pasteText("a\tb", true)).isTrue();                          // cells
+        assertThat(Pictures.pasteText("https://example.com/cat.png", true)).isFalse();   // a browser's picture
+        assertThat(Pictures.pasteText("https://example.com/cat.png", false)).isTrue();
+        assertThat(Pictures.pasteText(null, true)).isFalse();
+    }
+
+    @Test
+    void aScreenshotWithNoOpacityIsNotSavedInvisible() throws IOException {
+        var image = javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(
+                Pictures.png(1, 1, new int[] {0x00123456})));
+        assertThat(image.getRGB(0, 0)).isEqualTo(0xFF123456);
+    }
+
     @Test
     void searchLooksInTitlesAndTextAndSaysWhere() throws IOException {
         NotesDesk desk = desk();

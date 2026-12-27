@@ -4863,7 +4863,7 @@ on one screen: notebooks and sections on the left, the chosen section's pages
 beside them, then the page. The first time, there's one notebook with one
 section and one blank page, and you can start typing at once.
 
-A page has a title and plain text. **It's saved as you type**, half a second
+A page has a title and plain text, with [pictures](#pictures) if you like. **It's saved as you type**, half a second
 after you stop, and again when you go to another page or close DScribbler. The
 line under the page says *Saving…*, then *Saved*. If a page can't be saved, it
 says why in red, and DScribbler stays on that page so that nothing is lost.
@@ -4874,8 +4874,29 @@ Next time, it opens at the page you left.
 | Add a notebook, section or page | The green **+** beside its heading. A new notebook or section comes with a blank page |
 | Rename one | The pencil beside the heading, or <kbd>F2</kbd> in the list. For a page, change its title |
 | Delete one | The bin beside the heading, or <kbd>Delete</kbd> in the list. DScribbler asks first, and says how many pages go with it. It can't be undone |
-| Undo typing | <kbd>Ctrl</kbd>+<kbd>Z</kbd> on the page |
+| Undo typing, or a picture added or removed | <kbd>Ctrl</kbd>+<kbd>Z</kbd> on the page |
 | Do any of these by name | The command palette: **New Page**, **New Section**, **New Notebook**, **Search Notes** |
+
+### Pictures
+
+Copy a picture, then press <kbd>Ctrl</kbd>+<kbd>V</kbd> on the page
+(<kbd>Cmd</kbd>+<kbd>V</kbd> on a Mac), or right-click the page and choose
+**Paste**. It goes where the cursor is, among the text. You can paste:
+
+- a **screenshot**, or a picture copied from another program. It's kept as a PNG;
+- **PNG, GIF and JPEG files** copied in the file manager, several at once if you
+  like. Each is kept exactly as it is. An animated GIF plays, and a photo your
+  phone stored sideways is shown the right way up.
+
+A picture wider than the page is shown smaller, to fit. Its file isn't changed.
+
+To take a picture off the page, right-click it and choose **Remove picture…**,
+or delete it as you would a letter. DScribbler asks first, whichever way you do
+it. <kbd>Ctrl</kbd>+<kbd>Z</kbd> puts it back. Click a picture to select it, to
+cut or copy it: it can be pasted on another page, or in another program.
+
+When the clipboard has both text and a picture, as it does after copying cells
+from a spreadsheet, the text is pasted.
 
 ### Searching
 
@@ -4890,7 +4911,11 @@ and in capitals or not. Choose one to open it. Clear the search, or press
 They're text files on this computer, in `.dframework/dscribbler/notebooks/` in
 your home folder: a folder for each notebook, a folder in it for each section,
 and a file for each page, with the title on the first line. Any text editor can
-read them, and copying the folder is a backup. Close DScribbler before you
+read them, and copying the folder is a backup. A picture is a file of its own
+beside its page's, such as `20261227-101500-002-picture-1.png`, and the page's
+text has `[picture: 20261227-101500-002-picture-1.png]` where it goes. A
+picture you remove keeps its file until DScribbler closes. Deleting a page
+deletes its pictures too. Close DScribbler before you
 change them with something else.
 
 The Swing and JavaFX versions share the same notes, so only one DScribbler can
@@ -4901,8 +4926,9 @@ logo.
 
 ### What it doesn't do yet
 
-This is the first version. It has no web version, no pictures or drawings, no
-mail or calendar link, and keeps notes on this computer only. DScribbler is an
+It has no web version, no drawings, no mail or calendar link, and keeps notes
+on this computer only. Search doesn't look inside pictures, and a picture can't
+be resized or dragged with the mouse. DScribbler is an
 App Deck, so more Cartridges can join it: `--args="--applet my-deck.json"`
 starts it with an App Deck file of your own.
 

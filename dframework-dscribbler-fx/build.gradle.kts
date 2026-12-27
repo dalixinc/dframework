@@ -10,6 +10,7 @@ description = "DScribbler for JavaFX: the same note program as the Swing one, wi
 dependencies {
     implementation(project(":dframework-fx"))
     api(project(":dframework-dscribbler-core"))
+    implementation(libs.richtextfx)   // JavaFX 21's own text box can't show pictures
 }
 
 // DScribbler runs on the class path, as Tracker Three does. DScribblerFx starts JavaFX from there.
