@@ -37,6 +37,15 @@ final class DeckScreen extends JPanel {
     static final StandaloneDeck TRACKER_THREE_WEB = new StandaloneDeck("tracker-three-web", "Tracker Three for the web",
             "com.dframework.tracker.web.TrackerWeb");
 
+    /** DScribbler for Swing, from the jars the build puts beside this program. */
+    static final StandaloneDeck DSCRIBBLER = new StandaloneDeck("dscribbler", "DScribbler",
+            "com.dframework.dscribbler.swing.DScribblerApp");
+
+    static final String DSCRIBBLER_INTRO = "A place to put down whatever you hear, read or think, inspired by "
+            + "Microsoft OneNote: notebooks, sections and pages of plain text on one screen, saved as you type, with "
+            + "a search across every page. It opens in its own window and carries on if Master Studio closes. Your "
+            + "notes are kept on this computer, as text files in .dframework/dscribbler in your home folder.";
+
     /** What the web version is started with: open it in the browser once it's ready. */
     static final List<String> WEB_ARGS = List.of("--open");
 
@@ -69,6 +78,7 @@ final class DeckScreen extends JPanel {
         JLabel heading = new JLabel(deck.name());
         heading.setFont(heading.getFont().deriveFont(Font.BOLD, heading.getFont().getSize2D() * 1.3f));
         heading.setIconTextGap(10);
+        heading.setIcon(SwingIcons.small(iconId, 32).orElse(null));
         SwingIcons.onChange(() -> heading.setIcon(SwingIcons.small(iconId, 32).orElse(null)));
 
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEADING, 8, 0));

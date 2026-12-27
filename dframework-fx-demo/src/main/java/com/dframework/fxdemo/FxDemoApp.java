@@ -190,9 +190,12 @@ public final class FxDemoApp extends Application {
         creator.allowExport(() -> WebLauncher.forExport(FxDemoApp.class));
         addScreen(admin, screens, "Meta\nCreator", "BOOK02.GIF", "applet-builder", creator);
         // App Decks that run as their own application, each started in its own window and process.
-        addScreen(bar.addGroup("App Decks"), screens, "Tracker\nThree", "company.gif", "tracker",
+        DOutlookBar.Group decks = bar.addGroup("App Decks");
+        addScreen(decks, screens, "Tracker\nThree", "company.gif", "tracker",
                 new DeckPage(DeckPage.TRACKER_THREE, DeckPage.TRACKER_THREE_WEB, DeckPage.TRACKER_THREE_INTRO,
                         "tracker"));
+        addScreen(decks, screens, "DScribbler", "BOOK02.GIF", "notes",
+                new DeckPage(DeckPage.DSCRIBBLER, DeckPage.DSCRIBBLER_INTRO, "notes"));
         // DFramework Web, the browser version in web/: served on this computer and opened in the browser.
         addScreen(bar.addGroup(WebLauncher.GROUP), screens, "DFramework\nWeb", "palette.GIF", "dframework",
                 new WebPage(web));

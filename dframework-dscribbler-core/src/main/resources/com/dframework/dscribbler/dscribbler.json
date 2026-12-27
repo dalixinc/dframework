@@ -1,0 +1,15 @@
+// DScribbler: a place to put down whatever you hear, read or think, as an App Deck.
+// Add more Cartridges here as DScribbler grows: another item in this group, or another group.
+{
+  "format": 1,
+  "name": "DScribbler",
+  "global": {
+    "theme": {"swing": "FlatLaf Light", "javafx": "Primer Light"},
+    "breadcrumbs": false
+  },
+  "bar": [
+    {"group": "DScribbler", "items": [
+      {"plugin": "com.dframework.dscribbler.notes"}
+    ]}
+  ]
+}

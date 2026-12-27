@@ -1,0 +1,12 @@
+/**
+ * DScribbler's engine, with no user interface: notebooks, sections and pages kept as plain text files, searching them,
+ * and the desk (what's chosen and what's being typed) that the Swing and JavaFX Cartridges draw.
+ */
+module com.dframework.dscribbler {
+    requires transitive com.dframework.core;
+
+    exports com.dframework.dscribbler;
+
+    // The logo is read as a resource by the Swing and JavaFX applications.
+    opens com.dframework.dscribbler;
+}

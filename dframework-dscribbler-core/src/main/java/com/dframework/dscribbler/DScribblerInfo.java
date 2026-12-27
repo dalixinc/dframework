@@ -1,0 +1,69 @@
+package com.dframework.dscribbler;
+
+import com.dframework.core.DFramework;
+import com.dframework.core.applet.AppletConfig;
+import com.dframework.core.applet.AppletException;
+import com.dframework.core.applet.AppletReader;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
+
+/** DScribbler's names and its App Deck, shared by the Swing and JavaFX applications. */
+public final class DScribblerInfo {
+
+    /** The application's name. */
+    public static final String NAME = "DScribbler";
+    /** Who built it. */
+    public static final String BUILT_BY = "Image 7 Synthetics";
+    /** The Image 7 Synthetics logo, as a resource beside this class. */
+    public static final String LOGO = "image7-synthetics-logo.png";
+    /** The App Deck's file, as a resource beside this class. */
+    public static final String DECK_FILE = "dscribbler.json";
+
+    /** The Notes Cartridge's id. */
+    public static final String NOTES_ID = "com.dframework.dscribbler.notes";
+    /** The Notes Cartridge's name. */
+    public static final String NOTES_NAME = "Notes";
+    /** What the Notes Cartridge is. */
+    public static final String NOTES_DESCRIPTION =
+            "Notebooks, sections and pages of plain text, saved as you type. Part of " + NAME + ".";
+    /** The Notes Cartridge's icon. */
+    public static final String NOTES_ICON = "notes";
+
+    private DScribblerInfo() {
+    }
+
+    /** Such as "DScribbler 4.4.31". */
+    public static String nameAndVersion() {
+        return NAME + " " + DFramework.version();
+    }
+
+    /** What About DScribbler says, under the logo. */
+    public static String about() {
+        return nameAndVersion() + "\n\nBuilt by " + BUILT_BY + ".\n\n"
+                + "A place to put down whatever you hear, read or think.\n\nMade with " + DFramework.nameAndVersion()
+                + ". Java " + Runtime.version() + ".";
+    }
+
+    /** The App Deck that comes with DScribbler, or the one in this file if given. */
+    public static AppletConfig deck(Path file) throws AppletException {
+        if (file != null) {
+            return AppletReader.read(file);
+        }
+        try (InputStream in = DScribblerInfo.class.getResourceAsStream(DECK_FILE)) {
+            if (in == null) {
+                throw new AppletException(DECK_FILE + " is missing from " + NAME + ".");
+            }
+            return AppletReader.read(DECK_FILE, new String(in.readAllBytes(), StandardCharsets.UTF_8));
+        } catch (IOException e) {
+            throw new AppletException("Can't read " + DECK_FILE + ": " + e.getMessage());
+        }
+    }
+
+    /** The file named after {@code --applet}, or {@code null}. */
+    public static Path deckArgument(java.util.List<String> args) {
+        int at = args.indexOf("--applet");
+        return at >= 0 && at + 1 < args.size() ? Path.of(args.get(at + 1)) : null;
+    }
+}
