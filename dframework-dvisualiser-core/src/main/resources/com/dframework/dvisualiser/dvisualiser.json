@@ -1,0 +1,15 @@
+// DVisualiser: graphs, as an App Deck.
+// Add more Cartridges here as DVisualiser grows, such as bar charts: another item in this group, or another group.
+{
+  "format": 1,
+  "name": "DVisualiser",
+  "global": {
+    "theme": {"swing": "FlatLaf Light", "javafx": "Primer Light"},
+    "breadcrumbs": false
+  },
+  "bar": [
+    {"group": "DVisualiser", "items": [
+      {"plugin": "com.dframework.dvisualiser.equations"}
+    ]}
+  ]
+}

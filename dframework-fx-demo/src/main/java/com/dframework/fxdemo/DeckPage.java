@@ -40,6 +40,15 @@ final class DeckPage extends VBox {
     static final StandaloneDeck DSCRIBBLER_WEB = new StandaloneDeck("dscribbler-web", "DScribbler for the web",
             "com.dframework.dscribbler.web.DScribblerWeb");
 
+    /** DVisualiser for JavaFX, from the jars the build puts beside this program. */
+    static final StandaloneDeck DVISUALISER = new StandaloneDeck("dvisualiser", "DVisualiser",
+            "com.dframework.dvisualiser.fx.DVisualiserFx");
+
+    static final String DVISUALISER_INTRO = "Graphs of equations: type several, one under another, such as y = x^2 or "
+            + "y = a*x^2 + b*x + c, and see them all on one graph, each in its own colour. Each letter has a box for its "
+            + "value, and the graph is drawn again as you type. It opens in its own window and carries on if Master Studio "
+            + "closes. A version for the browser is planned.";
+
     static final String DSCRIBBLER_INTRO = "A place to put down whatever you hear, read or think, inspired by "
             + "Microsoft OneNote: notebooks, sections and pages of text and pictures on one screen, saved as you type, "
             + "with a search across every page. It opens in its own window and carries on if Master Studio closes. Your "

@@ -1,0 +1,143 @@
+package com.dframework.dvisualiser.swing;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.dframework.core.audit.AuditLog;
+import com.dframework.dvisualiser.Curve;
+import com.dframework.dvisualiser.DVisualiserInfo;
+import com.dframework.dvisualiser.Palette;
+import com.dframework.dvisualiser.Range;
+import com.dframework.swing.plugin.DPluginHost;
+import com.dframework.swing.plugin.DPluginPane;
+import com.dframework.swing.theme.DTheme;
+import java.awt.Component;
+import java.awt.Container;
+import java.awt.image.BufferedImage;
+import java.util.UUID;
+import java.util.prefs.Preferences;
+import javax.swing.JTextArea;
+import javax.swing.SwingUtilities;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+
+/** DVisualiser's Swing screen, used as a person would, with no window. */
+class EquationsViewTest {
+
+    private final Preferences settings = Preferences.userRoot().node("com/dframework/test/dvisualiser-swing-" + UUID.randomUUID());
+    private final DPluginHost host = new DPluginHost(AuditLog.inMemory(), settings);
+
+    @AfterEach
+    void forget() throws Exception {
+        SwingUtilities.invokeAndWait(host::disposeAll);
+        settings.removeNode();
+    }
+
+    private EquationsView view() {
+        DPluginPane pane = host.mount(new EquationsCartridge());
+        pane.start();
+        assertThat(pane.isFailed()).isFalse();
+        return (EquationsView) pane.getView().orElseThrow();
+    }
+
+    @Test
+    void theCartridgeIsInstalledAndKunststoffIsOnTheThemeMenu() {
+        assertThat(DPluginHost.discover()).extracting(p -> p.id()).contains(DVisualiserInfo.EQUATIONS_ID);
+        assertThat(DTheme.available()).contains(DTheme.KUNSTSTOFF);
+    }
+
+    @Test
+    void equationsAreAddedChangedHiddenAndRemoved() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            EquationsView view = view();
+            assertThat(view.graph.curves()).extracting(Curve::text).containsExactly("y = x^2");
+            view.add.doClick();
+            view.rows.get(1).text.setText("y = 2x +");
+            assertThat(view.rows.get(1).problem.isVisible()).isTrue();
+            assertThat(view.graph.curves()).hasSize(1);
+            view.rows.get(1).text.setText("y = 2x + 1");
+            assertThat(view.rows.get(1).problem.isVisible()).isFalse();
+            assertThat(view.graph.curves()).extracting(Curve::text).containsExactly("y = x^2", "y = 2x + 1");
+            view.rows.get(0).show.doClick();
+            assertThat(view.graph.curves()).extracting(Curve::text).containsExactly("y = 2x + 1");
+            view.rows.get(1).remove.doClick();
+            assertThat(view.rows).hasSize(1);
+            assertThat(view.graph.curves()).isEmpty();
+        });
+    }
+
+    @Test
+    void eachLetterHasABoxThatChangesTheGraph() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            EquationsView view = view();
+            assertThat(view.letters).isEmpty();
+            view.rows.get(0).text.setText("y = c");
+            view.letters.get("c").value.setText("7");
+            assertThat(view.graph.curves().get(0).pieces().get(0).ys()[0]).isEqualTo(7);
+            view.rows.get(0).text.setText("y = bx + c");
+            assertThat(view.letters).containsOnlyKeys("b", "c");
+            assertThat(view.letters.get("c").value.getText()).as("keeps its value").isEqualTo("7");
+            view.letters.get("c").value.setText("seven");
+            assertThat(view.letters.get("c").problem.isVisible()).isTrue();
+            view.rows.get(0).text.setText("y = x");
+            assertThat(view.letters).isEmpty();
+        });
+    }
+
+    @Test
+    void theRangeCanBeTypedOrLeftToBeChosen() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            EquationsView view = view();
+            view.from.setText("0");
+            assertThat(view.rangeProblem.isVisible()).isTrue();
+            view.to.setText("3");
+            assertThat(view.rangeProblem.isVisible()).isFalse();
+            assertThat(view.graph.x()).isEqualTo(new Range(0, 3));
+            view.from.setText("");
+            view.to.setText("");
+            assertThat(view.graph.x()).isEqualTo(new Range(-10, 10));
+        });
+    }
+
+    /** Whether a pixel is the first curve's colour, or nearly: the edges of a line are blended with what's behind it. */
+    private static boolean isCurve(int rgb) {
+        int curve = Palette.rgb(0, false);
+        return Math.abs((rgb >> 16 & 0xFF) - (curve >> 16 & 0xFF)) < 40 && Math.abs((rgb >> 8 & 0xFF) - (curve >> 8 & 0xFF)) < 40
+                && Math.abs((rgb & 0xFF) - (curve & 0xFF)) < 40;
+    }
+
+    @Test
+    void theCurveIsOnTheScreenInItsColour() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            EquationsView view = view();
+            view.setSize(800, 500);
+            layOut(view);
+            BufferedImage image = new BufferedImage(800, 500, BufferedImage.TYPE_INT_RGB);
+            view.paint(image.getGraphics());
+            int found = 0;
+            for (int x = 320; x < 800; x++) {
+                for (int y = 60; y < 500; y++) {
+                    if (isCurve(image.getRGB(x, y))) {
+                        found++;
+                    }
+                }
+            }
+            assertThat(found).isGreaterThan(200);
+        });
+    }
+
+    private static void layOut(Component part) {
+        part.doLayout();
+        if (part instanceof Container container) {
+            for (Component child : container.getComponents()) {
+                layOut(child);
+            }
+        }
+    }
+
+    @Test
+    void aboutSaysWhoBuiltIt() throws Exception {
+        SwingUtilities.invokeAndWait(() -> assertThat(Branding.about().getComponents())
+                .filteredOn(JTextArea.class::isInstance).singleElement()
+                .satisfies(text -> assertThat(((JTextArea) text).getText()).contains("Built by Image 7 Synthetics")));
+    }
+}

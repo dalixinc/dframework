@@ -214,6 +214,8 @@ public final class DemoApp {
         addScreen(decks, screens, cards, "DScribbler", "BOOK02.GIF", "notes",
                 new DeckScreen(DeckScreen.DSCRIBBLER, DeckScreen.DSCRIBBLER_WEB, DeckScreen.DSCRIBBLER_INTRO,
                         "notes"));
+        addScreen(decks, screens, cards, "DVisualiser", "ScreenPos.GIF", "processes",
+                new DeckScreen(DeckScreen.DVISUALISER, DeckScreen.DVISUALISER_INTRO, "processes"));
 
         // DFramework Web, the browser version in web/: served on this computer and opened in the browser.
         addScreen(bar.addGroup(WebLauncher.GROUP), screens, cards, "DFramework\nWeb", "apiIcon.gif", "dframework",
