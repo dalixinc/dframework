@@ -1,0 +1,67 @@
+// DPaint in a browser: the desktop's Outlook bar and its screen. The server paints, with the desktop's own engine.
+
+import { useEffect, useState } from 'react';
+import { flatUrl } from '../core/icons';
+import { loadPrefs, savePrefs, type Prefs } from '../core/prefs';
+import { OutlookBar } from '../shell/OutlookBar';
+import { Switch } from '../shell/Switch';
+import type { BarGroup } from '../shell/bar';
+import type { PaintApi, Info } from './api';
+import { Dialog } from './Dialogs';
+import { Paint } from './Paint';
+
+const PREFS_KEY = 'dpaint';
+/** The icons are at the top of the site, a folder up from this page. */
+const UP = '../';
+/** More screens go here, as they do in the desktop's dpaint.json. */
+const BAR: BarGroup[] = [{ title: 'DPaint', items: [{ id: 'paint', title: 'Paint', iconId: 'theme' }] }];
+
+export function DPaintApp({ api }: { api: PaintApi }) {
+  const [prefs, setPrefs] = useState<Prefs>(() => loadPrefs(undefined, PREFS_KEY));
+  const dark = prefs.theme === 'dark';
+  const [info, setInfo] = useState<Info | null>(null);
+  const [problem, setProblem] = useState('');
+  const [about, setAbout] = useState(false);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = prefs.theme;
+  }, [prefs.theme]);
+
+  useEffect(() => {
+    api.info().then(setInfo, (e: Error) => setProblem(e.message));
+  }, [api]);
+
+  return (
+    <div className="app paint-app">
+      <header className="app-header">
+        <img src={UP + flatUrl('theme', dark)} width={20} height={20} alt="" />
+        <span className="app-name">DPaint</span>
+        <div className="header-choices">
+          <Switch label="Dark" on={dark} onChange={(on) => {
+            const now: Prefs = { ...prefs, theme: on ? 'dark' : 'light' };
+            setPrefs(now);
+            savePrefs(now, undefined, PREFS_KEY);
+          }} />
+          <button type="button" onClick={() => setAbout(true)}>About DPaint</button>
+        </div>
+      </header>
+
+      <div className="app-body">
+        <OutlookBar groups={BAR} openGroup="DPaint" selected="paint" label="DPaint" iconSize={32}
+          iconUrl={(item) => UP + flatUrl(item.iconId, dark)} onOpenGroup={() => { /* there's only one */ }}
+          onSelect={() => { /* nor another screen */ }} />
+        <main className="app-content">
+          {info ? <Paint api={api} info={info} dark={dark} /> : <p className="paint-wait" role="status">{problem || 'Starting…'}</p>}
+        </main>
+      </div>
+
+      {about && (
+        <Dialog title="About DPaint" onCancel={() => setAbout(false)}>
+          <img src={api.logoUrl} width={300} alt="Image 7 Synthetics" />
+          <p>{info?.about ?? 'Built by Image 7 Synthetics.'}</p>
+          <div className="paint-buttons"><button type="button" autoFocus onClick={() => setAbout(false)}>OK</button></div>
+        </Dialog>
+      )}
+    </div>
+  );
+}

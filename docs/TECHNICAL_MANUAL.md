@@ -291,6 +291,13 @@ graph LR
     dvfx["dframework-dvisualiser-fx<br/><i>DVisualiser for JavaFX, its own app</i>"] --> dvcore
     dvweb["dframework-dvisualiser-web<br/><i>DVisualiser for the web, its own server</i>"] --> dvcore
     dvfx --> fx
+    dpcore["dframework-dpaint-core<br/><i>DPaint's engine</i>"] --> core
+    dp["dframework-dpaint<br/><i>DPaint for Swing, its own app</i>"] --> dpcore
+    dp --> swing
+    dp -. runtime .-> kunst
+    dpfx["dframework-dpaint-fx<br/><i>DPaint for JavaFX, its own app</i>"] --> dpcore
+    dpweb["dframework-dpaint-web<br/><i>DPaint for the web, its own server</i>"] --> dpcore
+    dpfx --> fx
     bcore["dframework-builder-core<br/><i>Cartridge Builder's engine</i>"] --> concore
     b["dframework-builder<br/><i>Cartridge Builder for Swing</i>"] --> swing
     b --> bcore
@@ -372,6 +379,10 @@ graph LR
 | `dframework-dvisualiser` | DVisualiser for Swing (`com.dframework.dvisualiser.swing`, on the class path): `EquationsCartridge`, `EquationsView`, `FourierCartridge`, `FourierView` and `DVisualiserApp`, which starts it |
 | `dframework-dvisualiser-fx` | DVisualiser for JavaFX (`com.dframework.dvisualiser.fx`, on the class path): the same, started by `DVisualiserFx` |
 | `dframework-dvisualiser-web` | DVisualiser for the web (`com.dframework.dvisualiser.web`, on the class path): `DVisualiserWeb`, a server for this computer only, and `GraphApi`, which answers `/dvisualiser-api/`. Its browser side is `web/src/dvisualiser/` |
+| `dframework-dpaint-core` | DPaint's engine, a JPMS module (`com.dframework.dpaint`) with no Swing or JavaFX: `Studio` (the picture, and all that's done to it), `PictureFile` (opening and saving), `Document` (the picture and its file, for the desktops), `Tool`, `Brush`, `Colours`, `NewSize` and `Zoom`, and its App Deck |
+| `dframework-dpaint` | DPaint for Swing (`com.dframework.dpaint.swing`, on the class path): `PaintCartridge`, `PaintView`, and `DPaintApp`, which starts it |
+| `dframework-dpaint-fx` | DPaint for JavaFX (`com.dframework.dpaint.fx`, on the class path): the same, started by `DPaintFx` |
+| `dframework-dpaint-web` | DPaint for the web (`com.dframework.dpaint.web`, on the class path): `DPaintWeb`, a server for this computer only, and `PaintApi`, which answers `/dpaint-api/`. Its browser side is `web/src/dpaint/` |
 | `dframework-tracker-core` | Tracker Three's engine, a JPMS module (`com.dframework.tracker`) with no user interface, requiring `com.dframework.core`, `java.sql`, `java.prefs` and JasperReports (an automatic module) transitively: the screens as toolkit-neutral pages, the access flags and templates, the store and its SQLite connector, the sample data, password hashes, settings in Java Preferences, the App Deck file, and seven report designs compiled at build time |
 | `dframework-tracker` | Tracker Three for Swing (`com.dframework.tracker.swing`, on the class path): one renderer for every page, 19 Cartridges, JasperReports' viewer for reports, and `TrackerThreeApp`, the application |
 | `dframework-tracker-fx` | Tracker Three for JavaFX (`com.dframework.tracker.fx`, on the class path): the same, with the reports' pages drawn as pictures, and `TrackerThreeFx`, which starts the application |
@@ -4504,12 +4515,63 @@ on the class path) is `DVisualiserWeb`, a server on the JDK's `HttpServer`, port
   name `localhost`, and `graph` and `waves` need the header `X-DVisualiser`, which another
   site's page can't send. A request can have 100 equations and 1 MB.
 
+### 6.48 DPaint (`dframework-dpaint-core`, `dframework-dpaint`, `dframework-dpaint-fx`, `dframework-dpaint-web`)
+
+A paint program, from Quartus's brief, as a standalone App Deck. The core does all
+the painting, with `java.awt`'s pictures and shapes but no Swing or JavaFX, so a
+stroke comes out the same in all three versions.
+
+- **`Studio`** is the picture and what's done to it. A view tells it `press`, `drag`
+  and `release`, with places in the picture's own pixels, and shows again the
+  `Area` each one gives back. `cancel` puts back what a stroke not yet finished has
+  changed.
+- **Strokes** are drawn afresh over what was there, by how much of each pixel they
+  cover, so a slow pencil line's edge is as smooth as a fast one's. `Tiles` keeps
+  the coverage, and what was there, in squares of 64 pixels, only where the stroke has been.
+- **Undo** keeps those squares for a stroke and the whole picture for a crop or a
+  scale.
+- **`Filler`** fills outwards a row at a time from the pixel that's clicked. It takes in
+  colours a little different, and mixes the new colour into the soft edges of
+  lines beside it, so no pale rim is left.
+- **`PictureFile`** opens by the file's contents, not its name, and reads the size before
+  the picture, so that one that's too large is refused before it takes any memory. It turns a
+  phone's photo the right way up, from its EXIF data. It saves to a file beside
+  the old one and then swaps them, so a failed save leaves the old one whole.
+- **`Tool.glyph()`** is each button's picture, as an SVG path that all three
+  versions draw in their own colours.
+- **`PaintView`** and **`FxPaintView`** are the screens. Swing draws the `Studio`'s
+  own image, and only the part in sight. JavaFX copies the changed pixels into its
+  own images, in squares of 1024, as a graphics card can't always hold a large
+  picture in one. What they ask goes through `Dialogs`, which tests answer.
+- **Closing.** `DPaintApp` and `DPaintFxApp` find the view in the window and ask it
+  `mayLeave()` first.
+- **The App Deck** is `dpaint.json`, with one Cartridge, `com.dframework.dpaint.paint`.
+  Master Studio starts it with `StandaloneDeck`, as for DVisualiser.
+
+**DPaint's web version.** `dframework-dpaint-web` is `DPaintWeb`, a server on the JDK's
+`HttpServer`, port 8500, that serves `web/dpaint/` from `web/dist` and answers
+`/dpaint-api/` (`PaintApi`). `web/src/dpaint/` is the browser's side.
+
+- **The server has the picture**: a `Studio` in memory for each page, by a random id.
+  An answer is the length of some JSON, the JSON, then the changed area's pixels,
+  which the page puts on its canvas. Nothing is painted in the browser.
+- **One request at a time.** The page queues them. Where the pointer goes while one is
+  away is sent together in the next, so drawing keeps up.
+- **Letting go.** The page sends `close` as it closes, and `here` each minute. There can be
+  eight pictures. For a ninth, one whose page hasn't been heard from for half an hour is let go.
+- **Files** are the browser's: `files.ts` uses its open and save windows where it has them,
+  and a file input and a download where it doesn't. `SizeDialog` has `NewSize`'s
+  arithmetic, so a change to one belongs in the other.
+- **Safety.** It listens on the loopback address, answers only requests that name
+  `localhost`, and every `POST` needs the header `X-DPaint`, which another site's page
+  can't send.
+
 ---
 
 ## 7. Testing strategy
 
-**1656 tests**, all run by `./gradlew build`, at home and on GitHub.
-DFramework Web has 302 more of its own, run by `npm test` in `web/` with
+**1711 tests**, all run by `./gradlew build`, at home and on GitHub.
+DFramework Web has 311 more of its own, run by `npm test` in `web/` with
 Vitest and jsdom.
 
 ### Checks on GitHub
@@ -5219,6 +5281,11 @@ colour.
 - **DVisualiser draws equations and sums of sine waves only.** It doesn't save what's typed, and its web
   version has no login, so it's for one person on one computer. A curve that wiggles faster than its 1601 points, such as
   `sin(1000x)`, is drawn wrongly unless the range of x is narrow.
+- **DPaint is a first version.** One layer, no text, no selecting and moving, and no
+  filters. It opens only the first frame of an animated GIF. A picture can be 10,000
+  pixels on a side and 50 million in all, and undo lets go of its oldest changes when
+  they add up to 60 million pixels. Its web version has no login, so it's for one person on
+  one computer.
 - **How a Processor Works' processor is a sketch.** Two registers, five
   instructions written in words, one program, and no jumps, comparisons,
   bus, caches or clock; the background says what's left out. The program

@@ -200,6 +200,8 @@ public final class FxDemoApp extends Application {
         addScreen(decks, screens, "DVisualiser", "palette.GIF", "processes",
                 new DeckPage(DeckPage.DVISUALISER, DeckPage.DVISUALISER_WEB, DeckPage.DVISUALISER_INTRO,
                         "processes"));
+        addScreen(decks, screens, "DPaint", "palette.GIF", "theme",
+                new DeckPage(DeckPage.DPAINT, DeckPage.DPAINT_WEB, DeckPage.DPAINT_INTRO, "theme"));
         // DFramework Web, the browser version in web/: served on this computer and opened in the browser.
         addScreen(bar.addGroup(WebLauncher.GROUP), screens, "DFramework\nWeb", "palette.GIF", "dframework",
                 new WebPage(web));

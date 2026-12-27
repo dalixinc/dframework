@@ -1,0 +1,15 @@
+// DPaint: pictures, as an App Deck.
+// Add more Cartridges here as DPaint grows: another item in this group, or another group.
+{
+  "format": 1,
+  "name": "DPaint",
+  "global": {
+    "theme": {"swing": "FlatLaf Light", "javafx": "Primer Light"},
+    "breadcrumbs": false
+  },
+  "bar": [
+    {"group": "DPaint", "items": [
+      {"plugin": "com.dframework.dpaint.paint"}
+    ]}
+  ]
+}

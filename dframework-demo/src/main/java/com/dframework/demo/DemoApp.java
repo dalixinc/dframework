@@ -217,6 +217,8 @@ public final class DemoApp {
         addScreen(decks, screens, cards, "DVisualiser", "ScreenPos.GIF", "processes",
                 new DeckScreen(DeckScreen.DVISUALISER, DeckScreen.DVISUALISER_WEB, DeckScreen.DVISUALISER_INTRO,
                         "processes"));
+        addScreen(decks, screens, cards, "DPaint", "palette.GIF", "theme",
+                new DeckScreen(DeckScreen.DPAINT, DeckScreen.DPAINT_WEB, DeckScreen.DPAINT_INTRO, "theme"));
 
         // DFramework Web, the browser version in web/: served on this computer and opened in the browser.
         addScreen(bar.addGroup(WebLauncher.GROUP), screens, cards, "DFramework\nWeb", "apiIcon.gif", "dframework",

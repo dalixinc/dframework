@@ -70,26 +70,28 @@ export default defineConfig({
   },
   build: {
     outDir: 'dist',
-    // Four pages: DFramework Web, and the browser versions of Tracker Three (tracker/), DScribbler (dscribbler/) and
-    // DVisualiser (dvisualiser/), which their own servers serve.
+    // Five pages: DFramework Web, and the browser versions of Tracker Three (tracker/), DScribbler (dscribbler/),
+    // DVisualiser (dvisualiser/) and DPaint (dpaint/), which their own servers serve.
     rolldownOptions: {
       input: {
         main: fileURLToPath(new URL('index.html', import.meta.url)),
         tracker: fileURLToPath(new URL('tracker/index.html', import.meta.url)),
         dscribbler: fileURLToPath(new URL('dscribbler/index.html', import.meta.url)),
         dvisualiser: fileURLToPath(new URL('dvisualiser/index.html', import.meta.url)),
+        dpaint: fileURLToPath(new URL('dpaint/index.html', import.meta.url)),
       },
     },
     // Under "assets", not a name starting with a dot: the D Server answers 404 for those.
     assetsDir: 'assets',
   },
   // During npm run dev, these APIs are their Java servers': ./gradlew :dframework-tracker-web:run,
-  // :dframework-dscribbler-web:run and :dframework-dvisualiser-web:run.
+  // :dframework-dscribbler-web:run, :dframework-dvisualiser-web:run and :dframework-dpaint-web:run.
   server: {
     proxy: {
       '/tracker-api': 'http://localhost:8200',
       '/dscribbler-api': 'http://localhost:8300',
       '/dvisualiser-api': 'http://localhost:8400',
+      '/dpaint-api': 'http://localhost:8500',
     },
   },
   test: {

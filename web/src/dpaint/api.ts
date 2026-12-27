@@ -1,0 +1,90 @@
+// DPaint's API, served by the Java server in dframework-dpaint-web (PaintApi.java), which does the painting with the
+// desktop's own engine. The picture is in that program's memory, on this computer, and goes nowhere else. The addresses
+// are relative to dpaint/index.html.
+
+export interface Area { x: number; y: number; width: number; height: number }
+
+/** What the server says about the picture after each request. */
+export interface State {
+  id: string;
+  width: number;
+  height: number;
+  /** The part to show again, whose pixels come with this. */
+  area: Area;
+  /** The part that's marked to keep. */
+  marked: Area;
+  undo: boolean;
+  redo: boolean;
+  changed: boolean;
+  notice: string;
+}
+
+/** The state, and the area's pixels: red, green, blue and alpha, row by row. */
+export interface Shown { state: State; pixels: Uint8ClampedArray<ArrayBuffer> }
+
+export interface Tool { id: string; label: string; hint: string; glyph: string; thickness: boolean; fills: boolean }
+
+export interface Info {
+  name: string;
+  version: string;
+  about: string;
+  tools: Tool[];
+  colours: string[];
+  thickest: number;
+  zooms: number[];
+}
+
+export interface Brush { tool: string; colour: number; thickness: number; filled: boolean }
+
+export type Kind = 'PNG' | 'JPEG';
+
+export interface PaintApi {
+  logoUrl: string;
+  info(): Promise<Info>;
+  /** A new blank picture, for this page. */
+  start(): Promise<Shown>;
+  /** new, press, drag, release, cancel, undo, redo, crop, scale, saved or here. */
+  act(id: string, route: string, asked?: object): Promise<Shown>;
+  /** Puts a file's picture in place of this one. */
+  open(id: string, file: Blob): Promise<Shown>;
+  /** The picture as a file's contents. */
+  file(id: string, kind: Kind): Promise<Blob>;
+  /** Forgets the picture. It works while the page is closing. */
+  close(id: string): void;
+}
+
+export function read(data: ArrayBuffer): Shown {
+  const length = new DataView(data).getUint32(0);
+  const state = JSON.parse(new TextDecoder().decode(new Uint8Array(data, 4, length))) as State;
+  return { state, pixels: new Uint8ClampedArray(data.slice(4 + length)) };
+}
+
+export function serverApi(base = '../dpaint-api/'): PaintApi {
+  async function ask(route: string, init: RequestInit = {}): Promise<Response> {
+    let response: Response;
+    try {
+      response = await fetch(base + route, init);
+    } catch {
+      throw new Error("DPaint's server isn't answering. Is it still running?");
+    }
+    if (!response.ok) {
+      const why = await response.json().catch(() => ({})) as { error?: string };
+      throw new Error(why.error ?? `The server said ${response.status}.`);
+    }
+    return response;
+  }
+  const post = (route: string, body: BodyInit, more: RequestInit = {}) =>
+    ask(route, { method: 'POST', headers: { 'X-DPaint': '1' }, body, ...more });
+  const shown = async (response: Promise<Response>) => read(await (await response).arrayBuffer());
+  return {
+    logoUrl: `${base}logo.png`,
+    info: async () => await (await ask('info')).json() as Info,
+    start: () => shown(post('start', '{}')),
+    act: (id, route, asked = {}) => shown(post(`${route}?id=${id}`, JSON.stringify(asked))),
+    open: (id, file) => shown(post(`open?id=${id}`, file)),
+    file: async (id, kind) => (await post(`file?id=${id}&kind=${kind}`, '{}')).blob(),
+    close: (id) => {
+      post(`close?id=${id}`, '{}', { keepalive: true }).catch(() => { /* the server has stopped */ });
+    },
+  };
+}

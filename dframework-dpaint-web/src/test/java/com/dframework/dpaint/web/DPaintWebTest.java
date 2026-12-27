@@ -1,0 +1,230 @@
+package com.dframework.dpaint.web;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.dframework.core.json.Json;
+import java.io.IOException;
+import java.net.Socket;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+/** DPaint's web server, used as its browser version uses it. */
+class DPaintWebTest {
+
+    private Instant now = Instant.parse("2026-12-27T10:00:00Z");
+    private final Clock clock = new Clock() {
+        @Override
+        public ZoneId getZone() {
+            return ZoneOffset.UTC;
+        }
+
+        @Override
+        public Clock withZone(ZoneId zone) {
+            return this;
+        }
+
+        @Override
+        public Instant instant() {
+            return now;
+        }
+    };
+
+    @TempDir
+    Path folder;
+
+    private final HttpClient client = HttpClient.newHttpClient();
+    private DPaintWeb web;
+
+    @BeforeEach
+    void start() throws IOException {
+        Files.createDirectories(folder.resolve("site/dpaint"));
+        Files.writeString(folder.resolve("site").resolve(DPaintWeb.PAGE), "the page");
+        web = DPaintWeb.start(new DPaintWeb.Options(0, true, Optional.of(folder.resolve("site")), false), clock);
+    }
+
+    @AfterEach
+    void stop() {
+        web.close();
+    }
+
+    private HttpRequest.Builder at(String route) {
+        return HttpRequest.newBuilder(URI.create(web.url() + route));
+    }
+
+    private HttpResponse<String> send(HttpRequest.Builder request) throws Exception {
+        return client.send(request.build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    /** What an answer about the picture says, and the pixels it brings. */
+    private record Shown(Map<?, ?> state, byte[] pixels) {
+
+        int number(String key) {
+            return ((Number) state.get(key)).intValue();
+        }
+
+        String id() {
+            return (String) state.get("id");
+        }
+    }
+
+    private HttpResponse<byte[]> post(String route, byte[] body) throws Exception {
+        return client.send(at("dpaint-api/" + route).header(PaintApi.HEADER, "1")
+                .POST(HttpRequest.BodyPublishers.ofByteArray(body)).build(), HttpResponse.BodyHandlers.ofByteArray());
+    }
+
+    private Shown shown(String route, byte[] body) throws Exception {
+        HttpResponse<byte[]> response = post(route, body);
+        assertThat(response.statusCode()).as(new String(response.body(), StandardCharsets.UTF_8)).isEqualTo(200);
+        int length = ByteBuffer.wrap(response.body()).getInt();
+        return new Shown((Map<?, ?>) Json.parse(new String(response.body(), 4, length, StandardCharsets.UTF_8)),
+                Arrays.copyOfRange(response.body(), 4 + length, response.body().length));
+    }
+
+    private Shown shown(String route, Map<String, ?> asked) throws Exception {
+        return shown(route, Json.write(asked).getBytes(StandardCharsets.UTF_8));
+    }
+
+    private String problem(String route, byte[] body, int status) throws Exception {
+        HttpResponse<byte[]> response = post(route, body);
+        assertThat(response.statusCode()).isEqualTo(status);
+        return (String) ((Map<?, ?>) Json.parse(new String(response.body(), StandardCharsets.UTF_8))).get("error");
+    }
+
+    private static Map<String, ?> press(String tool, int colour, double x, double y) {
+        return Map.of("tool", tool, "colour", colour, "thickness", 4, "filled", true, "x", x, "y", y);
+    }
+
+    @Test
+    void paintsWithTheDesktopsEngine() throws Exception {
+        Shown first = shown("start", Map.of());
+        assertThat(first.pixels()).hasSize(800 * 600 * 4);
+        String id = "?id=" + first.id();
+        assertThat(shown("new" + id, Map.of("width", 100, "height", 50)).pixels()).hasSize(100 * 50 * 4);
+        shown("press" + id, press("RECTANGLE", 0xFF8000, 10, 10));
+        Shown drawn = shown("drag" + id, Map.of("places", List.of(15, 15, 29, 19)));
+        assertThat(drawn.state().get("area")).isEqualTo(Map.of("x", 10L, "y", 10L, "width", 20L, "height", 10L));
+        assertThat(Arrays.copyOf(drawn.pixels(), 4)).containsExactly((byte) 0xFF, (byte) 0x80, (byte) 0, (byte) 0xFF);
+        Shown released = shown("release" + id, Map.of());
+        assertThat(released.state().get("undo")).isEqualTo(true);
+        assertThat(released.state().get("changed")).isEqualTo(true);
+        shown("press" + id, press("CROP", 0, 0, 0));
+        shown("drag" + id, Map.of("places", List.of(49, 24)));
+        assertThat(shown("release" + id, Map.of()).state().get("marked"))
+                .isEqualTo(Map.of("x", 0L, "y", 0L, "width", 50L, "height", 25L));
+        assertThat(shown("crop" + id, Map.of()).number("width")).isEqualTo(50);
+        assertThat(shown("scale" + id, Map.of("width", 100, "height", 10)).pixels()).hasSize(100 * 10 * 4);
+        shown("undo" + id, Map.of());
+        assertThat(shown("undo" + id, Map.of()).number("width")).isEqualTo(100);
+        assertThat(shown("redo" + id, Map.of()).number("height")).isEqualTo(25);
+        assertThat(shown("saved" + id, Map.of()).state().get("changed")).isEqualTo(false);
+    }
+
+    @Test
+    void opensAFileAndGivesItBackAsPngOrJpeg() throws Exception {
+        String id = "?id=" + shown("start", Map.of()).id();
+        shown("new" + id, Map.of("width", 20, "height", 10));
+        byte[] png = post("file" + id + "&kind=PNG", new byte[0]).body();
+        HttpResponse<byte[]> jpeg = post("file" + id + "&kind=JPEG", new byte[0]);
+        assertThat(jpeg.headers().firstValue("Content-Type")).contains("image/jpeg");
+        shown("new" + id, Map.of("width", 5, "height", 5));
+        assertThat(shown("open" + id, png).number("width")).isEqualTo(20);
+        assertThat(problem("open" + id, "words".getBytes(StandardCharsets.UTF_8), 422))
+                .isEqualTo("It isn't a PNG, JPEG or GIF picture.");
+        assertThat(shown("open" + id, jpeg.body()).number("height")).isEqualTo(10);
+        assertThat(problem("scale" + id, "{\"width\": 0, \"height\": 5}".getBytes(StandardCharsets.UTF_8), 422))
+                .contains("1 pixel");
+        assertThat(problem("crop" + id, new byte[0], 422)).contains("Mark the part");
+    }
+
+    @Test
+    void eachPageHasItsOwnPictureUntilItsClosed() throws Exception {
+        String one = "?id=" + shown("start", Map.of()).id();
+        shown("new" + one, Map.of("width", 7, "height", 7));
+        for (int i = 1; i < PaintApi.MOST_OPEN; i++) {
+            assertThat(shown("start", Map.of()).number("width")).isEqualTo(800);
+        }
+        assertThat(problem("start", new byte[0], 409)).contains("Close one");
+        assertThat(shown("cancel" + one, Map.of()).number("width")).isEqualTo(7);
+        assertThat(post("close" + one, new byte[0]).statusCode()).isEqualTo(200);
+        assertThat(problem("undo" + one, new byte[0], 410)).contains("Reload");
+        shown("start", Map.of());
+    }
+
+    @Test
+    void aPageThatIsNotHeardFromMakesRoomForANewOne() throws Exception {
+        String kept = "?id=" + shown("start", Map.of()).id();
+        String gone = "?id=" + shown("start", Map.of()).id();
+        for (int i = 2; i < PaintApi.MOST_OPEN; i++) {
+            shown("start", Map.of());
+        }
+        now = now.plus(PaintApi.GONE).plusSeconds(1);
+        shown("here" + kept, Map.of());
+        assertThat(shown("here" + gone, Map.of()).number("width")).as("kept until there's no room").isEqualTo(800);
+        now = now.plus(PaintApi.GONE).plusSeconds(1);
+        shown("here" + kept, Map.of());
+        shown("start", Map.of());
+        assertThat(shown("here" + kept, Map.of()).number("width")).isEqualTo(800);
+        assertThat(problem("here" + gone, new byte[0], 410)).contains("Reload");
+    }
+
+    @Test
+    void refusesWhatItDoesNotKnow() throws Exception {
+        String id = "?id=" + shown("start", Map.of()).id();
+        problem("press" + id, "words".getBytes(StandardCharsets.UTF_8), 400);
+        problem("press" + id, "{\"tool\": \"SPRAY\"}".getBytes(StandardCharsets.UTF_8), 400);
+        problem("drag" + id, "{\"places\": [\"x\"]}".getBytes(StandardCharsets.UTF_8), 400);
+        problem("drag" + id, new byte[PaintApi.MOST_TEXT + 1], 413);
+        problem("elsewhere" + id, new byte[0], 404);
+        assertThat(send(at("dpaint-api/elsewhere")).statusCode()).isEqualTo(404);
+    }
+
+    @Test
+    void onlyThisComputersOwnPageCanUseIt() throws Exception {
+        assertThat(send(at("dpaint-api/start").POST(HttpRequest.BodyPublishers.ofString("{}"))).statusCode())
+                .as("no header").isEqualTo(403);
+        try (Socket socket = new Socket("localhost", web.port())) {
+            socket.getOutputStream().write(("GET /dpaint-api/info HTTP/1.1\r\nHost: elsewhere.example\r\n"
+                    + "Connection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
+            assertThat(new String(socket.getInputStream().readAllBytes(), StandardCharsets.UTF_8)).contains(" 403 ");
+        }
+    }
+
+    @Test
+    void servesThePageAndAbout() throws Exception {
+        HttpResponse<String> top = send(at(""));
+        assertThat(top.statusCode()).isEqualTo(302);
+        assertThat(top.headers().firstValue("Location")).contains("/dpaint/");
+        assertThat(send(at("dpaint/")).body()).isEqualTo("the page");
+        assertThat(send(at("dpaint-api/info")).body()).contains("Built by Image 7 Synthetics");
+        assertThat(send(at("dpaint-api/logo.png")).headers().firstValue("Content-Type")).contains("image/png");
+        assertThat(DPaintWeb.isDPaint(web.url())).isTrue();
+    }
+
+    @Test
+    void readsItsOptionsAndFindsTheSite() throws Exception {
+        assertThat(DPaintWeb.Options.parse()).isEqualTo(new DPaintWeb.Options(8500, false, Optional.empty(), false));
+        assertThat(DPaintWeb.Options.parse("--open", "--port", "9000").port()).isEqualTo(9000);
+        assertThatThrownBy(() -> DPaintWeb.Options.parse("--colour")).hasMessageContaining("--colour");
+        assertThat(DPaintWeb.findSite(List.of(folder))).contains(folder.resolve("site"));
+        assertThat(DPaintWeb.findSite(List.of(folder.resolve("nowhere/very/deep")))).isEmpty();
+    }
+}
