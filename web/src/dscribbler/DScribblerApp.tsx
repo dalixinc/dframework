@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { flatUrl } from '../core/icons';
 import { loadPrefs, savePrefs, type Prefs } from '../core/prefs';
+import { Switch } from '../shell/Switch';
 import type { Hit, Info, NotesApi, PageText, Tree } from './api';
 import { PageEditor, type EditorHandle } from './PageEditor';
 
@@ -280,11 +281,11 @@ export function DScribblerApp({ api }: { api: NotesApi }) {
         <img src={UP + flatUrl('notes', dark)} width={20} height={20} alt="" />
         <span className="app-name">DScribbler</span>
         <div className="header-choices">
-          <button type="button" onClick={() => {
-            const now: Prefs = { ...prefs, theme: dark ? 'light' : 'dark' };
+          <Switch label="Dark" on={dark} onChange={(on) => {
+            const now: Prefs = { ...prefs, theme: on ? 'dark' : 'light' };
             setPrefs(now);
             savePrefs(now, undefined, PREFS_KEY);
-          }}>{dark ? 'Light theme' : 'Dark theme'}</button>
+          }} />
           <button type="button" onClick={() => setAbout(true)}>About DScribbler</button>
         </div>
       </header>

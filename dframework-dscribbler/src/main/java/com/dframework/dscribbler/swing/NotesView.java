@@ -14,6 +14,7 @@ import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridLayout;
+import java.awt.Insets;
 import java.awt.event.ActionEvent;
 import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
@@ -191,6 +192,7 @@ final class NotesView extends JPanel {
         button.setToolTipText(tip);
         button.getAccessibleContext().setAccessibleName(tip);
         button.putClientProperty("JButton.buttonType", "toolBarButton");
+        button.setMargin(new Insets(3, 3, 3, 3));   // or Metal and Kunststoff leave no room for the heading
         withIcon(() -> {
             button.setIcon(SwingIcons.small(icon, 16).orElse(null));
             button.setText(button.getIcon() == null ? text : null);

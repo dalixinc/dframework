@@ -540,7 +540,9 @@ for (DTheme theme : DTheme.available()) {
 
 Kunststoff (2004) isn't on Maven Central. A copy is in the repository's
 `libs/` folder. Put it on your runtime classpath and `DTheme.KUNSTSTOFF`
-becomes available.
+becomes available. Master Studio, Tracker Three and DScribbler for Swing all
+have it on their **Theme** menu, and so does any Swing App Deck exported from
+Master Studio.
 
 ---
 
@@ -4363,8 +4365,8 @@ each browser's screens as the desktop keeps them, and the browser draws them.
 It has the splash with the Image 7 Synthetics logo, the login, and **About
 Tracker Three**, which says it's built by Image 7 Synthetics. A report opens
 over the screen, with **Print** and **Save as web page**. On the web, the
-header has **Log out** and a light or dark theme in place of the desktop's
-menus.
+header has **Log out** and a **Dark** switch in place of the desktop's
+menus. The switch is on the login too, and the browser remembers it.
 
 To try it on this computer:
 
@@ -4713,7 +4715,7 @@ Local as well.
 
 ### Tests
 
-`npm test` in `web/` runs its 290 tests. GitHub runs `npm ci`, `npm test` and
+`npm test` in `web/` runs its 292 tests. GitHub runs `npm ci`, `npm test` and
 `npm run build` too, as the **web** check, when a pull request changes `web/`,
 Erin's icons or `applets/`.
 
@@ -4933,6 +4935,8 @@ the repository:
 
 It works as the desktop does, pictures included, with these differences:
 
+- **Light or dark** is the **Dark** switch at the top, which the browser
+  remembers, in place of the desktop's **Theme** menu.
 - **Close one before you open the other.** While DScribbler is open on the
   desktop, the browser says so and has a **Try again** button. The browser lets
   go of the notes when you close its last DScribbler tab, or up to three minutes

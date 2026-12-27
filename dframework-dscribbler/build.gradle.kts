@@ -10,6 +10,8 @@ description = "DScribbler for Swing: a note program, as a standalone App Deck. N
 dependencies {
     implementation(project(":dframework-swing"))
     api(project(":dframework-dscribbler-core"))
+    // Kunststoff (2004) is not published to Maven Central, so it is vendored in libs/. It joins the Theme menu.
+    runtimeOnly(files("$rootDir/libs/kunststoff.jar"))
 }
 
 application {
