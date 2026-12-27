@@ -162,7 +162,7 @@ class NotesViewTest {
             assertThat(view.body.getText()).matches("before \\[picture: \\S+-1\\.png]\\[picture: \\S+-2\\.gif]after");
             assertThat(view.body.getDocument().getLength()).isEqualTo("before after".length() + 2);
             paste(view, holding(DataFlavor.javaFileListFlavor, List.of(folder.resolve("song.mp3").toFile())));
-            assertThat(view.status.getText()).contains("Only PNG and GIF");
+            assertThat(view.status.getText()).contains("Only PNG, GIF and JPEG");
             text[0] = view.body.getText();
         });
         SwingUtilities.invokeAndWait(host::disposeAll);

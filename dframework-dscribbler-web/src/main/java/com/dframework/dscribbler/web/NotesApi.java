@@ -26,7 +26,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Pattern;
 
@@ -308,8 +307,12 @@ final class NotesApi implements HttpHandler {
         if (!Files.isRegularFile(file)) {
             throw new Refused(404, "That picture's file has gone.");
         }
-        bytes(exchange, name.toLowerCase(Locale.ROOT).endsWith(".gif") ? "image/gif" : "image/png",
-                Files.readAllBytes(file));
+        String type = switch (name.substring(name.lastIndexOf('.') + 1)) {
+            case "gif" -> "image/gif";
+            case "jpg" -> "image/jpeg";
+            default -> "image/png";
+        };
+        bytes(exchange, type, Files.readAllBytes(file));
     }
 
     // ---- requests and answers ---------------------------------------------------------------

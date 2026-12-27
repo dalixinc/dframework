@@ -409,8 +409,8 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   put down whatever you hear, read or think. Notebooks hold sections, sections
   hold pages of plain text, and all of them are on one screen. A page is saved
   as you type, a search looks through every page, and the notes are plain text
-  files on your own computer. Paste a screenshot, or a PNG or GIF file, and it
-  goes on the page with the text; an animated GIF plays. It's an App Deck that
+  files on your own computer. Paste a screenshot, or a PNG, GIF or JPEG
+  file, and it goes on the page with the text; an animated GIF plays. It's an App Deck that
   runs on its own, in Swing (`./gradlew :dframework-dscribbler:run`), in JavaFX
   (`./gradlew :dframework-dscribbler-fx:run`) and in a browser, with the same
   notes: **App Decks › DScribbler › Open in browser** in either Master Studio.

@@ -4359,6 +4359,9 @@ standalone App Deck in the way Tracker Three is.
   picture taken off a page keeps its file until `NotesDesk.close`, so undo and
   pasting it on another page work. After a crash such a file is left, and goes
   when its page is deleted.
+- **Photos.** A phone stores many JPEGs sideways, with an EXIF note of how to
+  turn them, which neither Swing nor JavaFX follows. `Pictures.upright` reads the
+  note and turns the picture as it's drawn. The file isn't changed.
 - **Pictures in Swing.** `PageText` is a `JTextPane` where a picture is one
   character with an icon. A document filter asks before one is removed, however
   that happens. Its paragraphs have no minimum width: Swing would otherwise
@@ -4415,7 +4418,7 @@ notes, through the same `Notes`. `web/src/dscribbler/` is the browser's side.
 
 ## 7. Testing strategy
 
-**1543 tests**, all run by `./gradlew build`, at home and on GitHub.
+**1544 tests**, all run by `./gradlew build`, at home and on GitHub.
 DFramework Web has 290 more of its own, run by `npm test` in `web/` with
 Vitest and jsdom.
 

@@ -223,7 +223,7 @@ export function PageEditor(props: PageEditorProps) {
     const notes = data.getData(NOTES);
     const text = data.getData('text/plain').replace(/\r\n?/g, '\n');
     const files = [...data.files];
-    const good = files.filter((f) => f.type === 'image/png' || f.type === 'image/gif');
+    const good = files.filter((f) => /^image\/(png|gif|jpeg)$/.test(f.type));
     const page = now.current.pageId;
     const kept = range.cloneRange();
     try {
@@ -239,7 +239,7 @@ export function PageEditor(props: PageEditorProps) {
         }
         made = names.map(marker).join('\n');
       } else if (files.length > 0) {
-        throw new Error('Only PNG and GIF files can be pasted.');
+        throw new Error('Only PNG, GIF and JPEG files can be pasted.');
       } else {
         return;
       }

@@ -2,7 +2,7 @@
 
 export type Piece = { text: string } | { picture: string };
 
-const MARKER = /\[picture: ([^[\]/\\\r\n]+)-picture-\d{1,9}\.(?:png|gif)]/g;
+const MARKER = /\[picture: ([^[\]/\\\r\n]+)-picture-\d{1,9}\.(?:png|gif|jpg)]/g;
 
 export const marker = (picture: string) => `[picture: ${picture}]`;
 

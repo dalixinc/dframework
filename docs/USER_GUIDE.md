@@ -4885,8 +4885,9 @@ Copy a picture, then press <kbd>Ctrl</kbd>+<kbd>V</kbd> on the page
 **Paste**. It goes where the cursor is, among the text. You can paste:
 
 - a **screenshot**, or a picture copied from another program. It's kept as a PNG;
-- **PNG and GIF files** copied in the file manager, several at once if you like.
-  Each is kept exactly as it is, and an animated GIF plays.
+- **PNG, GIF and JPEG files** copied in the file manager, several at once if you
+  like. Each is kept exactly as it is. An animated GIF plays, and a photo your
+  phone stored sideways is shown the right way up.
 
 A picture wider than the page is shown smaller, to fit. Its file isn't changed.
 

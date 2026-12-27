@@ -172,20 +172,20 @@ public final class NotesDesk {
     }
 
     /**
-     * Keeps the PNG and GIF files among these with the page chosen, and leaves out any others.
+     * Keeps the PNG, GIF and JPEG files among these with the page chosen, and leaves out any others.
      *
      * @return what to put in the page's text for them, a line each
-     * @throws IOException if none of them is a PNG or GIF, or one can't be read or kept
+     * @throws IOException if none of them is a PNG, GIF or JPEG, or one can't be read or kept
      */
     public synchronized String addPictures(List<Path> files) throws IOException {
         List<String> made = new ArrayList<>();
         for (Path file : files) {
-            if (Files.isRegularFile(file) && file.getFileName().toString().matches("(?i).*\\.(png|gif)")) {
+            if (Files.isRegularFile(file) && file.getFileName().toString().matches("(?i).*\\.(png|gif|jpe?g|jfif)")) {
                 made.add(addPicture(Files.readAllBytes(file)));
             }
         }
         if (made.isEmpty()) {
-            throw new IOException("Only PNG and GIF files can be pasted.");
+            throw new IOException("Only PNG, GIF and JPEG files can be pasted.");
         }
         return String.join("\n", made);
     }

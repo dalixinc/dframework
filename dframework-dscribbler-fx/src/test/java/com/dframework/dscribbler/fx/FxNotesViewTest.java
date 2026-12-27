@@ -128,7 +128,7 @@ class FxNotesViewTest {
             assertThat(view.body.text()).matches("before \\[picture: \\S+-1\\.png]\\[picture: \\S+-2\\.gif]after");
             assertThat(view.body.getLength()).isEqualTo("before after".length() + 2);
             view.body.paste(holding(DataFormat.FILES, List.of(folder.resolve("song.mp3").toFile())));
-            assertThat(view.status.getText()).contains("Only PNG and GIF");
+            assertThat(view.status.getText()).contains("Only PNG, GIF and JPEG");
             text[0] = view.body.text();
         });
         onFx(host::disposeAll);

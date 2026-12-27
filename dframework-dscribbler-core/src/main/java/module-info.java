@@ -4,7 +4,7 @@
  */
 module com.dframework.dscribbler {
     requires transitive com.dframework.core;
-    requires java.desktop;   // writes a pasted picture as a PNG
+    requires transitive java.desktop;   // writes a pasted picture as a PNG, and turns photos the right way up
 
     exports com.dframework.dscribbler;
 

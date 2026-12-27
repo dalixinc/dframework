@@ -244,12 +244,12 @@ public final class Notes implements AutoCloseable {
      * Keeps a picture beside a page, as it is.
      *
      * @return the name of its file, for {@link Pictures#marker}
-     * @throws IOException if it isn't a PNG or a GIF, or can't be written
+     * @throws IOException if it isn't a PNG, a GIF or a JPEG, or can't be written
      */
     public String addPicture(Page page, byte[] data) throws IOException {
         String kind = Pictures.kind(data);
         if (kind == null) {
-            throw new IOException("Only PNG and GIF pictures can be pasted.");
+            throw new IOException("Only PNG, GIF and JPEG pictures can be pasted.");
         }
         String stem = Pictures.stem(page);
         int last = 0;

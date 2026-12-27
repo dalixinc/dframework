@@ -61,6 +61,7 @@ describe('a page\'s text', () => {
   it('is cut at its own pictures only', () => {
     expect(pieces(ONE, 'a[picture: p1-picture-1.gif]b[picture: p2-picture-1.png]')).toEqual(
       [{ text: 'a' }, { picture: 'p1-picture-1.gif' }, { text: 'b[picture: p2-picture-1.png]' }]);
+    expect(pieces(ONE, '[picture: p1-picture-3.jpg]')).toEqual([{ picture: 'p1-picture-3.jpg' }]);
     expect(removeQuestion(2)).toBe('Remove these 2 pictures from the page?');
   });
 

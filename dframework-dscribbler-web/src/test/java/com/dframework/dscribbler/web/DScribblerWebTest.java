@@ -149,6 +149,10 @@ class DScribblerWebTest {
                 HttpResponse.BodyHandlers.ofByteArray());
         assertThat(shown.body()).isEqualTo(GIF);
         assertThat(shown.headers().firstValue("Content-Type")).contains("image/gif");
+        Answer photo = send(at("picture?id=" + encoded(id)).header(NotesApi.HEADER, "tab-1")
+                .POST(HttpRequest.BodyPublishers.ofByteArray(new byte[] {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, 0})));
+        assertThat(client.send(at("picture?id=" + encoded(id) + "&name=" + photo.body().get("name")).build(),
+                HttpResponse.BodyHandlers.discarding()).headers().firstValue("Content-Type")).contains("image/jpeg");
         assertThat(get("picture?id=" + encoded(id) + "&name=" + encoded("../name.txt")).status()).isEqualTo(404);
         assertThat(send(at("picture?id=" + encoded(id)).header(NotesApi.HEADER, "tab-1")
                 .POST(HttpRequest.BodyPublishers.ofString("<svg>"))).status()).isEqualTo(400);
