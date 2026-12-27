@@ -61,6 +61,15 @@ Decks › DVisualiser › Open in browser** in Master Studio. During `npm run de
 server on port 8400; open <http://localhost:5173/dvisualiser/>. Its code is in `src/dvisualiser/`: `Equations.tsx` and
 `Fourier.tsx` are its screens, and `drawing.ts` draws the graph.
 
+## DPaint
+
+`dpaint/index.html` is a fifth page: **DPaint**, a paint program. Its server, `dframework-dpaint-web`, has the picture and
+paints on it with the desktop's engine, and the page shows the pixels it sends back. `npm run build` here, then
+`./gradlew :dframework-dpaint-web:run --args="--open"` from the top folder, or **App Decks › DPaint › Open in browser** in
+Master Studio. During `npm run dev`, Vite sends `/dpaint-api/` to that server on port 8500; open
+<http://localhost:5173/dpaint/>. Its code is in `src/dpaint/`: `Paint.tsx` is its screen, and `files.ts` opens and saves
+through the browser.
+
 ## DNS Dig
 
 The screen is the desktop DNS Dig's: Name, Type, **Dig** and **Stop**, then the server, the timeout and the
@@ -194,6 +203,7 @@ web/
   tracker/index.html    Tracker Three's page, served by its own server (dframework-tracker-web)
   dscribbler/index.html DScribbler's page, served by its own server (dframework-dscribbler-web)
   dvisualiser/index.html DVisualiser's page, served by its own server (dframework-dvisualiser-web)
+  dpaint/index.html     DPaint's page, served by its own server (dframework-dpaint-web)
   scripts/
     sync-assets.mjs     copies Erin's icons and Disk Doctor in from the rest of the repository
   src/

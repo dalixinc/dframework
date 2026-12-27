@@ -73,6 +73,7 @@ containing a sortable, searchable table with a live row count.
 43. [Tips, rules and FAQ](#43-tips-rules-and-faq)
 44. [DScribbler](#44-dscribbler)
 45. [DVisualiser](#45-dvisualiser)
+46. [DPaint](#46-dpaint)
 
 ---
 
@@ -216,7 +217,8 @@ own window (**Open Tracker Three**) or in your browser (**Open in browser**)
 DScribbler, the note program, runs on its own too: **App Decks › DScribbler ›
 Open DScribbler** ([§44](#44-dscribbler)). So does DVisualiser, for graphs of
 equations: **App Decks › DVisualiser › Open DVisualiser**, or **Open in
-browser** ([§45](#45-dvisualiser)).
+browser** ([§45](#45-dvisualiser)). And so does DPaint, for pictures: **App Decks ›
+DPaint › Open DPaint**, or **Open in browser** ([§46](#46-dpaint)).
 
 Things to try:
 
@@ -4718,7 +4720,7 @@ Local as well.
 
 ### Tests
 
-`npm test` in `web/` runs its 302 tests. GitHub runs `npm ci`, `npm test` and
+`npm test` in `web/` runs its 311 tests. GitHub runs `npm ci`, `npm test` and
 `npm run build` too, as the **web** check, when a pull request changes `web/`,
 Erin's icons or `applets/`.
 
@@ -5088,6 +5090,124 @@ logo.
 It doesn't save your equations: closing DVisualiser, or reloading its page,
 clears them. Histograms, bar charts and pie charts come later. DVisualiser is
 an App Deck, so they can join it as more Cartridges:
+`--args="--applet my-deck.json"` starts it with an App Deck file of your own.
+
+---
+
+## 46. DPaint
+
+**DPaint** is a paint program. Open a picture or start a blank one, draw on it,
+crop it, scale it and save it. It's a standalone App Deck, in Swing, in JavaFX
+and [in a browser](#dpaint-in-a-browser), and all three paint in the same way:
+
+```bash
+./gradlew :dframework-dpaint:run       # Swing
+./gradlew :dframework-dpaint-fx:run    # JavaFX
+```
+
+Or, from Master Studio: **App Decks › DPaint › Open DPaint**. It opens in its own
+window, and stays open if Master Studio closes.
+
+It starts with a blank picture, 800 pixels wide and 600 high. The line at the
+bottom has the picture's name, whether it's saved, and its size.
+
+### Opening and saving pictures
+
+| To | Do this |
+|---|---|
+| Start a blank picture | **New**, or <kbd>Ctrl</kbd>+<kbd>N</kbd>. Type its width and height |
+| Open a PNG, JPEG or GIF | **Open**, or <kbd>Ctrl</kbd>+<kbd>O</kbd> |
+| Save it | **Save**, or <kbd>Ctrl</kbd>+<kbd>S</kbd>. The first time, it asks where |
+| Save it under another name, or as the other kind | **Save as**, or <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd>. Choose PNG or JPEG |
+
+On a Mac, use <kbd>Cmd</kbd> for <kbd>Ctrl</kbd>.
+
+- **PNG or JPEG?** A PNG keeps every pixel as it is, and suits drawings and
+  screenshots. A JPEG is a smaller file and suits photos, but loses a little each
+  time it's saved, and has no see-through parts: they're saved as white.
+- **A GIF** opens as a still picture. If it's animated, DPaint opens its first
+  frame and says so. **Save** then asks for a new PNG or JPEG, so your GIF is
+  never saved over.
+- **If a file can't be opened**, DPaint says why, and the picture you had stays.
+- **If the picture isn't saved**, DPaint asks before you open another, start a new
+  one or close the window.
+- **The largest picture** is 10,000 pixels on a side and 50 million pixels in all.
+
+### Drawing
+
+Choose what to draw with on the left, then press and drag on the picture:
+
+| Choose | To |
+|---|---|
+| **Pencil** | Draw freehand |
+| **Eraser** | Rub out, back to white |
+| **Line** | Draw a straight line |
+| **Rectangle**, **Ellipse** | Draw its outline, or tick **Filled in** for a solid one |
+| **Fill** | Click an area of one colour to fill it with the chosen colour |
+| **Crop** | Mark the part to keep |
+
+**Thickness** is for the pencil, the eraser and the lines, from 1 to 100 pixels.
+The chosen colour is shown under **Colour**. Click one of the 24 below it, or choose
+any other: **Other…** in Swing, or the colour itself in JavaFX and the browser.
+
+<kbd>Esc</kbd> stops a line or shape while you're still drawing it.
+
+### Undo and redo
+
+**Undo** (<kbd>Ctrl</kbd>+<kbd>Z</kbd>) takes back the last change, and the one before
+that, including a crop or a change of size. **Redo** (<kbd>Ctrl</kbd>+<kbd>Y</kbd>)
+makes it again. A very long history lets go of its oldest changes, to save memory.
+Opening or starting another picture clears it.
+
+### Cropping
+
+Choose **Crop** and drag a rectangle over the part to keep. The rest goes darker,
+and the line at the bottom has the marked part's size. Then press **Crop to it**, or
+<kbd>Enter</kbd>. Drag again to mark another part, or press <kbd>Esc</kbd> to unmark it.
+
+### Scaling
+
+**Scale** changes the picture's width and height. Type them as **Pixels** or as a
+**Percentage** of what they are now. With **Keep the proportions** ticked, changing one
+changes the other to match. Untick it to stretch or squash the picture.
+
+### Zooming
+
+**−**, **+** and **Fit**, at the bottom right, change how large the picture is
+shown, from 5% to 3200%. The picture itself doesn't change. The number between them
+goes back to 100%. <kbd>Ctrl</kbd> and the mouse wheel zoom towards the pointer. In
+Swing and JavaFX so do <kbd>Ctrl</kbd>+<kbd>+</kbd>, <kbd>Ctrl</kbd>+<kbd>−</kbd> and
+<kbd>Ctrl</kbd>+<kbd>0</kbd>, from the middle.
+
+### DPaint in a browser
+
+**App Decks › DPaint › Open in browser**, in either Master Studio, opens DPaint in
+your browser. To run it from the repository instead, build the page first:
+
+```bash
+(cd web && npm ci && npm run build)
+./gradlew :dframework-dpaint-web:run --args="--open"
+```
+
+- **Your picture stays on this computer.** Its small server, at
+  <http://localhost:8500/>, runs on this computer, answers nobody else and keeps the
+  picture in memory while the page is open. Nothing is sent anywhere else.
+- **Open and Save use the browser's own file windows.** Chrome, Edge and Brave can
+  save back to the file you opened, and ask you first. Firefox and Safari save to
+  your downloads folder.
+- **Reloading or closing the page loses what isn't saved.** The browser asks first.
+- **Each page has a picture of its own**, up to eight at once.
+- **There's no <kbd>Ctrl</kbd>+<kbd>N</kbd>**, as browsers keep it for a new window. Press **New**.
+- **Dark** is the switch at the top. The browser remembers it.
+
+**Help › About DPaint**, or **About DPaint** in a browser, says it's built by Image 7
+Synthetics, with their logo.
+
+### What DPaint doesn't do yet
+
+These come later: layers, text on the picture, selecting an area and moving it, filters
+such as brightness, contrast and blur, recolouring part of a picture, and keeping an
+animated GIF animated. DPaint is an App Deck, so more Cartridges can join it:
 `--args="--applet my-deck.json"` starts it with an App Deck file of your own.
 
 ---

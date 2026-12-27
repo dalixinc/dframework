@@ -98,6 +98,10 @@ build (`UserGuideExamplesTest`), so they can't drift from the API.
 | `dframework-dvisualiser` | **DVisualiser** for Swing, graphs of equations as a standalone App Deck (`./gradlew :dframework-dvisualiser:run`) |
 | `dframework-dvisualiser-fx` | **DVisualiser** for JavaFX: the same App Deck, with the same graphs (`DVisualiserFx`) |
 | `dframework-dvisualiser-web` | **DVisualiser** for the web: a server for this computer only, on the JDK's own HTTP server, that works the graphs out with the same engine and serves the browser version built from `web/dvisualiser/index.html`. Both Master Studios start it with **Open in browser** |
+| `dframework-dpaint-core` | DPaint's engine, with no user interface: opens and saves pictures, draws, fills, crops, scales, and undoes it all. Every version uses it |
+| `dframework-dpaint` | **DPaint** for Swing, a paint program as a standalone App Deck (`./gradlew :dframework-dpaint:run`) |
+| `dframework-dpaint-fx` | **DPaint** for JavaFX: the same App Deck, painting with the same engine (`DPaintFx`) |
+| `dframework-dpaint-web` | **DPaint** for the web: a server for this computer only, on the JDK's own HTTP server, that paints with the same engine and serves the browser version built from `web/dpaint/index.html`. Both Master Studios start it with **Open in browser** |
 | `dframework-tracker-core` | Tracker Three's engine, with no user interface: Tracker Two's call tracker rebuilt from its Visual Basic 6 source. The 19 screens as pages either toolkit draws, the access levels, the SQLite database behind one connector, the sample data, password hashes, Java Preferences for settings, and seven JasperReports reports |
 | `dframework-tracker` | **Tracker Three** for Swing, a standalone App Deck: the splash, the login, then the Logging, Reports and Admin groups, each item a Cartridge, showing only what the user's access level allows (`TrackerThreeApp`) |
 | `dframework-tracker-fx` | **Tracker Three** for JavaFX: the same App Deck (`TrackerThreeFx`) |
@@ -427,6 +431,13 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   (`./gradlew :dframework-dvisualiser:run`), in JavaFX
   (`./gradlew :dframework-dvisualiser-fx:run`) and in a browser: **App Decks ›
   DVisualiser › Open in browser** in either Master Studio.
+  **DPaint** is a paint program. Open a PNG, JPEG or GIF, or start with a blank
+  picture. Draw on it with a pencil, an eraser, lines, rectangles and ellipses,
+  fill an area with colour, crop it, scale it, undo any of it, and save it as a
+  PNG or JPEG. It's an App Deck that runs on its own, in Swing
+  (`./gradlew :dframework-dpaint:run`), in JavaFX
+  (`./gradlew :dframework-dpaint-fx:run`) and in a browser: **App Decks ›
+  DPaint › Open in browser** in either Master Studio.
   **The Plugin Manager** (`DPluginManager`, `FxPluginManager`) lists what's
   installed, with versions, turns plugins on and off while the application
   runs, and changes the settings of those that describe them.
@@ -502,7 +513,7 @@ It needs [Node.js](https://nodejs.org/) 24 or 26 (long-term support; not 25). Fr
 ```sh
 cd web
 npm ci            # installs what package-lock.json lists
-npm test          # 302 tests
+npm test          # 311 tests
 npm run build     # makes web/dist, plain files any web server can serve
 ```
 
