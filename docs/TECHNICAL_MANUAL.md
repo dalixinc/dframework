@@ -517,8 +517,8 @@ third-party dependencies, so the Kunststoff problem doesn't arise there.
   sixth, 4.4.25 Tracker Three, for Swing, JavaFX and the web, 4.4.26 Time Sheet lines that open their call and a login that
   doesn't hide on Windows, with the demo's old Tracker 2 group removed,
   4.4.27 a choice of Claude model for Explain with AI, and a
-  JavaFX demo that starts again, and 4.4.28 a menu of things to ask the AI
-  in Certificate Inspector.
+  JavaFX demo that starts again, 4.4.28 a menu of things to ask the AI
+  in Certificate Inspector, and 4.4.29 State of Play brought up to date.
   `-SNAPSHOT` isn't used while the library is only built from source.
 
 ---
