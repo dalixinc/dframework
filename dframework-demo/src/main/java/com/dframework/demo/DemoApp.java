@@ -148,7 +148,7 @@ public final class DemoApp {
         root.add(statusBar, BorderLayout.SOUTH);
 
         DFrame frame = DFrame.builder()
-                .title("DFramework Demo")
+                .title("Master Studio")
                 .icon(ICONS + "alien10.gif")
                 .closeAction(CloseAction.CONFIRM_EXIT)
                 .lafDecorated(true)
@@ -286,7 +286,7 @@ public final class DemoApp {
                 Command.of("Window", "Centre on Screen", () -> frame.setLocationRelativeTo(null)),
                 Command.of("Window", "Forget Saved Position", () -> {
                     frame.getWindowMemory().ifPresent(WindowMemory::forget);
-                    DToast.info(frame, "Next time, the demo opens at its default size and position.");
+                    DToast.info(frame, "Next time, Master Studio opens at its default size and position.");
                 }),
                 Command.of("Notify", "Say Hello", () -> DToast.success(frame, "Hello from the command palette!")));
     }

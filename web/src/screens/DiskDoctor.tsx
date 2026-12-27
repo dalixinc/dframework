@@ -39,7 +39,7 @@ export function DiskDoctor(props: ScreenProps) {
   return (
     <section className="screen applet-screen">
       <p className="muted">
-        A preview of the Disk Doctor App Deck, <code>applets/disk-doctor.json</code>, the file the desktop demos run with
+        A preview of the Disk Doctor App Deck, <code>applets/disk-doctor.json</code>, the file Master Studio runs with
         {' '}<code>--applet disk-doctor</code>. It's read here as it is, comments and all. It can't be changed here.
       </p>
       {loaded === null && <p>Loading…</p>}

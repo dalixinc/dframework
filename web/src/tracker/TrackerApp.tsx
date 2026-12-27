@@ -98,7 +98,7 @@ export function TrackerApp({ api, splashMillis = SPLASH_MILLIS, fetchText = fetc
       <section className="tracker-problem" role="alert">
         <h1>Tracker Three can't start</h1>
         <p className="problem">{problem}</p>
-        <p className="muted">This page needs Tracker Three's server. Start it with tracker-three-web, or from a demo's
+        <p className="muted">This page needs Tracker Three's server. Start it with tracker-three-web, or from Master Studio's
           App Decks group, then reload.</p>
       </section>
     );

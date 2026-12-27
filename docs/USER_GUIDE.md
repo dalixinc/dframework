@@ -29,7 +29,7 @@ containing a sortable, searchable table with a live row count.
 ## Contents
 
 1. [Getting started](#1-getting-started)
-2. [The showcase demo](#2-the-showcase-demo)
+2. [Master Studio](#2-master-studio)
 3. [Windows: `DFrame`](#3-windows-dframe)
 4. [Themes: `DTheme` and `ThemeManager`](#4-themes-dtheme-and-thememanager)
 5. [Closing safely: `ConfirmCloser`](#5-closing-safely-confirmcloser)
@@ -88,8 +88,8 @@ git clone https://github.com/dalixinc/dframework.git
 cd dframework
 export JAVA_HOME=/path/to/jdk-21
 ./gradlew build                   # compile, run the tests, build the javadoc
-./gradlew :dframework-demo:run    # launch the showcase
-./gradlew :dframework-fx-demo:run # a first look at DFramework for JavaFX
+./gradlew :dframework-demo:run    # launch Master Studio
+./gradlew :dframework-fx-demo:run # launch Master Studio for JavaFX
 ```
 
 ### Use it in your own project
@@ -158,7 +158,14 @@ Run it and try closing the window. You'll be asked first.
 
 ---
 
-## 2. The showcase demo
+## 2. Master Studio
+
+**Master Studio** is the workshop that Dale and Image 7 use: every part of
+DFramework to see and try, and the tools for making things with it. Other
+people get App Decks, which run on their own. There are two Master Studios,
+one in Swing and one in JavaFX. The Swing one's window says **Master
+Studio** and the other's **Master Studio for JavaFX**. Their folders and
+commands keep their first names, `dframework-demo` and `dframework-fx-demo`.
 
 `./gradlew :dframework-demo:run` opens a tour of the whole framework. The
 **Outlook bar** on the left switches between screens, each with one of Erin's
@@ -173,7 +180,7 @@ Spectrum Jewels ([§35](#icons-dicons-swingicons-fxicons)):
 | | Notes | A plain text area |
 | | Icons | All 127 of Erin's icons, to search and to see in any colour, size and theme. Click one to copy its id |
 | **Admin** | Users, Settings, Backup, About | Placeholders, and an About box with the DFramework version, the Java version and the theme (also under *Help › About DFramework*) |
-| | Plugin Manager | Every installed plugin: turn one off or on while the demo runs, see its version and where it came from, and change its settings |
+| | Plugin Manager | Every installed plugin: turn one off or on while Master Studio runs, see its version and where it came from, and change its settings |
 | | Meta Creator | Build an applet like Disk Doctor without writing its file by hand: choose the plugins, set them up, check, save and run it. **Export App Deck…** makes it into a zip that runs on its own, built Cartridges included |
 | **Build** | Cartridge Builder | Build a Cartridge from DFramework's widgets with no code: drag them onto a page, wire them to a SQL query or a REST request, try it, and save it, which puts it on the Outlook bar |
 | **Built** | What you've built | Each Cartridge saved in Cartridge Builder, in the group it names, *Built* unless it says otherwise. Not there until one is saved |
@@ -191,22 +198,22 @@ Spectrum Jewels ([§35](#icons-dicons-swingicons-fxicons)):
 | | Signature Manager | Check a download's hash, or its GPG signature with the gpg on this computer, and see the keys on your GPG keyring |
 | | Connectors Demo | Try a SQL connector on a sample bookshop database (or a MySQL or PostgreSQL server), read-only unless you allow changes, and a REST API connector on a sample API |
 | | Substack RSS reader | Read the public feeds of the Substack publications you add, with no sign-in: hide and show publications, filter the posts by a subject, and read a post as plain text |
-| **Tutorials** | Special Relativity | A visual tutorial of Einstein's special relativity: type a speed, as a fraction of the speed of light, and see a moving rocket shorten and a moving clock slow down, with the Lorentz factor and graphs against speed (both demos) |
-| | Escape Velocity | A visual tutorial of escape velocity: choose Earth, the Moon or Mars and the speed a rocket has when its engines stop, and see whether it falls back or keeps going away, with its path and a graph of its height against time (both demos) |
-| | Spring and Spring Boot | A visual tutorial of Spring, Spring Boot and Spring Cloud Data Flow: step through a web request, what Spring Boot adds, a stream and a task, with the parts at work lit up and the code that does it (both demos) |
+| **Tutorials** | Special Relativity | A visual tutorial of Einstein's special relativity: type a speed, as a fraction of the speed of light, and see a moving rocket shorten and a moving clock slow down, with the Lorentz factor and graphs against speed (both Master Studios) |
+| | Escape Velocity | A visual tutorial of escape velocity: choose Earth, the Moon or Mars and the speed a rocket has when its engines stop, and see whether it falls back or keeps going away, with its path and a graph of its height against time (both Master Studios) |
+| | Spring and Spring Boot | A visual tutorial of Spring, Spring Boot and Spring Cloud Data Flow: step through a web request, what Spring Boot adds, a stream and a task, with the parts at work lit up and the code that does it (both Master Studios) |
 | | Orbits | A visual tutorial of orbits: choose Earth, the Moon or Mars, a height and the sideways speed a rocket has when its engines stop, and see it fall back, go round in a circle or an ellipse, or leave on a parabola or a hyperbola, with both speeds marked |
 | | General Relativity | A visual tutorial of general relativity, in four parts that each keep their place: a ball dropped in a closed lift, on Earth or sped up by a rocket; a grid dipped by the Moon, Earth, Jupiter or the Sun; starlight bent past the Sun; and clocks running faster higher up |
 | | How a Processor Works | A visual tutorial of how a processor carries out a program: step through fetch, decode and execute for the whole program or one instruction, with the parts at work lit, arrows for what moves, a line saying what just happened, and How it works |
-| **Web** | DFramework Web | The browser version, in the repository's `web/` folder: served on this computer and opened in your browser (both demos) |
+| **Web** | DFramework Web | The browser version, in the repository's `web/` folder: served on this computer and opened in your browser (both Master Studios) |
 
 Tracker Three, the call tracker rebuilt from Tracker Two, runs on its own,
-not as a screen in the demo: **App Decks › Tracker Three** starts it in its
+not as a screen in Master Studio: **App Decks › Tracker Three** starts it in its
 own window (**Open Tracker Three**) or in your browser (**Open in browser**)
 ([§38](#38-tracker-three)).
 
 Things to try:
 
-- **Right-click** anywhere, in either demo: Copy, Cut and Paste for the place
+- **Right-click** anywhere, in either Master Studio: Copy, Cut and Paste for the place
   clicked, then Command palette and About. In DNS Dig, select the name,
   right-click, **Cut**, then right-click **Server** and **Paste**.
 - **Theme menu**: switch between 13 themes, live. Tick *Classic Outlook Bar*
@@ -216,7 +223,7 @@ Things to try:
   palette, the menus, toasts, dialogs and App Manager's buttons all change,
   and the choice is remembered. Switch to a dark theme and the flat icons
   turn light.
-- **Showcase › Icons** (in both demos): choose *Flat icons*, then *Ruby*, then
+- **Showcase › Icons** (in both Master Studios): choose *Flat icons*, then *Ruby*, then
   *On: Dark*. Search for `security` or `call`, and click an icon to copy its
   id into your code.
 - **Dialogs menu**: Spectrum icons, the classic animated road signs, or the
@@ -225,9 +232,9 @@ Things to try:
 - **Window Icon menu**: aliens, skulls, a burger, a flying saucer…
 - **Admin › Meta Creator**: open `applets/disk-doctor.json`, press
   **Export App Deck…**, and make a Condensed Desktop Zip. Unzip it anywhere
-  and start `run.sh` or `run.bat`: Disk Doctor, with no demo and no Gradle.
+  and start `run.sh` or `run.bat`: Disk Doctor, with no need for Master Studio or Gradle.
 - **Explain with AI through OpenRouter**: set `OPENROUTER_API_KEY` (see
-  [Through OpenRouter](#through-openrouter)) and start a demo. In
+  [Through OpenRouter](#through-openrouter)) and start a Master Studio. In
   **Plugins › DNS Dig › AI explanation**, type `gemini` beside **Model**
   and pick one, then dig a name and press **Explain with AI**.
 - **Ctrl+Shift+P** or **F1**: the command palette. Type `fdark`,
@@ -332,27 +339,27 @@ Things to try:
   **Local**, inspect `github.com` as the desktop does. Switch to
   **In-browser** and paste a certificate instead. On **Signature Manager**'s
   **Keys** tab, Local lists your GPG keyring.
-- **Admin › Plugin Manager** (both demos): turn **D Server** off and watch it
+- **Admin › Plugin Manager** (both Master Studios): turn **D Server** off and watch it
   leave the bar, then turn it on again. Choose **OS Commander** to change its
   settings from there.
-- **Admin › Meta Creator** (both demos): **Open…** `applets/disk-doctor.json`,
+- **Admin › Meta Creator** (both Master Studios): **Open…** `applets/disk-doctor.json`,
   choose *Disks*, change its time limit, and look at the **File** tab. Save it
   under a new name, then **Test run** it.
 - **Disk Doctor**: another application altogether, made of the same plugins
   and described by [one file](#an-application-from-a-file-applets). Start it
   with `./gradlew :dframework-demo:run --args="--applet disk-doctor"`, or the
   same with `:dframework-fx-demo:run` for JavaFX.
-- **Web › DFramework Web** (both demos): once it's built (`cd web`, `npm ci`,
+- **Web › DFramework Web** (both Master Studios): once it's built (`cd web`, `npm ci`,
   `npm run build`), **Open DFramework Web** serves it on this computer and
-  opens it in your browser. Closing the demo stops it. Opened this way, its
+  opens it in your browser. Closing Master Studio stops it. Opened this way, its
   Cartridges can choose **Local**, which does the work on this computer
-  through the demo. See
+  through Master Studio. See
   [chapter 40](#41-dframework-web-the-dframework-look-in-a-browser).
 - **Help › About DFramework**: the library's version, also at the right of
   the status bar.
 
-**The JavaFX showcase.** `./gradlew :dframework-fx-demo:run` opens the JavaFX
-side, laid out like the Swing demo with an **Outlook bar** on the left.
+**Master Studio for JavaFX.** `./gradlew :dframework-fx-demo:run` opens the JavaFX
+side, laid out like the Swing Master Studio with an **Outlook bar** on the left.
 *Showcase* holds **Fields** (live themes, validated fields) and **Calls**
 (the same 300 calls in a searchable `DTableView`; try
 `printer -acme status:open`; double-click a call to open it, and the
@@ -368,7 +375,7 @@ and the **Meta Creator**.
 `go dig`, then `dracula`. *Theme › Classic Outlook Bar* gives the bar its
 Tracker 2 look, as in Swing, and *Theme › Icon Set* switches between the
 jewels, the flat icons and the classic GIFs. Each plugin is the same tool as in the Swing
-demo, and the two share its settings and history: a lookup run in one shows
+Master Studio, and the two share its settings and history: a lookup run in one shows
 up in the other's "Run this session" list.
 
 ---
@@ -846,7 +853,7 @@ search.onSearch(query -> System.out.println("Filter by " + query));
 search.setSearchDelay(javafx.util.Duration.millis(250));   // Duration.ZERO = every keystroke
 ```
 
-The JavaFX showcase's **Calls** screen shows the same 300 calls as the Swing
+The JavaFX Master Studio's **Calls** screen shows the same 300 calls as the Swing
 one, and DNS Dig's Answers tab uses a `DTablePane` in both toolkits.
 
 ### `DCommitGraph`: history as a graph
@@ -1041,7 +1048,7 @@ crumbs.pathProperty().addListener((o, was, now) -> {
 ```
 
 Earlier crumbs are `Hyperlink`s in the theme's link colour, and the current
-level is bold. In the JavaFX showcase the trail sits above the screens.
+level is bold. In the JavaFX Master Studio the trail sits above the screens.
 Double-click a call in **Calls** to add its crumb.
 
 ---
@@ -1135,7 +1142,7 @@ DCommandPalette.install(stage)                 // the menu bar's items, read eac
 
 ### The right-click menu: `DContextMenu`
 
-Right-click anywhere in either demo, in an App Deck, or in DFramework Web,
+Right-click anywhere in either Master Studio, in an App Deck, or in DFramework Web,
 and a menu opens for the place under the pointer:
 
 | Item | What it does | When it's off |
@@ -1359,7 +1366,7 @@ busy.run("Loading calls…", true,                  // true = Esc cancels
 Every method can be called from any thread. The overlay dims towards the
 theme's background, light or dark, and while it shows, clicks, scrolling,
 keys and focus can't reach the content. Tab from outside skips over it.
-Try it with **Refresh** on the JavaFX showcase's **Calls** screen.
+Try it with **Refresh** on the JavaFX Master Studio's **Calls** screen.
 
 ---
 
@@ -1409,7 +1416,7 @@ SplitPane layout = DCollapsiblePane.splitBelow(results, underTheHood);
 `splitBelow` gives the section all the height it would like if that leaves
 the main content at least half, and otherwise up to a third, as in Swing.
 For another share, use `Splits.detailsBelow(main, details, 0.4)`. All four
-JavaFX plugins use it for "Under the hood", and the JavaFX showcase's
+JavaFX plugins use it for "Under the hood", and the JavaFX Master Studio's
 **Your details** section remembers whether you left it open.
 
 ---
@@ -1675,7 +1682,7 @@ it came from, and how it's getting on:
 
 Turning a plugin off takes effect at once: it stops whatever it was doing and
 leaves the bar and the command palette. It stays off next time, and its
-settings are kept. The Swing and JavaFX demos share their plugins' settings, so
+settings are kept. The Swing and JavaFX Master Studios share their plugins' settings, so
 off in one is off in the other, the next time it starts.
 
 A plugin that says what settings it has can be set up here too, whether it's on
@@ -1765,7 +1772,7 @@ one:
 }
 ```
 
-Either demo runs it, given the file's full path:
+Either Master Studio runs it, given the file's full path:
 
 ```sh
 ./gradlew :dframework-demo:run --args="--applet /home/me/log-reader.json"
@@ -1789,7 +1796,7 @@ In JavaFX it's `FxApplet`, and `applet.stage().show()`. The file is the same.
 | `plugins` | The settings, by plugin id and then by name |
 
 - **The file says where things start.** What people choose for themselves wins,
-  and is saved for that applet only: other applets, and the demos, aren't
+  and is saved for that applet only: other applets, and the Master Studios, aren't
   affected.
 - **`fixed`** lists the settings people can't change. Those come from the file
   every time, whatever was saved, and the plugin shows them greyed.
@@ -1833,7 +1840,7 @@ public final class Swatch implements DPlugin {
 ### The Meta Creator: building an applet on screen
 
 The **Meta Creator** writes applet files for you. It's in the *Admin* group of
-both demos, beside the Plugin Manager.
+both Master Studios, beside the Plugin Manager.
 
 - **Start** with **New**, which gives an applet called *My applet* with one
   group, or **Open…** an applet file, such as `applets/disk-doctor.json`.
@@ -1857,15 +1864,15 @@ both demos, beside the Plugin Manager.
 - **The File tab** shows exactly what will be saved.
 - **Save** and **Save as…** check first, and ask before saving over a file.
 - **Run it** shows the two commands that run the saved file, one for each
-  demo, with **Copy**. **Test run** starts it in a window of its own; closing
+  Master Studio, with **Copy**. **Test run** starts it in a window of its own; closing
   that window leaves the Meta Creator open.
 
-The JavaFX theme is a list in the JavaFX demo and typed in the Swing one, and
-the other way round for the Swing theme. The other demo checks a typed name
+The JavaFX theme is a list in the JavaFX Master Studio and typed in the Swing one, and
+the other way round for the Swing theme. The other Master Studio checks a typed name
 when it runs the file.
 
 Plugins that are off in the Plugin Manager are still offered, marked *(off
-here)*: an applet starts its own copies, whatever the demo has turned off.
+here)*: an applet starts its own copies, whatever Master Studio has turned off.
 
 > **Saving drops comments.** A file saved by the Meta Creator has no `//`
 > comments, because they're lost when the file is read. When you open a file
@@ -1875,8 +1882,8 @@ here)*: an applet starts its own copies, whatever the demo has turned off.
 ### Export App Deck: handing an App Deck to someone else
 
 An App Deck (an applet file, such as `applets/disk-doctor.json`) normally
-needs a whole demo and Gradle to run. **Export App Deck…**, beside **Check**
-in both demos' Meta Creators, makes it into a zip that runs on its own.
+needs Master Studio and Gradle to run. **Export App Deck…**, beside **Check**
+in both Master Studios' Meta Creators, makes it into a zip that runs on its own.
 There are three kinds:
 
 | Kind | What's in it | The other computer needs |
@@ -1890,8 +1897,8 @@ There are three kinds:
 2. **Choose the toolkit**, for the desktop kinds: **Swing**, the usual
    choice, or **JavaFX**. A JavaFX export only runs on the kind of computer
    it was made on (Windows, Linux or macOS), because JavaFX's own jars are
-   made for one system. The Swing demo hasn't got JavaFX's jars, so make
-   JavaFX exports from the JavaFX demo. Both demos can make Swing ones.
+   made for one system. The Swing Master Studio hasn't got JavaFX's jars, so make
+   JavaFX exports from the JavaFX Master Studio. Both Master Studios can make Swing ones.
 3. **Include the assistant behind Explain** is off. Turned on, it adds
    `dframework-ai` and the Anthropic SDK, so Explain works on the other
    computer when `ANTHROPIC_API_KEY` or `OPENROUTER_API_KEY` is set there. It makes the export about
@@ -1936,7 +1943,7 @@ listing its Cartridges and every jar.
 A Cartridge built in Cartridge Builder goes in with the file it was made
 from, beside the App Deck's own (chapter 31, *In App Decks*).
 
-Every Cartridge can be exported, in every kind, from both demos. That
+Every Cartridge can be exported, in every kind, from both Master Studios. That
 includes Time in Java, whose Joda-Time library has no module description of
 its own: the export finds it by the name Java gives it, as Java does when
 the App Deck runs.
@@ -1994,8 +2001,8 @@ if (choice.isPresent()) {
 DNS Dig is both a real tool and a worked example of a plugin. It runs the
 standard `dig` command and explains what it's doing. It comes in two
 toolkits, which share their settings and audit history:
-- **Swing:** the `dframework-dig` module, in the Swing demo's Plugins group;
-- **JavaFX:** the `dframework-dig-fx` module, under *Plugins* in the JavaFX showcase.
+- **Swing:** the `dframework-dig` module, in the Swing Master Studio's Plugins group;
+- **JavaFX:** the `dframework-dig-fx` module, under *Plugins* in the JavaFX Master Studio.
 
 Both are drawn on top of `dframework-dig-core`, which holds everything that
 isn't the user interface.
@@ -2179,7 +2186,7 @@ repository and press **Open**. The browser finds the repository's top folder
 and shows the current branch. It remembers the last repository. The first
 time, it opens the repository containing the folder the application was
 started from. That works from any folder inside the repository, so starting
-the demo with `gradlew run` (which runs in `dframework-demo`) opens
+Master Studio with `gradlew run` (which runs in `dframework-demo`) opens
 DFramework itself. If that folder isn't in a repository, the box is left
 empty for you to choose one.
 
@@ -2393,7 +2400,7 @@ shows exactly which command each action runs.
 
 It comes for Swing (`dframework-apps`) and JavaFX (`dframework-apps-fx`).
 Both share one engine (`dframework-apps-core`) and one plugin id, so they
-share settings and audit history. In either demo, it's under
+share settings and audit history. In either Master Studio, it's under
 **Plugins › App Manager**.
 
 ### The apps
@@ -2461,7 +2468,7 @@ is lost.
   back.
 
 It also warns when quitting an app would close App Manager itself. That
-happens if you started the demo from a terminal and then quit the terminal,
+happens if you started Master Studio from a terminal and then quit the terminal,
 and it works however far down the tree App Manager is.
 
 ### Reset and Restore (Linux)
@@ -2602,7 +2609,7 @@ Server.
 
 It comes for Swing (`dframework-serve`) and JavaFX (`dframework-serve-fx`).
 Both share one engine (`dframework-serve-core`) and one plugin id, so they
-share settings and audit history. In either demo, it's under
+share settings and audit history. In either Master Studio, it's under
 **Plugins › D Server**.
 
 ### Serving a folder
@@ -2669,7 +2676,7 @@ forward with the app it belongs to selected.
 
 It comes for Swing (`dframework-ports`) and JavaFX (`dframework-ports-fx`).
 Both share one engine (`dframework-ports-core`) and one plugin id, so they
-share settings and audit history. In either demo, it's under
+share settings and audit history. In either Master Studio, it's under
 **Plugins › Port Watch**.
 
 ### The ports
@@ -2746,7 +2753,7 @@ wrong, it says what in plain words.
 
 It comes for Swing (`dframework-certs`) and JavaFX (`dframework-certs-fx`).
 Both share one engine (`dframework-certs-core`) and one plugin id, so they
-share settings and audit history. In either demo, it's under
+share settings and audit history. In either Master Studio, it's under
 **Plugins › Certificate Inspector**.
 
 ### Inspecting a server
@@ -2831,8 +2838,8 @@ Certificate Inspector**, with the same table and details. It has two modes:
   `.der` files (a chain or a bundle is fine). The browser reads them itself
   and uploads nothing. It reads them only: whether they're trusted isn't
   checked, and the page says so.
-- **Local:** when a demo opened the page (**Web › DFramework Web**), type a
-  server and press **Inspect**. The demo connects and checks the chain
+- **Local:** when a Master Studio opened the page (**Web › DFramework Web**), type a
+  server and press **Inspect**. Master Studio connects and checks the chain
   exactly as this chapter describes, and records it in the audit log.
 
 A web page can't open a connection to a server and read its certificates,
@@ -2861,7 +2868,7 @@ for administrator rights.
 
 It comes for Swing (`dframework-os`) and JavaFX (`dframework-os-fx`). Both
 share one engine (`dframework-os-core`) and one plugin id, so they share
-settings, history and the audit log. In either demo, it's under
+settings, history and the audit log. In either Master Studio, it's under
 **Plugins › OS Commander**. It has 48 operations for Linux, 31 for Windows
 and 10 for macOS. The macOS ones have
 only been tried on GitHub's computers.
@@ -3040,7 +3047,7 @@ lists the keys on this computer's GPG keyring.
 
 It comes for Swing (`dframework-sig`) and JavaFX (`dframework-sig-fx`). Both
 share one engine (`dframework-sig-core`) and one plugin id, so they share
-settings and audit history. In either demo, it's under
+settings and audit history. In either Master Studio, it's under
 **Plugins › Signature Manager**. Its icon, for now, is Erin's `shield`.
 
 It only checks. It never changes the files it reads, and it never changes
@@ -3190,7 +3197,7 @@ Manager**:
   Browsers only allow this on secure pages: from this computer (as **Web ›
   DFramework Web** serves it) or over https. On plain http from another
   computer, the tab says so, and the hash check still works.
-- **Keys:** with **Local** chosen, when a demo opened the page, the demo
+- **Keys:** with **Local** chosen, when a Master Studio opened the page, Master Studio
   lists your keyring as this chapter's Keys tab does, with a key for each
   public key and a padlock for each private key. Double-click a public key
   to see it as text. Private keys are never shown. **In-browser**, the tab
@@ -3217,7 +3224,7 @@ DFramework: that comes later.
 It comes for Swing (`dframework-connectors`) and JavaFX
 (`dframework-connectors-fx`). Both share one engine
 (`dframework-connectors-core`) and one plugin id, so they share settings and
-audit history. In either demo, it's under **Plugins › Connectors Demo**. Its
+audit history. In either Master Studio, it's under **Plugins › Connectors Demo**. Its
 icon, for now, is Erin's flat `database`. It works only on the desktop: in an
 App Deck on the web, it shows as a preview.
 
@@ -3425,7 +3432,7 @@ comments, subscribes or changes anything on Substack.
 It comes for Swing (`dframework-substack`) and JavaFX
 (`dframework-substack-fx`). Both share one engine
 (`dframework-substack-core`) and one plugin id, so they share settings and
-audit history. In either demo, it's under **Plugins › Substack RSS reader**.
+audit history. In either Master Studio, it's under **Plugins › Substack RSS reader**.
 Its icon, for now, is Erin's `notes`. It works only on the desktop: in an App
 Deck on the web, it shows as a preview.
 
@@ -3501,7 +3508,7 @@ list.posts().forEach(p -> System.out.println(p.title() + (p.partial() ? " (part)
 ## 30. The Knowledge Base
 
 The **Knowledge Base** is its own group on the Outlook bar, under its own
-heading in both demos. Each entry in it opens an article from the Image 7
+heading in both Master Studios. Each entry in it opens an article from the Image 7
 knowledge base, which Una, the knowledge-base custodian, writes and keeps in
 the repository `dalixinc/image7-knowledge-base`. It has three, listed by name:
 
@@ -3561,7 +3568,7 @@ java.contents().forEach(h -> System.out.println("  ".repeat(h.level() - 2) + h.p
 no code: drag widgets onto a page, wire them to a SQL query or a REST
 request, and try it straight away. Save it, and it's on the Outlook bar
 beside the others. It's in its own group, **Build**, on the Outlook bar of
-both demos. It comes for Swing (`dframework-builder`) and JavaFX
+both Master Studios. It comes for Swing (`dframework-builder`) and JavaFX
 (`dframework-builder-fx`) on an engine with no user interface
 (`dframework-builder-core`), which runs the connectors through Connectors
 Demo's own ([chapter 28](#28-the-connectors-demo-plugin)). The two builders
@@ -3717,19 +3724,19 @@ file each one was made from, and `run.sh --check` finds it.
   time it's needed. A Cartridge reading a database file of your own needs
   that file there, at the same place. One calling the sample API needs
   Connectors Demo in the App Deck too, to start it.
-- **Export from the demo of the toolkit you want.** The Swing demo makes
-  Swing exports of built Cartridges and the JavaFX demo JavaFX ones. A
-  Swing export made in the JavaFX demo stops and says the Cartridge has no
+- **Export from the Master Studio of the toolkit you want.** The Swing Master Studio makes
+  Swing exports of built Cartridges and the JavaFX Master Studio JavaFX ones. A
+  Swing export made in the JavaFX Master Studio stops and says the Cartridge has no
   Swing version there. A Condensed Web Zip goes ahead, and the Cartridge's
   place on the bar says the page doesn't know it.
 
-Built Cartridges are in both demos. DFramework Web doesn't run them yet.
+Built Cartridges are in both Master Studios. DFramework Web doesn't run them yet.
 
 ---
 
 ## 32. Special Relativity
 
-**Tutorials** is its own group on the Outlook bar, in both demos. Its first
+**Tutorials** is its own group on the Outlook bar, in both Master Studios. Its first
 entry, **Special Relativity**, is a visual tutorial of Einstein's special
 relativity: choose a speed, and see what it does to length and to time.
 
@@ -3802,7 +3809,7 @@ SpeedInput.read("80%").relativity();       // the same speed, from what's typed
 ## 33. Escape Velocity
 
 **Escape Velocity** is the second entry under **Tutorials**, after Special
-Relativity, in both demos and in DFramework Web. It shows that leaving a
+Relativity, in both Master Studios and in DFramework Web. It shows that leaving a
 planet is about the speed a rocket reaches, not about keeping its engines
 running. Once the engines stop, only gravity acts on the rocket. If it has
 reached escape velocity, it keeps going away and never falls back; if it's
@@ -3888,7 +3895,7 @@ EscapeSpeedInput.read("11.2 km/s").launch(Planet.MOON);   // from what's typed
 ## 34. Spring and Spring Boot
 
 **Spring and Spring Boot** is the third entry under **Tutorials**, after
-Escape Velocity, in both demos and in DFramework Web. It's a picture you
+Escape Velocity, in both Master Studios and in DFramework Web. It's a picture you
 step through, of what Spring, Spring Boot and Spring Cloud Data Flow do and
 how a request or a piece of data moves through their parts.
 
@@ -3968,7 +3975,7 @@ System.out.println(SpringTour.part("task").steps().size());     // 8
 ## 35. Orbits
 
 **Orbits** is the fourth entry under **Tutorials**, after Spring and Spring
-Boot, in both demos and in DFramework Web. It follows Escape Velocity, which
+Boot, in both Master Studios and in DFramework Web. It follows Escape Velocity, which
 showed the speed needed to leave a planet, and shows that an orbit is
 falling around a planet. Once the engines stop, the rocket is always falling
 towards the planet, but it's also moving sideways fast enough that the
@@ -4076,7 +4083,7 @@ OrbitHeightInput.read("35,786 km").metres();   // a height, from what's typed
 ## 36. General Relativity
 
 **General Relativity** is the fifth entry under **Tutorials**, after Orbits,
-in both demos and in DFramework Web. It follows Special Relativity, which
+in both Master Studios and in DFramework Web. It follows Special Relativity, which
 left gravity out, and Orbits, which showed an orbit as falling around a
 planet. Its point is that gravity is the curving of space and time by mass
 and energy, and that anything falling freely, a dropped ball or a planet in
@@ -4179,7 +4186,7 @@ GravityRayInput.read("2,5 Sun radii").sunRadii();           // a distance, from 
 ## 37. How a Processor Works
 
 **How a Processor Works** is the sixth entry under **Tutorials**, after
-General Relativity, in both demos and in DFramework Web. Its point is that a
+General Relativity, in both Master Studios and in DFramework Web. Its point is that a
 processor carries out a program one instruction at a time, and that every
 instruction goes through the same cycle: fetch, decode, execute. Then the
 program counter moves on to the next instruction, unless the instruction was
@@ -4293,16 +4300,16 @@ System.out.println(place.step().says());                  // "Fetch: the program
 
 **Tracker Three** is a call tracker for a support desk, rebuilt in Java from
 **Tracker Two**, a Visual Basic 6 program. It's an App Deck that runs as its
-own application, in Swing or JavaFX, not a screen in the demo:
+own application, in Swing or JavaFX, not a screen in Master Studio:
 
 ```bash
 ./gradlew :dframework-tracker:run      # Swing
 ./gradlew :dframework-tracker-fx:run   # JavaFX
 ```
 
-Both demos can start it too: **App Decks › Tracker Three › Open Tracker
+Both Master Studios can start it too: **App Decks › Tracker Three › Open Tracker
 Three** runs it in its own window and its own process, so closing it never
-closes the demo, and its screens stay off the demo's bar. **Open in browser**,
+closes Master Studio, and its screens stay off Master Studio's bar. **Open in browser**,
 beside it, starts the web version (below).
 
 It opens with a splash showing the Image 7 Synthetics logo while it opens its
@@ -4359,7 +4366,7 @@ To try it on this computer:
 
 1. Build the browser version once: in `web`, run `npm ci`, then
    `npm run build` (see `web/README.md`).
-2. In either demo, **App Decks › Tracker Three › Open in browser**. Or, from
+2. In either Master Studio, **App Decks › Tracker Three › Open in browser**. Or, from
    the top folder: `./gradlew :dframework-tracker-web:run --args="--open"`.
 
 Your browser opens at <http://localhost:8200/>. Log in as on the desktop: the
@@ -4474,8 +4481,8 @@ JLabel about = new JLabel(DFramework.nameAndVersion());   // "DFramework 4.4.25"
 
 The build stamps the version from `gradle.properties` into the jar, so it
 always matches the library in use. It's also in the jar manifest as
-`Implementation-Version`. Both demos show it at the right of their status bars
-and in **Help › About DFramework** (the Swing demo also in **Admin › About
+`Implementation-Version`. Both Master Studios show it at the right of their status bars
+and in **Help › About DFramework** (the Swing Master Studio also in **Admin › About
 DFramework**). When running from sources that haven't
 been through the build, it reads `development`.
 
@@ -4533,7 +4540,7 @@ SwingIcons.onChange(() -> saveButton.setIcon(SwingIcons.small("save", 16).orElse
 toolkit's own thread. The plugin hosts, the command palette, toasts,
 `MessageIcons.Style.SPECTRUM` and App Manager already use it.
 
-To find an icon, open **Showcase › Icons** in either demo and search. Click the
+To find an icon, open **Showcase › Icons** in either Master Studio and search. Click the
 one you want to copy its id. The same list is there for your code:
 
 ```java
@@ -4550,7 +4557,7 @@ what each icon is for.
 
 ## 41. DFramework Web: the dframework look in a browser
 
-DFramework Web is a sibling of the two demos that runs in a web browser. It's
+DFramework Web is a sibling of the two Master Studios that runs in a web browser. It's
 in the repository's `web/` folder, built with React and TypeScript, using
 Vite. It has the same Outlook bar, breadcrumbs, command palette, light and
 dark themes and toasts, with Erin's Spectrum icons.
@@ -4558,7 +4565,7 @@ dark themes and toasts, with Erin's Spectrum icons.
 Its working Cartridges (plugins) are DNS Dig, Signature Manager and
 Certificate Inspector, and the two tutorials, Special Relativity and Escape
 Velocity, work in full. Each works in the browser on any web server, and
-some can do more on this computer when a demo serves the page: see
+some can do more on this computer when a Master Studio serves the page: see
 [Local and In-browser](#local-and-in-browser).
 
 | On the bar | Screen | What it shows |
@@ -4575,7 +4582,7 @@ some can do more on this computer when a demo serves the page: see
 | | Orbits | The desktop's tutorial: the planet, the height and sideways speed, both speeds, the path round the planet, the height graph and How it works |
 | | General Relativity | The desktop's tutorial: the four parts, each keeping its place, the lift, the mass, the starlight and the clocks, both pictures for each, and How it works |
 | | How a Processor Works | The desktop's tutorial: the whole program or one instruction, the picture to step through stage by stage, and How it works |
-| App Decks | Disk Doctor | `applets/disk-doctor.json`, the same file the demos run, read-only, with sample data |
+| App Decks | Disk Doctor | `applets/disk-doctor.json`, the same file the Master Studios run, read-only, with sample data |
 
 ### Build it
 
@@ -4594,10 +4601,10 @@ else, it says it can't find a lock file.
 
 ### Open it
 
-- **From a demo:** choose **Web › DFramework Web**, then **Open DFramework
-  Web**. The demo serves `web/dist` at `http://127.0.0.1:8100/`, for this
+- **From a Master Studio:** choose **Web › DFramework Web**, then **Open DFramework
+  Web**. Master Studio serves `web/dist` at `http://127.0.0.1:8100/`, for this
   computer only, and opens your browser. **Copy address** and **Stop** work
-  while it's served, and closing the demo stops it. If the screen says the
+  while it's served, and closing Master Studio stops it. If the screen says the
   app isn't built yet, run the two commands above and press **Look again**.
   If it was built before the latest changes, after a `git pull` say, the
   screen says so: the page would be the old version. That includes a change
@@ -4613,14 +4620,14 @@ else, it says it can't find a lock file.
 ### Using it
 
 - **The command palette** opens with <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>
-  or <kbd>F1</kbd>, as in the demos, or <kbd>Ctrl</kbd>+<kbd>K</kbd>
+  or <kbd>F1</kbd>, as in the Master Studios, or <kbd>Ctrl</kbd>+<kbd>K</kbd>
   (<kbd>Cmd</kbd>+<kbd>K</kbd> on a Mac). It ranks commands the same way.
 - **The theme** starts as your browser's light or dark setting. The theme,
   the icon set and the breadcrumbs switch are remembered by the browser,
-  separately for each address, which is why the demos always use port 8100.
+  separately for each address, which is why the Master Studios always use port 8100.
 - **Each screen has an address** after the `#`, such as `#/icons`, so a
   reload or a bookmark comes back to it.
-- **The right-click menu** has the same items as in the demos: Copy, Cut,
+- **The right-click menu** has the same items as in the Master Studios: Copy, Cut,
   Paste, Select all, Command palette and About DFramework, which goes to
   the Welcome screen, with the version. In an exported App Deck, About is
   the Admin group's *About DFramework*, and greyed out if the export left
@@ -4644,13 +4651,13 @@ else, it says it can't find a lock file.
 
 Each working Cartridge has a choice above its form:
 
-| Cartridge | In-browser (any server) | Local (opened from a demo) |
+| Cartridge | In-browser (any server) | Local (opened from a Master Studio) |
 |---|---|---|
 | DNS Dig | **Online dig**: asks Cloudflare or Google over HTTPS | **Local dig**: runs this computer's `dig` |
 | Signature Manager | Hash and GPG checks, done by the browser | The same checks, and the Keys tab lists your GPG keyring |
 | Certificate Inspector | Reads certificates you paste or choose | Inspects a server's chain, checked against Java's trusted roots |
 
-**Local** is there when a demo serves the page (**Web › DFramework Web**).
+**Local** is there when a Master Studio serves the page (**Web › DFramework Web**).
 Anywhere else, such as the D Server plugin, Nginx or GitHub Pages, it's
 turned off, with the reason beside it. It's the choice a Cartridge starts
 with when it's there, and each Cartridge remembers the one you make.
@@ -4663,7 +4670,7 @@ address on the server that gave it the page, `dframework-api/status`, once,
 and that answer says what Local can do. On a plain web server nothing
 answers there, and that's all.
 
-**Why Local is safe.** The demos answer that address with a small service
+**Why Local is safe.** The Master Studios answer that address with a small service
 of their own, beside the page:
 - it answers only this computer, and only DFramework Web itself, so other
   websites can't use it;
@@ -4697,7 +4704,7 @@ If `app-deck.json` is there but can't be read, the page says what's wrong
 with it. Without it, the page is the usual DFramework Web.
 
 DNS Dig, Signature Manager and Certificate Inspector work live in an
-exported App Deck, In-browser on any server. Served by a demo, they offer
+exported App Deck, In-browser on any server. Served by a Master Studio, they offer
 Local as well.
 
 ### Tests

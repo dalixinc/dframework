@@ -28,7 +28,7 @@ export interface Bridge {
 export const NO_BRIDGE: Bridge = { here: false, localDig: false, digFound: false, certs: false, sigKeys: false, gpgFound: false };
 
 /** The reason Local can't be chosen, when there's no bridge. */
-export const NO_LOCAL = 'Local is available when DFramework Web is opened from a desktop demo (Web › DFramework Web).';
+export const NO_LOCAL = 'Local is available when DFramework Web is opened from Master Studio (Web › DFramework Web).';
 
 /** Asks the bridge what it offers. Never throws. */
 export async function askBridge(fetcher: typeof fetch = fetch): Promise<Bridge> {

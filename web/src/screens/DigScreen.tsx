@@ -219,7 +219,7 @@ export function DigScreen({ icons }: ScreenProps) {
         <span className="muted dig-source-note">
           {online
             ? `Online dig sends the name you look up to ${service.label} over HTTPS, from this browser.`
-            : "Local dig runs this computer's dig, through the desktop demo that opened this page."}
+            : "Local dig runs this computer's dig, through the Master Studio that opened this page."}
         </span>
       </fieldset>
       {localReason !== null && local.kind !== 'checking' && (

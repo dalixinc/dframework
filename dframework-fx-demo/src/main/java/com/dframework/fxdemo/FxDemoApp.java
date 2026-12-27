@@ -108,7 +108,7 @@ public final class FxDemoApp extends Application {
         root.setBottom(statusBar());
 
         DStage stage = DStage.builder()
-                .title("DFramework for JavaFX")
+                .title("Master Studio for JavaFX")
                 .icon(DFramework.appIcon())   // shared with the Swing library
                 .content(root)
                 .size(820, 560)

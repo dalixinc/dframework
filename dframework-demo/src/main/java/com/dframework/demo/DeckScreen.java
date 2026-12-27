@@ -42,7 +42,7 @@ final class DeckScreen extends JPanel {
 
     static final String TRACKER_THREE_INTRO = "Tracker Two, the Visual Basic 6 call tracker, rebuilt in Java as an "
             + "App Deck that runs on its own: a splash, a login, then Logging, Reports and Admin, showing only what "
-            + "each user's access level allows. It opens in its own window and carries on if this demo closes. "
+            + "each user's access level allows. It opens in its own window and carries on if Master Studio closes. "
             + "Log in as alex (Super User), jordan, priya or tom; the first time, each chooses a password. "
             + "Open in browser starts the web version: the same screens, bar and database, served on this computer "
             + "and opened in your browser.";
@@ -93,14 +93,14 @@ final class DeckScreen extends JPanel {
         Optional<String> classPath = deck.classPath(DemoApp.class);
         open.setEnabled(classPath.isPresent());
         String said = classPath.map(path -> "Under the hood: " + String.join(" ", deck.command("…")))
-                .orElse(deck.name() + " isn't installed with this demo. Run the demo with ./gradlew "
+                .orElse(deck.name() + " isn't installed with this Master Studio. Run it with ./gradlew "
                         + ":dframework-demo:run, or from its download, which has a " + deck.id() + " folder.");
         if (web != null) {
             browser.addActionListener(e -> startWeb());
             Optional<String> webPath = web.classPath(DemoApp.class);
             browser.setEnabled(webPath.isPresent());
             said += webPath.map(path -> " For the browser: " + String.join(" ", web.command("…", WEB_ARGS)))
-                    .orElse(" " + web.name() + " isn't installed with this demo: its download has a " + web.id()
+                    .orElse(" " + web.name() + " isn't installed with this Master Studio: its download has a " + web.id()
                             + " folder.");
         }
         status.setText(said);

@@ -35,7 +35,7 @@ build (`UserGuideExamplesTest`), so they can't drift from the API.
 |---|---|
 | `dframework-core` | The toolkit-neutral logic both libraries share (`com.dframework.core`): validators, input filters, the audit log, command running, the AI assistant API, Export App Deck, and Erin's icon packs |
 | `dframework-swing` | The Swing library (`com.dframework.swing`), built on core |
-| `dframework-demo` | Showcase app: Outlook-bar navigation, live theme switcher, validated fields |
+| `dframework-demo` | **Master Studio**, the workshop where DFramework is shown, tried and built on: Outlook-bar navigation, live theme switcher, validated fields |
 | `dframework-dig-core` | DNS Dig's engine, with no user interface: the command line, input rules, the output parser and what it reports |
 | `dframework-dig` | **DNS Dig**, a plugin for Swing: run `dig` lookups and see exactly what runs |
 | `dframework-dig-fx` | **DNS Dig** for JavaFX: the same tool, settings and audit history as the Swing plugin |
@@ -43,11 +43,11 @@ build (`UserGuideExamplesTest`), so they can't drift from the API.
 | `dframework-git` | **Git Browser**, a plugin for Swing: explore a repository read-only, with a drawn commit graph and git's raw objects, and see exactly what runs |
 | `dframework-git-fx` | **Git Browser** for JavaFX: the same tool, settings and audit history as the Swing plugin |
 | `dframework-fx` | **DFramework for JavaFX** (early): `DStage`, live AtlantaFX themes, a `DTextField` sharing core's `Validator` and `InputFilter` with Swing, `DToast`, `DToggleSwitch`, `DCollapsiblePane`, a `DBusyPane` overlay for background work, a searchable `DTableView`/`DTablePane`, the `DCommandPalette`, the `DOutlookBar` and `DBreadcrumbBar`, a `DCommitGraph`, plugin hosting and the tool panes (`FxCommandPane`, `FxExplainPane`) |
-| `dframework-fx-demo` | The JavaFX showcase, a modular app (`./gradlew :dframework-fx-demo:run`): an Outlook bar with validated fields, a searchable call log, a gallery of every icon, and every JavaFX plugin it finds |
+| `dframework-fx-demo` | **Master Studio for JavaFX**, a modular app (`./gradlew :dframework-fx-demo:run`): an Outlook bar with validated fields, a searchable call log, a gallery of every icon, and every JavaFX plugin it finds |
 | `dframework-apps-core` | App Manager's engine (Linux and Windows), with no user interface: which apps and services you're running, and the commands that quit, restart, reset or restore them |
 | `dframework-apps` | **App Manager**, a plugin for Swing, like Windows 11's *Settings › Apps*: quit, force quit, restart or reset a misbehaving app, and restart the services behind sound and the clipboard |
 | `dframework-apps-fx` | **App Manager** for JavaFX: the same tool, settings and audit history as the Swing plugin |
-| `dframework-web-api` | DFramework Web's local API, with no user interface, for the demos to serve on this computer only: Local dig, a server's certificate chain and the GPG keyring's list, each run with its Cartridge's own engine |
+| `dframework-web-api` | DFramework Web's local API, with no user interface, for the Master Studios to serve on this computer only: Local dig, a server's certificate chain and the GPG keyring's list, each run with its Cartridge's own engine |
 | `dframework-serve-core` | The D Server's engine, with no user interface: serves a folder with the JDK's own file server and reports each request |
 | `dframework-serve` | **The D Server**, a plugin for Swing: serve a folder over HTTP, watch the requests arrive, and see the `jwebserver` command that does the same |
 | `dframework-serve-fx` | **The D Server** for JavaFX: the same tool, settings and audit history as the Swing plugin |
@@ -93,7 +93,7 @@ build (`UserGuideExamplesTest`), so they can't drift from the API.
 | `dframework-tracker-core` | Tracker Three's engine, with no user interface: Tracker Two's call tracker rebuilt from its Visual Basic 6 source. The 19 screens as pages either toolkit draws, the access levels, the SQLite database behind one connector, the sample data, password hashes, Java Preferences for settings, and seven JasperReports reports |
 | `dframework-tracker` | **Tracker Three** for Swing, a standalone App Deck: the splash, the login, then the Logging, Reports and Admin groups, each item a Cartridge, showing only what the user's access level allows (`TrackerThreeApp`) |
 | `dframework-tracker-fx` | **Tracker Three** for JavaFX: the same App Deck (`TrackerThreeFx`) |
-| `dframework-tracker-web` | **Tracker Three** for the web: a server on the JDK's own HTTP server that keeps each browser's screens (the same pages, bar, database and hashed passwords) and serves the browser version built from `web/tracker/index.html`. It runs on its own, to deploy to a server (`tracker-three-web-VERSION.zip`), and both demos start it with **Open in browser** |
+| `dframework-tracker-web` | **Tracker Three** for the web: a server on the JDK's own HTTP server that keeps each browser's screens (the same pages, bar, database and hashed passwords) and serves the browser version built from `web/tracker/index.html`. It runs on its own, to deploy to a server (`tracker-three-web-VERSION.zip`), and both Master Studios start it with **Open in browser** |
 | `dframework-builder-core` | Cartridge Builder's engine, with no user interface: a built Cartridge's design, its JSON file, the checks on it, and running its SQL and REST connectors through Connectors Demo's engine |
 | `dframework-builder` | **Cartridge Builder** for Swing: drag DFramework's widgets onto a page, wire them to a SQL query or a REST request, try it, and save it as a file, in its own group, *Build*, on the Outlook bar; each Cartridge saved is on the bar too |
 | `dframework-builder-fx` | **Cartridge Builder** for JavaFX: the same builder, files and checks, and each Cartridge saved is on the JavaFX bar too |
@@ -106,7 +106,7 @@ build (`UserGuideExamplesTest`), so they can't drift from the API.
 JavaFX has begun: a spike (`dframework-fx`) proved the build, themes, shared
 validation and packaging on JavaFX 21 LTS, and the shared logic now lives in
 `dframework-core`, which uses neither toolkit. All three plugins have been
-ported: DNS Dig, the Git Browser and Time in Java run in the JavaFX showcase,
+ported: DNS Dig, the Git Browser and Time in Java run in the JavaFX Master Studio,
 each sharing its engine, settings and audit history with its Swing version.
 App Manager, the D Server, Port Watch, the Certificate Inspector, OS Commander, Signature Manager, Connectors Demo and Substack RSS reader, the fourth to eleventh, were built for both toolkits from the start, and so were the Knowledge Base and the six Tutorials. JavaFX also has its own searchable
 table, `DTableView`, filtering with the same syntax as `DTable`. The plan and
@@ -329,7 +329,7 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   JSON file, which puts it on the Outlook bar beside the others, in the group
   and with the icon it names. What's typed is sent to the database as a
   value, never written into the SQL, and a key is read from an environment
-  variable, never kept in the file. It's in both demos, and the two read the
+  variable, never kept in the file. It's in both Master Studios, and the two read the
   same files, so a Cartridge built in either runs in both.
   **Special Relativity**, in its own group, *Tutorials*, is a visual
   tutorial of Einstein's special relativity. Type a speed, as a fraction of
@@ -399,7 +399,7 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   `./gradlew :dframework-tracker:run`; the map of the old program is in
   [docs/tracker-three/MAP.md](docs/tracker-three/MAP.md). It runs in a
   browser too, with the same screens, bar and database: **App Decks ›
-  Tracker Three › Open in browser** in either demo, or on a server of its
+  Tracker Three › Open in browser** in either Master Studio, or on a server of its
   own ([docs/tracker-three/WEB.md](docs/tracker-three/WEB.md)).
   **The Plugin Manager** (`DPluginManager`, `FxPluginManager`) lists what's
   installed, with versions, turns plugins on and off while the application
@@ -410,7 +410,7 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   [Disk Doctor](applets/disk-doctor.json) is one. **The Meta Creator**
   (`DMetaCreator`, `FxMetaCreator`) builds them on screen, checks them with the
   same rules, and saves the file. Its **Export App Deck…** hands one to
-  someone else as a zip that runs without the demos or Gradle: a Condensed
+  someone else as a zip that runs without the Master Studios or Gradle: a Condensed
   Desktop Zip (only the jars it uses, for Java 21), a Self-Contained Native
   Zip (its own trimmed Java, by jlink and jpackage), or a Condensed Web Zip
   (DFramework Web opening straight into it).
@@ -453,22 +453,22 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   buttons, toasts and dialogs. Ask by id (`SwingIcons.small("save", 16)`)
   and get the right one for the theme, sharp on HiDPI screens. One setting
   switches the whole app between jewels, flat icons and the classic GIFs,
-  and plugins name theirs with `iconId()`. Both demos have it under
+  and plugins name theirs with `iconId()`. Both Master Studios have it under
   *Theme › Icon Set*.
 - **`DFramework.version()`**: the library's version, stamped by the build
-  from `gradle.properties` (now 4.4.29). Both demos show it at the right of
+  from `gradle.properties` (now 4.4.29). Both Master Studios show it at the right of
   the status bar, and so does DFramework Web's and in *Help › About DFramework*.
 
 ## DFramework Web
 
-`web/` holds **DFramework Web**, a sibling of the demos that runs in a
+`web/` holds **DFramework Web**, a sibling of the Master Studios that runs in a
 browser. It has the Outlook bar, breadcrumbs, command palette, light and dark
 themes, toasts and Erin's Spectrum icons, with Disk Doctor read from the same
-applet file the demos use, and three live Cartridges: DNS Dig, Signature
+applet file the Master Studios use, and three live Cartridges: DNS Dig, Signature
 Manager (hash and GPG signature checks, done in the browser, uploading
 nothing) and Certificate Inspector (reading certificates in the browser).
-Opened from a demo, each can choose **Local** too, which does the work on
-this computer through the demo: `dig`, inspecting a server, and listing your
+Opened from a Master Studio, each can choose **Local** too, which does the work on
+this computer through Master Studio: `dig`, inspecting a server, and listing your
 GPG keyring.
 
 It needs [Node.js](https://nodejs.org/) 24 or 26 (long-term support; not 25). From the top folder:
@@ -480,7 +480,7 @@ npm test          # 280 tests
 npm run build     # makes web/dist, plain files any web server can serve
 ```
 
-Then, in either demo, **Web › DFramework Web › Open DFramework Web** serves
+Then, in either Master Studio, **Web › DFramework Web › Open DFramework Web** serves
 `web/dist` on this computer and opens your browser. `npm run dev` is the
 quick way while changing it. See [`web/README.md`](web/README.md) and the
 User Guide's [chapter 40](docs/USER_GUIDE.md#40-dframework-web-the-dframework-look-in-a-browser).
@@ -491,8 +491,8 @@ Requires JDK 21 (`JAVA_HOME` must point at it).
 
 ```sh
 ./gradlew build                      # compile, test, javadoc
-./gradlew :dframework-demo:run       # launch the showcase
-./gradlew :dframework-fx-demo:run    # launch the JavaFX showcase
+./gradlew :dframework-demo:run       # launch Master Studio
+./gradlew :dframework-fx-demo:run    # launch Master Studio for JavaFX
 ./gradlew :dframework-demo:run --args="--applet disk-doctor"   # an application made from one file
 ```
 
@@ -501,13 +501,13 @@ Requires JDK 21 (`JAVA_HOME` must point at it).
 GitHub runs the same build on Linux, Windows and macOS for every pull
 request, and checks DFramework Web when `web/` changes. The Technical Manual's
 [Checks on GitHub](docs/TECHNICAL_MANUAL.md#checks-on-github) says how to
-read it. Pushing a version tag, such as `v4.4.0`, puts the jars and demos you can
+read it. Pushing a version tag, such as `v4.4.0`, puts the jars and Master Studios you can
 run in a draft release: see [Releases](docs/TECHNICAL_MANUAL.md#releases).
 
 ## Third-party look and feels
 
 [Kunststoff](http://www.incors.org/) (2004) isn't on Maven Central, so it is
-vendored in `libs/` and added to the demo's runtime classpath. To use it in
+vendored in `libs/` and added to Master Studio's runtime classpath. To use it in
 your own app, put `libs/kunststoff.jar` on the classpath; `DTheme.KUNSTSTOFF`
 becomes available automatically.
 

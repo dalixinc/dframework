@@ -256,7 +256,7 @@ private static void createAndShow() {
     // ... builds the Outlook bar, breadcrumbs, screens and status bar as nested JPanels ...
 
     DFrame frame = DFrame.builder()
-            .title("DFramework Demo")                 // the title bar text
+            .title("Master Studio")                   // the title bar text
             .icon(ICONS + "alien10.gif")
             .closeAction(CloseAction.CONFIRM_EXIT)    // ask "Are you sure?" before closing
             .lafDecorated(true)                       // let the look and feel draw the title bar
@@ -297,7 +297,7 @@ public final class FxDemoApp extends Application {     // a JavaFX app is a subc
         root.setBottom(statusBar());
 
         DStage stage = DStage.builder()
-                .title("DFramework for JavaFX")
+                .title("Master Studio for JavaFX")
                 .icon(DFramework.appIcon())           // shared with the Swing library
                 .content(root)                        // the builder puts this root into a new Scene
                 .size(820, 560)
@@ -390,7 +390,7 @@ In a Terminator terminal on the Zorin VM, in your dframework clone:
 ### Part C. Change the JavaFX window
 
 9. Open `dframework-fx-demo/src/main/java/com/dframework/fxdemo/FxDemoApp.java` in your editor.
-10. Find the `DStage.builder()` call in `start`. Change `.title("DFramework for JavaFX")` to `.title("Dale's JavaFX lesson 1")`, and change `.size(820, 560)` to `.size(1000, 700)`.
+10. Find the `DStage.builder()` call in `start`. Change `.title("Master Studio for JavaFX")` to `.title("Dale's JavaFX lesson 1")`, and change `.size(820, 560)` to `.size(1000, 700)`.
 11. Close the JavaFX showcase if it is still open, then run `./gradlew :dframework-fx-demo:run` again. Gradle rebuilds only what changed.
 12. Look at the title bar.
 

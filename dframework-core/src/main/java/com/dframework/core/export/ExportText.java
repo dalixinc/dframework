@@ -6,7 +6,7 @@ import java.util.Optional;
 public final class ExportText {
 
     public static final String BUTTON = "Export App Deck…";
-    public static final String BUTTON_TIP = "Make a zip of this App Deck that runs on its own, without the demo or Gradle";
+    public static final String BUTTON_TIP = "Make a zip of this App Deck that runs on its own, without Master Studio or Gradle";
     public static final String TITLE = "Export App Deck";
     public static final String KIND = "What kind of export";
     public static final String TOOLKIT = "Toolkit";
@@ -33,7 +33,7 @@ public final class ExportText {
 
     /** What's said at the top: what will be exported. */
     public static String intro(String name) {
-        return "Make \"" + name + "\" into a zip that runs on its own, without the demo or Gradle.";
+        return "Make \"" + name + "\" into a zip that runs on its own, without Master Studio or Gradle.";
     }
 
     /** Asks before replacing a zip. */
