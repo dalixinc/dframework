@@ -520,8 +520,9 @@ run in a draft release: see [Releases](docs/TECHNICAL_MANUAL.md#releases).
 ## Third-party look and feels
 
 [Kunststoff](http://www.incors.org/) (2004) isn't on Maven Central, so it is
-vendored in `libs/` and added to Master Studio's runtime classpath. To use it in
-your own app, put `libs/kunststoff.jar` on the classpath; `DTheme.KUNSTSTOFF`
+vendored in `libs/` and added to the runtime classpath of Master Studio, Tracker
+Three and DScribbler for Swing. A Swing App Deck exported from Master Studio has
+it too. To use it in your own app, put `libs/kunststoff.jar` on the classpath; `DTheme.KUNSTSTOFF`
 becomes available automatically.
 
 ## History

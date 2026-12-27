@@ -92,6 +92,16 @@ describe('DScribbler', () => {
     expect(await screen.findByText('Saved')).toBeTruthy();
   });
 
+  it('switches between light and dark, and remembers it', async () => {
+    const { api } = server();
+    const { unmount } = render(<DScribblerApp api={api} />);
+    fireEvent.click(await screen.findByRole('switch', { name: 'Dark' }));
+    expect(document.documentElement.dataset.theme).toBe('dark');
+    unmount();
+    render(<DScribblerApp api={api} />);
+    expect((await screen.findByRole('switch', { name: 'Dark' })).getAttribute('aria-checked')).toBe('true');
+  });
+
   it('saves before it opens another page', async () => {
     const { api, pages } = server();
     render(<DScribblerApp api={api} />);

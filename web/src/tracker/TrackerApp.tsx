@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { NO_ICONS, barIconSize, barIconUrl, flatUrl, loadCatalogue, type IconCatalogue } from '../core/icons';
 import { loadPrefs, savePrefs, type Prefs } from '../core/prefs';
 import { OutlookBar } from '../shell/OutlookBar';
+import { Switch } from '../shell/Switch';
 import { useToast } from '../shell/Toasts';
 import { findItem, groupOf, type BarGroup } from '../shell/bar';
 import { LAST_NAME_KEY, type BarInfo, type Info, type PageInfo, type TrackerApi } from './api';
@@ -106,6 +107,9 @@ export function TrackerApp({ api, splashMillis = SPLASH_MILLIS, fetchText = fetc
   if (!info.loggedIn) {
     return (
       <div className="tracker-login">
+        <div className="tracker-login-theme">
+          <Switch label="Dark" on={dark} onChange={(on) => setPrefs({ theme: on ? 'dark' : 'light' })} />
+        </div>
         <div className="tracker-login-box">
           <img className="tracker-logo" src={api.logoUrl} alt="Image 7 Synthetics" width={260} />
           <PageView api={api} screen="login" extra={{ lastName: lastName() }} onAnswer={(page) => {
@@ -225,9 +229,7 @@ function Deck({ api, info, bar, prefs, setPrefs, dark, catalogue, onLoggedOut }:
         <img src={UP + flatUrl('tracker', dark)} width={20} height={20} alt="" />
         <span className="app-name">{info.title ?? 'Tracker Three'}</span>
         <div className="header-choices">
-          <button type="button" onClick={() => setPrefs({ theme: dark ? 'light' : 'dark' })}>
-            {dark ? 'Light theme' : 'Dark theme'}
-          </button>
+          <Switch label="Dark" on={dark} onChange={(on) => setPrefs({ theme: on ? 'dark' : 'light' })} />
           <button type="button" onClick={() => setAbout(true)}>About Tracker Three</button>
           <button type="button" onClick={() => void logOut()}>Log out</button>
         </div>

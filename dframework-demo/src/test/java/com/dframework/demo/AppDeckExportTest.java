@@ -108,6 +108,7 @@ class AppDeckExportTest {
             assertThat(jars).anyMatch(jar -> jar.startsWith("dframework-core-"))
                     .anyMatch(jar -> jar.startsWith("dframework-swing-"))
                     .anyMatch(jar -> jar.startsWith("flatlaf-"))
+                    .anyMatch(jar -> jar.startsWith("kunststoff"))   // for its Theme menu
                     .anyMatch(jar -> jar.startsWith("dframework-os-core-"))
                     .anyMatch(jar -> jar.startsWith("dframework-os-") && !jar.contains("core"))
                     .anyMatch(jar -> jar.startsWith("dframework-apps-core-"))
@@ -115,7 +116,7 @@ class AppDeckExportTest {
             assertThat(jars).as("only what Disk Doctor uses").noneMatch(jar -> jar.startsWith("dframework-dig")
                     || jar.startsWith("dframework-git") || jar.startsWith("dframework-time") || jar.startsWith("dframework-serve")
                     || jar.startsWith("dframework-web-api") || jar.startsWith("dframework-demo") || jar.startsWith("dframework-ai")
-                    || jar.startsWith("anthropic") || jar.startsWith("kunststoff") || jar.startsWith("junit")
+                    || jar.startsWith("anthropic") || jar.startsWith("junit")
                     || jar.startsWith("javafx") || jar.startsWith("joda"));
             assertThat(Files.readString(top.resolve("CONTENTS.txt"))).contains("Disk Doctor", "com.dframework.os",
                     "com.dframework.apps", "Assistant behind Explain: not included", "java.desktop");
