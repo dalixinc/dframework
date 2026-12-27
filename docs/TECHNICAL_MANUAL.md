@@ -526,7 +526,10 @@ third-party dependencies, so the Kunststoff problem doesn't arise there.
   doesn't hide on Windows, with Master Studio's old Tracker 2 group removed,
   4.4.27 a choice of Claude model for Explain with AI, and a
   JavaFX Master Studio that starts again, 4.4.28 a menu of things to ask the AI
-  in Certificate Inspector, and 4.4.29 State of Play brought up to date.
+  in Certificate Inspector, 4.4.29 State of Play brought up to date,
+  4.4.30 the two demos renamed Master Studio, and 4.4.31 DScribbler, a note
+  program for Swing and JavaFX. (4.4.30 and 4.4.31 were set together, so no
+  build says 4.4.30.)
   `-SNAPSHOT` isn't used while the library is only built from source.
 
 ---
