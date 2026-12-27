@@ -40,7 +40,7 @@ class FxDemoAppTest {
                         .contains("Showcase", "Admin", "App Decks", "Plugins");
                 assertThat(bar.getGroups().stream().filter(g -> g.getTitle().equals("App Decks")).findFirst()
                         .orElseThrow().getItems()).extracting(DOutlookBar.Item::getText)
-                        .containsExactly("Tracker\nThree", "DScribbler");
+                        .containsExactly("Tracker\nThree", "DScribbler", "DVisualiser");
             } finally {
                 demo.stop();
             }

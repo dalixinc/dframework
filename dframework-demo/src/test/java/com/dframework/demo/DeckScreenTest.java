@@ -59,6 +59,21 @@ class DeckScreenTest {
     }
 
     @Test
+    void dvisualiserStartsInItsOwnProcess() throws Exception {
+        System.setProperty(DeckScreen.DVISUALISER.property(), "dvisualiser.jar");
+        try {
+            SwingUtilities.invokeAndWait(() -> {
+                DeckScreen screen = new DeckScreen(DeckScreen.DVISUALISER, DeckScreen.DVISUALISER_INTRO, "processes");
+                assertThat(screen.open.isEnabled()).isTrue();
+                assertThat(screen.browser).isNull();
+                assertThat(screen.status.getText()).contains("com.dframework.dvisualiser.swing.DVisualiserApp");
+            });
+        } finally {
+            System.clearProperty(DeckScreen.DVISUALISER.property());
+        }
+    }
+
+    @Test
     void aDeckWithNoWebVersionHasNoBrowserButton() throws Exception {
         SwingUtilities.invokeAndWait(() -> assertThat(new DeckScreen(DeckScreen.TRACKER_THREE,
                 DeckScreen.TRACKER_THREE_INTRO, "tracker").browser).isNull());

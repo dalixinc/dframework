@@ -72,6 +72,7 @@ containing a sortable, searchable table with a live row count.
 42. [Putting it together](#42-putting-it-together)
 43. [Tips, rules and FAQ](#43-tips-rules-and-faq)
 44. [DScribbler](#44-dscribbler)
+45. [DVisualiser](#45-dvisualiser)
 
 ---
 
@@ -213,7 +214,9 @@ own window (**Open Tracker Three**) or in your browser (**Open in browser**)
 ([§38](#38-tracker-three)).
 
 DScribbler, the note program, runs on its own too: **App Decks › DScribbler ›
-Open DScribbler** ([§44](#44-dscribbler)).
+Open DScribbler** ([§44](#44-dscribbler)). So does DVisualiser, for graphs of
+equations: **App Decks › DVisualiser › Open DVisualiser**
+([§45](#45-dvisualiser)).
 
 Things to try:
 
@@ -4959,6 +4962,81 @@ on this computer only. Search doesn't look inside pictures, and a picture can't
 be resized or dragged with the mouse. DScribbler is an
 App Deck, so more Cartridges can join it: `--args="--applet my-deck.json"`
 starts it with an App Deck file of your own.
+
+---
+
+## 45. DVisualiser
+
+**DVisualiser** draws graphs of equations. Type several, one under another, and
+they're all drawn on one graph, each in its own colour. It's a standalone App
+Deck, in Swing and JavaFX, with the same screen and the same graphs:
+
+```bash
+./gradlew :dframework-dvisualiser:run       # Swing
+./gradlew :dframework-dvisualiser-fx:run    # JavaFX
+```
+
+Or, from Master Studio: **App Decks › DVisualiser › Open DVisualiser**. It opens
+in its own window, and stays open if Master Studio closes.
+
+### Equations
+
+It starts with `y = x^2`. The graph is drawn again as you type.
+
+| To | Do this |
+|---|---|
+| Add an equation | The **+** beside *Equations*, or <kbd>Enter</kbd> in an equation |
+| Change one | Type in its box |
+| Hide one, or show it again | The tick beside it |
+| Remove one | The bin beside it |
+
+The legend above the graph has each equation beside its colour. If an equation
+can't be read, the reason is under it in red, and the others are still drawn.
+
+Each equation is y in terms of x. Write it the way you usually would:
+
+| Write | For |
+|---|---|
+| `x^2` or `x²` | A power |
+| `2x`, `ax`, `2(x + 1)` | A missing multiply sign: `2*x`, `a*x`, `2*(x + 1)` |
+| `+ - * /` and brackets | The usual sums. Brackets can be `( )`, `[ ]` or `{ }` |
+| `sin(x)`, `cos(x)`, `tan(x)` | In radians, so `sin(x)` repeats every 2π. `sin 2x` is `sin(2x)`, and `sin^2 x` is `sin(x)` squared |
+| `sqrt(x)` or `√x` | A square root |
+| `abs(x)` | The value without its minus sign |
+| `pi` or `π` | 3.14159… |
+
+The `y =` can be left out, and capital letters are the same as small ones. A
+missing multiply sign counts as a written one, from left to right, so `1/2x` is
+half of x. Write `1/(2x)` for one over 2x.
+
+### Letters
+
+Any other letter, such as the a, b and c in `y = a*x^2 + b*x + c`, gets a box
+under *Values*. It starts at 1. Type another number, or something that comes to
+one, such as `-1/2` or `pi/4`, and the graph is drawn again. A letter has the
+same value in every equation that uses it.
+
+`e` is a letter like any other: for 2.718…, type that in its box.
+
+### The range of x
+
+Leave **From** and **to** empty for a range that shows the curves: where they
+cross the x axis, turn, start and stop. Or type both ends, such as `-2pi` and
+`2pi`. The range of y is always chosen to fit. Where a curve shoots off, as
+`1/x` does by zero, the graph stops short of its highest values, so that the
+rest isn't squashed flat.
+
+**Help › About DVisualiser** says it's built by Image 7 Synthetics, with their
+logo.
+
+### What it doesn't do yet
+
+There's no version for the browser yet, but it's planned, and the part that
+reads and works out equations is ready for it. It doesn't save your equations:
+closing DVisualiser clears them. Adding sine waves together, as in Fourier
+analysis, and histograms, bar charts and pie charts, come later. DVisualiser is
+an App Deck, so they can join it as more Cartridges:
+`--args="--applet my-deck.json"` starts it with an App Deck file of your own.
 
 ---
 

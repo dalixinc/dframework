@@ -94,6 +94,9 @@ build (`UserGuideExamplesTest`), so they can't drift from the API.
 | `dframework-dscribbler` | **DScribbler** for Swing, a note program as a standalone App Deck (`./gradlew :dframework-dscribbler:run`) |
 | `dframework-dscribbler-fx` | **DScribbler** for JavaFX: the same App Deck, on the same notes (`DScribblerFx`) |
 | `dframework-dscribbler-web` | **DScribbler** for the web: a server for this computer only, on the JDK's own HTTP server, that opens the same notes and serves the browser version built from `web/dscribbler/index.html`. Both Master Studios start it with **Open in browser** |
+| `dframework-dvisualiser-core` | DVisualiser's engine, with no user interface: reads equations, works out their values and the points to plot, chooses the ranges, and draws the graph with a pen each toolkit provides. A web version can use it as it is |
+| `dframework-dvisualiser` | **DVisualiser** for Swing, graphs of equations as a standalone App Deck (`./gradlew :dframework-dvisualiser:run`) |
+| `dframework-dvisualiser-fx` | **DVisualiser** for JavaFX: the same App Deck, with the same graphs (`DVisualiserFx`) |
 | `dframework-tracker-core` | Tracker Three's engine, with no user interface: Tracker Two's call tracker rebuilt from its Visual Basic 6 source. The 19 screens as pages either toolkit draws, the access levels, the SQLite database behind one connector, the sample data, password hashes, Java Preferences for settings, and seven JasperReports reports |
 | `dframework-tracker` | **Tracker Three** for Swing, a standalone App Deck: the splash, the login, then the Logging, Reports and Admin groups, each item a Cartridge, showing only what the user's access level allows (`TrackerThreeApp`) |
 | `dframework-tracker-fx` | **Tracker Three** for JavaFX: the same App Deck (`TrackerThreeFx`) |
@@ -414,6 +417,13 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   runs on its own, in Swing (`./gradlew :dframework-dscribbler:run`), in JavaFX
   (`./gradlew :dframework-dscribbler-fx:run`) and in a browser, with the same
   notes: **App Decks › DScribbler › Open in browser** in either Master Studio.
+  **DVisualiser** draws graphs. Type several equations, one under another, such
+  as `y = x^2` or `y = a*x^2 + b*x + c`, and see them all on one graph, each in
+  its own colour, drawn again as you type. Each letter has a box for its value.
+  It's an App Deck that runs on its own, in Swing
+  (`./gradlew :dframework-dvisualiser:run`) and in JavaFX
+  (`./gradlew :dframework-dvisualiser-fx:run`), or from **App Decks ›
+  DVisualiser** in either Master Studio. A version for the browser is planned.
   **The Plugin Manager** (`DPluginManager`, `FxPluginManager`) lists what's
   installed, with versions, turns plugins on and off while the application
   runs, and changes the settings of those that describe them.

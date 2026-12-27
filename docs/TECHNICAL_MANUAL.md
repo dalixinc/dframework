@@ -282,6 +282,12 @@ graph LR
     dsfx["dframework-dscribbler-fx<br/><i>DScribbler for JavaFX, its own app</i>"] --> dscore
     dsweb["dframework-dscribbler-web<br/><i>DScribbler for the web, its own server</i>"] --> dscore
     dsfx --> fx
+    dvcore["dframework-dvisualiser-core<br/><i>DVisualiser's equations and graphs</i>"] --> core
+    dv["dframework-dvisualiser<br/><i>DVisualiser for Swing, its own app</i>"] --> dvcore
+    dv --> swing
+    dv -. runtime .-> kunst
+    dvfx["dframework-dvisualiser-fx<br/><i>DVisualiser for JavaFX, its own app</i>"] --> dvcore
+    dvfx --> fx
     bcore["dframework-builder-core<br/><i>Cartridge Builder's engine</i>"] --> concore
     b["dframework-builder<br/><i>Cartridge Builder for Swing</i>"] --> swing
     b --> bcore
@@ -359,6 +365,9 @@ graph LR
 | `dframework-dscribbler` | DScribbler for Swing (`com.dframework.dscribbler.swing`, on the class path): `NotesCartridge`, `NotesView` and `DScribblerApp`, which starts it |
 | `dframework-dscribbler-fx` | DScribbler for JavaFX (`com.dframework.dscribbler.fx`, on the class path): the same, started by `DScribblerFx` |
 | `dframework-dscribbler-web` | DScribbler for the web (`com.dframework.dscribbler.web`, on the class path): `DScribblerWeb`, a server for this computer only, and `NotesApi`, which answers `/dscribbler-api/`. Its browser side is `web/src/dscribbler/` |
+| `dframework-dvisualiser-core` | DVisualiser's engine, a JPMS module (`com.dframework.dvisualiser`) with no Swing or JavaFX: `Equation` (reads one and works it out), `Graph` (the ranges, the points to plot and the drawing), `GraphPen` (what a toolkit draws with) and `Sheet` (what's on the screen), and its App Deck |
+| `dframework-dvisualiser` | DVisualiser for Swing (`com.dframework.dvisualiser.swing`, on the class path): `EquationsCartridge`, `EquationsView` and `DVisualiserApp`, which starts it |
+| `dframework-dvisualiser-fx` | DVisualiser for JavaFX (`com.dframework.dvisualiser.fx`, on the class path): the same, started by `DVisualiserFx` |
 | `dframework-tracker-core` | Tracker Three's engine, a JPMS module (`com.dframework.tracker`) with no user interface, requiring `com.dframework.core`, `java.sql`, `java.prefs` and JasperReports (an automatic module) transitively: the screens as toolkit-neutral pages, the access flags and templates, the store and its SQLite connector, the sample data, password hashes, settings in Java Preferences, the App Deck file, and seven report designs compiled at build time |
 | `dframework-tracker` | Tracker Three for Swing (`com.dframework.tracker.swing`, on the class path): one renderer for every page, 19 Cartridges, JasperReports' viewer for reports, and `TrackerThreeApp`, the application |
 | `dframework-tracker-fx` | Tracker Three for JavaFX (`com.dframework.tracker.fx`, on the class path): the same, with the reports' pages drawn as pictures, and `TrackerThreeFx`, which starts the application |
@@ -4415,11 +4424,52 @@ notes, through the same `Notes`. `web/src/dscribbler/` is the browser's side.
 - **Closing a tab** sends what isn't saved with a `keepalive` request. Browsers
   limit that to 64 KB, so for a longer page the browser asks first.
 
+### 6.47 DVisualiser (`dframework-dvisualiser-core`, `dframework-dvisualiser`, `dframework-dvisualiser-fx`)
+
+Graphs of equations, from Quartus's brief, as a standalone App Deck. All the
+work is in the core, which has no Swing or JavaFX and doesn't need
+`java.desktop`, so that a web version can use the same engine.
+
+- **`Equation`** reads an equation once, into parts that work themselves out for
+  any x. It's a hand-written reader, one method for each kind of part, those
+  that bind least first. A run of letters is a known name (`sin`, `cos`, `tan`,
+  `sqrt`, `abs`, `pi`) or else single letters, so `ax` is `a*x`. `log`, `exp` and a
+  few more are refused by name, because `l*o*g` is never what was meant. An
+  `EquationException` has the words to show beside the equation.
+- **`Ranges`** chooses the range of x. It looks at each curve from -10 to 10,
+  then to 100 and 1000 each side, for where it crosses zero, turns, starts or
+  stops, and fits those in. A curve with more than 12 such places in one look goes on
+  repeating, so it doesn't widen the range. The range of y leaves out the few
+  values that shoot off, when they'd flatten the rest.
+- **`Graph`** works each curve out at 1601 places, in the graph's own units, so
+  the same points suit any size and any toolkit. A `Curve` is in pieces. Where
+  its value starts or stops, the edge is found by halving, so `sqrt(x)` starts at
+  zero. A steep step is halved too: a curve's step shrinks and a jump's
+  doesn't, so `tan(x)` is broken at each jump and `1000x` isn't.
+- **`GraphPen`** is what `Graph.draw` draws with: `SwingGraphPen` on Java 2D,
+  `FxGraphPen` on a canvas. So the axes, their numbers, the legend and the curves are
+  laid out once. `Palette` has eight colours, each in a shade for light themes
+  and one for dark.
+- **`Sheet`** is what's on the screen: the equations as typed, the letters'
+  values and the range. The views tell it what's typed and ask it for the graph.
+- **The App Deck** is `dvisualiser.json`, with one Cartridge,
+  `com.dframework.dvisualiser.equations`. Other kinds of graph can be more
+  Cartridges there.
+- **Master Studio** starts it in its own process with `StandaloneDeck`, from the
+  jars the build puts in a `dvisualiser` folder, as for DScribbler.
+
+**The web version, not built yet.** The plan is a module,
+`dframework-dvisualiser-web`: a server for this computer only, as DScribbler's
+is, that uses `dframework-dvisualiser-core` to read the equations and answers
+with the ranges and each `Curve`'s points. A page in `web/dvisualiser/` draws them on a
+canvas, on the same kind of graph. Both Master Studios get **App Decks ›
+DVisualiser › Open in browser**.
+
 ---
 
 ## 7. Testing strategy
 
-**1544 tests**, all run by `./gradlew build`, at home and on GitHub.
+**1630 tests**, all run by `./gradlew build`, at home and on GitHub.
 DFramework Web has 290 more of its own, run by `npm test` in `web/` with
 Vitest and jsdom.
 
@@ -5127,6 +5177,9 @@ colour.
   with no drawings. It reads every page into memory and searches them all at
   each key, which suits notes rather than archives. Its web version has no
   login, so it's for one person on one computer.
+- **DVisualiser draws equations only.** It has no web version yet, and doesn't
+  save what's typed. A curve that wiggles faster than its 1601 points, such as
+  `sin(1000x)`, is drawn wrongly unless the range of x is narrow.
 - **How a Processor Works' processor is a sketch.** Two registers, five
   instructions written in words, one program, and no jumps, comparisons,
   bus, caches or clock; the background says what's left out. The program

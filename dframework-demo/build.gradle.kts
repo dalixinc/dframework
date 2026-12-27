@@ -96,25 +96,38 @@ val dscribblerWeb: Configuration by configurations.creating {
         attribute(Bundling.BUNDLING_ATTRIBUTE, objects.named(Bundling.EXTERNAL))
     }
 }
+// DVisualiser, for graphs, in the same way: its jars go in a dvisualiser folder. It has no web version yet.
+val dvisualiser: Configuration by configurations.creating {
+    isCanBeConsumed = false
+    attributes {
+        attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage.JAVA_RUNTIME))
+        attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category.LIBRARY))
+        attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements.JAR))
+        attribute(Bundling.BUNDLING_ATTRIBUTE, objects.named(Bundling.EXTERNAL))
+    }
+}
 dependencies {
     trackerThree(project(":dframework-tracker"))
     dscribbler(project(":dframework-dscribbler"))
+    dvisualiser(project(":dframework-dvisualiser"))
     trackerThreeWeb(project(":dframework-tracker-web"))
     dscribblerWeb(project(":dframework-dscribbler-web"))
 }
 tasks.named<JavaExec>("run") {
-    inputs.files(trackerThree, trackerThreeWeb, dscribbler, dscribblerWeb)
+    inputs.files(trackerThree, trackerThreeWeb, dscribbler, dscribblerWeb, dvisualiser)
     doFirst {
         systemProperty("dframework.deck.tracker-three.path", trackerThree.asPath)
         systemProperty("dframework.deck.tracker-three-web.path", trackerThreeWeb.asPath)
         systemProperty("dframework.deck.dscribbler.path", dscribbler.asPath)
         systemProperty("dframework.deck.dscribbler-web.path", dscribblerWeb.asPath)
+        systemProperty("dframework.deck.dvisualiser.path", dvisualiser.asPath)
     }
 }
 distributions.main {
     contents {
         from(trackerThree) { into("tracker-three") }
         from(dscribbler) { into("dscribbler") }
+        from(dvisualiser) { into("dvisualiser") }
         // Tracker Three for the web: its server, and the browser version built in web/, if it's built.
         from(trackerThreeWeb) { into("tracker-three-web") }
         from(rootProject.layout.projectDirectory.dir("web/dist")) { into("tracker-three-web/site") }
