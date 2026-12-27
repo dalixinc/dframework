@@ -556,9 +556,12 @@ third-party dependencies, so the Kunststoff problem doesn't arise there.
   in Certificate Inspector, 4.4.29 State of Play brought up to date,
   4.4.30 the two demos renamed Master Studio, 4.4.31 DScribbler, a note
   program for Swing and JavaFX, 4.4.32 pictures in DScribbler, 4.4.33
-  DScribbler for the web, and 4.4.34 Kunststoff on every Swing App Deck's
-  Theme menu and the Dark switch on the web App Decks. (4.4.30 and 4.4.31 were set together, and so were
-  4.4.32 and 4.4.33, so no build says 4.4.30 or 4.4.32.)
+  DScribbler for the web, 4.4.34 Kunststoff on every Swing App Deck's
+  Theme menu and the Dark switch on the web App Decks, 4.4.35 DVisualiser,
+  graphs of equations for Swing and JavaFX, 4.4.36 DVisualiser for the web and
+  the range of y, and 4.4.37 its Fourier screen. (Some were set together: 4.4.30
+  with 4.4.31, 4.4.32 with 4.4.33, and 4.4.35 and 4.4.36 with 4.4.37. So no build
+  says 4.4.30, 4.4.32, 4.4.35 or 4.4.36.)
   `-SNAPSHOT` isn't used while the library is only built from source.
 
 ---
