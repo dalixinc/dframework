@@ -4349,6 +4349,23 @@ standalone App Deck in the way Tracker Three is.
   title, an empty line, then the text exactly as typed. There's no index to go
   wrong. Folders and files are named by when they were made, to the
   millisecond, which is their order and means a name can hold any character.
+- **Pictures.** Each is a file beside its page's, named after it, and the text
+  has a marker, `[picture: <page>-picture-1.png]`. `Pictures` finds the markers;
+  one counts only on the page its file is named after, so nothing already typed
+  changes. `Notes.addPicture` goes by how the data starts, not the file's name,
+  and keeps the data as it is; a clipboard picture is made a PNG first. A
+  picture taken off a page keeps its file until `NotesDesk.close`, so undo and
+  pasting it on another page work. After a crash such a file is left, and goes
+  when its page is deleted.
+- **Pictures in Swing.** `PageText` is a `JTextPane` where a picture is one
+  character with an icon. A document filter asks before one is removed, however
+  that happens. Its paragraphs have no minimum width: Swing would otherwise
+  take two pictures side by side for a word that can't be broken.
+- **Pictures in JavaFX.** JavaFX 21's text box can't hold one, so `PageArea` is
+  built on [RichTextFX](https://github.com/FXMisc/RichTextFX) 0.11.8 (BSD
+  2-Clause), used only by this module. Its `replace`, which every change goes
+  through, asks before a picture is removed. Its right-click menu is
+  DFramework's, with the editing items pointed at it.
 - **Saving.** Half a second after the last key, before anything else is shown,
   and from a shutdown hook. A page is written beside the old file and then
   takes its place, so a crash leaves one or the other whole. When a save fails,
@@ -4371,7 +4388,7 @@ standalone App Deck in the way Tracker Three is.
 
 ## 7. Testing strategy
 
-**1520 tests**, all run by `./gradlew build`, at home and on GitHub.
+**1535 tests**, all run by `./gradlew build`, at home and on GitHub.
 DFramework Web has 280 more of its own, run by `npm test` in `web/` with
 Vitest and jsdom.
 
@@ -5075,8 +5092,8 @@ colour.
   Its sessions live in memory, so a restart logs everyone out, and one
   server can't share them with another. The Meta Creator is the desktop's
   only. See [docs/tracker-three/WEB.md](tracker-three/WEB.md).
-- **DScribbler is a first version.** Plain text only, on this computer only,
-  with no web version. It reads every page into memory and searches them all at
+- **DScribbler is young.** Plain text and pictures, on this computer only,
+  with no drawings and no web version. It reads every page into memory and searches them all at
   each key, which suits notes rather than archives.
 - **How a Processor Works' processor is a sketch.** Two registers, five
   instructions written in words, one program, and no jumps, comparisons,

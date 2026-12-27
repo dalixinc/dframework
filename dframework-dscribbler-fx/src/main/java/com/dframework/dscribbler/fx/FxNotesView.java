@@ -4,7 +4,10 @@ import com.dframework.dscribbler.Entry;
 import com.dframework.dscribbler.Hit;
 import com.dframework.dscribbler.NotesDesk;
 import com.dframework.dscribbler.Page;
+import com.dframework.dscribbler.Pictures;
 import com.dframework.fx.FxIcons;
+import com.dframework.fx.theme.FxTheme;
+import com.dframework.fx.theme.FxThemeManager;
 import java.io.IOException;
 import java.util.List;
 import java.util.Locale;
@@ -23,7 +26,6 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.SplitPane;
-import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TextInputDialog;
 import javafx.scene.control.Tooltip;
@@ -35,6 +37,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
+import org.fxmisc.flowless.VirtualizedScrollPane;
 
 /**
  * DScribbler's one screen: the notebooks and the chosen one's sections, then the chosen section's pages, then the page.
@@ -59,7 +62,7 @@ final class FxNotesView extends BorderPane {
     final ListView<Entry> pages = list("Pages");
     final ListView<Hit> results = new ListView<>();
     final TextField title = new TextField();
-    final TextArea body = new TextArea();
+    final PageArea body;
     final Label status = new Label(" ");
     private final Label found = new Label(" ");
     private final Node pagesColumn;
@@ -74,10 +77,16 @@ final class FxNotesView extends BorderPane {
     BiFunction<String, String, String> askName = this::askForName;
 
     /** Asks before a delete. A seam for tests. */
-    Predicate<String> confirm = this::askToDelete;
+    Predicate<String> confirm = question -> ask(question, "Delete");
+
+    /** Asks before a picture is taken off the page. A seam for tests. */
+    Predicate<String> confirmRemove = question -> ask(question, "Remove");
 
     FxNotesView(NotesDesk desk) {
         this.desk = desk;
+        body = new PageArea(desk);
+        body.confirm = count -> confirmRemove.test(Pictures.removeQuestion(count));
+        body.problem = message -> say("Couldn't paste: " + message, true);
         setPadding(new Insets(8, 10, 8, 10));
 
         search.setPromptText("Search the titles and text of every page");
@@ -110,10 +119,19 @@ final class FxNotesView extends BorderPane {
         title.setPromptText("Title");
         title.setAccessibleText("Title");
         title.setStyle("-fx-font-weight: bold; -fx-font-size: 1.4em;");
-        body.setWrapText(true);
         body.setAccessibleText("Text");
-        VBox page = new VBox(6, title, body, status);
-        VBox.setVgrow(body, Priority.ALWAYS);
+        StackPane paper = new StackPane(new VirtualizedScrollPane<>(body));
+        paper.setPadding(new Insets(1));   // room for its border
+        paper.getStyleClass().add("dscribbler-paper");
+        withIcon(() -> {   // which also runs when the theme changes
+            paper.getStyleClass().remove("dscribbler-plain");
+            if (!FxThemeManager.current().map(FxTheme::isAtlantaFx).orElse(false)) {
+                paper.getStyleClass().add("dscribbler-plain");
+            }
+        });
+        paper.getStylesheets().add(PageArea.class.getResource("page.css").toExternalForm());
+        VBox page = new VBox(6, title, paper, status);
+        VBox.setVgrow(paper, Priority.ALWAYS);
 
         left.setPadding(new Insets(0, 6, 0, 0));
         middle.setPadding(new Insets(0, 6, 0, 6));
@@ -220,7 +238,7 @@ final class FxNotesView extends BorderPane {
             }
         });
         title.textProperty().addListener((o, was, now) -> typed());
-        body.textProperty().addListener((o, was, now) -> typed());
+        body.plainTextChanges().subscribe(change -> typed());   // a picture counts as a character
         title.setOnAction(e -> body.requestFocus());
         saveSoon.setOnFinished(e -> save());
     }
@@ -229,7 +247,7 @@ final class FxNotesView extends BorderPane {
 
     private void typed() {
         if (!drawing) {
-            desk.type(title.getText(), body.getText());
+            desk.type(title.getText(), body.text());
             say("Saving\u2026", false);
             saveSoon.playFromStart();
         }
@@ -283,9 +301,10 @@ final class FxNotesView extends BorderPane {
             if (other || !title.getText().equals(desk.title())) {
                 title.setText(desk.title());
             }
-            if (other || !body.getText().equals(desk.body())) {
-                body.setText(desk.body());   // which also forgets what could be undone
-                body.positionCaret(0);
+            if (other || !body.text().equals(desk.body())) {
+                body.text(desk.body());   // which also forgets what could be undone
+                body.moveTo(0);
+                body.requestFollowCaret();
             }
             drawn = desk.page();
             title.setDisable(!any);
@@ -379,11 +398,11 @@ final class FxNotesView extends BorderPane {
         return dialog.showAndWait().orElse(null);
     }
 
-    private boolean askToDelete(String question) {
-        ButtonType delete = new ButtonType("Delete", ButtonData.OTHER);
+    private boolean ask(String question, String yes) {
+        ButtonType delete = new ButtonType(yes, ButtonData.OTHER);
         ButtonType cancel = new ButtonType("Cancel", ButtonData.CANCEL_CLOSE);
         Alert alert = new Alert(Alert.AlertType.WARNING, question, delete, cancel);
-        alert.setTitle("Delete");
+        alert.setTitle(yes);
         alert.setHeaderText(null);
         alert.initOwner(getScene().getWindow());
         ((Button) alert.getDialogPane().lookupButton(cancel)).setDefaultButton(true);
@@ -416,7 +435,7 @@ final class FxNotesView extends BorderPane {
     void dispose() {
         saveSoon.stop();
         try {
-            desk.save();
+            desk.close();
         } catch (IOException e) {
             System.err.println("DScribbler couldn't save the page: " + e.getMessage());
         }

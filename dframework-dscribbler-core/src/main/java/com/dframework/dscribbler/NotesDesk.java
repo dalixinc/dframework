@@ -1,6 +1,9 @@
 package com.dframework.dscribbler;
 
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.prefs.Preferences;
@@ -146,6 +149,58 @@ public final class NotesDesk {
         }
     }
 
+    /** The text cut at the pictures of the page chosen, for a screen to draw. */
+    public synchronized List<Pictures.Piece> pieces(String text) {
+        return page == null ? List.of(new Pictures.Piece(text, null)) : Pictures.pieces(Pictures.stem(page), text);
+    }
+
+    /** The file of a picture on the page chosen. It may have gone. */
+    public synchronized Path picture(String name) {
+        return notes.picture(page, name);
+    }
+
+    /**
+     * Keeps a picture with the page chosen.
+     *
+     * @return what to put in the page's text for it
+     */
+    public synchronized String addPicture(byte[] data) throws IOException {
+        if (page == null) {
+            throw new IOException("There's no page to put it on.");
+        }
+        return Pictures.marker(notes.addPicture(page, data));
+    }
+
+    /**
+     * Keeps the PNG and GIF files among these with the page chosen, and leaves out any others.
+     *
+     * @return what to put in the page's text for them, a line each
+     * @throws IOException if none of them is a PNG or GIF, or one can't be read or kept
+     */
+    public synchronized String addPictures(List<Path> files) throws IOException {
+        List<String> made = new ArrayList<>();
+        for (Path file : files) {
+            if (Files.isRegularFile(file) && file.getFileName().toString().matches("(?i).*\\.(png|gif)")) {
+                made.add(addPicture(Files.readAllBytes(file)));
+            }
+        }
+        if (made.isEmpty()) {
+            throw new IOException("Only PNG and GIF files can be pasted.");
+        }
+        return String.join("\n", made);
+    }
+
+    /** Text with pictures copied from any page, made ready to paste on the page chosen. */
+    public synchronized String adopt(String text) throws IOException {
+        return page == null ? "" : notes.adopt(page, text);
+    }
+
+    /** Saves the page as DScribbler closes, and deletes the files of pictures that were taken off their pages. */
+    public synchronized void close() throws IOException {
+        save();
+        notes.tidy();
+    }
+
     public synchronized void addNotebook(String name) throws IOException {
         save();
         Notebook made = notes.addNotebook(name);
@@ -205,7 +260,8 @@ public final class NotesDesk {
     /** What to ask before deleting it, such as "Delete the section “Ideas” and its 3 pages? This can't be undone." */
     public static String deleteQuestion(Entry entry) {
         String inside = switch (entry) {
-            case Page p -> "";
+            case Page p when p.pictures().isEmpty() -> "";
+            case Page p -> " and its " + count(p.pictures().size(), "picture");
             case Section s -> " and its " + count(s.pages().size(), "page");
             case Notebook n -> " and its " + count(n.sections().size(), "section") + ", with "
                     + count(n.sections().stream().mapToInt(s -> s.pages().size()).sum(), "page");

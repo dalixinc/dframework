@@ -1,9 +1,10 @@
 /**
- * DScribbler's engine, with no user interface: notebooks, sections and pages kept as plain text files, searching them,
+ * DScribbler's engine, with no user interface: notebooks, sections and pages kept as plain text files with their pictures beside them, searching them,
  * and the desk (what's chosen and what's being typed) that the Swing and JavaFX Cartridges draw.
  */
 module com.dframework.dscribbler {
     requires transitive com.dframework.core;
+    requires java.desktop;   // writes a pasted picture as a PNG
 
     exports com.dframework.dscribbler;
 

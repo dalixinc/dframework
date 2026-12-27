@@ -3,6 +3,8 @@ package com.dframework.dscribbler.swing;
 import com.dframework.dscribbler.Entry;
 import com.dframework.dscribbler.Hit;
 import com.dframework.dscribbler.NotesDesk;
+import com.dframework.dscribbler.Pictures;
+import com.dframework.swing.menu.DContextMenu;
 import com.dframework.swing.util.SwingIcons;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
@@ -26,11 +28,11 @@ import javax.swing.DefaultListModel;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JList;
+import javax.swing.JMenuItem;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JSplitPane;
-import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.KeyStroke;
 import javax.swing.ListSelectionModel;
@@ -63,7 +65,7 @@ final class NotesView extends JPanel {
     final JList<Entry> pages = list("Pages");
     final JList<Hit> results = new JList<>(new DefaultListModel<>());
     final JTextField title = new JTextField();
-    final JTextArea body = new JTextArea();
+    final PageText body;
     final JLabel status = new JLabel(" ");
     private final JLabel found = new JLabel(" ");
     private final CardLayout cards = new CardLayout();
@@ -79,13 +81,31 @@ final class NotesView extends JPanel {
             (String) JOptionPane.showInputDialog(this, what, "DScribbler", JOptionPane.PLAIN_MESSAGE, null, null, start);
 
     /** Asks before a delete. A seam for tests. */
-    transient Predicate<String> confirm = question -> JOptionPane.showOptionDialog(this, question, "Delete",
-            JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE, null, new Object[] {"Delete", "Cancel"},
-            "Cancel") == 0;
+    transient Predicate<String> confirm = question -> ask(question, "Delete");
+
+    /** Asks before a picture is taken off the page. A seam for tests. */
+    transient Predicate<String> confirmRemove = question -> ask(question, "Remove");
+
+    private boolean ask(String question, String yes) {
+        return JOptionPane.showOptionDialog(this, question, yes, JOptionPane.DEFAULT_OPTION,
+                JOptionPane.WARNING_MESSAGE, null, new Object[] {yes, "Cancel"}, "Cancel") == 0;
+    }
 
     NotesView(NotesDesk desk) {
         super(new BorderLayout(0, 8));
         this.desk = desk;
+        body = new PageText(desk);
+        body.confirm = count -> confirmRemove.test(Pictures.removeQuestion(count));
+        body.problem = message -> say("Couldn't paste: " + message, true);
+        DContextMenu.addItems(body, (target, point) -> {
+            int at = point == null ? -1 : body.pictureAt(point);
+            if (at < 0 || !body.isEnabled()) {
+                return List.of();
+            }
+            JMenuItem remove = new JMenuItem("Remove picture\u2026");
+            remove.addActionListener(e -> body.removePicture(at));
+            return List.of(remove);
+        });
         setBorder(BorderFactory.createEmptyBorder(8, 10, 8, 10));
         saveSoon = new Timer(NotesDesk.SAVE_AFTER_MILLIS, e -> save());
         saveSoon.setRepeats(false);
@@ -121,14 +141,14 @@ final class NotesView extends JPanel {
         title.setFont(title.getFont().deriveFont(Font.BOLD, title.getFont().getSize2D() * 1.4f));
         title.putClientProperty("JTextField.placeholderText", "Title");
         title.getAccessibleContext().setAccessibleName("Title");
-        body.setLineWrap(true);
-        body.setWrapStyleWord(true);
         body.setFont(title.getFont().deriveFont(Font.PLAIN, search.getFont().getSize2D() * 1.1f));
         body.setBorder(BorderFactory.createEmptyBorder(6, 8, 6, 8));
         body.getAccessibleContext().setAccessibleName("Text");
         JPanel page = new JPanel(new BorderLayout(0, 6));
         page.add(title, BorderLayout.NORTH);
-        page.add(new JScrollPane(body), BorderLayout.CENTER);
+        // The bar is always there: if it came and went, a picture that fits the width would change size with it.
+        page.add(new JScrollPane(body, JScrollPane.VERTICAL_SCROLLBAR_ALWAYS,
+                JScrollPane.HORIZONTAL_SCROLLBAR_NEVER), BorderLayout.CENTER);
         page.add(status, BorderLayout.SOUTH);
 
         left.setMinimumSize(new Dimension(130, 80));
@@ -253,12 +273,12 @@ final class NotesView extends JPanel {
         }
         key(body, KeyStroke.getKeyStroke(KeyEvent.VK_Z, menu), () -> {
             if (undo.canUndo()) {
-                undo.undo();
+                body.quietly(undo::undo);
             }
         });
         key(body, KeyStroke.getKeyStroke(KeyEvent.VK_Y, menu), () -> {
             if (undo.canRedo()) {
-                undo.redo();
+                body.quietly(undo::redo);
             }
         });
     }
@@ -277,7 +297,7 @@ final class NotesView extends JPanel {
 
             @Override
             public void changedUpdate(DocumentEvent e) {
-                // Plain text has no styles to change.
+                // Only the look has changed, not the text.
             }
         });
     }
@@ -442,7 +462,7 @@ final class NotesView extends JPanel {
     void dispose() {
         saveSoon.stop();
         try {
-            desk.save();
+            desk.close();
         } catch (IOException e) {
             System.err.println("DScribbler couldn't save the page: " + e.getMessage());
         }

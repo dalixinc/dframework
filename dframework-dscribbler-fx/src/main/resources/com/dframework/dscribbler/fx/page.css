@@ -1,0 +1,39 @@
+/* The page, in the theme's own colours (AtlantaFX's names). */
+.dscribbler-paper {
+    -fx-border-color: -color-border-default;
+    -fx-border-width: 1;
+    -fx-border-radius: 3;
+    -fx-background-color: -color-bg-default;
+    -fx-background-radius: 3;
+}
+
+.dscribbler-paper:focus-within {
+    -fx-border-color: -color-accent-emphasis;
+}
+
+.dscribbler-page {
+    -fx-background-color: -color-bg-default;
+    -fx-highlight-fill: -color-accent-muted;
+    -fx-highlight-text-fill: -color-fg-default;
+}
+
+.dscribbler-page .text {
+    -fx-fill: -color-fg-default;
+}
+
+.dscribbler-page .caret {
+    -fx-stroke: -color-fg-default;
+}
+
+.dscribbler-page:disabled {
+    -fx-opacity: 0.5;
+}
+
+/* Modena and Caspian have none of those names, so FxNotesView adds this class under them. */
+.dscribbler-plain {
+    -color-border-default: -fx-box-border;
+    -color-bg-default: -fx-control-inner-background;
+    -color-accent-emphasis: -fx-focus-color;
+    -color-accent-muted: #A9D3F5;
+    -color-fg-default: -fx-text-inner-color;
+}

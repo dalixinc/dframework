@@ -12,8 +12,10 @@ import java.nio.file.StandardOpenOption;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.stream.Stream;
 
 /**
@@ -26,6 +28,7 @@ import java.util.stream.Stream;
  *     20261227-101500-001/          a section
  *       name.txt
  *       20261227-101500-002.txt     a page: its title, an empty line, then its text
+ *       20261227-101500-002-picture-1.png    a picture on it: see {@link Pictures}
  * </pre>
  *
  * <p>Folders and files are named by when they were made, which is their order. A file is written beside the old one
@@ -46,6 +49,7 @@ public final class Notes implements AutoCloseable {
     private final Path root;
     private final FileChannel lock;
     private final List<Notebook> notebooks = new ArrayList<>();
+    private final Set<Page> toTidy = new HashSet<>();   // pages that may have pictures no longer on them
 
     private Notes(Path root, FileChannel lock) {
         this.root = root;
@@ -142,8 +146,12 @@ public final class Notes implements AutoCloseable {
     }
 
     private static void write(Path file, String text) throws IOException {
+        write(file, text.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private static void write(Path file, byte[] data) throws IOException {
         Path fresh = file.resolveSibling(file.getFileName() + ".new");
-        Files.writeString(fresh, text, StandardCharsets.UTF_8);
+        Files.write(fresh, data);
         try {
             Files.move(fresh, file, StandardCopyOption.ATOMIC_MOVE);
         } catch (AtomicMoveNotSupportedException e) {
@@ -224,8 +232,95 @@ public final class Notes implements AutoCloseable {
         String clean = cleanTitle(title);
         String text = body.replace("\r\n", "\n");
         write(page.path(), clean + "\n\n" + text);
+        List<String> before = page.pictures();
         page.setName(clean);
         page.setBody(text);
+        if (!page.pictures().containsAll(before)) {
+            toTidy.add(page);
+        }
+    }
+
+    /**
+     * Keeps a picture beside a page, as it is.
+     *
+     * @return the name of its file, for {@link Pictures#marker}
+     * @throws IOException if it isn't a PNG or a GIF, or can't be written
+     */
+    public String addPicture(Page page, byte[] data) throws IOException {
+        String kind = Pictures.kind(data);
+        if (kind == null) {
+            throw new IOException("Only PNG and GIF pictures can be pasted.");
+        }
+        String stem = Pictures.stem(page);
+        int last = 0;
+        for (Path file : pictureFiles(page)) {
+            last = Math.max(last, Pictures.number(stem, file.getFileName().toString()));
+        }
+        for (String picture : page.pictures()) {
+            last = Math.max(last, Pictures.number(stem, picture));   // even if its file has gone
+        }
+        String name = Pictures.name(stem, last + 1, kind);
+        write(page.path().resolveSibling(name), data);
+        toTidy.add(page);   // in case it never gets as far as the page's text
+        return name;
+    }
+
+    /** The file of a picture on this page. It may have gone. */
+    public Path picture(Page page, String name) {
+        if (Pictures.number(Pictures.stem(page), name) < 0) {
+            throw new IllegalArgumentException("Not a picture of this page: " + name);
+        }
+        return page.path().resolveSibling(name);
+    }
+
+    /**
+     * Text copied from any page, made ready for this one: another page's pictures are copied for this page, and
+     * a picture whose file has gone is left out.
+     */
+    public String adopt(Page page, String text) throws IOException {
+        StringBuilder made = new StringBuilder();
+        for (Pictures.Piece piece : Pictures.pieces(null, text)) {
+            if (piece.text() != null) {
+                made.append(piece.text());
+                continue;
+            }
+            Page owner = Pictures.number(Pictures.stem(page), piece.picture()) >= 0 ? page : owner(piece.picture());
+            if (owner == null || !Files.isRegularFile(picture(owner, piece.picture()))) {
+                continue;
+            }
+            made.append(Pictures.marker(owner == page ? piece.picture()
+                    : addPicture(page, Files.readAllBytes(picture(owner, piece.picture())))));
+        }
+        return made.toString();
+    }
+
+    private Page owner(String picture) {
+        return notebooks.stream().flatMap(n -> n.sections.stream()).flatMap(s -> s.pages.stream())
+                .filter(p -> Pictures.number(Pictures.stem(p), picture) >= 0
+                        && Files.isRegularFile(picture(p, picture)))
+                .findFirst().orElse(null);
+    }
+
+    private static List<Path> pictureFiles(Page page) throws IOException {
+        String stem = Pictures.stem(page);
+        return children(page.path().getParent()).stream()
+                .filter(p -> Pictures.number(stem, p.getFileName().toString()) >= 0).toList();
+    }
+
+    /**
+     * Deletes the files of pictures taken off their pages since the notes were opened. Until then they're kept, so
+     * undo can put a picture back, and one that was cut can be pasted on another page.
+     */
+    public void tidy() throws IOException {
+        for (Page page : List.copyOf(toTidy)) {
+            List<String> kept = page.pictures();
+            for (Path file : pictureFiles(page)) {
+                if (!kept.contains(file.getFileName().toString())) {
+                    Files.deleteIfExists(file);
+                }
+            }
+            toTidy.remove(page);
+        }
     }
 
     /**
@@ -235,7 +330,11 @@ public final class Notes implements AutoCloseable {
     public void delete(Entry entry) throws IOException {
         switch (entry) {
             case Page page -> {
+                for (Path picture : pictureFiles(page)) {
+                    Files.deleteIfExists(picture);
+                }
                 Files.deleteIfExists(page.path());
+                toTidy.remove(page);
                 page.section().pages.remove(page);
             }
             case Section section -> {
@@ -273,10 +372,10 @@ public final class Notes implements AutoCloseable {
         for (Notebook notebook : notebooks) {
             for (Section section : notebook.sections) {
                 for (Page page : section.pages) {
-                    String all = (page.name() + "\n" + page.body()).toLowerCase(Locale.ROOT);
+                    String all = (page.name() + "\n" + page.words()).toLowerCase(Locale.ROOT);
                     if (words.stream().allMatch(all::contains)) {
                         hits.add(new Hit(page, notebook.name() + " \u203a " + section.name(),
-                                extract(page.body(), words)));
+                                extract(page.words(), words)));
                     }
                 }
             }

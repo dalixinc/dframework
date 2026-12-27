@@ -11,13 +11,22 @@ import com.dframework.swing.plugin.DPluginHost;
 import com.dframework.swing.plugin.DPluginPane;
 import java.awt.Component;
 import java.awt.Container;
+import java.awt.datatransfer.Clipboard;
+import java.awt.datatransfer.DataFlavor;
+import java.awt.datatransfer.Transferable;
+import java.awt.event.InputEvent;
+import java.awt.event.KeyEvent;
+import java.awt.image.BufferedImage;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.prefs.Preferences;
 import javax.swing.JButton;
+import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
+import javax.swing.TransferHandler;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -110,6 +119,132 @@ class NotesViewTest {
         notes.close();
         notes = Notes.open(folder);
         assertThat(notes.search("closed at once")).hasSize(1);
+    }
+
+    private static final byte[] GIF = java.util.Base64.getDecoder()
+            .decode("R0lGODdhAQABAIAAAP8AAAAAACwAAAAAAQABAAACAkQBADs=");
+
+    private static void paste(NotesView view, Transferable what) {
+        view.body.getTransferHandler().importData(new TransferHandler.TransferSupport(view.body, what));
+    }
+
+    private static Transferable holding(DataFlavor flavor, Object data) {
+        return new Transferable() {
+            @Override
+            public DataFlavor[] getTransferDataFlavors() {
+                return new DataFlavor[] {flavor};
+            }
+
+            @Override
+            public boolean isDataFlavorSupported(DataFlavor asked) {
+                return asked.equals(flavor);
+            }
+
+            @Override
+            public Object getTransferData(DataFlavor asked) {
+                return data;
+            }
+        };
+    }
+
+    @Test
+    void aPastedPictureGoesAtTheCursorAndIsThereNextTime() throws Exception {
+        Path gif = Files.write(folder.resolve("cat.gif"), GIF);
+        String[] text = new String[1];
+        SwingUtilities.invokeAndWait(() -> {
+            NotesView view = view();
+            view.body.setText("before after");
+            view.body.setCaretPosition(7);
+            BufferedImage shot = new BufferedImage(3, 2, BufferedImage.TYPE_INT_RGB);
+            paste(view, holding(DataFlavor.imageFlavor, shot));
+            assertThat(view.body.getText()).matches("before \\[picture: \\S+-picture-1\\.png]after");
+            paste(view, holding(DataFlavor.javaFileListFlavor, List.of(gif.toFile())));
+            assertThat(view.body.getText()).matches("before \\[picture: \\S+-1\\.png]\\[picture: \\S+-2\\.gif]after");
+            assertThat(view.body.getDocument().getLength()).isEqualTo("before after".length() + 2);
+            paste(view, holding(DataFlavor.javaFileListFlavor, List.of(folder.resolve("song.mp3").toFile())));
+            assertThat(view.status.getText()).contains("Only PNG and GIF");
+            text[0] = view.body.getText();
+        });
+        SwingUtilities.invokeAndWait(host::disposeAll);
+        notes.close();
+        notes = Notes.open(folder);
+        SwingUtilities.invokeAndWait(() -> {
+            NotesView view = view();
+            assertThat(view.body.getText()).isEqualTo(text[0]);
+            assertThat(view.body.getDocument().getLength()).isEqualTo("before after".length() + 2);
+        });
+        assertThat(notes.search("before")).singleElement().satisfies(hit -> assertThat(
+                Files.readAllBytes(notes.picture(hit.page(), hit.page().pictures().get(1)))).isEqualTo(GIF));
+    }
+
+    @Test
+    void aWidePictureShrinksToThePage() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            NotesView view = view();
+            paste(view, holding(DataFlavor.imageFlavor, new BufferedImage(1600, 300, BufferedImage.TYPE_INT_RGB)));
+            view.body.setSize(400, 400);
+            assertThat(view.body.getPreferredSize().height).isBetween(60, 130);   // 300 high, shrunk to a quarter
+            view.body.selectAll();
+            Clipboard clipboard = new Clipboard("test");
+            view.body.getTransferHandler().exportToClipboard(view.body, clipboard, TransferHandler.COPY);
+            view.body.setCaretPosition(1);
+            paste(view, clipboard.getContents(null));
+            assertThat(view.body.getPreferredSize().height).isBetween(130, 230);   // the second is under the first
+            view.body.setSize(800, 400);
+            assertThat(view.body.getPreferredSize().height).isBetween(270, 420);
+            assertThat(view.body.getScrollableTracksViewportWidth()).isTrue();
+        });
+    }
+
+    @Test
+    void removingAPictureAsksFirstHoweverItIsDone() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            NotesView view = view();
+            view.body.setText("ab");
+            view.body.setCaretPosition(1);
+            paste(view, holding(DataFlavor.imageFlavor, new BufferedImage(3, 2, BufferedImage.TYPE_INT_RGB)));
+            String with = view.body.getText();
+            List<String> asked = new ArrayList<>();
+            view.confirmRemove = question -> !asked.add(question);
+            view.body.removePicture(1);
+            view.body.selectAll();
+            view.body.replaceSelection("typed over");
+            assertThat(view.body.getText()).isEqualTo(with);
+            assertThat(asked).hasSize(2).containsOnly("Remove this picture from the page?");
+            view.confirmRemove = question -> true;
+            view.body.removePicture(1);
+            assertThat(view.body.getText()).isEqualTo("ab");
+            view.confirmRemove = question -> false;
+            view.body.getActionMap().get(view.body.getInputMap().get(KeyStroke.getKeyStroke(KeyEvent.VK_Z,
+                    System.getProperty("os.name").startsWith("Mac") ? InputEvent.META_DOWN_MASK
+                            : InputEvent.CTRL_DOWN_MASK))).actionPerformed(null);
+            assertThat(view.body.getText()).isEqualTo(with);
+            view.addPage();   // moving on doesn't ask
+            assertThat(view.body.getText()).isEmpty();
+        });
+    }
+
+    @Test
+    void copiedPicturesCanBePastedOnAnotherPage() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            NotesView view = view();
+            paste(view, holding(DataFlavor.imageFlavor, new BufferedImage(3, 2, BufferedImage.TYPE_INT_RGB)));
+            view.body.replaceSelection("words");
+            view.body.selectAll();
+            Clipboard clipboard = new Clipboard("test");
+            view.body.getTransferHandler().exportToClipboard(view.body, clipboard, TransferHandler.COPY);
+            Transferable copied = clipboard.getContents(null);
+            try {
+                assertThat(copied.getTransferData(DataFlavor.stringFlavor)).isEqualTo("words");
+            } catch (Exception e) {
+                throw new AssertionError(e);
+            }
+            String first = view.body.getText();
+            view.addPage();
+            paste(view, copied);
+            assertThat(view.body.getText()).startsWith("[picture: ").endsWith("-picture-1.png]words")
+                    .isNotEqualTo(first);
+        });
     }
 
     @Test
