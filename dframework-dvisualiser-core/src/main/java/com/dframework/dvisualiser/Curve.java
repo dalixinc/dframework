@@ -6,12 +6,13 @@ import java.util.List;
 /**
  * One equation's curve, ready to draw.
  *
- * @param text the equation, for the legend
+ * @param text the equation, for the legend, or empty if it isn't in the legend
  * @param colour its number in the {@link Palette}
+ * @param width how thick to draw it
  * @param pieces the lines to draw. There's more than one where the curve breaks, as 1/x does at zero, and none where it
  *     has no value anywhere in the range
  */
-public record Curve(String text, int colour, List<Piece> pieces) {
+public record Curve(String text, int colour, double width, List<Piece> pieces) {
 
     /** Whether any of it is in this range of y. */
     boolean reaches(Range y) {

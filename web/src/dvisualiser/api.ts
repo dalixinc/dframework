@@ -15,14 +15,26 @@ export interface Asked {
 /** An axis as it's to be drawn, how far an arrow moves an end, and what's wrong with what's typed. */
 export interface Axis { from: number; to: number; step: number; problem: string }
 export interface Shades { light: string; dark: string }
-export interface Curve extends Shades { text: string; pieces: { xs: number[]; ys: number[] }[] }
+/** A curve without words isn't in the legend. */
+export interface Curve extends Shades { text: string; width: number; pieces: { xs: number[]; ys: number[] }[] }
 
-export interface Answer {
+/** What a graph is drawn from. */
+export interface Drawing { x: Axis; y: Axis; curves: Curve[] }
+
+export interface Answer extends Drawing {
   equations: (Shades & { problem: string; colour: number })[];
   letters: { name: string; value: string; problem: string }[];
-  x: Axis;
-  y: Axis;
-  curves: Curve[];
+}
+
+/** Which sine waves to add on the Fourier screen, and whether to draw each one, and the shape they come close to. */
+export interface AskedWaves { shape?: string; count?: number; each: boolean; target: boolean }
+
+export interface WavesAnswer extends Drawing {
+  shapes: { id: string; label: string }[];
+  /** The most sine waves there can be. */
+  most: number;
+  formula: string;
+  note: string;
 }
 
 export interface Info { name: string; version: string; about: string }
@@ -31,6 +43,7 @@ export interface GraphApi {
   logoUrl: string;
   info(): Promise<Info>;
   graph(asked: Asked, signal: AbortSignal): Promise<Answer>;
+  waves(asked: AskedWaves, signal: AbortSignal): Promise<WavesAnswer>;
 }
 
 export function serverApi(base = '../dvisualiser-api/'): GraphApi {
@@ -50,10 +63,12 @@ export function serverApi(base = '../dvisualiser-api/'): GraphApi {
     }
     return answer;
   }
+  const post = <T,>(route: string, asked: object, signal: AbortSignal) =>
+    ask<T>(route, { method: 'POST', headers: { 'X-DVisualiser': '1' }, body: JSON.stringify(asked), signal });
   return {
     logoUrl: `${base}logo.png`,
     info: () => ask('info'),
-    graph: (asked, signal) =>
-      ask('graph', { method: 'POST', headers: { 'X-DVisualiser': '1' }, body: JSON.stringify(asked), signal }),
+    graph: (asked, signal) => post('graph', asked, signal),
+    waves: (asked, signal) => post('waves', asked, signal),
   };
 }

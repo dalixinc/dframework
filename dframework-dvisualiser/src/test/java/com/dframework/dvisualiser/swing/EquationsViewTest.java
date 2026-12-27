@@ -7,6 +7,7 @@ import com.dframework.dvisualiser.Curve;
 import com.dframework.dvisualiser.DVisualiserInfo;
 import com.dframework.dvisualiser.Palette;
 import com.dframework.dvisualiser.Range;
+import com.dframework.dvisualiser.Waves;
 import com.dframework.swing.plugin.DPluginHost;
 import com.dframework.swing.plugin.DPluginPane;
 import com.dframework.swing.theme.DTheme;
@@ -42,7 +43,7 @@ class EquationsViewTest {
 
     @Test
     void theCartridgeIsInstalledAndKunststoffIsOnTheThemeMenu() {
-        assertThat(DPluginHost.discover()).extracting(p -> p.id()).contains(DVisualiserInfo.EQUATIONS_ID);
+        assertThat(DPluginHost.discover()).extracting(p -> p.id()).contains(DVisualiserInfo.EQUATIONS_ID, DVisualiserInfo.FOURIER_ID);
         assertThat(DTheme.available()).contains(DTheme.KUNSTSTOFF);
     }
 
@@ -161,6 +162,39 @@ class EquationsViewTest {
                 layOut(child);
             }
         }
+    }
+
+    @Test
+    void sineWavesAreAddedTowardsAShape() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            FourierView waves = new FourierView(new Waves());
+            assertThat(waves.graph.curves()).hasSize(5);
+            waves.slider.setValue(7);
+            assertThat(waves.count.getValue()).isEqualTo(7);
+            assertThat(waves.graph.curves().getLast().text()).isEqualTo("Sum of 7 sine waves");
+            waves.count.setValue(4);
+            assertThat(waves.slider.getValue()).isEqualTo(4);
+            waves.each.doClick();
+            waves.target.doClick();
+            assertThat(waves.graph.curves()).hasSize(1);
+            waves.shape.setSelectedItem(Waves.Shape.SAWTOOTH);
+            assertThat(waves.formula.getText()).startsWith("y = 2/\u03c0 (sin x \u2212 sin 2x / 2");
+            assertThat(waves.note.getText()).contains("Every sine wave");
+        });
+    }
+
+    @Test
+    void playAddsThemOneAtATimeAndStops() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            FourierView waves = new FourierView(new Waves());
+            waves.slider.setValue(Waves.MOST);
+            waves.play.doClick();
+            assertThat(waves.play.getText()).isEqualTo("Stop");
+            assertThat(waves.count.getValue()).as("from the first again").isEqualTo(1);
+            waves.play.doClick();
+            assertThat(waves.play.getText()).isEqualTo("Play");
+            assertThat(waves.timer.isRunning()).isFalse();
+        });
     }
 
     @Test

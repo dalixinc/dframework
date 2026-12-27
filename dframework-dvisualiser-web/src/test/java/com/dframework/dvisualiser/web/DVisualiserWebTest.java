@@ -51,7 +51,11 @@ class DVisualiserWebTest {
     }
 
     private HttpResponse<String> post(String body) throws Exception {
-        return send(at("dvisualiser-api/graph").header(GraphApi.HEADER, "1").POST(HttpRequest.BodyPublishers.ofString(body)));
+        return post("graph", body);
+    }
+
+    private HttpResponse<String> post(String route, String body) throws Exception {
+        return send(at("dvisualiser-api/" + route).header(GraphApi.HEADER, "1").POST(HttpRequest.BodyPublishers.ofString(body)));
     }
 
     private Map<?, ?> graph(Map<String, ?> letters, Map<String, ?> x, Map<String, ?> y, Object... equations) throws Exception {
@@ -113,6 +117,23 @@ class DVisualiserWebTest {
         assertThat(number(y, "to")).isGreaterThan(900);
         assertThat((String) ((Map<?, ?>) graph(Map.of(), AUTO, range("1e999999999", "1"), cube).get("y")).get("problem"))
                 .isNotEmpty();
+    }
+
+    @Test
+    void addsSineWavesTogether() throws Exception {
+        Map<?, ?> first = (Map<?, ?>) Json.parse(post("waves", "{}").body());
+        assertThat((List<?>) first.get("curves")).as("three sine waves, the square wave and the sum").hasSize(5);
+        assertThat((List<?>) first.get("shapes")).hasSize(3);
+        assertThat(number(item(first, "curves", 4), "width")).isEqualTo(3);
+        HttpResponse<String> response = post("waves",
+                "{\"shape\": \"SAWTOOTH\", \"count\": 2, \"each\": false, \"target\": false}");
+        Map<?, ?> waves = (Map<?, ?>) Json.parse(response.body());
+        assertThat((List<?>) waves.get("curves")).hasSize(1);
+        assertThat(waves.get("formula")).isEqualTo("y = 2/\u03c0 (sin x \u2212 sin 2x / 2)");
+        assertThat(post("waves", "{\"count\": 50}").body().length()).as("small enough to play").isLessThan(3_000_000);
+        assertThat(post("waves", "{\"shape\": \"ROUND\"}").statusCode()).isEqualTo(400);
+        assertThat(send(at("dvisualiser-api/waves").POST(HttpRequest.BodyPublishers.ofString("{}"))).statusCode())
+                .as("no header").isEqualTo(403);
     }
 
     @Test

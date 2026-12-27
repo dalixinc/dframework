@@ -19,6 +19,17 @@ public final class Graph {
     public record Plot(Equation equation, int colour) {
     }
 
+    /**
+     * Any function of x to plot.
+     *
+     * @param text what the legend calls it, or empty to leave it out of the legend
+     */
+    record Trace(String text, int colour, double width, DoubleUnaryOperator value) {
+    }
+
+    /** How thick an equation's curve is. */
+    private static final double USUAL_WIDTH = 2;
+
     private final Range x;
     private final Range y;
     private final List<Curve> curves;
@@ -38,8 +49,13 @@ public final class Graph {
      */
     public static Graph of(List<Plot> plots, Map<String, Double> letters, Range givenX, Range givenY) {
         Map<String, Double> given = Map.copyOf(letters);
-        List<DoubleUnaryOperator> values = plots.stream()
-                .<DoubleUnaryOperator>map(plot -> at -> plot.equation().at(at, given)).toList();
+        return of(plots.stream().map(plot -> new Trace(plot.equation().text(), plot.colour(), USUAL_WIDTH,
+                at -> plot.equation().at(at, given))).toList(), givenX, givenY);
+    }
+
+    /** Works out a graph of any functions, with these ranges, or {@code null} for either to choose it. */
+    static Graph of(List<Trace> traces, Range givenX, Range givenY) {
+        List<DoubleUnaryOperator> values = traces.stream().map(Trace::value).toList();
         Range x = givenX != null ? givenX : Ranges.ofX(values);
         List<double[]> ys = new ArrayList<>();
         for (DoubleUnaryOperator value : values) {
@@ -54,8 +70,9 @@ public final class Graph {
         // Steeper than this, a step might be a jump. Measured against the curves too, or a tall range would hide one.
         double steep = Math.min(y.span(), fits.span()) / 4;
         List<Curve> curves = new ArrayList<>();
-        for (int i = 0; i < plots.size(); i++) {
-            curves.add(new Curve(plots.get(i).equation().text(), plots.get(i).colour(),
+        for (int i = 0; i < traces.size(); i++) {
+            Trace trace = traces.get(i);
+            curves.add(new Curve(trace.text(), trace.colour(), trace.width(),
                     pieces(values.get(i), ys.get(i), x, steep)));
         }
         return new Graph(x, y, curves);
@@ -190,7 +207,7 @@ public final class Graph {
                     xs[i] = f.x(piece.xs()[i]);
                     ys[i] = Math.clamp(f.y(piece.ys()[i]), f.top - 20 * f.height, f.top + 21 * f.height);
                 }
-                pen.polyline(xs, ys, 2);
+                pen.polyline(xs, ys, curve.width());
             }
         }
         pen.unclip();
@@ -235,7 +252,8 @@ public final class Graph {
         double left = MARGIN;
         double baseline = MARGIN + pen.ascent();
         int drawn = 0;
-        for (Curve curve : curves) {
+        List<Curve> named = curves.stream().filter(curve -> !curve.text().isEmpty()).toList();
+        for (Curve curve : named) {
             String text = shortened(pen, curve.text(), width - 2 * MARGIN - 28);
             double wide = 28 + pen.textWidth(text);
             if (left > MARGIN && left + wide > width - MARGIN) {
@@ -252,12 +270,12 @@ public final class Graph {
             left += wide + 18;
             drawn++;
         }
-        if (drawn < curves.size()) {
+        if (drawn < named.size()) {
             baseline += row;
             pen.ink(GraphPen.Ink.MUTED);
-            pen.text("and " + (curves.size() - drawn) + " more", MARGIN, baseline);
+            pen.text("and " + (named.size() - drawn) + " more", MARGIN, baseline);
         }
-        return curves.isEmpty() ? MARGIN : baseline + row - pen.ascent() + 2;
+        return named.isEmpty() ? MARGIN : baseline + row - pen.ascent() + 2;
     }
 
     private static String shortened(GraphPen pen, String text, double room) {

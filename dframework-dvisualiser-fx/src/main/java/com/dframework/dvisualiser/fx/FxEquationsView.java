@@ -16,7 +16,6 @@ import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
-import javafx.scene.canvas.Canvas;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
@@ -178,39 +177,6 @@ final class FxEquationsView extends BorderPane {
         }
     }
 
-    /** The graph, on a canvas the size of the space it's given. */
-    private final class Picture extends Region {
-        private final Canvas canvas = new Canvas();
-        // Never shown: CSS gives it the theme's text colour and font, which the drawing uses.
-        private final Label style = new Label();
-
-        Picture() {
-            style.setManaged(false);
-            style.setVisible(false);
-            getChildren().addAll(canvas, style);
-            setMinSize(200, 100);
-            style.textFillProperty().addListener((o, was, now) -> draw());
-            style.fontProperty().addListener((o, was, now) -> draw());
-        }
-
-        @Override
-        protected void layoutChildren() {
-            canvas.setWidth(snapSizeX(getWidth()));
-            canvas.setHeight(snapSizeY(getHeight()));
-            draw();
-        }
-
-        void draw() {
-            Color ink = style.getTextFill() instanceof Color colour ? colour : Color.BLACK;
-            rows.forEach(row -> row.shade(FxGraphPen.isDark(ink)));
-            canvas.getGraphicsContext2D().clearRect(0, 0, canvas.getWidth(), canvas.getHeight());
-            if (graph != null && canvas.getWidth() > 0 && canvas.getHeight() > 0) {
-                graph.draw(new FxGraphPen(canvas.getGraphicsContext2D(), style.getFont(), ink), canvas.getWidth(),
-                        canvas.getHeight());
-            }
-        }
-    }
-
     private final Sheet sheet;
     final List<Row> rows = new ArrayList<>();
     final Map<String, LetterRow> letters = new LinkedHashMap<>();
@@ -221,7 +187,7 @@ final class FxEquationsView extends BorderPane {
     private final VBox lettersBox = new VBox(6);
     private final Label lettersHeading = heading("Values");
     private final ScrollPane left;
-    private final Picture picture = new Picture();
+    private final FxGraphPane picture = new FxGraphPane(dark -> rows().forEach(row -> row.shade(dark)));
     Graph graph;
 
     FxEquationsView(Sheet sheet) {
@@ -234,25 +200,12 @@ final class FxEquationsView extends BorderPane {
 
         x = new RangeRow(sheet.x(), "x", () -> graph.x());
         y = new RangeRow(sheet.y(), "y", () -> graph.y());
-        Label hint = new Label("Leave both ends empty for a range that shows the curves.");
-        hint.setWrapText(true);
-        hint.setMinHeight(Region.USE_PREF_SIZE);
+        Label hint = words("Leave both ends empty for a range that shows the curves.");
 
-        VBox column = new VBox(8, head, rowsBox, lettersHeading, lettersBox, heading("Range of x"), x,
+        VBox column = column(head, rowsBox, lettersHeading, lettersBox, heading("Range of x"), x,
                 heading("Range of y"), y, hint);
-        column.setPadding(new Insets(10));
-        left = new ScrollPane(column);
-        left.setFitToWidth(true);
-        left.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
-        left.setMinWidth(200);
-        left.setPrefWidth(310);
-        left.setStyle("-fx-background-color: transparent;");
-        picture.setAccessibleText("Graph");
-        SplitPane split = new SplitPane(left, picture);
-        SplitPane.setResizableWithParent(left, false);
-        split.setDividerPositions(0.37);
-        split.setStyle("-fx-background-color: transparent; -fx-padding: 0;");
-        setCenter(split);
+        left = scrolled(column);
+        setCenter(besideGraph(left, picture));
 
         sheet.lines().forEach(line -> rows.add(new Row(line)));
         rowsBox.getChildren().setAll(rows);
@@ -297,7 +250,46 @@ final class FxEquationsView extends BorderPane {
         letters.forEach((letter, row) -> say(row.problem, sheet.letterProblem(letter)));
         say(x.problem, sheet.x().problem());
         say(y.problem, sheet.y().problem());
-        picture.draw();
+        picture.show(graph);
+    }
+
+    private List<Row> rows() {
+        return rows;
+    }
+
+    /** These one under another. */
+    static VBox column(Node... parts) {
+        VBox column = new VBox(8, parts);
+        column.setPadding(new Insets(10));
+        return column;
+    }
+
+    /** The controls, scrolled if they don't fit. */
+    static ScrollPane scrolled(VBox column) {
+        ScrollPane left = new ScrollPane(column);
+        left.setFitToWidth(true);
+        left.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        left.setMinWidth(200);
+        left.setPrefWidth(310);
+        left.setStyle("-fx-background-color: transparent;");
+        return left;
+    }
+
+    /** The controls on the left, and the graph on the right. */
+    static SplitPane besideGraph(ScrollPane left, FxGraphPane picture) {
+        SplitPane split = new SplitPane(left, picture);
+        SplitPane.setResizableWithParent(left, false);
+        split.setDividerPositions(0.37);
+        split.setStyle("-fx-background-color: transparent; -fx-padding: 0;");
+        return split;
+    }
+
+    /** Words that wrap to the width there is. */
+    static Label words(String text) {
+        Label words = new Label(text);
+        words.setWrapText(true);
+        words.setMinHeight(Region.USE_PREF_SIZE);
+        return words;
     }
 
     private static void say(Label where, String what) {
@@ -310,7 +302,7 @@ final class FxEquationsView extends BorderPane {
         part.setManaged(shown);
     }
 
-    private static Label heading(String text) {
+    static Label heading(String text) {
         Label heading = new Label(text);
         heading.setStyle("-fx-font-weight: bold;");
         return heading;

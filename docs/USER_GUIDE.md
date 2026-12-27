@@ -4718,7 +4718,7 @@ Local as well.
 
 ### Tests
 
-`npm test` in `web/` runs its 300 tests. GitHub runs `npm ci`, `npm test` and
+`npm test` in `web/` runs its 302 tests. GitHub runs `npm ci`, `npm test` and
 `npm run build` too, as the **web** check, when a pull request changes `web/`,
 Erin's icons or `applets/`.
 
@@ -4971,10 +4971,12 @@ starts it with an App Deck file of your own.
 
 ## 45. DVisualiser
 
-**DVisualiser** draws graphs of equations. Type several, one under another, and
-they're all drawn on one graph, each in its own colour. It's a standalone App
+**DVisualiser** draws graphs. On its **Equations** screen, type several equations,
+one under another, and they're all drawn on one graph, each in its own colour. On
+its [**Fourier** screen](#sine-waves-added-together-fourier), add sine waves together
+and see them make other shapes. It's a standalone App
 Deck, in Swing, in JavaFX and [in a browser](#dvisualiser-in-a-browser), with the same
-screen and the same graphs:
+screens and the same graphs:
 
 ```bash
 ./gradlew :dframework-dvisualiser:run       # Swing
@@ -5041,10 +5043,29 @@ Set y when a curve grows fast. With x from -100 to 100, `y = x^3` reaches a
 million, and any other curve looks flat beside it. Set y from -50 to 50 and only that
 part is drawn: a curve that goes above or below is cut off at the edge.
 
+### Sine waves added together: Fourier
+
+Joseph Fourier's idea was that any wave that repeats, even one with corners, is
+made of plain sine waves added together. Choose **Fourier** on the bar at the left to watch
+it happen.
+
+| To | Do this |
+|---|---|
+| Choose what to make | **Shape**: a square wave, a sawtooth wave or a triangle wave |
+| Choose how many sine waves to add, from 1 to 50 | The slider, or the number beside it |
+| Watch them added one at a time | **Play**, then **Stop**. After the 50th, **Play** starts again from the first |
+| See the sum on its own | Untick **Show each sine wave** and **Show the shape they're making** |
+
+The thick curve is the sum. The thin ones are the sine waves in it, and the
+legend names the first six. **The sum** writes it out, such as
+`y = 4/π (sin x + sin 3x / 3 + sin 5x / 5)`, and **What to notice** says what's
+special about that shape. For a square wave, it's the spike beside each jump: more
+waves make it thinner, but never shorter.
+
 ### DVisualiser in a browser
 
 **App Decks › DVisualiser › Open in browser**, in either Master Studio, opens
-DVisualiser in your browser: the same screen and the same graphs. To run it from
+DVisualiser in your browser: the same screens and the same graphs. To run it from
 the repository instead, build the page first:
 
 ```bash
@@ -5065,8 +5086,7 @@ logo.
 ### What it doesn't do yet
 
 It doesn't save your equations: closing DVisualiser, or reloading its page,
-clears them. Adding sine waves together, as in Fourier
-analysis, and histograms, bar charts and pie charts, come later. DVisualiser is
+clears them. Histograms, bar charts and pie charts come later. DVisualiser is
 an App Deck, so they can join it as more Cartridges:
 `--args="--applet my-deck.json"` starts it with an App Deck file of your own.
 

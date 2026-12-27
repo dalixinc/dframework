@@ -31,6 +31,16 @@ public final class DVisualiserInfo {
     /** The Equations Cartridge's icon. */
     public static final String EQUATIONS_ICON = "processes";
 
+    /** The Fourier Cartridge's id. */
+    public static final String FOURIER_ID = "com.dframework.dvisualiser.fourier";
+    /** The Fourier Cartridge's name. */
+    public static final String FOURIER_NAME = "Fourier";
+    /** What the Fourier Cartridge is. */
+    public static final String FOURIER_DESCRIPTION =
+            "Sine waves that add up to other shapes. Part of " + NAME + ".";
+    /** The Fourier Cartridge's icon. */
+    public static final String FOURIER_ICON = "controls";
+
     private DVisualiserInfo() {
     }
 
@@ -42,7 +52,7 @@ public final class DVisualiserInfo {
     /** What About DVisualiser says, under the logo. */
     public static String about() {
         return nameAndVersion() + "\n\nBuilt by " + BUILT_BY + ".\n\n"
-                + "Type equations, and see them on one graph.\n\nMade with " + DFramework.nameAndVersion()
+                + "Type equations, and see them on one graph. Add sine waves together, as Fourier did.\n\nMade with " + DFramework.nameAndVersion()
                 + ". Java " + Runtime.version() + ".";
     }
 
