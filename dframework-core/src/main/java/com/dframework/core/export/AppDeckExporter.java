@@ -61,6 +61,9 @@ public final class AppDeckExporter {
     /** The service the assistant behind Explain provides. */
     private static final String ASSISTANT = "com.dframework.core.ai.AiAssistant";
 
+    /** Kunststoff, a look and feel the Theme menu offers when it's there. Its name is only text, so nothing leads to it. */
+    private static final String KUNSTSTOFF = "com.incors.plaf.kunststoff";
+
     private AppDeckExporter() {
     }
 
@@ -207,6 +210,9 @@ public final class AppDeckExporter {
 
         List<RuntimeJars.Unit> start = new ArrayList<>();
         start.add(base);
+        if (toolkit == Toolkit.SWING) {
+            jars.holding(KUNSTSTOFF).ifPresent(start::add);
+        }
         used.values().forEach(found -> start.add(found.unit()));
         Optional<RuntimeJars.Unit> assistant = Optional.empty();
         if (request.assistant()) {
