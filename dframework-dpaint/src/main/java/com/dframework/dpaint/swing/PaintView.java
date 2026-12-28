@@ -12,6 +12,7 @@ import com.dframework.dpaint.PictureFile.Opened;
 import com.dframework.dpaint.Recent;
 import com.dframework.dpaint.Studio;
 import com.dframework.dpaint.Tool;
+import com.dframework.dpaint.Timing;
 import com.dframework.dpaint.Turn;
 import com.dframework.dpaint.Words;
 import com.dframework.dpaint.Zoom;
@@ -68,6 +69,7 @@ final class PaintView extends JPanel {
     private static final long serialVersionUID = 1L;
 
     private static final String NO_LAYER = "Can't Change the Layers";
+    private static final String NO_FRAME = "Can't Change the Frames";
 
     /** Something that can be done: a button, a key and a command. */
     record Act(String name, Runnable run) {
@@ -92,7 +94,9 @@ final class PaintView extends JPanel {
     final JButton crop = button("Crop to it", "success", "Keep only the marked part (Enter)", this::crop);
     final JToggleButton layersShown = new JToggleButton("Layers", true);
     final LayersPanel layers;
+    final JToggleButton framesShown = new JToggleButton("Frames");
     final FramesPanel frames;
+    private boolean animated;
     final JLabel about = new JLabel();
     final JLabel place = new JLabel(" ", SwingConstants.TRAILING);
     final JButton percent = new JButton("100%");
@@ -134,12 +138,15 @@ final class PaintView extends JPanel {
         top.add(button("Filters", "theme", "Change the brightness, contrast and colour, or blur or sharpen it", this::filters));
         layersShown.setToolTipText("Show or hide the layers");
         top.add(layersShown);
+        framesShown.setToolTipText("Show or hide the frames, to make or change an animation");
+        framesShown.addActionListener(e -> refresh());
+        top.add(framesShown);
         layers = new LayersPanel(studio, layerActions());
         layersShown.addActionListener(e -> {
             layers.setVisible(layersShown.isSelected());
             revalidate();
         });
-        frames = new FramesPanel(studio, this::showFrame);
+        frames = new FramesPanel(studio, frameActions());
         add(top, BorderLayout.NORTH);
         add(layers, BorderLayout.EAST);
         add(left(), BorderLayout.WEST);
@@ -156,6 +163,10 @@ final class PaintView extends JPanel {
         acts.add(new Act("Filters", this::filters));
         acts.add(new Act("Add a Layer", () -> attempt(NO_LAYER, studio::addLayer)));
         acts.add(new Act("Merge the Layer Down", () -> attempt(NO_LAYER, studio::mergeDown)));
+        acts.add(new Act("Add a Frame", this::addFrame));
+        acts.add(new Act("Copy the Frame", this::copyFrame));
+        acts.add(new Act("Delete the Frame", this::removeFrame));
+        acts.add(new Act("Speed and Repeats", this::timing));
         acts.add(new Act("Zoom In", () -> zoom(Zoom.in(canvas.zoom()))));
         acts.add(new Act("Zoom Out", () -> zoom(Zoom.out(canvas.zoom()))));
         acts.add(new Act("Zoom to Fit", this::fit));
@@ -666,6 +677,63 @@ final class PaintView extends JPanel {
         }
     }
 
+    private FramesPanel.Actions frameActions() {
+        return new FramesPanel.Actions() {
+            @Override
+            public void go(int frame) {
+                showFrame(frame);
+            }
+
+            @Override
+            public void add() {
+                addFrame();
+            }
+
+            @Override
+            public void copy() {
+                copyFrame();
+            }
+
+            @Override
+            public void move(int by) {
+                attempt(NO_FRAME, () -> studio.moveFrame(by));
+            }
+
+            @Override
+            public void remove() {
+                removeFrame();
+            }
+
+            @Override
+            public void time() {
+                timing();
+            }
+        };
+    }
+
+    void addFrame() {
+        attempt(NO_FRAME, studio::addFrame);
+    }
+
+    void copyFrame() {
+        attempt(NO_FRAME, studio::copyFrame);
+    }
+
+    void removeFrame() {
+        attempt(NO_FRAME, studio::removeFrame);
+    }
+
+    /** Asks how fast the animation is to be, and how often it repeats. */
+    void timing() {
+        frames.stop();
+        boolean ready = studio.picture().isAnimation();
+        Timing chosen = ready ? dialogs.timing(Timing.of(studio.picture(), studio.frame()), studio.picture().frames() > 1)
+                : Timing.of(studio.picture(), 0);   // which says why it can't be
+        if (chosen != null) {
+            attempt(NO_FRAME, () -> studio.time(chosen));
+        }
+    }
+
     private LayersPanel.Actions layerActions() {
         return new LayersPanel.Actions() {
             @Override
@@ -719,7 +787,10 @@ final class PaintView extends JPanel {
         NewSize size = new NewSize(Studio.USUAL_WIDTH, Studio.USUAL_HEIGHT);
         size.setKept(false);
         if (mayLeave() && dialogs.size("New Picture", size, false)) {
-            attempt("Can't Start It", () -> document.start(size.pixelsWide(), size.pixelsHigh()));
+            attempt("Can't Start It", () -> {
+                document.start(size.pixelsWide(), size.pixelsHigh(), size.isAnimation());
+                framesShown.setSelected(size.isAnimation());
+            });
             zoom(100);
         }
     }
@@ -751,6 +822,7 @@ final class PaintView extends JPanel {
     private void load(Path file, String more) {
         attempt("Can't Open " + file.getFileName(), () -> {
             String notice = (document.open(file) + " " + more).strip();
+            framesShown.setSelected(studio.picture().isAnimation());
             changed();
             fit();
             if (!notice.isEmpty()) {
@@ -849,6 +921,12 @@ final class PaintView extends JPanel {
                 + Document.size(marked.width(), marked.height())) + (studio.hint().isEmpty() ? "" : ". " + studio.hint())
                 + (picked.isEmpty() ? "" : ". " + picked));
         layers.refresh();
+        boolean now = studio.picture().isAnimation();
+        if (now && !animated) {
+            framesShown.setSelected(true);
+        }
+        animated = now;
+        frames.setVisible(framesShown.isSelected());
         frames.refresh();
     }
 

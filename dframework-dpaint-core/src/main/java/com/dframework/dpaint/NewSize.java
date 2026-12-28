@@ -12,6 +12,7 @@ public final class NewSize {
     private double height;
     private boolean percent;
     private boolean kept = true;
+    private boolean animation;
 
     /** For a picture this large. */
     public NewSize(int width, int height) {
@@ -65,6 +66,15 @@ public final class NewSize {
         if (keep) {
             height = width * wasHigh / wasWide;
         }
+    }
+
+    /** Whether a new picture is to be an animation. */
+    public boolean isAnimation() {
+        return animation;
+    }
+
+    public void setAnimation(boolean animated) {
+        animation = animated;
     }
 
     public int pixelsWide() {

@@ -21,10 +21,14 @@ export interface State {
   layers: Layer[];
   /** The layer that's drawn on. */
   layer: number;
+  /** Whether it has frames. It can have only one so far. */
+  animation: boolean;
   frames: number;
   frame: number;
   /** How long this frame is shown for. */
   milliseconds: number;
+  /** How often it's played again after the first time: 0 for ever, and less than 0 never. */
+  repeats: number;
   /** Anything to know about the layer, such as that it's hidden. */
   hint: string;
   undo: boolean;
@@ -63,6 +67,9 @@ export interface Info {
 export interface Brush { tool: string; colour: number; thickness: number; filled: boolean; matching: boolean }
 
 export interface Words { words: string; font: string; size: number; bold: boolean; italic: boolean }
+
+/** How fast an animation is to be, and how often it's played. See Timing.java. */
+export interface Timing { seconds: number; every: boolean; percent: number; forever: boolean; times: number }
 
 export type Kind = 'PNG' | 'JPEG' | 'GIF' | 'ORA';
 

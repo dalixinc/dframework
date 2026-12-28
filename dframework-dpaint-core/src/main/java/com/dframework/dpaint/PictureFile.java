@@ -71,7 +71,7 @@ public final class PictureFile {
 
         /** The kind that loses the least of this picture, or this one if that does as well. */
         public static Kind best(Picture picture, Kind now) {
-            return picture.frames() > 1 ? GIF : picture.layers().size() > 1 ? ORA : now == null ? PNG : now;
+            return picture.isAnimation() ? GIF : picture.layers().size() > 1 ? ORA : now == null ? PNG : now;
         }
 
         /** The kind a file's name says it is, or {@code null} if it can't be saved as that. */

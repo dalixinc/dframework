@@ -27,7 +27,7 @@ function server() {
   const asked: [string, object?][] = [];
   const state: State = {
     id: 'one', width: 800, height: 600, area: NONE, marked: NONE, selection: false, layers: [{ name: 'Background', visible: true, opacity: 100, animated: false }],
-    layer: 0, frames: 1, frame: 0, milliseconds: 0, hint: '', undo: false, redo: false, changed: false, notice: '',
+    layer: 0, animation: false, frames: 1, frame: 0, milliseconds: 0, repeats: 0, hint: '', undo: false, redo: false, changed: false, notice: '',
   };
   const shown = (now: Partial<State> = {}): Shown => {
     Object.assign(state, { notice: '' }, now);
@@ -47,6 +47,8 @@ function server() {
         case 'saved': return Promise.resolve(shown({ changed: false, notice: state.layers.length > 1 ? 'The layers are now one.' : '' }));
         case 'pick': return Promise.resolve(shown({ picked: (what as { x: number }).x > 100 ? { colour: 0xc62828, words: 'Picked #C62828' } : { colour: -1, words: "There's no colour there" } }));
         case 'frame': return Promise.resolve(shown({ frame: (what as { frame: number }).frame % state.frames }));
+        case 'addFrame': return Promise.resolve(shown({ animation: true, frames: state.frames + 1, frame: state.frame + 1 }));
+        case 'removeFrame': return Promise.reject(new Error("It's the only frame, and a picture needs one."));
         case 'new': return Promise.resolve(shown({ ...size, changed: false, undo: false }));
         case 'scale': return size.width === 0 ? Promise.reject(new Error('1 pixel or more')) : Promise.resolve(shown(size));
         default: return Promise.resolve(shown());
@@ -284,14 +286,60 @@ describe('DPaint', () => {
   it('plays an animation until something else is done', async () => {
     const { asked, set } = await open();
     expect(screen.queryByRole('button', { name: 'Play' })).toBeNull();
-    set({ frames: 3, milliseconds: 1 });
+    set({ animation: true, frames: 3, milliseconds: 1 });
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Play' }));
     await waitFor(() => expect(asked.filter(([route]) => route === 'frame').length).toBeGreaterThan(4));
     expect(asked.filter(([route]) => route === 'frame').slice(0, 4).map(([, what]) => what))
-      .toEqual([{ frame: 1 }, { frame: 2 }, { frame: 3 }, { frame: 1 }]);
+      .toEqual([{ frame: 1 }, { frame: 2 }, { frame: 0 }, { frame: 1 }]);
     fireEvent.click(screen.getByRole('radio', { name: 'Ellipse' }));
     await screen.findByRole('button', { name: 'Play' });
+  });
+
+  it('makes an animation: adds and moves frames, and sets the speed and repeats', async () => {
+    const { asked } = await open();
+    expect(screen.queryByRole('group', { name: 'Animation' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Frames' }));
+    await screen.findByText('Frame 1 of 1');
+    const button = (name: string) => screen.getByRole<HTMLButtonElement>('button', { name });
+    expect([button('Play').disabled, button('Set how long frames are shown, and how often it repeats').disabled]).toEqual([true, true]);
+    fireEvent.click(button('Take this frame away'));
+    await screen.findByText("It's the only frame, and a picture needs one.");
+    fireEvent.click(button('OK'));
+    fireEvent.click(button('Add an empty frame after this one'));
+    await screen.findByText('Frame 2 of 2');
+    expect(button('Move this frame one place later').disabled).toBe(true);
+    fireEvent.click(button('Move this frame one place earlier'));
+    await waitFor(() => expect(asked[asked.length - 1]).toEqual(['moveFrame', { by: -1 }]));
+    fireEvent.click(button('Set how long frames are shown, and how often it repeats'));
+    await screen.findByRole('dialog', { name: 'Speed and Repeats' });
+    fireEvent.change(screen.getByLabelText(/^Show this frame for/), { target: { value: '0.5' } });
+    fireEvent.click(screen.getByLabelText('Show every frame for this long'));
+    fireEvent.click(screen.getByLabelText('Repeat a number of times'));
+    fireEvent.change(screen.getByLabelText('Times after the first'), { target: { value: '3' } });
+    fireEvent.submit(screen.getByRole('dialog'));
+    await waitFor(() => expect(asked[asked.length - 1]).toEqual(['time', { seconds: 0.5, every: true, percent: 100, forever: false, times: 3 }]));
+  });
+
+  it('plays as often as it says, then stops', async () => {
+    const { asked, set } = await open();
+    set({ animation: true, frames: 2, frame: 1, milliseconds: 1, repeats: 1 });
+    fireEvent.keyDown(window, { key: 'z', ctrlKey: true });   // which brings the new state
+    await screen.findByText('Frame 2 of 2');
+    asked.length = 0;
+    fireEvent.click(screen.getByRole('button', { name: 'Play' }));
+    await screen.findByRole('button', { name: 'Stop' });
+    await screen.findByRole('button', { name: 'Play' });
+    expect(asked.map(([, what]) => (what as { frame: number }).frame)).toEqual([0, 1, 0, 1]);
+  });
+
+  it('starts an animation', async () => {
+    const { asked } = await open();
+    fireEvent.click(screen.getByRole('button', { name: 'New' }));
+    fireEvent.click(await screen.findByLabelText('An animation, with frames'));
+    fireEvent.submit(screen.getByRole('dialog'));
+    await waitFor(() => expect(asked[asked.length - 1]).toEqual(['new', { width: 800, height: 600, animation: true }]));
+    await screen.findByText('Frame 1 of 1');
   });
 
   it('shows filters as they are tried, and keeps them or not', async () => {
@@ -415,7 +463,7 @@ describe('DPaint', () => {
     expect([named('a.gif', 'PNG'), named('a.JPEG', 'JPEG'), named('a.b', 'JPEG'), named('a.png', 'ORA')])
       .toEqual(['a.png', 'a.JPEG', 'a.b.jpg', 'a.ora']);
     expect([kindOf('A.GIF'), kindOf('a.jfif'), kindOf('a.txt'), kindOf('png')]).toEqual(['GIF', 'JPEG', null, null]);
-    expect([best({ frames: 2, layers: [1, 2] }, 'a.png'), best({ frames: 1, layers: [1, 2] }, 'a.png'), best({ frames: 1, layers: [1] }, 'a.jpg')])
+    expect([best({ animation: true, layers: [1, 2] }, 'a.png'), best({ animation: false, layers: [1, 2] }, 'a.png'), best({ animation: false, layers: [1] }, 'a.jpg')])
       .toEqual(['GIF', 'ORA', 'JPEG']);
     const words = new TextEncoder().encode('{"width":7}');
     const data = new Uint8Array([0, 0, 0, words.length, ...words, 1, 2, 3, 4]);

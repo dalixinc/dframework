@@ -39,8 +39,8 @@ export function named(name: string, kind: Kind): string {
 export const bare = (name: string) => name.replace(/\.(png|jpe?g|jfif|gif|ora)$/i, '');
 
 /** What keeps all of the picture, or else the kind it has now. The same rule as the desktop's. */
-export function best(picture: { frames: number; layers: unknown[] } | null, name: string): Kind {
-  return picture && picture.frames > 1 ? 'GIF' : picture && picture.layers.length > 1 ? 'ORA' : kindOf(name) ?? 'PNG';
+export function best(picture: { animation: boolean; layers: unknown[] } | null, name: string): Kind {
+  return picture?.animation ? 'GIF' : picture && picture.layers.length > 1 ? 'ORA' : kindOf(name) ?? 'PNG';
 }
 
 export function kindOf(name: string): Kind | null {

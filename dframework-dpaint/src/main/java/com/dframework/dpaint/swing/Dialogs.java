@@ -3,6 +3,7 @@ package com.dframework.dpaint.swing;
 import com.dframework.dpaint.Document;
 import com.dframework.dpaint.Filters;
 import com.dframework.dpaint.NewSize;
+import com.dframework.dpaint.Timing;
 import com.dframework.dpaint.Words;
 import java.nio.file.Path;
 import java.util.function.Consumer;
@@ -32,6 +33,9 @@ interface Dialogs {
      * to keep none.
      */
     Boolean filters(boolean animated, Consumer<Filters> show);
+
+    /** How fast the animation is to be, and how often it's played, or {@code null} to leave it. */
+    Timing timing(Timing now, boolean several);
 
     /** Words to put on the picture, starting with how the last ones looked, or {@code null}. */
     Words words(Words last);

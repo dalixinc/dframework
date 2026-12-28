@@ -14,6 +14,7 @@ import com.dframework.dpaint.Filters;
 import com.dframework.dpaint.NewSize;
 import com.dframework.dpaint.PaintException;
 import com.dframework.dpaint.PictureFile;
+import com.dframework.dpaint.Timing;
 import com.dframework.dpaint.Tool;
 import com.dframework.dpaint.Turn;
 import com.dframework.dpaint.Words;
@@ -79,6 +80,7 @@ class FxPaintViewTest {
         Boolean keep = null;
         Boolean grow = null;
         Words words = null;
+        Timing timing = null;
         final List<String> said = new ArrayList<>();
 
         @Override
@@ -116,6 +118,12 @@ class FxPaintViewTest {
         public Boolean filters(boolean animated, Consumer<Filters> show) {
             tried.forEach(show);
             return keep;
+        }
+
+        @Override
+        public Timing timing(Timing now, boolean several) {
+            said.add(now + " " + several);
+            return timing;
         }
 
         @Override
@@ -546,6 +554,58 @@ class FxPaintViewTest {
         });
         assertThat(PictureFile.open(folder.resolve("moving.gif")).picture().frames()).isEqualTo(3);
         assertThat(Files.readAllBytes(folder.resolve("moving.gif"))).isNotEqualTo(gif);
+    }
+
+    @Test
+    void anAnimationIsMadeAndSaved() throws Exception {
+        onFx(() -> {
+            view.framesShown.fire();
+            assertThat(view.frames.isVisible()).as("a still picture can have frames added").isTrue();
+            assertThat(!view.frames.time.isDisabled()).isFalse();
+            assertThat(!view.frames.play.isDisabled()).isFalse();
+            view.removeFrame();
+            assertThat(answers.said).singleElement().asString().contains("only frame");
+            view.framesShown.fire();
+            assertThat(view.frames.isVisible()).isFalse();
+
+            answers.size = size -> {
+                size.setWidth(60);
+                size.setHeight(40);
+                size.setAnimation(true);
+            };
+            view.startNew();
+            assertThat(view.frames.isVisible()).isTrue();
+            assertThat(view.frames.which.getText()).isEqualTo("Frame 1 of 1");
+            view.colour(0xFF0000);
+            drag(5, 5, 6, 5);
+            view.addFrame();
+            assertThat(at(5, 5)).isEqualTo(0xFFFFFFFF);
+            view.undo.fire();
+            assertThat(at(5, 5)).isEqualTo(RED);
+            view.redo.fire();
+            view.copyFrame();
+            assertThat(view.frames.which.getText()).isEqualTo("Frame 3 of 3");
+            assertThat(!view.frames.later.isDisabled()).isFalse();
+            view.frames.earlier.fire();
+            view.frames.earlier.fire();
+            assertThat(!view.frames.earlier.isDisabled()).isFalse();
+            answers.said.clear();
+            answers.timing = new Timing(0.5, true, 100, false, 2);
+            view.frames.time.fire();
+            assertThat(answers.said).containsExactly(new Timing(0.1, false, 100, true, 0) + " true");
+            answers.file = folder.resolve("made.gif");
+            assertThat(view.saveAs()).isTrue();
+
+            FxTimingForm form = new FxTimingForm(new Timing(0.1, false, 100, true, 0), true);
+            form.seconds.getValueFactory().setValue(1.25);
+            form.percent.getValueFactory().setValue(50);
+            form.some.setSelected(true);
+            form.times.getValueFactory().setValue(7);
+            assertThat(form.timing()).isEqualTo(new Timing(1.25, false, 50, false, 7));
+        });
+        com.dframework.dpaint.Picture made = PictureFile.open(folder.resolve("made.gif")).picture();
+        assertThat(made.delays()).containsExactly(50, 50, 50);
+        assertThat(made.loops()).isEqualTo(2);
     }
 
     /** Three frames: red, green, blue. */

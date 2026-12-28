@@ -5,6 +5,7 @@ import com.dframework.dpaint.Filters;
 import com.dframework.dpaint.NewSize;
 import com.dframework.dpaint.PictureFile.Kind;
 import com.dframework.dpaint.PictureFile;
+import com.dframework.dpaint.Timing;
 import com.dframework.dpaint.Words;
 import java.io.File;
 import java.nio.file.Files;
@@ -152,6 +153,12 @@ final class FxDialogs implements Dialogs {
         }
         form.finish();
         return animated && form.every.isSelected();
+    }
+
+    @Override
+    public Timing timing(Timing now, boolean several) {
+        FxTimingForm form = new FxTimingForm(now, several);
+        return ask(dialog("Speed and Repeats", form)) == ButtonType.OK ? form.timing() : null;
     }
 
     @Override
