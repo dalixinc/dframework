@@ -561,8 +561,9 @@ third-party dependencies, so the Kunststoff problem doesn't arise there.
   graphs of equations for Swing and JavaFX, 4.4.36 DVisualiser for the web and
   the range of y, 4.4.37 its Fourier screen, 4.4.38 DPaint, a paint program for
   Swing, JavaFX and the browser, 4.4.39 its layers, text, moving, filters,
-  recolouring and animated GIFs, and 4.4.40 Master Studio's run task working with
-  Gradle's configuration cache again, with a check on GitHub for it. (Some were set together: 4.4.30 with 4.4.31,
+  recolouring and animated GIFs, 4.4.40 Master Studio's run task working with
+  Gradle's configuration cache again, with a check on GitHub for it, and 4.4.41
+  New, Open, Save and Save As on DPaint's File menu. (Some were set together: 4.4.30 with 4.4.31,
   4.4.32 with 4.4.33, 4.4.35 and 4.4.36 with 4.4.37, and 4.4.38 with 4.4.39. So
   no build says 4.4.30, 4.4.32, 4.4.35, 4.4.36 or 4.4.38.)
   `-SNAPSHOT` isn't used while the library is only built from source.
