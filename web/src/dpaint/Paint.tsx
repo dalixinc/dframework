@@ -3,10 +3,10 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import { flatUrl } from '../core/icons';
-import { PaintError, type Brush, type Gradient, type Info, type PaintApi, type Shown, type State, type Timing, type Words } from './api';
+import { PaintError, type Brush, type Gradient, type Info, type PaintApi, type Shadow, type Shown, type State, type Timing, type Words } from './api';
 import { hasWords, NO_PICTURE, readPictures, writePicture } from './clipboard';
 import { best, canChoose, chooseToOpen, chooseWhereToSave, download, kindOf, named, write, type Handle } from './files';
-import { FiltersDialog, GradientDialog, hex, NameDialog, Question, SizeDialog, TimingDialog, WordsDialog } from './Dialogs';
+import { FiltersDialog, GradientDialog, hex, NameDialog, Question, ShadowDialog, SizeDialog, TimingDialog, WordsDialog } from './Dialogs';
 import { Frames, Layers } from './Layers';
 import { Menu } from './Menu';
 
@@ -37,7 +37,8 @@ export function Paint({ api, info, dark }: { api: PaintApi; info: Info; dark: bo
   const drawing = useRef(false);
   /** Where words will go once the button is let go. */
   const wordsAt = useRef<{ x: number; y: number } | null>(null);
-  const lastWords = useRef<Words>({ words: '', font: 'SansSerif', size: 36, bold: false, italic: false });
+  const lastWords = useRef<Words>({ words: '', font: 'SansSerif', size: 36, bold: false, italic: false, outline: 0, outlineColour: 0xc62828 });
+  const lastShadow = useRef<Shadow>({ colour: 0, ...Object.fromEntries(info.shadow.map((each) => [each.id, each.first])) });
   const lastGradient = useRef<Gradient>({ from: 0, to: 0xffffff, down: false, where: 'LAYER' });
   /** What has been said about what a file loses, so that it isn't said each time it's saved. */
   const told = useRef('');
@@ -352,13 +353,39 @@ export function Paint({ api, info, dark }: { api: PaintApi; info: Info; dark: bo
     }
   };
 
+  /** Shows what's tried on the picture. While one is on its way, only the newest of the rest is kept. */
+  const trying = (route: string) => {
+    let wanted: object | null = null;
+    return (tried: object) => {
+      const waiting = wanted !== null;
+      wanted = tried;
+      if (!waiting) {
+        void inTurn(() => {
+          const asked = wanted ?? {};
+          wanted = null;
+          return api.act(id.current, route, asked);
+        });
+      }
+    };
+  };
+
+  /** The side for a dialog that leaves this place, or what's selected, in sight. */
+  const away = (x?: number) => {
+    const now = latest.current;
+    const middle = x ?? (now && now.marked.width > 0 ? now.marked.x + now.marked.width / 2 : 0);
+    const left = canvas.current?.getBoundingClientRect().left ?? 0;
+    return left + middle * zoom / 100 > window.innerWidth * 0.55 ? 'left' : 'right';
+  };
+
   const writeAt = async (at: { x: number; y: number }) => {
     let words: Words | null = lastWords.current;
     const now = latest.current;
     if (now?.layers[now.layer].visible) {   // or else the server says why it can't be done
       const fonts = await api.fonts().catch(() => []);
+      const attempt = trying('tryWords');
       words = await new Promise((done) => {
-        setDialog(<WordsDialog last={lastWords.current} fonts={fonts} onDone={(typed) => {
+        setDialog(<WordsDialog side={away(at.x)} last={lastWords.current} fonts={fonts} thickest={info.thickestOutline}
+          onTry={(typed) => attempt({ ...typed, colour: brush.colour, ...at })} onDone={(typed) => {
           setDialog(null);
           done(typed);
         }} />);
@@ -367,6 +394,8 @@ export function Paint({ api, info, dark }: { api: PaintApi; info: Info; dark: bo
     if (words) {
       lastWords.current = words;
       await act('write', { ...words, colour: brush.colour, ...at }, say("Can't Write There"));
+    } else {
+      await act('cancel');
     }
   };
 
@@ -377,21 +406,9 @@ export function Paint({ api, info, dark }: { api: PaintApi; info: Info; dark: bo
       return;
     }
     const now = latest.current!;
-    let wanted: object | null = null;
+    const attempt = trying('filter');
     const every = await new Promise<boolean | null>((done) => {
-      // While one is on its way, only the newest of the rest is kept.
-      const attempt = (amounts: object) => {
-        const waiting = wanted !== null;
-        wanted = amounts;
-        if (!waiting) {
-          void inTurn(() => {
-            const asked = wanted ?? {};
-            wanted = null;
-            return api.act(id.current, 'filter', asked);
-          });
-        }
-      };
-      setDialog(<FiltersDialog filters={info.filters} animated={now.layers[now.layer].animated} onTry={attempt}
+      setDialog(<FiltersDialog side={away()} filters={info.filters} animated={now.layers[now.layer].animated} onTry={attempt}
         onDone={(kept) => {
           setDialog(null);
           done(kept);
@@ -401,6 +418,28 @@ export function Paint({ api, info, dark }: { api: PaintApi; info: Info; dark: bo
       await act('filter', {}, failed);
     }
     await act('keep', { every: every === true }, failed);
+  };
+
+  /** Tries a shadow of the selected part, or of what's on the layer. */
+  const shadow = async () => {
+    const failed = say("Can't Add a Shadow");
+    if (!await act('shadow', lastShadow.current, failed)) {
+      return;
+    }
+    const now = latest.current!;
+    const kept = await new Promise<{ shadow: Shadow; every: boolean } | null>((done) => {
+      setDialog(<ShadowDialog side={away()} kinds={info.shadow} last={lastShadow.current} part={now.selection}
+        animated={!now.selection && now.layers[now.layer].animated} onTry={trying('shadow')} onDone={(chosen) => {
+          setDialog(null);
+          done(chosen);
+        }} />);
+    });
+    if (kept) {
+      lastShadow.current = kept.shadow;
+    } else {
+      await act('shadow', {}, failed);
+    }
+    await act('keepShadow', { every: kept?.every ?? false }, failed);
   };
 
   /** Fills the picture, the layer or the selected part with a blend of two colours. */
@@ -700,7 +739,11 @@ export function Paint({ api, info, dark }: { api: PaintApi; info: Info; dark: bo
           })) }))} />
         {button('Scale', 'expand', "Change the picture's width and height", () => void scale())}
         {button('Crop to it', 'success', 'Keep only the marked part (Enter)', crop, !marked)}
-        {button('Filters', 'theme', 'Change the brightness, contrast and colour, or blur or sharpen it', () => void filter())}
+        <Menu words="Effects" icon={UP + flatUrl('theme', dark)} hint="Blur or pixelate a part to hide it, change its colours, or give it a shadow"
+          off={!state} groups={[{ title: 'Effects', items: [
+            { label: 'Filters, Blur and Pixelate…', run: () => void filter() },
+            { label: 'Drop Shadow…', run: () => void shadow() },
+          ] }]} />
         <button type="button" title="Show or hide the layers" aria-pressed={layers} onClick={() => setLayers(!layers)}>Layers</button>
         <button type="button" title="Show or hide the frames, to make or change an animation" aria-pressed={frames}
           onClick={() => {

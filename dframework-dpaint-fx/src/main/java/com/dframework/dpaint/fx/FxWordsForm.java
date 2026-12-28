@@ -1,19 +1,26 @@
 package com.dframework.dpaint.fx;
 
+import com.dframework.dpaint.Colours;
 import com.dframework.dpaint.Words;
+import java.util.function.Consumer;
+import javafx.animation.PauseTransition;
 import javafx.geometry.Pos;
 import javafx.scene.control.CheckBox;
+import javafx.scene.control.ColorPicker;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.Spinner;
 import javafx.scene.control.TextArea;
+import javafx.scene.control.Tooltip;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontPosture;
 import javafx.scene.text.FontWeight;
+import javafx.util.Duration;
 
 /** Words to put on the picture, and how they look. */
 final class FxWordsForm extends VBox {
@@ -24,8 +31,21 @@ final class FxWordsForm extends VBox {
     final CheckBox bold = new CheckBox("Bold");
     final CheckBox italic = new CheckBox("Italic");
 
-    FxWordsForm(Words last) {
+    final Spinner<Integer> outline;
+    final ColorPicker outlineColour;
+    /** The picture shows them once the typing rests. */
+    private final PauseTransition soon = new PauseTransition(Duration.millis(40));
+
+    FxWordsForm(Words last, Consumer<Words> show) {
         super(8);
+        soon.setOnFinished(e -> show.accept(words()));
+        outline = new Spinner<>(0, Words.THICKEST_OUTLINE, last.outline());
+        outline.setEditable(true);
+        outline.setPrefWidth(74);
+        outline.setAccessibleText("Outline, in pixels");
+        outline.setTooltip(new Tooltip("How thick a line to draw round each letter, or 0 for none"));
+        outlineColour = new ColorPicker(Color.web(Colours.hex(last.outlineColour())));
+        outlineColour.setAccessibleText("The outline's colour");
         font.getItems().setAll(Words.fonts());
         font.setValue(last.font());
         font.setPrefWidth(190);
@@ -48,21 +68,41 @@ final class FxWordsForm extends VBox {
         });
         HBox look = new HBox(6, font, size, new Label("pixels"), bold, italic);
         look.setAlignment(Pos.CENTER_LEFT);
-        getChildren().addAll(look, text, new Label("They're in the chosen colour. You can drag them into place."));
+        HBox line = new HBox(6, new Label("Outline"), outline, new Label("pixels"), outlineColour);
+        line.setAlignment(Pos.CENTER_LEFT);
+        getChildren().addAll(look, line, text, new Label("They're in the chosen colour. You can drag them into place."));
         font.setOnAction(e -> look());
         bold.setOnAction(e -> look());
         italic.setOnAction(e -> look());
+        text.textProperty().addListener((o, was, now) -> soon.playFromStart());
+        size.valueProperty().addListener((o, was, now) -> soon.playFromStart());
+        outline.valueProperty().addListener((o, was, now) -> soon.playFromStart());
+        outlineColour.valueProperty().addListener((o, was, now) -> soon.playFromStart());
         look();
+        soon.stop();
+    }
+
+    void stop() {
+        soon.stop();
     }
 
     /** The words are typed in the font they'll have, at a size that's easy to read. */
     private void look() {
         text.setFont(Font.font(font.getValue(), bold.isSelected() ? FontWeight.BOLD : FontWeight.NORMAL,
                 italic.isSelected() ? FontPosture.ITALIC : FontPosture.REGULAR, 18));
+        soon.playFromStart();
+    }
+
+    /** Takes what's typed in the boxes, even if they haven't been left yet. */
+    Words finish() {
+        size.commitValue();
+        outline.commitValue();
+        stop();
+        return words();
     }
 
     Words words() {
-        size.commitValue();
-        return new Words(text.getText(), font.getValue(), size.getValue(), bold.isSelected(), italic.isSelected());
+        return new Words(text.getText(), font.getValue(), size.getValue(), bold.isSelected(), italic.isSelected(),
+                outline.getValue(), FxPaintView.rgb(outlineColour.getValue()));
     }
 }

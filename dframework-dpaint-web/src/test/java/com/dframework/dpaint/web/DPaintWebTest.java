@@ -169,7 +169,8 @@ class DPaintWebTest {
         assertThat(added.number("layer")).isEqualTo(1);
         assertThat((List<?>) added.state().get("layers")).hasSize(2);
         shown("name" + id, Map.of("layer", 1, "name", "Words"));
-        Shown written = shown("write" + id, Map.of("words", "Hi", "font", "SansSerif", "size", 20, "colour", 0xFF0000, "x", 5, "y", 5));
+        Shown written = shown("write" + id, Map.of("words", "Hi", "font", "SansSerif", "size", 20, "colour", 0xFF0000, "x", 5, "y", 5,
+                "outline", 0, "outlineColour", 0));
         assertThat(written.state().get("selection")).isEqualTo(true);
         assertThat(written.state().get("layers").toString()).contains("Words");
         assertThat(shown("clear" + id, Map.of()).state().get("marked")).isNotEqualTo(written.state().get("marked"));
@@ -268,6 +269,30 @@ class DPaintWebTest {
         shown("cancel" + id, Map.of());
         assertThat(problem("blend" + id, "{\"from\":0,\"to\":1,\"where\":\"PART\"}".getBytes(StandardCharsets.UTF_8), 422))
                 .contains("Select a part first");
+    }
+
+    @Test
+    void triesWordsAndShadowsAndHidesAPart() throws Exception {
+        String id = "?id=" + shown("start", Map.of()).id();
+        shown("new" + id, Map.of("width", 60, "height", 40));
+        Map<String, Object> words = Map.of("words", "I", "font", "SansSerif", "size", 24, "bold", true, "colour", 0xFF0000,
+                "x", 8, "y", 4, "outline", 2, "outlineColour", 0x0000FF);
+        assertThat(shown("tryWords" + id, words).state().get("undo")).isEqualTo(false);
+        assertThat(shown("cancel" + id, Map.of()).state().get("selection")).isEqualTo(false);
+        Shown written = shown("write" + id, words);
+        assertThat(written.state().get("undo")).isEqualTo(true);
+        Map<String, Object> shadow = Map.of("colour", 0, "ACROSS", 5, "DOWN", 5, "SOFTNESS", 2, "STRENGTH", 80);
+        Shown tried = shown("shadow" + id, shadow);
+        assertThat(tried.state().get("marked")).isNotEqualTo(written.state().get("marked"));
+        assertThat(shown("shadow" + id, Map.of()).state().get("marked")).isEqualTo(written.state().get("marked"));
+        shown("shadow" + id, shadow);
+        shown("keepShadow" + id, Map.of("every", false));
+        shown("filter" + id, Map.of("PIXELATE", 8, "SEPIA", 40));
+        shown("keep" + id, Map.of("every", false));
+        shown("undo" + id, Map.of());
+        shown("undo" + id, Map.of());
+        assertThat(shown("undo" + id, Map.of()).state().get("undo")).isEqualTo(false);
+        assertThat(problem("shadow" + id, "{\"colour\":0}".getBytes(StandardCharsets.UTF_8), 400)).contains("ACROSS");
     }
 
     @Test

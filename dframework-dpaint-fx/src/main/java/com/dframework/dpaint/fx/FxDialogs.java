@@ -6,6 +6,7 @@ import com.dframework.dpaint.Gradient;
 import com.dframework.dpaint.NewSize;
 import com.dframework.dpaint.PictureFile.Kind;
 import com.dframework.dpaint.PictureFile;
+import com.dframework.dpaint.Shadow;
 import com.dframework.dpaint.Timing;
 import com.dframework.dpaint.Words;
 import java.io.File;
@@ -142,12 +143,7 @@ final class FxDialogs implements Dialogs {
     public Boolean filters(boolean animated, Consumer<Filters> show) {
         FxFiltersForm form = new FxFiltersForm(animated, show);
         Dialog<ButtonType> dialog = dialog("Filters", form);
-        // At the right of the window, where it hides less of the picture.
-        Window window = owner.get();
-        dialog.setOnShown(e -> Platform.runLater(() -> {   // JavaFX puts it in the middle first
-            Window shown = form.getScene().getWindow();
-            shown.setX(Math.max(window.getX(), window.getX() + window.getWidth() - shown.getWidth() - 20));
-        }));
+        aside(dialog, () -> { });
         if (ask(dialog) != ButtonType.OK) {
             form.stop();
             return null;
@@ -157,17 +153,42 @@ final class FxDialogs implements Dialogs {
     }
 
     @Override
+    public Boolean shadow(Shadow last, boolean part, boolean animated, Consumer<Shadow> show) {
+        FxShadowForm form = new FxShadowForm(last, animated, show);
+        Dialog<ButtonType> dialog = dialog(part ? "Shadow of the Selected Part" : "Shadow of This Layer", form);
+        aside(dialog, () -> { });
+        if (ask(dialog) != ButtonType.OK) {
+            form.stop();
+            return null;
+        }
+        form.finish();
+        return animated && form.every.isSelected();
+    }
+
+    /** Puts it at the right of the window, where it hides less of the picture, and then does this. */
+    private void aside(Dialog<?> dialog, Runnable then) {
+        Window window = owner.get();
+        dialog.setOnShown(e -> Platform.runLater(() -> {   // JavaFX puts it in the middle first
+            Window shown = dialog.getDialogPane().getScene().getWindow();
+            shown.setX(Math.max(window.getX(), window.getX() + window.getWidth() - shown.getWidth() - 20));
+            then.run();
+        }));
+    }
+
+    @Override
     public Timing timing(Timing now, boolean several) {
         FxTimingForm form = new FxTimingForm(now, several);
         return ask(dialog("Speed and Repeats", form)) == ButtonType.OK ? form.timing() : null;
     }
 
     @Override
-    public Words words(Words last) {
-        FxWordsForm form = new FxWordsForm(last);
+    public Words words(Words last, Consumer<Words> show) {
+        FxWordsForm form = new FxWordsForm(last, show);
         Dialog<ButtonType> dialog = dialog("Text", form);
-        dialog.setOnShown(e -> Platform.runLater(form.text::requestFocus));
-        return ask(dialog) == ButtonType.OK ? form.words() : null;
+        aside(dialog, form.text::requestFocus);
+        boolean wanted = ask(dialog) == ButtonType.OK;
+        form.stop();
+        return wanted ? form.finish() : null;
     }
 
     @Override

@@ -1,5 +1,6 @@
 package com.dframework.dpaint.fx;
 
+import com.dframework.dpaint.Amount;
 import com.dframework.dpaint.Filters;
 import java.util.EnumMap;
 import java.util.Map;
@@ -28,19 +29,7 @@ final class FxFiltersForm extends GridPane {
         soon.setOnFinished(e -> show.accept(filters()));
         int row = 0;
         for (Filters.Kind kind : Filters.Kind.values()) {
-            Slider slider = new Slider(kind.least(), kind.most(), 0);
-            slider.setAccessibleText(kind.label());
-            slider.setBlockIncrement(1);
-            slider.setPrefWidth(200);
-            Label value = new Label("0");
-            value.setMinWidth(36);
-            GridPane.setHalignment(value, HPos.RIGHT);
-            slider.valueProperty().addListener((o, was, now) -> {
-                value.setText(String.valueOf(Math.round(now.doubleValue())));
-                soon.playFromStart();
-            });
-            sliders.put(kind, slider);
-            addRow(row++, new Label(kind.label()), slider, value);
+            sliders.put(kind, slider(this, row++, kind, 0, soon::playFromStart));
         }
         every.setSelected(true);
         if (animated) {
@@ -49,6 +38,23 @@ final class FxFiltersForm extends GridPane {
         Button back = new Button("Set them all to 0");
         back.setOnAction(e -> sliders.values().forEach(slider -> slider.setValue(0)));
         add(back, 0, row, 3, 1);
+    }
+
+    /** Adds a row with its name, a slider and its value. */
+    static Slider slider(GridPane form, int row, Amount kind, int start, Runnable changed) {
+        Slider slider = new Slider(kind.least(), kind.most(), start);
+        slider.setAccessibleText(kind.label());
+        slider.setBlockIncrement(1);
+        slider.setPrefWidth(200);
+        Label value = new Label(String.valueOf(start));
+        value.setMinWidth(36);
+        GridPane.setHalignment(value, HPos.RIGHT);
+        slider.valueProperty().addListener((o, was, now) -> {
+            value.setText(String.valueOf(Math.round(now.doubleValue())));
+            changed.run();
+        });
+        form.addRow(row, new Label(kind.label()), slider, value);
+        return slider;
     }
 
     Filters filters() {

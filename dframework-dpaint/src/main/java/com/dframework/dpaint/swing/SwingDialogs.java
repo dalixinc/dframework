@@ -6,6 +6,7 @@ import com.dframework.dpaint.Gradient;
 import com.dframework.dpaint.NewSize;
 import com.dframework.dpaint.PictureFile.Kind;
 import com.dframework.dpaint.PictureFile;
+import com.dframework.dpaint.Shadow;
 import com.dframework.dpaint.Timing;
 import com.dframework.dpaint.Words;
 import java.awt.Color;
@@ -122,8 +123,29 @@ final class SwingDialogs implements Dialogs {
     public Boolean filters(boolean animated, Consumer<Filters> show) {
         FiltersForm form = new FiltersForm(animated, show);
         JOptionPane pane = new JOptionPane(form, JOptionPane.PLAIN_MESSAGE, JOptionPane.OK_CANCEL_OPTION);
-        JDialog dialog = pane.createDialog(owner.get(), "Filters");
-        // At the right of the window, where it hides less of the picture.
+        if (!aside(pane, "Filters")) {
+            form.stop();
+            return null;
+        }
+        form.finish();
+        return animated && form.every.isSelected();
+    }
+
+    @Override
+    public Boolean shadow(Shadow last, boolean part, boolean animated, Consumer<Shadow> show) {
+        ShadowForm form = new ShadowForm(last, animated, show, this::colour);
+        JOptionPane pane = new JOptionPane(form, JOptionPane.PLAIN_MESSAGE, JOptionPane.OK_CANCEL_OPTION);
+        if (!aside(pane, part ? "Shadow of the Selected Part" : "Shadow of This Layer")) {
+            form.stop();
+            return null;
+        }
+        form.finish();
+        return animated && form.every.isSelected();
+    }
+
+    /** Asks at the right of the window, where it hides less of the picture. Answers whether it was OK. */
+    private boolean aside(JOptionPane pane, String title) {
+        JDialog dialog = pane.createDialog(owner.get(), title);
         Window window = SwingUtilities.getWindowAncestor(owner.get());
         if (window != null) {
             dialog.setLocation(Math.max(window.getX(), window.getX() + window.getWidth() - dialog.getWidth() - 20),
@@ -131,12 +153,7 @@ final class SwingDialogs implements Dialogs {
         }
         dialog.setVisible(true);
         dialog.dispose();
-        if (!Integer.valueOf(JOptionPane.OK_OPTION).equals(pane.getValue())) {
-            form.stop();
-            return null;
-        }
-        form.finish();
-        return animated && form.every.isSelected();
+        return Integer.valueOf(JOptionPane.OK_OPTION).equals(pane.getValue());
     }
 
     @Override
@@ -147,8 +164,8 @@ final class SwingDialogs implements Dialogs {
     }
 
     @Override
-    public Words words(Words last) {
-        WordsForm form = new WordsForm(last);
+    public Words words(Words last, Consumer<Words> show) {
+        WordsForm form = new WordsForm(last, show, this::colour);
         JOptionPane pane = new JOptionPane(form, JOptionPane.PLAIN_MESSAGE, JOptionPane.OK_CANCEL_OPTION) {
             private static final long serialVersionUID = 1L;
 
@@ -157,10 +174,9 @@ final class SwingDialogs implements Dialogs {
                 form.text.requestFocusInWindow();
             }
         };
-        JDialog dialog = pane.createDialog(owner.get(), "Text");
-        dialog.setVisible(true);
-        dialog.dispose();
-        return Integer.valueOf(JOptionPane.OK_OPTION).equals(pane.getValue()) ? form.words() : null;
+        boolean wanted = aside(pane, "Text");
+        form.stop();
+        return wanted ? form.words() : null;
     }
 
     @Override

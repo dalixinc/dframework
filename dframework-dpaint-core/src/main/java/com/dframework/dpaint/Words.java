@@ -1,5 +1,6 @@
 package com.dframework.dpaint;
 
+import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.Graphics2D;
@@ -8,6 +9,7 @@ import java.awt.RenderingHints;
 import java.awt.font.FontRenderContext;
 import java.awt.font.LineMetrics;
 import java.awt.font.TextLayout;
+import java.awt.geom.AffineTransform;
 import java.awt.geom.Rectangle2D;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
@@ -17,15 +19,19 @@ import java.util.Locale;
 /**
  * Text to put on a picture.
  *
- * @param font a family's name, from {@link #fonts}
- * @param size of the letters, in the picture's pixels
+ * @param font          a family's name, from {@link #fonts}
+ * @param size          of the letters, in the picture's pixels
+ * @param outline       how thick the line round each letter is, in pixels, or 0 for none
+ * @param outlineColour as 0xRRGGBB
  */
-public record Words(String text, String font, int size, boolean bold, boolean italic) {
+public record Words(String text, String font, int size, boolean bold, boolean italic, int outline, int outlineColour) {
 
     /** The smallest letters. */
     public static final int SMALLEST = 6;
     /** The largest letters. */
     public static final int LARGEST = 500;
+    /** The thickest line round them. */
+    public static final int THICKEST_OUTLINE = 50;
     /** What's offered first. */
     public static final Words FIRST = new Words("", Font.SANS_SERIF, 36, false, false);
 
@@ -36,6 +42,13 @@ public record Words(String text, String font, int size, boolean bold, boolean it
     public Words {
         text = text.replace("\r\n", "\n").replace('\r', '\n').replace("\t", "    ");
         size = Math.clamp(size, SMALLEST, LARGEST);
+        outline = Math.clamp(outline, 0, THICKEST_OUTLINE);
+        outlineColour &= 0xFFFFFF;
+    }
+
+    /** Words with no outline. If they're given one, it's red to begin with. */
+    public Words(String text, String font, int size, boolean bold, boolean italic) {
+        this(text, font, size, bold, italic, 0, 0xC62828);
     }
 
     /** The fonts on this computer. The first time takes a moment. */
@@ -79,10 +92,10 @@ public record Words(String text, String font, int size, boolean bold, boolean it
                 space = space == null ? here : space.createUnion(here);
             }
         }
-        int left = (int) Math.floor(space.getX()) - 1;
-        int top = (int) Math.floor(space.getY()) - 1;
-        long wide = (long) Math.ceil(space.getMaxX()) + 1 - left;
-        long high = (long) Math.ceil(space.getMaxY()) + 1 - top;
+        int left = (int) Math.floor(space.getX()) - 1 - outline;
+        int top = (int) Math.floor(space.getY()) - 1 - outline;
+        long wide = (long) Math.ceil(space.getMaxX()) + 1 + outline - left;
+        long high = (long) Math.ceil(space.getMaxY()) + 1 + outline - top;
         if (wide * high > PictureFile.MOST_PIXELS) {
             throw new PaintException("Those words take up too much room at that size.");
         }
@@ -90,6 +103,18 @@ public record Words(String text, String font, int size, boolean bold, boolean it
         Graphics2D g = drawn.createGraphics();
         g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
         g.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS, RenderingHints.VALUE_FRACTIONALMETRICS_ON);
+        if (outline > 0) {
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
+            g.setColor(new Color(outlineColour));
+            g.setStroke(new BasicStroke(2f * outline, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            for (int i = 0; i < lines.size(); i++) {
+                if (lines.get(i) != null) {   // half of the line is under the letters, which are drawn next
+                    g.draw(lines.get(i).getOutline(AffineTransform.getTranslateInstance(-left,
+                            -top + i * line.getHeight() + line.getAscent())));
+                }
+            }
+        }
         g.setColor(new Color(colour));
         for (int i = 0; i < lines.size(); i++) {
             if (lines.get(i) != null) {
