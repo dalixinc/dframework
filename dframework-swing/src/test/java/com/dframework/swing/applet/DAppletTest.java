@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.net.URL;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -16,7 +17,10 @@ import java.util.prefs.Preferences;
 import javax.swing.Icon;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
+import javax.swing.JMenu;
+import javax.swing.JMenuItem;
 import javax.swing.JTextArea;
+import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
 
 import org.junit.jupiter.api.AfterEach;
@@ -200,5 +204,27 @@ class DAppletTest {
         icon.paintIcon(null, g, 0, 0);
         g.dispose();
         return image.getRGB(0, 0, image.getWidth(), image.getHeight(), null, 0, image.getWidth());
+    }
+
+    @Test
+    void anAppDeckCanAddToTheTopOfItsFileMenu() throws Exception {
+        onUi(() -> {
+            List<String> done = new ArrayList<>();
+            DApplet applet = applet(FILE)
+                    .addFileCommand("Open...", KeyStroke.getKeyStroke("ctrl O"), () -> done.add("open"))
+                    .addFileCommand("Save", null, () -> done.add("save"));
+            JMenu file = applet.frame().getJMenuBar().getMenu(0);
+            List<String> words = new ArrayList<>();
+            for (int i = 0; i < file.getItemCount(); i++) {
+                JMenuItem item = file.getItem(i);
+                words.add(item == null ? "-" : item.getText());
+            }
+            assertThat(words).containsExactly("Open...", "Save", "-", "Command Palette...", "-", "Exit");
+            assertThat(file.getItem(0).getAccelerator()).isEqualTo(KeyStroke.getKeyStroke("ctrl O"));
+            file.getItem(1).doClick(0);
+            file.getItem(0).doClick(0);
+            assertThat(done).containsExactly("save", "open");
+            applet.dispose();
+        });
     }
 }

@@ -294,13 +294,17 @@ final class PaintView extends JPanel {
 
     // ---- keys and the pointer ---------------------------------------------------------------
 
-    private void listenToKeys() {
-        int ctrl;
+    /** Ctrl, or Command on a Mac. */
+    static int menuKey() {
         try {
-            ctrl = Toolkit.getDefaultToolkit().getMenuShortcutKeyMaskEx();
+            return Toolkit.getDefaultToolkit().getMenuShortcutKeyMaskEx();
         } catch (java.awt.HeadlessException e) {
-            ctrl = InputEvent.CTRL_DOWN_MASK;
+            return InputEvent.CTRL_DOWN_MASK;
         }
+    }
+
+    private void listenToKeys() {
+        int ctrl = menuKey();
         int shift = InputEvent.SHIFT_DOWN_MASK;
         key(this, WHEN_IN_FOCUSED_WINDOW, KeyEvent.VK_N, ctrl, this::startNew);
         key(this, WHEN_IN_FOCUSED_WINDOW, KeyEvent.VK_O, ctrl, this::open);

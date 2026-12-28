@@ -69,6 +69,8 @@ public final class DApplet {
     private final CardLayout cards = new CardLayout();
     private final JPanel screens = new JPanel(cards);
     private final DFrame frame;
+    private final JMenu file = new JMenu("File");
+    private int fileCommands;
     private Runnable about = this::showUsualAbout;
 
     /**
@@ -181,7 +183,6 @@ public final class DApplet {
     }
 
     private JMenuBar menus(DCommandPalette palette) {
-        JMenu file = new JMenu("File");
         file.setMnemonic(KeyEvent.VK_F);
         JMenuItem commands = new JMenuItem("Command Palette...");
         commands.setAccelerator(DCommandPalette.DEFAULT_KEY_STROKE);
@@ -231,6 +232,23 @@ public final class DApplet {
         menus.add(theme);
         menus.add(help);
         return menus;
+    }
+
+    /**
+     * Adds a command to the top of the File menu, above the App Deck's own, in the order they're added. For an App Deck
+     * that runs as its own application and has files to open and save.
+     *
+     * @param shortcut the keys that do it too, or null for none
+     */
+    public DApplet addFileCommand(String text, KeyStroke shortcut, Runnable run) {
+        JMenuItem item = new JMenuItem(text);
+        item.setAccelerator(shortcut);
+        item.addActionListener(e -> run.run());
+        if (fileCommands == 0) {
+            file.insertSeparator(0);
+        }
+        file.insert(item, fileCommands++);
+        return this;
     }
 
     /**

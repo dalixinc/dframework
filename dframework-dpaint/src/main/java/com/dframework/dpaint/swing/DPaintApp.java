@@ -6,16 +6,21 @@ import com.dframework.dpaint.DPaintInfo;
 import com.dframework.swing.applet.DApplet;
 import com.dframework.swing.theme.DTheme;
 import com.dframework.swing.theme.ThemeManager;
-import java.awt.Component;
 import java.awt.Container;
+import java.awt.event.InputEvent;
+import java.awt.event.KeyEvent;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.List;
+import java.util.function.Consumer;
+import java.util.stream.Stream;
 import javax.swing.ImageIcon;
 import javax.swing.JDialog;
 import javax.swing.JFrame;
 import javax.swing.JOptionPane;
+import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 
@@ -43,10 +48,11 @@ public final class DPaintApp {
         try {
             DApplet applet = DApplet.create(DPaintInfo.deck(deck));
             JFrame frame = applet.frame();
-            frame.setIconImages(java.util.stream.Stream.of(32, 64)
+            frame.setIconImages(Stream.of(32, 64)
                     .flatMap(size -> DIcons.spectrum(DPaintInfo.PAINT_ICON, size, false).stream())
                     .map(url -> new ImageIcon(url).getImage()).toList());
             applet.setAbout(() -> Branding.showAbout(frame));
+            fillFileMenu(applet);
             // Closing the window ends the program.
             Runtime.getRuntime().addShutdownHook(new Thread(applet::dispose, "dpaint-shutdown"));
             askBeforeClosing(frame);
@@ -85,13 +91,27 @@ public final class DPaintApp {
     }
 
     private static boolean mayClose(Container container) {
-        for (Component each : container.getComponents()) {
-            if (each instanceof PaintView view && !view.mayLeave()
-                    || each instanceof Container inside && !mayClose(inside)) {
-                return false;
-            }
-        }
-        return true;
+        return views(container).allMatch(PaintView::mayLeave);
+    }
+
+    private static Stream<PaintView> views(Container container) {
+        return Arrays.stream(container.getComponents()).flatMap(each -> each instanceof PaintView view ? Stream.of(view)
+                : each instanceof Container inside ? views(inside) : Stream.empty());
+    }
+
+    /** New, Open, Save and Save As, which the toolbar has too, with the same keys. */
+    static void fillFileMenu(DApplet applet) {
+        int ctrl = PaintView.menuKey();
+        Container window = applet.frame().getContentPane();
+        applet.addFileCommand("New...", KeyStroke.getKeyStroke(KeyEvent.VK_N, ctrl), () -> paint(window, PaintView::startNew));
+        applet.addFileCommand("Open...", KeyStroke.getKeyStroke(KeyEvent.VK_O, ctrl), () -> paint(window, PaintView::open));
+        applet.addFileCommand("Save", KeyStroke.getKeyStroke(KeyEvent.VK_S, ctrl), () -> paint(window, PaintView::save));
+        applet.addFileCommand("Save As...", KeyStroke.getKeyStroke(KeyEvent.VK_S, ctrl | InputEvent.SHIFT_DOWN_MASK),
+                () -> paint(window, PaintView::saveAs));
+    }
+
+    private static void paint(Container window, Consumer<PaintView> run) {
+        views(window).findFirst().ifPresent(run);
     }
 
     private static void fail(Exception e) {

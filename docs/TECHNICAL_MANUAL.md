@@ -4293,6 +4293,8 @@ database opens, then a login, then `DApplet` or `FxApplet` with the deck in
 `tracker-three.json`, filtered by `TrackerDeck.forSession` to what the
 user's flags allow. `setAbout`, new on both, replaces the App Deck's usual
 About box with Tracker Three's, which says it's built by Image 7 Synthetics.
+`addFileCommand`, also on both, adds to the top of the **File** menu; DPaint
+uses it for New, Open, Save and Save As.
 Neither Master Studio shows its Cartridges. Both apps run on the class path:
 JasperReports and the libraries it brings aren't modules.
 

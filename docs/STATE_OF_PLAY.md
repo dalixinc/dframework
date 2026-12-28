@@ -5,7 +5,7 @@
 | **Date** | 27 December 2026 |
 | **`main`** | [`4dff69c`](https://github.com/dalixinc/dframework/commit/4dff69c), "Merge pull request #99 from dalixinc/fix-run-config-cache" (28 Dec) |
 | **Version** | 4.4.40 on `main` (4.4.39, 4.4.38, 4.4.37, 4.4.36, 4.4.35, 4.4.34, 4.4.33, 4.4.32, 4.4.31, 4.4.30, 4.4.29, 4.4.28, 4.4.27, 4.4.26, 4.4.25, 4.4.24, 4.4.23, 4.4.22, 4.4.21, 4.4.20, 4.4.19, 4.4.18, 4.4.17, 4.4.16, 4.4.15, 4.4.14, 4.4.13, 4.4.12, 4.4.11, 4.4.10, 4.4.9, 4.4.8, 4.4.7, 4.4.6, 4.4.5, 4.4.4, 4.4.3, 4.4.2, 4.4.1, 4.4.0, 4.3.0, 4.2.0, 4.1.2, 4.1.1 and 4.1.0 before that, 4.0.0 at the revival), shown at the right of both Master Studios' status bars, in *Help › About DFramework*, and in DFramework Web's status bar |
-| **Open work** | Nothing is being built. DPaint, with its layers, text, moving, filters, recolouring and animated GIFs, is merged (#96 and #97). The Substack Viewer with sign-in is **parked**: Substack has no supported way for a desktop app to read a reader's subscriptions. Dale's tests of OS Commander on Windows and Arch, of Export App Deck on Windows, of Signature Manager with Gpg4win, and of Explain with AI with a real Anthropic key, are still to come. |
+| **Open work** | **DPaint**'s File menu, on `dpaint-file-menu`: New, Open, Save and Save As, in Swing and JavaFX. DPaint, with its layers, text, moving, filters, recolouring and animated GIFs, is merged (#96 and #97). The Substack Viewer with sign-in is **parked**: Substack has no supported way for a desktop app to read a reader's subscriptions. Dale's tests of OS Commander on Windows and Arch, of Export App Deck on Windows, of Signature Manager with Gpg4win, and of Explain with AI with a real Anthropic key, are still to come. |
 | **Repository** | https://github.com/dalixinc/dframework (public) |
 
 *A living document. It will be edited as the work moves on. It describes `main` after #99, as version 4.4.40.*
@@ -475,15 +475,15 @@ As each JavaFX component was written, Claudelet moved the part that doesn't draw
 - **Headless first:** most component tests need no display.
 - **Seams instead of robots:** tests inject stand-ins (a `ConfirmCloser.Prompt` instead of a real dialog, `echo` and `sleep` instead of dig, a local fake server instead of Claude, a temporary git repository built by the test).
 
-### Results (28 Dec, on `main` after #97)
+### Results (28 Dec, on `dpaint-file-menu`)
 
-**1744 tests, no failures, two skipped** (1711 before DPaint's layers, 1656 before DPaint, 1645 before DVisualiser's Fourier screen, 1632 before DVisualiser's web version, 1546 before DVisualiser, 1544 before Kunststoff in the App Decks, 1536 before DScribbler's web version, 1520 before pictures in DScribbler, 1499 before DScribbler, 1496 with the choice of Claude model, 1489 with Time Sheet lines that open their call, 1487 with Tracker Three's web version, 1470 with Tracker Three for the desktop, 1423 before it; Quartus counted 387 on 9 Dec; 598 on 13 Dec, before the icon gallery and OS Commander; 872 on 20 Dec, then 893 with Export App Deck, 956 with Signature Manager, 969 with DFramework Web's Local mode, and 1009 with Connectors Demo, 1020 on 22 Dec, then 1070 with the sample API's new requests and Substack RSS reader, then 1097 with OpenRouter, 1103 with the REST API tab's Clear request and Clear all, 1123 with the right-click menu, 1148 with the Knowledge Base, 1152 with Security Knowledge's article, 1156 with Control-M Knowledge, 1193 with Cartridge Builder, 1207 with built Cartridges on the Outlook bar, 1213 with built Cartridges in App Decks, 1246 with Special Relativity and its How it works, 1247 with the stale-build warning watching its background, 1266 with Cartridge Builder for JavaFX, 1297 with Escape Velocity, 1329 with Spring and Spring Boot, 1362 with Orbits, 1389 with General Relativity, and 1423 with How a Processor Works). Two skip themselves off Windows and off a full Linux desktop's operations. A third is skipped when port 8100 is busy, as when a Master Studio is serving DFramework Web; here it was free, so that one ran. Signature Manager's real-gpg tests skip themselves where gpg isn't installed; here none did. Connectors Demo's tests need no database server and no internet, Substack RSS reader's read saved, made-up sample feeds instead of the web, and the Knowledge Base's read the article copied into DFramework. DFramework Web has 315 more, run by `npm test` in `web/`.
+**1748 tests, no failures, two skipped** (1744 before DPaint's File menu, 1711 before DPaint's layers, 1656 before DPaint, 1645 before DVisualiser's Fourier screen, 1632 before DVisualiser's web version, 1546 before DVisualiser, 1544 before Kunststoff in the App Decks, 1536 before DScribbler's web version, 1520 before pictures in DScribbler, 1499 before DScribbler, 1496 with the choice of Claude model, 1489 with Time Sheet lines that open their call, 1487 with Tracker Three's web version, 1470 with Tracker Three for the desktop, 1423 before it; Quartus counted 387 on 9 Dec; 598 on 13 Dec, before the icon gallery and OS Commander; 872 on 20 Dec, then 893 with Export App Deck, 956 with Signature Manager, 969 with DFramework Web's Local mode, and 1009 with Connectors Demo, 1020 on 22 Dec, then 1070 with the sample API's new requests and Substack RSS reader, then 1097 with OpenRouter, 1103 with the REST API tab's Clear request and Clear all, 1123 with the right-click menu, 1148 with the Knowledge Base, 1152 with Security Knowledge's article, 1156 with Control-M Knowledge, 1193 with Cartridge Builder, 1207 with built Cartridges on the Outlook bar, 1213 with built Cartridges in App Decks, 1246 with Special Relativity and its How it works, 1247 with the stale-build warning watching its background, 1266 with Cartridge Builder for JavaFX, 1297 with Escape Velocity, 1329 with Spring and Spring Boot, 1362 with Orbits, 1389 with General Relativity, and 1423 with How a Processor Works). Two skip themselves off Windows and off a full Linux desktop's operations. A third is skipped when port 8100 is busy, as when a Master Studio is serving DFramework Web; here it was free, so that one ran. Signature Manager's real-gpg tests skip themselves where gpg isn't installed; here none did. Connectors Demo's tests need no database server and no internet, Substack RSS reader's read saved, made-up sample feeds instead of the web, and the Knowledge Base's read the article copied into DFramework. DFramework Web has 315 more, run by `npm test` in `web/`.
 
 | Module | Tests |
 |---|---|
-| `dframework-swing` | 191 |
+| `dframework-swing` | 192 |
 | `dframework-core` | 187 |
-| `dframework-fx` | 118 |
+| `dframework-fx` | 119 |
 | `dframework-os-core` | 114 |
 | `dframework-dvisualiser-core` | 83 |
 | `dframework-time-core` | 50 |
@@ -505,8 +505,9 @@ As each JavaFX component was written, Claudelet moved the part that doesn't draw
 | `dframework-connectors-fx`, `dframework-escape-core` | 17 each |
 | `dframework-connectors`, `dframework-gravity-core`, `dframework-os`, `dframework-os-fx` | 16 each |
 | `dframework-ports-core` | 14 |
-| `dframework-builder-fx`, `dframework-dpaint-fx`, `dframework-tracker-web`, `dframework-web-api` | 13 each |
-| `dframework-builder`, `dframework-dpaint` | 12 each |
+| `dframework-dpaint-fx` | 14 |
+| `dframework-builder-fx`, `dframework-dpaint`, `dframework-tracker-web`, `dframework-web-api` | 13 each |
+| `dframework-builder` | 12 |
 | `dframework-dscribbler-core` | 20 |
 | `dframework-substack-fx` | 11 |
 | `dframework-substack` | 10 |

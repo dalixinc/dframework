@@ -3,6 +3,7 @@ package com.dframework.dpaint.fx;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
+import com.dframework.core.applet.AppletException;
 import com.dframework.core.audit.AuditLog;
 import com.dframework.dpaint.Area;
 import com.dframework.dpaint.DPaintInfo;
@@ -12,6 +13,9 @@ import com.dframework.dpaint.NewSize;
 import com.dframework.dpaint.PictureFile;
 import com.dframework.dpaint.Tool;
 import com.dframework.dpaint.Words;
+import com.dframework.fx.applet.FxApplet;
+import com.dframework.fx.plugin.FxPlugin;
+import com.dframework.fx.plugin.FxPluginContext;
 import com.dframework.fx.plugin.FxPluginHost;
 import com.dframework.fx.plugin.FxPluginPane;
 import java.awt.image.BufferedImage;
@@ -28,9 +32,12 @@ import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.event.EventType;
 import javafx.geometry.Point2D;
+import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.MenuBar;
+import javafx.scene.control.MenuItem;
 import javafx.scene.control.TextField;
 import javafx.scene.image.WritableImage;
 import javafx.scene.input.KeyCode;
@@ -447,5 +454,56 @@ class FxPaintViewTest {
     @Test
     void aboutSaysWhoBuiltIt() throws Exception {
         onFx(() -> assertThat(((Label) FxBranding.about().lookup("#about")).getText()).contains("Built by Image 7 Synthetics"));
+    }
+
+    /** The Cartridge, showing the test's own screen. */
+    private final class Painting implements FxPlugin {
+        @Override
+        public String id() {
+            return DPaintInfo.PAINT_ID;
+        }
+
+        @Override
+        public String name() {
+            return DPaintInfo.PAINT_NAME;
+        }
+
+        @Override
+        public Node createView(FxPluginContext context) {
+            return view;
+        }
+    }
+
+    @Test
+    void theFileMenuOpensAndSaves() throws Exception {
+        Preferences settings = Preferences.userRoot().node("com/dframework/test/dpaint-fx-menu-" + UUID.randomUUID());
+        onFx(() -> {
+            scene.setRoot(new javafx.scene.layout.Pane());   // so that the App Deck can have the screen
+            FxApplet applet = paintingDeck(settings);
+            DPaintFxApp.fillFileMenu(applet);
+            applet.stage().getScene().getRoot().lookupAll("*").stream().filter(FxPluginPane.class::isInstance)
+                    .map(FxPluginPane.class::cast).toList().forEach(FxPluginPane::start);
+            List<MenuItem> file = ((MenuBar) applet.stage().getScene().getRoot().lookup(".menu-bar")).getMenus().get(0).getItems();
+            assertThat(file.subList(0, 4)).extracting(MenuItem::getText).containsExactly("New...", "Open...", "Save", "Save As...");
+            answers.file = folder.resolve("first.png");
+            file.get(2).fire();
+            assertThat(answers.file).exists();
+            answers.file = folder.resolve("second.png");
+            file.get(3).fire();
+            assertThat(answers.file).exists();
+            answers.file = folder.resolve("first.png");
+            file.get(1).fire();
+            assertThat(view.about.getText()).contains("first.png");
+            applet.dispose();
+        });
+        settings.removeNode();
+    }
+
+    private FxApplet paintingDeck(Preferences settings) {
+        try {
+            return new FxApplet(DPaintInfo.deck(null), () -> List.of(new Painting()), AuditLog.inMemory(), settings);
+        } catch (AppletException e) {
+            throw new AssertionError(e);
+        }
     }
 }
