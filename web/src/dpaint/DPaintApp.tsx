@@ -8,6 +8,7 @@ import { Switch } from '../shell/Switch';
 import type { BarGroup } from '../shell/bar';
 import type { PaintApi, Info } from './api';
 import { Dialog } from './Dialogs';
+import { HelpPanel } from './HelpPanel';
 import { Paint } from './Paint';
 
 const PREFS_KEY = 'dpaint';
@@ -22,6 +23,7 @@ export function DPaintApp({ api }: { api: PaintApi }) {
   const [info, setInfo] = useState<Info | null>(null);
   const [problem, setProblem] = useState('');
   const [about, setAbout] = useState(false);
+  const [help, setHelp] = useState(false);
 
   useEffect(() => {
     document.documentElement.dataset.theme = prefs.theme;
@@ -30,6 +32,18 @@ export function DPaintApp({ api }: { api: PaintApi }) {
   useEffect(() => {
     api.info().then(setInfo, (e: Error) => setProblem(e.message));
   }, [api]);
+
+  // Caught on its way down, so that it works in DPaint's own windows too, and the browser's help stays shut.
+  useEffect(() => {
+    const pressed = (e: KeyboardEvent) => {
+      if (e.key === 'F1' && !e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey) {
+        e.preventDefault();
+        setHelp(true);
+      }
+    };
+    window.addEventListener('keydown', pressed, true);
+    return () => window.removeEventListener('keydown', pressed, true);
+  }, []);
 
   return (
     <div className="app paint-app">
@@ -42,6 +56,7 @@ export function DPaintApp({ api }: { api: PaintApi }) {
             setPrefs(now);
             savePrefs(now, undefined, PREFS_KEY);
           }} />
+          <button type="button" title="What each tool does, and how to use it (F1)" onClick={() => setHelp(true)}>Help</button>
           <button type="button" onClick={() => setAbout(true)}>About DPaint</button>
         </div>
       </header>
@@ -54,6 +69,8 @@ export function DPaintApp({ api }: { api: PaintApi }) {
           {info ? <Paint api={api} info={info} dark={dark} /> : <p className="paint-wait" role="status">{problem || 'Starting…'}</p>}
         </main>
       </div>
+
+      {help && <HelpPanel load={api.help} onClose={() => setHelp(false)} />}
 
       {about && (
         <Dialog title="About DPaint" onCancel={() => setAbout(false)}>

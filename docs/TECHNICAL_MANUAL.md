@@ -293,9 +293,12 @@ graph LR
     dvfx --> fx
     dpcore["dframework-dpaint-core<br/><i>DPaint's engine</i>"] --> core
     dp["dframework-dpaint<br/><i>DPaint for Swing, its own app</i>"] --> dpcore
+    dpcore --> kbcore
+    dp --> kb
     dp --> swing
     dp -. runtime .-> kunst
     dpfx["dframework-dpaint-fx<br/><i>DPaint for JavaFX, its own app</i>"] --> dpcore
+    dpfx --> kbfx
     dpweb["dframework-dpaint-web<br/><i>DPaint for the web, its own server</i>"] --> dpcore
     dpfx --> fx
     bcore["dframework-builder-core<br/><i>Cartridge Builder's engine</i>"] --> concore
@@ -4595,6 +4598,10 @@ stroke comes out the same in all three versions.
   own image, and only the part in sight. JavaFX copies the changed pixels into its
   own images, in squares of 1024, as a graphics card can't always hold a large
   picture in one. What they ask goes through `Dialogs`, which tests answer.
+- **`Help`** is the online help, the same in all three: `help.md`, and the User Guide's chapter on DPaint, which the
+  build cuts from `docs/USER_GUIDE.md` (`helpGuide`), so there's no second copy to keep up. `MarkdownReader` from
+  `dframework-kb-core` reads both. The Knowledge Base's `ArticleView` shows them in Swing and JavaFX, and the page draws
+  what `HelpPages` sends it. A tool with no topic, or a link to a heading that isn't in the chapter, fails `HelpTest`.
 - **Closing.** `DPaintApp` and `DPaintFxApp` find the view in the window and ask it
   `mayLeave()` first.
 - **The App Deck** is `dpaint.json`, with one Cartridge, `com.dframework.dpaint.paint`.
@@ -4627,8 +4634,8 @@ stroke comes out the same in all three versions.
 
 ## 7. Testing strategy
 
-**1836 tests**, all run by `./gradlew build`, at home and on GitHub.
-DFramework Web has 328 more of its own, run by `npm test` in `web/` with
+**1842 tests**, all run by `./gradlew build`, at home and on GitHub.
+DFramework Web has 329 more of its own, run by `npm test` in `web/` with
 Vitest and jsdom.
 
 ### Checks on GitHub

@@ -4,6 +4,7 @@
  */
 module com.dframework.dpaint {
     requires transitive com.dframework.core;
+    requires transitive com.dframework.kb;   // reads the help
     requires transitive java.desktop;   // reads, writes and scales pictures; no Swing is used
 
     exports com.dframework.dpaint;

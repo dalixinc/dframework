@@ -43,6 +43,13 @@ function server() {
     logoUrl: 'logo.png',
     info: () => Promise.resolve(INFO),
     fonts: () => Promise.resolve(['SansSerif', 'Serif']),
+    help: () => Promise.resolve({
+      title: 'DPaint Help', guideTitle: 'User Guide',
+      topics: [{ kind: 'heading', level: 3, anchor: 'pencil', text: [{ kind: 'text', text: 'Pencil' }] },
+        { kind: 'paragraph', text: [{ kind: 'text', text: 'Draws freehand. ' }, { kind: 'link', to: 'guide#drawing', children: [{ kind: 'text', text: 'More in the User Guide' }] }] }],
+      guide: [{ kind: 'heading', level: 3, anchor: 'drawing', text: [{ kind: 'text', text: 'Drawing' }] },
+        { kind: 'table', header: [[{ kind: 'text', text: 'Choose' }]], rows: [[[{ kind: 'strong', children: [{ kind: 'text', text: 'Eraser' }] }]]] }],
+    }),
     start: () => Promise.resolve(shown()),
     act: vi.fn((_id: string, route: string, what?: object) => {
       asked.push(what ? [route, what] : [route]);
@@ -518,6 +525,24 @@ describe('DPaint', () => {
     fireEvent.click(await screen.findByRole('button', { name: "Don't Save" }));
     expect(await screen.findByText(/only cat.png was opened/)).toBeTruthy();
     expect(await screen.findByText(/^cat.png: 40/)).toBeTruthy();
+  });
+
+  it('opens the help with F1 or its button, goes on to the User Guide, and leaves the picture to paint on', async () => {
+    const { asked } = await open();
+    expect(fireEvent.keyDown(window, { key: 'F1' })).toBe(false);   // so the browser's own help stays shut
+    const help = await screen.findByRole('dialog', { name: 'DPaint Help' });
+    expect(await screen.findByText(/Draws freehand/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'More in the User Guide' }));
+    expect(screen.getByRole('cell', { name: 'Eraser' })).toBeTruthy();
+    expect(screen.queryByText(/Draws freehand/)).toBeNull();
+    asked.length = 0;
+    await draw();
+    expect(asked.map(([route]) => route)).toEqual(['press', 'drag', 'release']);
+    fireEvent.keyDown(help, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Help' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('remembers Dark, lets the picture go with the page, and says who built it', async () => {

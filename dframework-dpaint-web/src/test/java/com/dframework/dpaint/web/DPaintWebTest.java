@@ -120,6 +120,18 @@ class DPaintWebTest {
     }
 
     @Test
+    void sendsTheHelpAndTheUserGuidesChapter() throws Exception {
+        HttpResponse<String> response = send(at("dpaint-api/help").GET());
+        assertThat(response.statusCode()).isEqualTo(200);
+        Map<?, ?> help = (Map<?, ?>) Json.parse(response.body());
+        assertThat(help.get("title")).isEqualTo("DPaint Help");
+        assertThat((List<?>) help.get("topics")).extracting(block -> String.valueOf(((Map<?, ?>) block).get("anchor"))).contains("pencil", "drop-shadow");
+        assertThat((List<?>) help.get("guide")).extracting(block -> String.valueOf(((Map<?, ?>) block).get("kind")))
+                .contains("heading", "paragraph", "list", "table", "code");
+        assertThat(response.body()).contains("\"to\":\"guide#layers\"").doesNotContain("<kbd>");
+    }
+
+    @Test
     void paintsWithTheDesktopsEngine() throws Exception {
         Shown first = shown("start", Map.of());
         assertThat(first.pixels()).hasSize(800 * 600 * 4);

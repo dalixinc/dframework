@@ -3,6 +3,7 @@ package com.dframework.dpaint.swing;
 import com.dframework.core.applet.AppletException;
 import com.dframework.core.icon.DIcons;
 import com.dframework.dpaint.DPaintInfo;
+import com.dframework.dpaint.Help;
 import com.dframework.dpaint.Recent;
 import com.dframework.swing.applet.DApplet;
 import com.dframework.swing.theme.DTheme;
@@ -56,6 +57,7 @@ public final class DPaintApp {
                     .map(url -> new ImageIcon(url).getImage()).toList());
             applet.setAbout(() -> Branding.showAbout(frame));
             fillFileMenu(applet);
+            fillHelpMenu(applet);
             // The screen takes what's dropped on it. This is for the rest of the window.
             frame.getRootPane().setTransferHandler(new FileDrop(files -> paint(applet, view -> view.openDropped(files))));
             // Closing the window ends the program.
@@ -113,6 +115,11 @@ public final class DPaintApp {
         applet.addFileCommand("Save", KeyStroke.getKeyStroke(KeyEvent.VK_S, ctrl), () -> paint(applet, PaintView::save));
         applet.addFileCommand("Save As...", KeyStroke.getKeyStroke(KeyEvent.VK_S, ctrl | InputEvent.SHIFT_DOWN_MASK),
                 () -> paint(applet, PaintView::saveAs));
+    }
+
+    /** The help, with F1, above About DPaint. */
+    static void fillHelpMenu(DApplet applet) {
+        applet.addHelpCommand(Help.TITLE, KeyStroke.getKeyStroke(KeyEvent.VK_F1, 0), () -> HelpWindow.open(applet.frame()));
     }
 
     private static void fillRecent(JMenu menu, PaintView view) {

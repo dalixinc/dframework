@@ -76,6 +76,7 @@ public final class DApplet {
     /** In the same order as the bar's items. */
     private final List<DPluginPane> panes;
     private final JMenu file = new JMenu("File");
+    private final JMenu help = new JMenu("Help");
     private int fileCommands;
     private Runnable about = this::showUsualAbout;
 
@@ -243,7 +244,6 @@ public final class DApplet {
         }
         theme.add(icons);
 
-        JMenu help = new JMenu("Help");
         help.setMnemonic(KeyEvent.VK_H);
         JMenuItem about = new JMenuItem("About " + config.name());
         about.addActionListener(e -> showAbout());
@@ -300,6 +300,19 @@ public final class DApplet {
             file.insertSeparator(0);
         }
         file.insert(list, fileCommands++);
+        return this;
+    }
+
+    /**
+     * Adds a command to the Help menu, above About, in the order they're added.
+     *
+     * @param shortcut the keys that do it too, such as F1, or null for none. The command palette gives up F1 to it
+     */
+    public DApplet addHelpCommand(String text, KeyStroke shortcut, Runnable run) {
+        JMenuItem item = new JMenuItem(text);
+        item.setAccelerator(shortcut);
+        item.addActionListener(e -> run.run());
+        help.insert(item, help.getItemCount() - 1);
         return this;
     }
 

@@ -136,6 +136,7 @@ final class PaintApi implements HttpHandler {
             switch (route) {
                 case "info" -> send(exchange, 200, info());
                 case "fonts" -> send(exchange, 200, Map.of("fonts", Words.fonts()));
+                case "help" -> send(exchange, 200, HelpPages.pages());
                 case "logo.png" -> logo(exchange);
                 default -> throw new Refused(404, "There's nothing at " + route + ".");
             }

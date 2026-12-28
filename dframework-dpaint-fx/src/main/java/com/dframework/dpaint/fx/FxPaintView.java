@@ -7,6 +7,7 @@ import com.dframework.dpaint.Colours;
 import com.dframework.dpaint.Document;
 import com.dframework.dpaint.Filters;
 import com.dframework.dpaint.Gradient;
+import com.dframework.dpaint.Help;
 import com.dframework.dpaint.NewSize;
 import com.dframework.dpaint.PaintException;
 import com.dframework.dpaint.PictureFile.Opened;
@@ -182,6 +183,7 @@ final class FxPaintView extends BorderPane {
 
         List<Act> all = new ArrayList<>(List.of(new Act("New Picture", this::startNew), new Act("Open a Picture", this::open),
                 new Act("Save the Picture", this::save), new Act("Save the Picture As", this::saveAs),
+                new Act(Help.TITLE, this::help),
                 new Act("Undo", this::undo), new Act("Redo", this::redo), new Act("Scale the Picture", this::scale),
                 new Act("Filters", this::filters), new Act("Drop Shadow", this::shadow),
                 new Act("Gradient", this::gradient),
@@ -401,6 +403,10 @@ final class FxPaintView extends BorderPane {
         return swatch;
     }
 
+    private void help() {
+        FxHelpWindow.open(getScene().getWindow());
+    }
+
     private Node bottom() {
         percent.setTooltip(new Tooltip("Back to 100% (Ctrl+0)"));
         percent.setOnAction(e -> zoom(100));
@@ -410,7 +416,7 @@ final class FxPaintView extends BorderPane {
         place.setMinWidth(Region.USE_PREF_SIZE);
         HBox bottom = new HBox(4, about, place, plain("\u2212", "Zoom out (Ctrl+minus)", () -> zoom(Zoom.out(canvas.zoom()))),
                 percent, plain("+", "Zoom in (Ctrl+plus)", () -> zoom(Zoom.in(canvas.zoom()))),
-                plain("Fit", "Show the whole picture", this::fit));
+                plain("Fit", "Show the whole picture", this::fit), plain("Help", Help.HINT, this::help));
         bottom.setAlignment(Pos.CENTER_LEFT);
         bottom.setPadding(new Insets(4, 4, 4, 8));
         return new VBox(frames, bottom);
