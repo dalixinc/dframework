@@ -16,6 +16,9 @@ public enum Tool {
     /** Fills an area of one colour. */
     FILL("Fill", "Fill an area of one colour with the chosen colour",
             "M4 10 L10 4 L15 9 L8 16 Z M8 2 L11 5 M17 12 C15 15 15.5 17 17 17 C18.5 17 19 15 17 12 Z"),
+    /** Takes a colour from the picture. */
+    PICK("Picker", "Click the picture to draw with a colour that's already there",
+            "M3 17 L4 13 L11 6 L14 9 L7 16 Z M9.5 4.5 L15.5 10.5 M12.5 7.5 L15 5 C16 4 17 3.5 17.5 4 C18 4.5 16.5 6 15.5 7 L14 8.5"),
     /** Puts words on the picture. */
     TEXT("Text", "Click where the words go. Drag them to move them",
             "M4 6.5 L4 4 L16 4 L16 6.5 M10 4 L10 16 M7.5 16 L12.5 16"),
@@ -55,7 +58,7 @@ public enum Tool {
 
     /** Whether it uses the thickness. */
     public boolean hasThickness() {
-        return this != FILL && this != TEXT && this != SELECT && this != CROP;
+        return this != FILL && this != PICK && this != TEXT && this != SELECT && this != CROP;
     }
 
     /** Whether its shape can be filled in. */
@@ -66,6 +69,11 @@ public enum Tool {
     /** Whether it can keep to colours like the one where it starts. */
     public boolean canMatch() {
         return this == RECOLOUR;
+    }
+
+    /** Whether it takes a colour, and draws nothing. */
+    public boolean canPick() {
+        return this == PICK;
     }
 
     /** Whether it moves a part that's marked. */

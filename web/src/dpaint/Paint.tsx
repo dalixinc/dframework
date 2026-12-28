@@ -3,10 +3,12 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import { flatUrl } from '../core/icons';
-import type { Brush, Info, PaintApi, Shown, State, Words } from './api';
+import { PaintError, type Brush, type Info, type PaintApi, type Shown, type State, type Words } from './api';
+import { hasWords, NO_PICTURE, readPictures, writePicture } from './clipboard';
 import { best, canChoose, chooseToOpen, chooseWhereToSave, download, kindOf, named, write, type Handle } from './files';
 import { FiltersDialog, NameDialog, Question, SizeDialog, WordsDialog } from './Dialogs';
 import { Frames, Layers } from './Layers';
+import { Menu } from './Menu';
 
 /** The icons are at the top of the site, a folder up from this page. */
 const UP = '../';
@@ -19,6 +21,8 @@ export function Paint({ api, info, dark }: { api: PaintApi; info: Info; dark: bo
   const [name, setName] = useState('');
   const [place, setPlace] = useState('');
   const [problem, setProblem] = useState('');
+  /** What was last picked, in words. */
+  const [picked, setPicked] = useState('');
   const [layers, setLayers] = useState(() => window.innerWidth > 640);
   const [playing, setPlaying] = useState(false);
   const [dialog, setDialog] = useState<ReactNode>(null);
@@ -36,7 +40,7 @@ export function Paint({ api, info, dark }: { api: PaintApi; info: Info; dark: bo
   const lastWords = useRef<Words>({ words: '', font: 'SansSerif', size: 36, bold: false, italic: false });
   /** What has been said about what a file loses, so that it isn't said each time it's saved. */
   const told = useRef('');
-  /** Where the pointer has been since the last request went. */
+  /** Where the pointer has been since the last request went. Each stroke has its own, as an earlier one's may still be waiting. */
   const places = useRef<number[]>([]);
   /** The place in the picture to keep still while it's zoomed, and where that is in the window. */
   const still = useRef<{ x: number; y: number; left: number; top: number } | null>(null);
@@ -59,14 +63,14 @@ export function Paint({ api, info, dark }: { api: PaintApi; info: Info; dark: bo
   }, []);
 
   /** Does this once everything before it is done. Resolves to whether it worked. */
-  const inTurn = useCallback((work: () => Promise<Shown>, failed: (why: string) => void = setProblem): Promise<boolean> => {
+  const inTurn = useCallback((work: () => Promise<Shown>, failed: (why: string, e: Error) => void = setProblem): Promise<boolean> => {
     const turn = queue.current.then(async () => {
       try {
         show(await work());
         setProblem('');
         return true;
       } catch (e) {
-        failed((e as Error).message);
+        failed((e as Error).message, e as Error);
         return false;
       }
     });
@@ -213,14 +217,29 @@ export function Paint({ api, info, dark }: { api: PaintApi; info: Info; dark: bo
       say("Can't Open It")((e as Error).message);
       return;
     }
-    if (chosen && await inTurn(() => api.open(id.current, chosen.file), say(`Can't Open ${chosen.file.name}`))) {
+    if (chosen) {
+      await load(chosen.file, chosen.handle);
+    }
+  };
+
+  const load = async (file: File, from: Handle | null, more = '') => {
+    if (await inTurn(() => api.open(id.current, file), say(`Can't Open ${file.name}`))) {
       told.current = '';
-      handle.current = kindOf(chosen.file.name) ? chosen.handle : null;
-      setName(chosen.file.name);
+      handle.current = kindOf(file.name) ? from : null;
+      setName(file.name);
       fit();
-      if (latest.current?.notice) {
-        say(chosen.file.name)(latest.current.notice);
+      const notice = `${latest.current?.notice ?? ''} ${more}`.trim();
+      if (notice) {
+        say(file.name)(notice);
       }
+    }
+  };
+
+  /** Opens the first of the files that were dropped on the page. */
+  const openDropped = async (files: File[]) => {
+    if (files.length && await mayLeave()) {
+      await load(files[0], null, files.length < 2 ? ''
+        : `DPaint has one picture open at a time, so only ${files[0].name} was opened.`);
     }
   };
 
@@ -242,6 +261,63 @@ export function Paint({ api, info, dark }: { api: PaintApi; info: Info; dark: bo
     const size = latest.current && await askSize('Scale the Picture', latest.current, true);
     if (size) {
       await act('scale', size, say("Can't Scale"));
+    }
+  };
+
+  // ---- copying, pasting and turning --------------------------------------------------------
+
+  /** Copies the selected part, or else the layer, and says whether it's on the clipboard. */
+  const copy = async (heading = "Can't Copy"): Promise<boolean> => {
+    const png = queue.current.then(() => api.copied(id.current));
+    queue.current = png.catch(() => undefined);
+    try {
+      await writePicture(png);
+      return true;
+    } catch (e) {
+      say(heading)((e as Error).message);
+      return false;
+    }
+  };
+  const cut = async () => {
+    if (await copy("Can't Cut")) {
+      await act('cut', undefined, say("Can't Cut"));
+    }
+  };
+
+  /** Pastes each as a new layer, in the middle of what's seen, ready to be moved. */
+  const pasteThese = async (pictures: Blob[]) => {
+    const failed = say("Can't Paste");
+    setPlaying(false);
+    for (const each of pictures) {
+      const view = scroll.current!.getBoundingClientRect();
+      const [x, y] = inPicture(view.left + view.width / 2, view.top + view.height / 2);
+      let question = '';
+      let done = await inTurn(() => api.paste(id.current, each, { x, y }), (why, e) => {
+        if (e instanceof PaintError && e.status === 409) {
+          question = why;
+        } else {
+          failed(why);
+        }
+      });
+      if (question) {
+        const answer = await ask('Paste', question, 'Make It Larger', 'Keep Its Size', 'Cancel');
+        done = answer !== 'Cancel' && await inTurn(() => api.paste(id.current, each, { x, y }, answer === 'Make It Larger'), failed);
+      }
+      if (!done) {
+        return;
+      }
+      choose({ tool: 'SELECT' });   // which moves it
+      setPicked('');
+      if (latest.current?.notice) {
+        await ask('Paste', latest.current.notice, 'OK');
+      }
+    }
+  };
+  const paste = async () => {
+    try {
+      await pasteThese(await readPictures());
+    } catch (e) {
+      say("Can't Paste")((e as Error).message);
     }
   };
 
@@ -324,9 +400,34 @@ export function Paint({ api, info, dark }: { api: PaintApi; info: Info; dark: bo
       // It has been lifted already.
     }
     drawing.current = true;
+    places.current = [];
     const [x, y] = inPicture(e.clientX, e.clientY);
+    if (tool.picks) {
+      pick(x, y);
+      return;
+    }
     wordsAt.current = brush.tool === 'TEXT' && !holds(x, y) ? { x, y } : null;
     void act('press', { ...brush, x, y });
+  };
+  /** Draws with the colour that's here from now on. While one is on its way, only the newest place is kept. */
+  const pick = (x: number, y: number) => {
+    const mine = places.current;
+    const waiting = mine.length > 0;
+    mine.splice(0, mine.length, x, y);
+    if (!waiting) {
+      void inTurn(() => {
+        const [atX, atY] = mine.splice(0);
+        return api.act(id.current, 'pick', { x: atX, y: atY });
+      }).then((done) => {
+        const there = done ? latest.current?.picked : undefined;
+        if (there) {
+          setPicked(there.words);
+          if (there.colour >= 0) {
+            choose({ colour: there.colour });
+          }
+        }
+      });
+    }
   };
   const move = (e: PointerEvent) => {
     const [x, y] = inPicture(e.clientX, e.clientY);
@@ -336,20 +437,24 @@ export function Paint({ api, info, dark }: { api: PaintApi; info: Info; dark: bo
       e.currentTarget.classList.toggle('paint-move', tool.moves && holds(x, y));
       return;
     }
-    const first = places.current.length === 0;
+    if (tool.picks) {
+      pick(x, y);
+      return;
+    }
+    const mine = places.current;
+    const first = mine.length === 0;
     const each = e.nativeEvent.getCoalescedEvents?.() ?? [];
-    (each.length ? each : [e]).forEach((one) => places.current.push(...inPicture(one.clientX, one.clientY)));
+    (each.length ? each : [e]).forEach((one) => mine.push(...inPicture(one.clientX, one.clientY)));
     if (first) {   // the rest go with it, if they come before its turn
-      void inTurn(() => {
-        const now = places.current;
-        places.current = [];
-        return api.act(id.current, 'drag', { places: now });
-      });
+      void inTurn(() => api.act(id.current, 'drag', { places: mine.splice(0) }));
     }
   };
   const up = () => {
     if (drawing.current) {
       drawing.current = false;
+      if (tool.picks) {
+        return;
+      }
       const at = wordsAt.current;
       wordsAt.current = null;
       void act('release').then((done) => done && at ? writeAt(at) : undefined);
@@ -439,6 +544,15 @@ export function Paint({ api, info, dark }: { api: PaintApi; info: Info; dark: bo
       return;
     }
     const pressed = e.key.toLowerCase();
+    if ((pressed === 'c' || pressed === 'x') && !e.shiftKey) {   // Ctrl+V comes as a paste event, with the picture
+      if (!hasWords(e.target) && !window.getSelection()?.toString()) {
+        e.preventDefault();
+        if (!drawing.current && !e.repeat) {
+          void (pressed === 'c' ? copy() : cut());
+        }
+      }
+      return;
+    }
     const what = pressed === 'o' ? open : pressed === 's' ? () => save(e.shiftKey)
       : pressed === 'y' || (pressed === 'z' && e.shiftKey) ? redo : pressed === 'z' ? undo : null;
     if (what) {
@@ -448,14 +562,49 @@ export function Paint({ api, info, dark }: { api: PaintApi; info: Info; dark: bo
       }
     }
   };
+  const pasted = (e: ClipboardEvent) => {
+    if (dialog || drawing.current || !id.current || hasWords(e.target)) {
+      return;
+    }
+    e.preventDefault();
+    const files = Array.from(e.clipboardData?.files ?? []);
+    if (files.length) {
+      void pasteThese(files);
+    } else {
+      say("Can't Paste")(NO_PICTURE);
+    }
+  };
+  /** Without this, the browser would leave the page to show the file. */
+  const dragged = (e: DragEvent) => {
+    if (e.dataTransfer?.types.includes('Files')) {
+      e.preventDefault();
+      if (e.type === 'drop' && !dialog && !drawing.current && id.current) {
+        void openDropped(Array.from(e.dataTransfer.files));
+      }
+    }
+  };
   const keysNow = useRef(keys);
+  const pastedNow = useRef(pasted);
+  const draggedNow = useRef(dragged);
   useEffect(() => {
     keysNow.current = keys;
+    pastedNow.current = pasted;
+    draggedNow.current = dragged;
   });
   useEffect(() => {
     const pressed = (e: KeyboardEvent) => keysNow.current(e);
+    const paste = (e: ClipboardEvent) => pastedNow.current(e);
+    const drag = (e: DragEvent) => draggedNow.current(e);
     window.addEventListener('keydown', pressed);
-    return () => window.removeEventListener('keydown', pressed);
+    window.addEventListener('paste', paste);
+    window.addEventListener('dragover', drag);
+    window.addEventListener('drop', drag);
+    return () => {
+      window.removeEventListener('keydown', pressed);
+      window.removeEventListener('paste', paste);
+      window.removeEventListener('dragover', drag);
+      window.removeEventListener('drop', drag);
+    };
   }, []);
 
   // ---- the screen --------------------------------------------------------------------------
@@ -480,6 +629,16 @@ export function Paint({ api, info, dark }: { api: PaintApi; info: Info; dark: bo
         {button('Undo', 'undo', 'Undo the last change (Ctrl+Z)', undo, !state?.undo)}
         {button('Redo', 'redo', 'Make it again (Ctrl+Y)', redo, !state?.redo)}
         <span className="paint-gap" />
+        <Menu words="Edit" icon={UP + flatUrl('copy', dark)} hint="Cut, copy and paste" off={!state} groups={[{ title: 'Edit', items: [
+          { label: 'Cut', keys: 'Ctrl+X', run: () => void cut() },
+          { label: 'Copy', keys: 'Ctrl+C', run: () => void copy() },
+          { label: 'Paste', keys: 'Ctrl+V', run: () => void paste() },
+        ] }]} />
+        <Menu words="Turn" icon={UP + flatUrl('refresh', dark)} hint="Rotate or flip the picture, a layer or the selected part" off={!state}
+          groups={info.turned.map((what) => ({ title: what.label, items: info.turns.map((how) => ({
+            label: how.label, off: what.id === 'PART' && !state?.selection,
+            run: () => void act('turn', { how: how.id, what: what.id }, say("Can't Turn It")),
+          })) }))} />
         {button('Scale', 'expand', "Change the picture's width and height", () => void scale())}
         {button('Crop to it', 'success', 'Keep only the marked part (Enter)', crop, !marked)}
         {button('Filters', 'theme', 'Change the brightness, contrast and colour, or blur or sharpen it', () => void filter())}
@@ -492,6 +651,7 @@ export function Paint({ api, info, dark }: { api: PaintApi; info: Info; dark: bo
             <label key={each.id} className="paint-tool" title={each.hint}>
               <input type="radio" name="tool" checked={each.id === brush.tool} onChange={() => {
                 void act('cancel');
+                setPicked('');
                 choose({ tool: each.id });
               }} />
               <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d={each.glyph} /></svg>
@@ -569,6 +729,7 @@ export function Paint({ api, info, dark }: { api: PaintApi; info: Info; dark: bo
           {state ? `${title}${state.changed ? ', not saved' : ''}: ${size(state.width, state.height)}` : 'Starting…'}
           {marked && `. Marked: ${size(marked.width, marked.height)}`}
           {state?.hint && `. ${state.hint}`}
+          {picked && `. ${picked}`}
         </span>
         {problem && <span className="paint-problem" role="alert">{problem}</span>}
         <span className="paint-place">{place}</span>

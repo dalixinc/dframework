@@ -1,17 +1,21 @@
 package com.dframework.dpaint.fx;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import com.dframework.core.applet.AppletException;
 import com.dframework.core.audit.AuditLog;
 import com.dframework.dpaint.Area;
+import com.dframework.dpaint.Clip;
 import com.dframework.dpaint.DPaintInfo;
 import com.dframework.dpaint.Document;
 import com.dframework.dpaint.Filters;
 import com.dframework.dpaint.NewSize;
+import com.dframework.dpaint.PaintException;
 import com.dframework.dpaint.PictureFile;
 import com.dframework.dpaint.Tool;
+import com.dframework.dpaint.Turn;
 import com.dframework.dpaint.Words;
 import com.dframework.fx.applet.FxApplet;
 import com.dframework.fx.plugin.FxPlugin;
@@ -30,8 +34,11 @@ import java.util.function.Consumer;
 import java.util.prefs.Preferences;
 import javafx.application.Platform;
 import javafx.event.ActionEvent;
+import javafx.event.Event;
 import javafx.event.EventType;
 import javafx.geometry.Point2D;
+import javafx.scene.control.Menu;
+import javafx.scene.input.ClipboardContent;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.CheckBox;
@@ -59,6 +66,7 @@ class FxPaintViewTest {
 
     private final Answers answers = new Answers();
     private final Document document = new Document();
+    private final OwnClip clip = new OwnClip();
     private FxPaintView view;
     private Scene scene;
 
@@ -69,6 +77,7 @@ class FxPaintViewTest {
         Consumer<NewSize> size = null;
         List<Filters> tried = List.of();
         Boolean keep = null;
+        Boolean grow = null;
         Words words = null;
         final List<String> said = new ArrayList<>();
 
@@ -86,6 +95,12 @@ class FxPaintViewTest {
         public Unsaved unsaved(String name) {
             said.add("unsaved " + name);
             return unsaved;
+        }
+
+        @Override
+        public Boolean grow(String question) {
+            said.add(question);
+            return grow;
         }
 
         @Override
@@ -140,7 +155,7 @@ class FxPaintViewTest {
     @BeforeEach
     void open() throws Exception {
         onFx(() -> {
-            view = new FxPaintView(document, answers);
+            view = new FxPaintView(document, answers, clip);
             scene = new Scene(view, 1000, 640);
             scene.snapshot(null);
         });
@@ -163,6 +178,148 @@ class FxPaintViewTest {
         int pixel = document.studio().pixels(new Area(x, y, 1, 1))[0];
         assertThat(view.canvas.argb(x, y)).as("what's shown").isEqualTo(pixel);
         return pixel;
+    }
+
+    @Test
+    void copiesCutsAndPastesAsANewLayer() throws Exception {
+        onFx(() -> {
+            view.colour(0xFF0000);
+            view.tools.get(Tool.RECTANGLE).fire();
+            view.filled.fire();
+            drag(100, 100, 139, 119);
+            view.tools.get(Tool.SELECT).fire();
+            drag(100, 100, 139, 119);
+            view.cut();
+            assertThat(at(120, 110)).isEqualTo(0xFFFFFFFF);
+            view.paste();
+            assertThat(document.studio().picture().layers()).hasSize(2);
+            assertThat(view.brush.tool()).isEqualTo(Tool.SELECT);
+            Area pasted = document.studio().marked();
+            assertThat(at(pasted.x() + 5, pasted.y() + 5)).isEqualTo(RED);
+            drag(pasted.x() + 5, pasted.y() + 5, pasted.x() + 5, pasted.y() + 105);
+            assertThat(at(pasted.x() + 5, pasted.y() + 105)).isEqualTo(RED);
+            view.undo.fire();
+            assertThat(document.studio().picture().layers()).hasSize(1);
+            view.undo.fire();
+            assertThat(at(120, 110)).isEqualTo(RED);
+        });
+    }
+
+    @Test
+    void aLargePasteAsksWhetherToMakeThePictureLarger() throws Exception {
+        onFx(() -> {
+            clip.content = image(new BufferedImage(1000, 700, BufferedImage.TYPE_INT_RGB));
+            view.paste();
+            assertThat(answers.said).singleElement().asString().contains("1000 \u00d7 700 pixels");
+            assertThat(document.studio().picture().layers()).as("cancelled").hasSize(1);
+            answers.grow = true;
+            view.paste();
+            assertThat(document.studio().width()).isEqualTo(1000);
+            assertThat(at(999, 699)).isEqualTo(0xFF000000);
+        });
+    }
+
+    @Test
+    void picksAColourFromThePicture() throws Exception {
+        onFx(() -> {
+            view.colour(0xFF0000);
+            view.tools.get(Tool.RECTANGLE).fire();
+            view.filled.fire();
+            drag(100, 100, 139, 119);
+            view.colour(0);
+            view.tools.get(Tool.PICK).fire();
+            drag(110, 110, 120, 115);
+            assertThat(view.brush.colour()).isEqualTo(0xFF0000);
+            assertThat(view.about.getText()).endsWith("Picked #FF0000");
+            view.tools.get(Tool.PENCIL).fire();
+            assertThat(view.about.getText()).doesNotContain("Picked");
+        });
+    }
+
+    @Test
+    void turnsThePictureALayerOrTheSelectedPart() throws Exception {
+        onFx(() -> {
+            view.turn(Turn.LEFT, Turn.What.PICTURE);
+            assertThat(document.studio().width()).isEqualTo(600);
+            assertThat(view.turnItems().getLast().isDisable()).isTrue();
+            view.tools.get(Tool.SELECT).fire();
+            drag(100, 100, 139, 119);
+            assertThat(view.turnItems().getLast().isDisable()).isFalse();
+            view.turn(Turn.RIGHT, Turn.What.PART);
+            assertThat(document.studio().marked()).isEqualTo(new Area(110, 90, 20, 40));
+            view.undo.fire();
+            view.undo.fire();
+            assertThat(document.studio().width()).isEqualTo(800);
+        });
+    }
+
+    @Test
+    void aDroppedFileIsOpenedOnceTheOldPictureCanGo() throws Exception {
+        Path small = folder.resolve("small.png");
+        Path bad = Files.writeString(folder.resolve("bad.png"), "not a picture");
+        javax.imageio.ImageIO.write(new BufferedImage(30, 20, BufferedImage.TYPE_INT_RGB), "png", small.toFile());
+        onFx(() -> {
+            drag(10, 10, 50, 50);
+            view.openDropped(List.of(small));
+            assertThat(document.studio().width()).as("cancelled").isEqualTo(800);
+            answers.unsaved = Dialogs.Unsaved.DISCARD;
+            view.openDropped(List.of(bad));
+            assertThat(answers.said.getLast()).contains("isn't a PNG");
+            assertThat(document.studio().width()).isEqualTo(800);
+            view.openDropped(List.of(small, bad));
+            assertThat(document.studio().width()).isEqualTo(30);
+            assertThat(answers.said.getLast()).contains("only small.png was opened");
+        });
+    }
+
+    private static ClipboardContent image(BufferedImage image) {
+        WritableImage shown = new WritableImage(image.getWidth(), image.getHeight());
+        for (int y = 0; y < image.getHeight(); y++) {
+            for (int x = 0; x < image.getWidth(); x++) {
+                shown.getPixelWriter().setArgb(x, y, image.getRGB(x, y));
+            }
+        }
+        ClipboardContent content = new ClipboardContent();
+        content.putImage(shown);
+        return content;
+    }
+
+    /** DPaint's clipboard, without the computer's. */
+    private static final class OwnClip implements Clip {
+        private final FxClip real = new FxClip();
+        ClipboardContent content = new ClipboardContent();
+
+        @Override
+        public void put(BufferedImage image) {
+            content = real.content(image);
+        }
+
+        @Override
+        public List<PictureFile.Opened> take() throws PaintException {
+            return real.take(content);
+        }
+    }
+
+    @Test
+    void theClipboardTakesFilesAndSaysWhatItCannotUse() throws Exception {
+        java.io.File file = folder.resolve("a.png").toFile();
+        javax.imageio.ImageIO.write(new BufferedImage(3, 2, BufferedImage.TYPE_INT_RGB), "png", file);
+        onFx(() -> {
+            assertThatThrownBy(clip::take).hasMessageContaining("no picture on the clipboard");
+            clip.content.putFiles(List.of(file));
+            assertThat(taken().getWidth()).isEqualTo(3);
+            clip.put(new BufferedImage(4, 4, BufferedImage.TYPE_INT_ARGB));
+            assertThat(clip.content.hasImage()).as("for other programs").isTrue();
+            assertThat(taken().getRGB(0, 0)).as("what's see-through is kept").isZero();
+        });
+    }
+
+    private BufferedImage taken() {
+        try {
+            return clip.take().getFirst().image();
+        } catch (PaintException e) {
+            throw new AssertionError(e);
+        }
     }
 
     @Test
@@ -484,16 +641,28 @@ class FxPaintViewTest {
             applet.stage().getScene().getRoot().lookupAll("*").stream().filter(FxPluginPane.class::isInstance)
                     .map(FxPluginPane.class::cast).toList().forEach(FxPluginPane::start);
             List<MenuItem> file = ((MenuBar) applet.stage().getScene().getRoot().lookup(".menu-bar")).getMenus().get(0).getItems();
-            assertThat(file.subList(0, 4)).extracting(MenuItem::getText).containsExactly("New...", "Open...", "Save", "Save As...");
+            assertThat(file.subList(0, 5)).extracting(MenuItem::getText)
+                    .containsExactly("New...", "Open...", "Open Recent", "Save", "Save As...");
             answers.file = folder.resolve("first.png");
-            file.get(2).fire();
+            file.get(3).fire();
             assertThat(answers.file).exists();
             answers.file = folder.resolve("second.png");
-            file.get(3).fire();
+            file.get(4).fire();
             assertThat(answers.file).exists();
             answers.file = folder.resolve("first.png");
             file.get(1).fire();
             assertThat(view.about.getText()).contains("first.png");
+            Menu whole = ((MenuBar) applet.stage().getScene().getRoot().lookup(".menu-bar")).getMenus().get(0);
+            Menu recent = (Menu) file.get(2);
+            Event.fireEvent(whole, new Event(Menu.ON_SHOWING));
+            assertThat(recent.getItems().get(0).getText()).startsWith("first.png");
+            recent.getItems().get(1).fire();
+            assertThat(view.about.getText()).contains("second.png");
+            Event.fireEvent(whole, new Event(Menu.ON_SHOWING));
+            assertThat(recent.getItems().get(0).getText()).startsWith("second.png");
+            recent.getItems().getLast().fire();
+            Event.fireEvent(whole, new Event(Menu.ON_SHOWING));
+            assertThat(recent.getItems()).extracting(MenuItem::getText).containsExactly("No files yet");
             applet.dispose();
         });
         settings.removeNode();

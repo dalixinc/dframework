@@ -71,10 +71,12 @@ public final class Studio {
 
     /** A part of the picture that has been picked up, or some words, still on the move. */
     private static final class Floating {
-        private final BufferedImage drawn;
+        private BufferedImage drawn;
         /** Where it was picked up from, or nowhere if it's words. */
         private final Area hole;
         private final Tiles before;
+        /** What the last change to it began from, for undo: the same as before for the first, or null if it was pasted. */
+        private Tiles step;
         private int x;
         private int y;
         private Change change;
@@ -83,6 +85,7 @@ public final class Studio {
             this.drawn = drawn;
             this.hole = hole;
             this.before = before;
+            this.step = before;
             this.x = x;
             this.y = y;
         }
@@ -283,7 +286,7 @@ public final class Studio {
             selecting = with.tool() == Tool.SELECT;
             return again;
         }
-        if (with.tool() == Tool.TEXT || !picture.layers().get(layer).visible()) {
+        if (with.tool() == Tool.TEXT || with.tool() == Tool.PICK || !picture.layers().get(layer).visible()) {
             brush = null;
             return again;
         }
@@ -396,7 +399,7 @@ public final class Studio {
                 marked = Area.between(startX, startY, x, y).within(width(), height());
                 yield Area.NONE;
             }
-            case FILL, TEXT -> Area.NONE;
+            case FILL, TEXT, PICK -> Area.NONE;
         };
         lastX = x;
         lastY = y;
@@ -517,18 +520,45 @@ public final class Studio {
             if (x == marked.x() && y == marked.y()) {
                 return Area.NONE;
             }
-            BufferedImage part = new BufferedImage(marked.width(), marked.height(), BufferedImage.TYPE_INT_ARGB);
-            int[] copy = copy(pixels, marked);
-            System.arraycopy(copy, 0, Picture.pixels(part), 0, copy.length);
-            Tiles before = new Tiles(width(), height());
-            before.keep(pixels, marked);
-            floating = new Floating(part, marked, before, marked.x(), marked.y());
+            pickUp();
         }
+        return put(floating.drawn, x, y);
+    }
+
+    /** Lifts the marked part off the layer, though it stays where it is for now. */
+    private void pickUp() {
+        Tiles before = new Tiles(width(), height());
+        before.keep(pixels, marked);
+        floating = new Floating(part(pixels, marked), marked, before, marked.x(), marked.y());
+    }
+
+    private BufferedImage part(int[] from, Area area) {
+        BufferedImage part = new BufferedImage(area.width(), area.height(), BufferedImage.TYPE_INT_ARGB);
+        int[] copy = copy(from, area);
+        System.arraycopy(copy, 0, Picture.pixels(part), 0, copy.length);
+        return part;
+    }
+
+    /** Puts this in place of what's on the move, here. */
+    private Area put(BufferedImage drawn, int x, int y) {
         Area was = floating.area().within(width(), height()).and(floating.hole);
+        floating.drawn = drawn;
         floating.x = Math.clamp(x, -(int) FAR, (int) FAR);
         floating.y = Math.clamp(y, -(int) FAR, (int) FAR);
         marked = floating.area();
+        if (floating.step != null && floating.step != floating.before) {
+            floating.step.keep(pixels, was);
+            floating.step.keep(pixels, floating.area().within(width(), height()));
+        }
         return seen(was.and(putDown()));
+    }
+
+    /** What's done next to the part on the move is another change, with its own undo. */
+    private void nextStep() {
+        if (floating.change != null) {
+            floating.step = new Tiles(width(), height());
+            floating.change = null;
+        }
     }
 
     /** Draws what's on the move where it is now, on the picture as it was before. */
@@ -561,7 +591,7 @@ public final class Studio {
             return;
         }
         if (floating.change == null) {
-            floating.change = new Change(layer, frame, List.of(new Part(pixels, floating.before)));
+            floating.change = new Change(layer, frame, List.of(new Part(pixels, floating.step)));
             did(floating.change);
         } else if (savedAt == floating.change) {
             savedKept = false;   // what was saved had it somewhere else
@@ -577,11 +607,11 @@ public final class Studio {
         Area again = marked();
         if (floating != null) {
             again = again.and(floating.hole);
+            nextStep();
+            floating.step.keep(pixels, again);
             floating.before.restore(pixels);
             empty(floating.hole);
-            if (savedAt == floating.change) {
-                savedKept = false;
-            }
+            keepMove();
         } else {
             drawing = new Tiles(width(), height());
             drawing.keep(pixels, again);
@@ -591,6 +621,175 @@ public final class Studio {
         again = seen(again);
         cancel();
         return again;
+    }
+
+    // ---- copying and pasting ----------------------------------------------------------------
+
+    /** A copy of the selected part of this layer, or of all of the layer if nothing is selected. */
+    public BufferedImage copied() throws PaintException {
+        checkVisible();
+        return part(pixels, toCopy());
+    }
+
+    private Area toCopy() throws PaintException {
+        if (!isSelection()) {
+            return all();
+        }
+        if (marked().isEmpty()) {
+            throw new PaintException("The selected part is outside the picture.");
+        }
+        return marked();
+    }
+
+    /** Takes away what {@link #copied} copies. An emptied layer stays. */
+    public Area cut() throws PaintException {
+        checkVisible();
+        if (isSelection()) {
+            return clear();
+        }
+        Area again = cancel();
+        drawing = new Tiles(width(), height());
+        drawing.keep(pixels, all());
+        empty(all());
+        commit();
+        return again.and(seen(all()));
+    }
+
+    /** What to ask before this is pasted, if it's larger than the picture, or empty. */
+    public String tooLarge(BufferedImage image) {
+        int w = image.getWidth();
+        int h = image.getHeight();
+        return w <= width() && h <= height() ? "" : "What you're pasting is " + Document.size(w, h) + ", and the picture is "
+                + Document.size(width(), height()) + ". Make the picture larger, so that it all fits?";
+    }
+
+    /**
+     * Pastes this as a new layer above this one, as near to this place as it can be with all of it in the picture. It can
+     * be moved until something else is done.
+     *
+     * @param grow whether to make the picture larger if that's needed for it to fit
+     */
+    public Area paste(BufferedImage image, double x, double y, boolean grow) throws PaintException {
+        BufferedImage drawn = Picture.argb(image);
+        int wide = grow ? Math.max(width(), drawn.getWidth()) : width();
+        int high = grow ? Math.max(height(), drawn.getHeight()) : height();
+        PictureFile.check(wide, high);
+        checkLayers();
+        Picture.checkHeld((picture.held() / width() / height() + 1) * wide * high);
+        cancel();
+        String name = "Pasted";
+        for (int number = 2; named(name); number++) {
+            name = "Pasted " + number;
+        }
+        Picture now = wide == width() && high == height() ? picture : picture.enlarged(wide, high);
+        List<Layer> layers = new ArrayList<>(now.layers());
+        layers.add(layer + 1, new Layer(name, true, 100, false,
+                List.of(new BufferedImage(wide, high, BufferedImage.TYPE_INT_ARGB))));
+        rebuild(now.withLayers(layers), layer + 1, null);
+        selecting = true;
+        floating = new Floating(drawn, Area.NONE, new Tiles(wide, high),
+                (int) Math.clamp(near(x) - drawn.getWidth() / 2.0, 0, Math.max(0, wide - drawn.getWidth())),
+                (int) Math.clamp(near(y) - drawn.getHeight() / 2.0, 0, Math.max(0, high - drawn.getHeight())));
+        floating.step = null;
+        floating.change = undo.peek();   // moving it straight away is part of pasting it
+        marked = floating.area();
+        seen(putDown());
+        return all();
+    }
+
+    // ---- turning ----------------------------------------------------------------------------
+
+    /**
+     * Turns the picture, a layer or the selected part. A layer or a part turns about its own middle. A part keeps what
+     * goes past the picture's edge until it's put down, but a layer that's too wide or too high for the picture doesn't.
+     */
+    public Area turn(Turn how, Turn.What what) throws PaintException {
+        if (what == Turn.What.PICTURE) {
+            cancel();
+            return how.isSideways() ? rebuild(picture.each(height(), width(), how::of), layer, null)
+                    : rebuild(picture.each(width(), height(), how::of), layer, null);
+        }
+        checkVisible();
+        if (what == Turn.What.LAYER) {
+            cancel();
+            return turnLayer(how);
+        }
+        if (!isSelection()) {
+            throw new PaintException("Select a part first: choose Select, and drag across the picture.");
+        }
+        if (brush != null || drawing != null) {
+            return Area.NONE;
+        }
+        if (floating == null) {
+            pickUp();
+        }
+        nextStep();
+        Area to = how.of(floating.area());
+        Area again = put(how.of(floating.drawn), to.x(), to.y());
+        keepMove();
+        return again;
+    }
+
+    private Area turnLayer(Turn how) {
+        Layer on = picture.layers().get(layer);
+        Area from = on.paper() ? all() : Area.NONE;
+        for (BufferedImage each : on.paper() ? List.<BufferedImage>of() : on.pictures()) {
+            from = from.and(drawnIn(Picture.pixels(each)));
+        }
+        if (from.isEmpty()) {
+            return Area.NONE;
+        }
+        Area box = from;
+        Area to = how.of(box);
+        int left = to.width() > width() ? to.x() : Math.clamp(to.x(), 0, width() - to.width());
+        int top = to.height() > height() ? to.y() : Math.clamp(to.y(), 0, height() - to.height());
+        List<BufferedImage> turned = on.pictures().stream().map(each -> {
+            BufferedImage one = new BufferedImage(width(), height(), BufferedImage.TYPE_INT_ARGB);
+            int[] pixelsOf = Picture.pixels(one);
+            if (on.paper()) {
+                Arrays.fill(pixelsOf, 0xFF000000 | PAPER);
+            }
+            BufferedImage part = how.of(part(Picture.pixels(each), box));
+            Area here = new Area(left, top, part.getWidth(), part.getHeight()).within(width(), height());
+            for (int y = here.y(); y < here.y() + here.height(); y++) {
+                System.arraycopy(Picture.pixels(part), (y - top) * part.getWidth() + here.x() - left, pixelsOf,
+                        y * width() + here.x(), here.width());
+            }
+            return one;
+        }).toList();
+        List<Layer> layers = new ArrayList<>(picture.layers());
+        layers.set(layer, on.withPictures(turned));
+        return rebuild(picture.withLayers(layers), layer, null);
+    }
+
+    /** The smallest area that holds everything that isn't see-through. */
+    private Area drawnIn(int[] from) {
+        int left = width();
+        int right = -1;
+        int top = height();
+        int bottom = -1;
+        for (int y = 0; y < height(); y++) {
+            for (int x = 0; x < width(); x++) {
+                if (from[y * width() + x] >>> 24 != 0) {
+                    left = Math.min(left, x);
+                    right = Math.max(right, x);
+                    top = Math.min(top, y);
+                    bottom = y;
+                }
+            }
+        }
+        return right < 0 ? Area.NONE : new Area(left, top, right - left + 1, bottom - top + 1);
+    }
+
+    // ---- words, and picking a colour --------------------------------------------------------
+
+    /** The colour that's seen here, as 0xRRGGBB, or -1 if there's none. */
+    public int colourAt(double x, double y) {
+        if (!(x >= 0 && y >= 0 && x < width() && y < height())) {
+            return -1;
+        }
+        int pixel = Picture.pixels(image)[(int) y * width() + (int) x];
+        return pixel >>> 24 == 0 ? -1 : pixel & 0xFFFFFF;
     }
 
     /** Puts words on the picture, with their top left corner here. They can be moved until something else is done. */
@@ -617,6 +816,7 @@ public final class Studio {
         Area area = marked().isEmpty() ? all() : marked();
         if (unfiltered == null) {
             floating = null;   // it stays where it is, as part of the picture
+            marked = marked();
             unfiltered = new Tiles(width(), height());
             unfiltered.keep(pixels, area);
         } else {
@@ -692,10 +892,14 @@ public final class Studio {
     }
 
     private void checkRoom(int pictures) throws PaintException {
+        checkLayers();
+        Picture.checkHeld(picture.held() + (long) pictures * width() * height());
+    }
+
+    private void checkLayers() throws PaintException {
         if (picture.layers().size() >= Picture.MOST_LAYERS) {
             throw new PaintException("A picture can have " + Picture.MOST_LAYERS + " layers at most.");
         }
-        Picture.checkHeld(picture.held() + (long) pictures * width() * height());
     }
 
     private Area add(Layer added) throws PaintException {
@@ -806,12 +1010,7 @@ public final class Studio {
             throw new PaintException("Mark the part to keep first: choose Crop, and drag across the picture.");
         }
         cancel();
-        return rebuild(picture.each(keep.width(), keep.height(), each -> {
-            BufferedImage part = new BufferedImage(keep.width(), keep.height(), BufferedImage.TYPE_INT_ARGB);
-            int[] copy = copy(Picture.pixels(each), keep);
-            System.arraycopy(copy, 0, Picture.pixels(part), 0, copy.length);
-            return part;
-        }), layer, null);
+        return rebuild(picture.each(keep.width(), keep.height(), each -> part(Picture.pixels(each), keep)), layer, null);
     }
 
     /** Makes the picture this size, smoothly. */

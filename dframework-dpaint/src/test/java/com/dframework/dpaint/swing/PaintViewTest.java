@@ -1,6 +1,7 @@
 package com.dframework.dpaint.swing;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.dframework.core.audit.AuditLog;
 import com.dframework.dpaint.Area;
@@ -10,6 +11,7 @@ import com.dframework.dpaint.Filters;
 import com.dframework.dpaint.NewSize;
 import com.dframework.dpaint.PictureFile;
 import com.dframework.dpaint.Tool;
+import com.dframework.dpaint.Turn;
 import com.dframework.dpaint.Words;
 import com.dframework.swing.applet.DApplet;
 import com.dframework.swing.plugin.DPlugin;
@@ -18,10 +20,15 @@ import com.dframework.swing.plugin.DPluginPane;
 import com.dframework.swing.plugin.PluginContext;
 import java.awt.Component;
 import java.awt.Container;
+import java.awt.datatransfer.Clipboard;
+import java.awt.datatransfer.DataFlavor;
+import java.awt.datatransfer.StringSelection;
+import java.awt.datatransfer.Transferable;
 import java.awt.Point;
 import java.awt.event.InputEvent;
 import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
+import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -33,6 +40,7 @@ import javax.swing.JComponent;
 import javax.swing.JMenu;
 import javax.swing.JTextArea;
 import javax.swing.SwingUtilities;
+import javax.swing.TransferHandler.TransferSupport;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -47,6 +55,7 @@ class PaintViewTest {
 
     private final Answers answers = new Answers();
     private final Document document = new Document();
+    private final Clipboard clipboard = new Clipboard("test");
     private PaintView view;
 
     /** What a person would answer. */
@@ -56,6 +65,7 @@ class PaintViewTest {
         Consumer<NewSize> size = null;
         List<Filters> tried = List.of();
         Boolean keep = null;
+        Boolean grow = null;
         Words words = null;
         final List<String> said = new ArrayList<>();
 
@@ -73,6 +83,12 @@ class PaintViewTest {
         public Unsaved unsaved(String name) {
             said.add("unsaved " + name);
             return unsaved;
+        }
+
+        @Override
+        public Boolean grow(String question) {
+            said.add(question);
+            return grow;
         }
 
         @Override
@@ -114,7 +130,7 @@ class PaintViewTest {
     @BeforeEach
     void open() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
-            view = new PaintView(document, answers);
+            view = new PaintView(document, answers, new SwingClip(() -> clipboard));
             view.setSize(1000, 640);
             layOut(view);
         });
@@ -143,6 +159,162 @@ class PaintViewTest {
 
     private int at(int x, int y) {
         return document.studio().pixels(new Area(x, y, 1, 1))[0];
+    }
+
+    @Test
+    void copiesCutsAndPastesAsANewLayer() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            view.colour(0xFF0000);
+            view.tools.get(Tool.RECTANGLE).doClick();
+            view.filled.doClick();
+            drag(100, 100, 139, 119);
+            view.tools.get(Tool.SELECT).doClick();
+            drag(100, 100, 139, 119);
+            view.cut();
+            assertThat(at(120, 110)).isEqualTo(0xFFFFFFFF);
+            view.paste();
+            assertThat(document.studio().picture().layers()).hasSize(2);
+            assertThat(view.brush.tool()).isEqualTo(Tool.SELECT);
+            Area pasted = document.studio().marked();
+            assertThat(at(pasted.x() + 5, pasted.y() + 5)).isEqualTo(RED);
+            drag(pasted.x() + 5, pasted.y() + 5, pasted.x() + 5, pasted.y() + 105);
+            assertThat(at(pasted.x() + 5, pasted.y() + 105)).isEqualTo(RED);
+            view.undo.doClick();
+            assertThat(document.studio().picture().layers()).hasSize(1);
+            view.undo.doClick();
+            assertThat(at(120, 110)).isEqualTo(RED);
+        });
+    }
+
+    @Test
+    void aLargePasteAsksWhetherToMakeThePictureLarger() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            put(new BufferedImage(1000, 700, BufferedImage.TYPE_INT_RGB));
+            view.paste();
+            assertThat(answers.said).singleElement().asString().contains("1000 \u00d7 700 pixels");
+            assertThat(document.studio().picture().layers()).as("cancelled").hasSize(1);
+            answers.grow = true;
+            view.paste();
+            assertThat(document.studio().width()).isEqualTo(1000);
+            assertThat(at(999, 699)).isEqualTo(0xFF000000);
+        });
+    }
+
+    @Test
+    void picksAColourFromThePicture() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            view.colour(0xFF0000);
+            view.tools.get(Tool.RECTANGLE).doClick();
+            view.filled.doClick();
+            drag(100, 100, 139, 119);
+            view.colour(0);
+            view.tools.get(Tool.PICK).doClick();
+            drag(110, 110, 120, 115);
+            assertThat(view.brush.colour()).isEqualTo(0xFF0000);
+            assertThat(view.about.getText()).endsWith("Picked #FF0000");
+            view.tools.get(Tool.PENCIL).doClick();
+            assertThat(view.about.getText()).doesNotContain("Picked");
+        });
+    }
+
+    @Test
+    void turnsThePictureALayerOrTheSelectedPart() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            view.turn(Turn.LEFT, Turn.What.PICTURE);
+            assertThat(document.studio().width()).isEqualTo(600);
+            assertThat(view.turnItems().getLast().isEnabled()).isFalse();
+            view.tools.get(Tool.SELECT).doClick();
+            drag(100, 100, 139, 119);
+            assertThat(view.turnItems().getLast().isEnabled()).isTrue();
+            view.turn(Turn.RIGHT, Turn.What.PART);
+            assertThat(document.studio().marked()).isEqualTo(new Area(110, 90, 20, 40));
+            view.undo.doClick();
+            view.undo.doClick();
+            assertThat(document.studio().width()).isEqualTo(800);
+        });
+    }
+
+    @Test
+    void aDroppedFileIsOpenedOnceTheOldPictureCanGo() throws Exception {
+        Path small = folder.resolve("small.png");
+        Path bad = Files.writeString(folder.resolve("bad.png"), "not a picture");
+        javax.imageio.ImageIO.write(new BufferedImage(30, 20, BufferedImage.TYPE_INT_RGB), "png", small.toFile());
+        SwingUtilities.invokeAndWait(() -> {
+            drag(10, 10, 50, 50);
+            view.openDropped(List.of(small));
+            assertThat(document.studio().width()).as("cancelled").isEqualTo(800);
+            answers.unsaved = Dialogs.Unsaved.DISCARD;
+            view.openDropped(List.of(bad));
+            assertThat(answers.said.getLast()).contains("isn't a PNG");
+            assertThat(document.studio().width()).isEqualTo(800);
+            view.openDropped(List.of(small, bad));
+            assertThat(document.studio().width()).isEqualTo(30);
+            assertThat(answers.said.getLast()).contains("only small.png was opened");
+        });
+    }
+
+    private void put(BufferedImage image) {
+        clipboard.setContents(new Transferable() {
+            @Override
+            public DataFlavor[] getTransferDataFlavors() {
+                return new DataFlavor[] {DataFlavor.imageFlavor};
+            }
+
+            @Override
+            public boolean isDataFlavorSupported(DataFlavor flavor) {
+                return flavor.equals(DataFlavor.imageFlavor);
+            }
+
+            @Override
+            public Object getTransferData(DataFlavor flavor) {
+                return image;
+            }
+        }, null);
+    }
+
+    /** Files copied or dragged from a file manager. */
+    private record Carried(List<File> files) implements Transferable {
+        @Override
+        public DataFlavor[] getTransferDataFlavors() {
+            return new DataFlavor[] {DataFlavor.javaFileListFlavor};
+        }
+
+        @Override
+        public boolean isDataFlavorSupported(DataFlavor flavor) {
+            return flavor.equals(DataFlavor.javaFileListFlavor);
+        }
+
+        @Override
+        public Object getTransferData(DataFlavor flavor) {
+            return files;
+        }
+    }
+
+    @Test
+    void theClipboardTakesFilesAndSaysWhatItCannotUse() throws Exception {
+        SwingClip clip = new SwingClip(() -> clipboard);
+        assertThatThrownBy(clip::take).hasMessageContaining("no picture on the clipboard");
+        clipboard.setContents(new StringSelection("words"), null);
+        assertThatThrownBy(clip::take).hasMessageContaining("no picture on the clipboard");
+        File file = folder.resolve("a.png").toFile();
+        javax.imageio.ImageIO.write(new BufferedImage(3, 2, BufferedImage.TYPE_INT_RGB), "png", file);
+        clipboard.setContents(new Carried(List.of(file)), null);
+        assertThat(clip.take()).singleElement().satisfies(each -> assertThat(each.image().getWidth()).isEqualTo(3));
+        BufferedImage clear = new BufferedImage(4, 4, BufferedImage.TYPE_INT_ARGB);
+        clip.put(clear);
+        assertThat(clip.take().getFirst().image().getRGB(0, 0)).as("what's see-through is kept").isZero();
+        assertThat(clipboard.isDataFlavorAvailable(DataFlavor.imageFlavor)).as("for other programs").isTrue();
+    }
+
+    @Test
+    void theScreenTakesDroppedFilesButNotWords() throws Exception {
+        File file = folder.resolve("a.png").toFile();
+        javax.imageio.ImageIO.write(new BufferedImage(3, 2, BufferedImage.TYPE_INT_RGB), "png", file);
+        SwingUtilities.invokeAndWait(() -> {
+            assertThat(view.getTransferHandler().canImport(new TransferSupport(view, new StringSelection("words")))).isFalse();
+            assertThat(view.getTransferHandler().importData(new TransferSupport(view, new Carried(List.of(file))))).isTrue();
+        });
+        SwingUtilities.invokeAndWait(() -> assertThat(view.about.getText()).startsWith("a.png"));
     }
 
     @Test
@@ -439,16 +611,29 @@ class PaintViewTest {
                 start(applet.frame().getContentPane());
                 JMenu file = applet.frame().getJMenuBar().getMenu(0);
                 assertThat(List.of(file.getItem(0).getText(), file.getItem(1).getText(), file.getItem(2).getText(),
-                        file.getItem(3).getText())).containsExactly("New...", "Open...", "Save", "Save As...");
+                        file.getItem(3).getText(), file.getItem(4).getText()))
+                        .containsExactly("New...", "Open...", "Open Recent", "Save", "Save As...");
                 answers.file = folder.resolve("first.png");
-                file.getItem(2).doClick(0);
+                file.getItem(3).doClick(0);
                 assertThat(answers.file).exists();
                 answers.file = folder.resolve("second.png");
-                file.getItem(3).doClick(0);
+                file.getItem(4).doClick(0);
                 assertThat(answers.file).exists();
                 answers.file = folder.resolve("first.png");
                 file.getItem(1).doClick(0);
                 assertThat(view.about.getText()).contains("first.png");
+                JMenu recent = (JMenu) file.getItem(2);
+                recent.setSelected(true);
+                assertThat(recent.getItem(0).getText()).startsWith("first.png");
+                recent.getItem(1).doClick(0);
+                assertThat(view.about.getText()).contains("second.png");
+                recent.setSelected(false);
+                recent.setSelected(true);
+                assertThat(recent.getItem(0).getText()).startsWith("second.png");
+                recent.getItem(recent.getItemCount() - 1).doClick(0);
+                recent.setSelected(false);
+                recent.setSelected(true);
+                assertThat(recent.getItem(0).getText()).isEqualTo("No files yet");
                 applet.dispose();
             } catch (Exception e) {
                 throw new AssertionError(e);

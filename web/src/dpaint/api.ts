@@ -31,14 +31,19 @@ export interface State {
   redo: boolean;
   changed: boolean;
   notice: string;
+  /** The answer to pick: a colour, or -1 if nothing is there, and what to say. */
+  picked?: { colour: number; words: string };
 }
 
 /** The state, and the area's pixels: red, green, blue and alpha, row by row. */
 export interface Shown { state: State; pixels: Uint8ClampedArray<ArrayBuffer> }
 
-export interface Tool { id: string; label: string; hint: string; glyph: string; thickness: boolean; fills: boolean; matches: boolean; moves: boolean }
+export interface Tool { id: string; label: string; hint: string; glyph: string; thickness: boolean; fills: boolean; matches: boolean; moves: boolean; picks: boolean }
 
 export interface Filter { id: string; label: string; least: number; most: number }
+
+/** A choice on a menu. */
+export interface Choice { id: string; label: string }
 
 export interface Info {
   name: string;
@@ -47,6 +52,10 @@ export interface Info {
   tools: Tool[];
   colours: string[];
   filters: Filter[];
+  /** Ways to turn something. */
+  turns: Choice[];
+  /** What can be turned: the picture, a layer or the selected part. */
+  turned: Choice[];
   thickest: number;
   zooms: number[];
 }
@@ -56,6 +65,13 @@ export interface Brush { tool: string; colour: number; thickness: number; filled
 export interface Words { words: string; font: string; size: number; bold: boolean; italic: boolean }
 
 export type Kind = 'PNG' | 'JPEG' | 'GIF' | 'ORA';
+
+/** Something the server refused, with its status. */
+export class PaintError extends Error {
+  constructor(why: string, readonly status: number) {
+    super(why);
+  }
+}
 
 export interface PaintApi {
   logoUrl: string;
@@ -68,6 +84,13 @@ export interface PaintApi {
   act(id: string, route: string, asked?: object): Promise<Shown>;
   /** Puts a file's picture in place of this one. */
   open(id: string, file: Blob): Promise<Shown>;
+  /**
+   * Pastes a file's picture as a new layer, with its middle as near here as it can be. If it's larger than the picture and
+   * grow isn't given, it's refused with status 409, and what to ask.
+   */
+  paste(id: string, file: Blob, at: { x: number; y: number }, grow?: boolean): Promise<Shown>;
+  /** The selected part, or else the layer, as a PNG. */
+  copied(id: string): Promise<Blob>;
   /** The picture as a file's contents. */
   file(id: string, kind: Kind): Promise<Blob>;
   /** Forgets the picture. It works while the page is closing. */
@@ -90,7 +113,7 @@ export function serverApi(base = '../dpaint-api/'): PaintApi {
     }
     if (!response.ok) {
       const why = await response.json().catch(() => ({})) as { error?: string };
-      throw new Error(why.error ?? `The server said ${response.status}.`);
+      throw new PaintError(why.error ?? `The server said ${response.status}.`, response.status);
     }
     return response;
   }
@@ -104,6 +127,9 @@ export function serverApi(base = '../dpaint-api/'): PaintApi {
     start: () => shown(post('start', '{}')),
     act: (id, route, asked = {}) => shown(post(`${route}?id=${id}`, JSON.stringify(asked))),
     open: (id, file) => shown(post(`open?id=${id}`, file)),
+    paste: (id, file, { x, y }, grow) => shown(post(
+      `paste?id=${id}&x=${x.toFixed(2)}&y=${y.toFixed(2)}${grow === undefined ? '' : `&grow=${grow ? 'yes' : 'no'}`}`, file)),
+    copied: async (id) => (await post(`copied?id=${id}`, '{}')).blob(),
     file: async (id, kind) => (await post(`file?id=${id}&kind=${kind}`, '{}')).blob(),
     close: (id) => {
       post(`close?id=${id}`, '{}', { keepalive: true }).catch(() => { /* the server has stopped */ });

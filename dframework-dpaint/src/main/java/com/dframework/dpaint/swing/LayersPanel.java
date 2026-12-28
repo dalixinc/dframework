@@ -65,6 +65,7 @@ final class LayersPanel extends JPanel {
         setPreferredSize(new Dimension(186, 200));
 
         table.setTableHeader(null);
+        table.setTransferHandler(null);   // so that Ctrl+C copies what's on the layer, not its name
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         table.setShowGrid(false);
         table.setRowHeight(Math.max(24, table.getRowHeight()));

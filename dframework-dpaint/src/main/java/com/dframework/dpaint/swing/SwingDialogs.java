@@ -98,6 +98,14 @@ final class SwingDialogs implements Dialogs {
     }
 
     @Override
+    public Boolean grow(String question) {
+        Object[] choices = {"Make It Larger", "Keep Its Size", "Cancel"};
+        int chosen = JOptionPane.showOptionDialog(owner.get(), question, "Paste",
+                JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE, null, choices, choices[0]);
+        return chosen == 0 ? Boolean.TRUE : chosen == 1 ? Boolean.FALSE : null;
+    }
+
+    @Override
     public boolean size(String title, NewSize size, boolean scaling) {
         SizeForm form = new SizeForm(size, scaling);
         if (JOptionPane.showConfirmDialog(owner.get(), form, title, JOptionPane.OK_CANCEL_OPTION,

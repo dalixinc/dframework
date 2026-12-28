@@ -7,6 +7,7 @@ import java.awt.event.WindowEvent;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.prefs.Preferences;
 import java.util.stream.Collectors;
@@ -20,6 +21,8 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JRadioButtonMenuItem;
 import javax.swing.KeyStroke;
+import javax.swing.event.MenuEvent;
+import javax.swing.event.MenuListener;
 
 import com.dframework.core.CloseAction;
 import com.dframework.core.DFramework;
@@ -267,6 +270,36 @@ public final class DApplet {
             file.insertSeparator(0);
         }
         file.insert(item, fileCommands++);
+        return this;
+    }
+
+    /**
+     * Adds a menu inside the <b>File</b> menu, after the commands from {@link #addFileCommand} so far, such as the latest
+     * files. It's emptied and filled again each time it opens.
+     */
+    public DApplet addFileList(String text, Consumer<JMenu> fill) {
+        JMenu list = new JMenu(text);
+        list.addMenuListener(new MenuListener() {
+            @Override
+            public void menuSelected(MenuEvent e) {
+                list.removeAll();
+                fill.accept(list);
+            }
+
+            @Override
+            public void menuDeselected(MenuEvent e) {
+                // It's filled when it opens.
+            }
+
+            @Override
+            public void menuCanceled(MenuEvent e) {
+                // It's filled when it opens.
+            }
+        });
+        if (fileCommands == 0) {
+            file.insertSeparator(0);
+        }
+        file.insert(list, fileCommands++);
         return this;
     }
 

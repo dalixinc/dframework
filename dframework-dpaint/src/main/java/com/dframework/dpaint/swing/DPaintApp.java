@@ -3,6 +3,7 @@ package com.dframework.dpaint.swing;
 import com.dframework.core.applet.AppletException;
 import com.dframework.core.icon.DIcons;
 import com.dframework.dpaint.DPaintInfo;
+import com.dframework.dpaint.Recent;
 import com.dframework.swing.applet.DApplet;
 import com.dframework.swing.theme.DTheme;
 import com.dframework.swing.theme.ThemeManager;
@@ -19,6 +20,8 @@ import java.util.stream.Stream;
 import javax.swing.ImageIcon;
 import javax.swing.JDialog;
 import javax.swing.JFrame;
+import javax.swing.JMenu;
+import javax.swing.JMenuItem;
 import javax.swing.JOptionPane;
 import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
@@ -53,6 +56,8 @@ public final class DPaintApp {
                     .map(url -> new ImageIcon(url).getImage()).toList());
             applet.setAbout(() -> Branding.showAbout(frame));
             fillFileMenu(applet);
+            // The screen takes what's dropped on it. This is for the rest of the window.
+            frame.getRootPane().setTransferHandler(new FileDrop(files -> paint(applet, view -> view.openDropped(files))));
             // Closing the window ends the program.
             Runtime.getRuntime().addShutdownHook(new Thread(applet::dispose, "dpaint-shutdown"));
             askBeforeClosing(frame);
@@ -104,9 +109,23 @@ public final class DPaintApp {
         int ctrl = PaintView.menuKey();
         applet.addFileCommand("New...", KeyStroke.getKeyStroke(KeyEvent.VK_N, ctrl), () -> paint(applet, PaintView::startNew));
         applet.addFileCommand("Open...", KeyStroke.getKeyStroke(KeyEvent.VK_O, ctrl), () -> paint(applet, PaintView::open));
+        applet.addFileList("Open Recent", menu -> paint(applet, view -> fillRecent(menu, view)));
         applet.addFileCommand("Save", KeyStroke.getKeyStroke(KeyEvent.VK_S, ctrl), () -> paint(applet, PaintView::save));
         applet.addFileCommand("Save As...", KeyStroke.getKeyStroke(KeyEvent.VK_S, ctrl | InputEvent.SHIFT_DOWN_MASK),
                 () -> paint(applet, PaintView::saveAs));
+    }
+
+    private static void fillRecent(JMenu menu, PaintView view) {
+        for (Path file : view.recent().files()) {
+            JMenuItem item = menu.add(Recent.label(file));
+            item.addActionListener(e -> view.open(file));
+        }
+        if (menu.getItemCount() == 0) {
+            menu.add("No files yet").setEnabled(false);
+            return;
+        }
+        menu.addSeparator();
+        menu.add("Clear the List").addActionListener(e -> view.recent().clear());
     }
 
     private static void paint(DApplet applet, Consumer<PaintView> run) {

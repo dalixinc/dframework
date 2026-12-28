@@ -1,6 +1,7 @@
 package com.dframework.fx.applet;
 
 import java.util.Arrays;
+import java.util.function.Consumer;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Supplier;
@@ -253,6 +254,25 @@ public final class FxApplet {
             file.getItems().add(0, new SeparatorMenuItem());
         }
         file.getItems().add(fileCommands++, item);
+        return this;
+    }
+
+    /**
+     * Adds a menu inside the <b>File</b> menu, after the commands from {@link #addFileCommand} so far, such as the latest
+     * files. It's emptied and filled again each time the File menu opens.
+     */
+    public FxApplet addFileList(String text, Consumer<Menu> fill) {
+        Menu list = new Menu(text);
+        file.addEventHandler(Menu.ON_SHOWING, e -> {
+            if (e.getTarget() == file) {
+                list.getItems().clear();
+                fill.accept(list);
+            }
+        });
+        if (fileCommands == 0) {
+            file.getItems().add(0, new SeparatorMenuItem());
+        }
+        file.getItems().add(fileCommands++, list);
         return this;
     }
 

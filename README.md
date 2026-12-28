@@ -435,7 +435,8 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   **DPaint** is a paint program. Open a PNG, JPEG, GIF or ORA, or start with a
   blank picture. Draw on it with a pencil, an eraser, lines, rectangles and ellipses,
   write on it, work in layers, select a part and move it, fill or recolour it, blur,
-  sharpen or brighten it, crop it, scale it and undo any of it. An animated GIF plays, and
+  sharpen or brighten it, turn it or flip it, crop it, scale it and undo any of it. Paste a
+  screenshot as a new layer, copy a part into another program, or drop a file on the window to open it. An animated GIF plays, and
   stays animated when it's saved. It's an App Deck that runs on its own, in Swing
   (`./gradlew :dframework-dpaint:run`), in JavaFX
   (`./gradlew :dframework-dpaint-fx:run`) and in a browser: **App Decks ›
@@ -495,7 +496,7 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   and plugins name theirs with `iconId()`. Both Master Studios have it under
   *Theme › Icon Set*.
 - **`DFramework.version()`**: the library's version, stamped by the build
-  from `gradle.properties` (now 4.4.41). Both Master Studios show it at the right of
+  from `gradle.properties` (now 4.4.43). Both Master Studios show it at the right of
   the status bar, and so does DFramework Web's and in *Help › About DFramework*.
 
 ## DFramework Web

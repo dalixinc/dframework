@@ -5140,12 +5140,14 @@ bottom has the picture's name, whether it's saved, and its size.
 
 ### Opening and saving pictures
 
-These are on the toolbar, and in Swing and JavaFX on the **File** menu too:
+These are on the toolbar, and in Swing and JavaFX on the **File** menu too. There, **New**, **Open**,
+**Save**, **Undo** and **Redo** are pictures without words: point at one to see its name.
 
 | To | Do this |
 |---|---|
 | Start a blank picture | **New**, or <kbd>Ctrl</kbd>+<kbd>N</kbd>. Type its width and height |
-| Open a PNG, JPEG, GIF or ORA | **Open**, or <kbd>Ctrl</kbd>+<kbd>O</kbd> |
+| Open a PNG, JPEG, GIF or ORA | **Open**, or <kbd>Ctrl</kbd>+<kbd>O</kbd>. Or drop the file on the window |
+| Open one of the latest files | **File › Open Recent**, in Swing and JavaFX |
 | Save it | **Save**, or <kbd>Ctrl</kbd>+<kbd>S</kbd>. The first time, it asks where |
 | Save it under another name, or as another kind | **Save as**, or <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd>. Choose PNG, JPEG, GIF or ORA |
 
@@ -5163,6 +5165,9 @@ On a Mac, use <kbd>Cmd</kbd> for <kbd>Ctrl</kbd>.
 - **If a file can't be opened**, DPaint says why, and the picture you had stays.
 - **If the picture isn't saved**, DPaint asks before you open another, start a new
   one or close the window.
+- **Open Recent** has the last ten files you opened or saved, the newest first. Swing and JavaFX
+  share the list, and **Clear the List** empties it. Your files stay where they are.
+- **If you drop several files at once**, only the first is opened.
 - **The largest picture** is 10,000 pixels on a side and 50 million pixels in all.
 
 ### Drawing
@@ -5176,6 +5181,7 @@ Choose what to draw with on the left, then press and drag on the picture:
 | **Line** | Draw a straight line |
 | **Rectangle**, **Ellipse** | Draw its outline, or tick **Filled in** for a solid one |
 | **Fill** | Click an area of one colour to fill it with the chosen colour |
+| **Picker** | Click the picture to [draw with a colour](#picking-a-colour) that's already there |
 | **Text** | Click where the [words](#text) go |
 | **Recolour** | Paint a [new colour](#recolouring) over an old one, keeping its light and shade |
 | **Select** | Mark a part, to [move or delete](#moving-a-part) it |
@@ -5186,6 +5192,12 @@ The chosen colour is shown under **Colour**. Click one of the 24 below it, or ch
 any other: **Other…** in Swing, or the colour itself in JavaFX and the browser.
 
 <kbd>Esc</kbd> stops a line or shape while you're still drawing it.
+
+### Picking a colour
+
+Choose **Picker** and click a colour in the picture. It becomes the chosen colour: it's shown under
+**Colour**, and the line at the bottom has its number, such as `#C62828`. Drag, and it follows the
+pointer. It takes the colour you see, whichever layer that's on.
 
 ### Text
 
@@ -5201,6 +5213,35 @@ Choose **Select** and drag a rectangle round the part. Then drag inside it to mo
 you like, or press <kbd>Delete</kbd> to clear it. White is left behind on the background,
 and nothing on a layer you added. Click outside it, or press <kbd>Esc</kbd>, when you're done.
 **Crop to it** works on a selected part too.
+
+### Copy, cut and paste
+
+| To | Do this |
+|---|---|
+| Copy the selected part | **Edit › Copy**, or <kbd>Ctrl</kbd>+<kbd>C</kbd> |
+| Copy it and take it away | **Edit › Cut**, or <kbd>Ctrl</kbd>+<kbd>X</kbd> |
+| Paste a screenshot or a picture | **Edit › Paste**, or <kbd>Ctrl</kbd>+<kbd>V</kbd> |
+
+- **If nothing is selected**, Copy and Cut take the whole of the layer you're on. Cut empties the layer,
+  and leaves it in the list.
+- **What you paste is a new layer**, in the middle of what you see. Drag it into place straight away.
+- **It can come from another program**, or be a picture file you copied in the file manager. What you
+  copy in DPaint can be pasted into other programs too.
+- **If it's larger than your picture**, DPaint asks: **Make It Larger** gives the picture more room, and
+  **Keep Its Size** doesn't. Then drag what you pasted to choose which part of it shows.
+- **An animated GIF** is pasted as its first frame. Open it instead to keep them all.
+
+In Swing and JavaFX, these are on the picture's right-click menu too.
+
+### Rotate and flip
+
+**Turn** has **Rotate Left**, **Rotate Right**, **Turn by 180°**, **Flip Left to Right** and
+**Flip Top to Bottom**. Each is there for:
+
+- **The Whole Picture**: every layer and every frame.
+- **This Layer**: only the layer you're on, turned about the middle of what's on it. If it's then too
+  wide or too high for the picture, what goes past the edge is cut off.
+- **The Selected Part**: what you've marked with **Select**. You can still drag it afterwards.
 
 ### Recolouring
 
@@ -5293,6 +5334,10 @@ your browser. To run it from the repository instead, build the page first:
 - **Reloading or closing the page loses what isn't saved.** The browser asks first.
 - **Each page has a picture of its own**, up to eight at once.
 - **There's no <kbd>Ctrl</kbd>+<kbd>N</kbd>**, as browsers keep it for a new window. Press **New**.
+- **<kbd>Ctrl</kbd>+<kbd>V</kbd> always pastes.** **Edit › Paste** has to ask the browser, which may ask
+  you. If the browser refuses, DPaint says so: open the picture as a file, or drop it on the page.
+- **There's no Open Recent.** A web page isn't told where your files are, so it can't open one again
+  by itself.
 - **Dark** is the switch at the top. The browser remembers it.
 
 **Help › About DPaint**, or **About DPaint** in a browser, says it's built by Image 7
@@ -5300,9 +5345,8 @@ Synthetics, with their logo.
 
 ### What DPaint doesn't do yet
 
-It can't start an animation from nothing, or add, remove or retime an animation's frames. It can't
-turn a part of the picture round, or copy and paste between programs, and words can't be typed over once
-they're part of the picture. DPaint is an App Deck, so more Cartridges can join it:
+It can't start an animation from nothing, or add, remove or retime an animation's frames. A part can be
+turned only by quarter turns, and words can't be typed over once they're part of the picture. DPaint is an App Deck, so more Cartridges can join it:
 `--args="--applet my-deck.json"` starts it with an App Deck file of your own.
 
 ---

@@ -3,14 +3,19 @@ package com.dframework.dpaint.fx;
 import com.dframework.core.applet.AppletException;
 import com.dframework.core.icon.DIcons;
 import com.dframework.dpaint.DPaintInfo;
+import com.dframework.dpaint.Recent;
 import com.dframework.fx.applet.FxApplet;
 import com.dframework.fx.theme.FxTheme;
 import com.dframework.fx.theme.FxThemeManager;
+import java.nio.file.Path;
 import java.util.function.Consumer;
 import javafx.animation.PauseTransition;
 import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.scene.control.Alert;
+import javafx.scene.control.Menu;
+import javafx.scene.control.MenuItem;
+import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.image.Image;
 import javafx.scene.input.KeyCombination;
 import javafx.stage.Stage;
@@ -77,8 +82,27 @@ public final class DPaintFxApp extends Application {
     static void fillFileMenu(FxApplet applet) {
         applet.addFileCommand("New...", KeyCombination.valueOf("Shortcut+N"), () -> paint(applet, FxPaintView::startNew));
         applet.addFileCommand("Open...", KeyCombination.valueOf("Shortcut+O"), () -> paint(applet, FxPaintView::open));
+        applet.addFileList("Open Recent", menu -> paint(applet, view -> fillRecent(menu, view)));
         applet.addFileCommand("Save", KeyCombination.valueOf("Shortcut+S"), () -> paint(applet, FxPaintView::save));
         applet.addFileCommand("Save As...", KeyCombination.valueOf("Shortcut+Shift+S"), () -> paint(applet, FxPaintView::saveAs));
+    }
+
+    private static void fillRecent(Menu menu, FxPaintView view) {
+        for (Path file : view.recent().files()) {
+            MenuItem item = new MenuItem(Recent.label(file));
+            item.setMnemonicParsing(false);   // a name can have a _ in it
+            item.setOnAction(e -> view.open(file));
+            menu.getItems().add(item);
+        }
+        if (menu.getItems().isEmpty()) {
+            MenuItem none = new MenuItem("No files yet");
+            none.setDisable(true);
+            menu.getItems().add(none);
+            return;
+        }
+        MenuItem clear = new MenuItem("Clear the List");
+        clear.setOnAction(e -> view.recent().clear());
+        menu.getItems().addAll(new SeparatorMenuItem(), clear);
     }
 
     private static void paint(FxApplet applet, Consumer<FxPaintView> run) {

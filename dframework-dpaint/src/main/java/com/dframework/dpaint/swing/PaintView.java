@@ -2,15 +2,20 @@ package com.dframework.dpaint.swing;
 
 import com.dframework.dpaint.Area;
 import com.dframework.dpaint.Brush;
+import com.dframework.dpaint.Clip;
 import com.dframework.dpaint.Colours;
 import com.dframework.dpaint.Document;
 import com.dframework.dpaint.Filters;
 import com.dframework.dpaint.NewSize;
 import com.dframework.dpaint.PaintException;
+import com.dframework.dpaint.PictureFile.Opened;
+import com.dframework.dpaint.Recent;
 import com.dframework.dpaint.Studio;
 import com.dframework.dpaint.Tool;
+import com.dframework.dpaint.Turn;
 import com.dframework.dpaint.Words;
 import com.dframework.dpaint.Zoom;
+import com.dframework.swing.menu.DContextMenu;
 import com.dframework.swing.util.SwingIcons;
 import java.awt.BorderLayout;
 import java.awt.Color;
@@ -29,9 +34,11 @@ import java.awt.event.MouseEvent;
 import java.awt.event.MouseWheelEvent;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 import javax.swing.AbstractAction;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
@@ -41,7 +48,10 @@ import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
+import javax.swing.JMenu;
+import javax.swing.JMenuItem;
 import javax.swing.JPanel;
+import javax.swing.JPopupMenu;
 import javax.swing.JScrollPane;
 import javax.swing.JSlider;
 import javax.swing.JSpinner;
@@ -66,6 +76,7 @@ final class PaintView extends JPanel {
     private final transient Document document;
     private final transient Studio studio;
     private final transient Dialogs dialogs;
+    private final transient Clip clip;
     transient Brush brush = Brush.FIRST;
 
     final Canvas canvas;
@@ -76,8 +87,8 @@ final class PaintView extends JPanel {
     final JCheckBox filled = new JCheckBox("Filled in");
     final JCheckBox matching = new JCheckBox("Similar colours only", Brush.FIRST.matching());
     final JLabel colour = new JLabel();
-    final JButton undo = button("Undo", "undo", "Undo the last change (Ctrl+Z)", this::undo);
-    final JButton redo = button("Redo", "redo", "Make it again (Ctrl+Y)", this::redo);
+    final JButton undo = known("Undo", "undo", "Undo the last change (Ctrl+Z)", this::undo);
+    final JButton redo = known("Redo", "redo", "Make it again (Ctrl+Y)", this::redo);
     final JButton crop = button("Crop to it", "success", "Keep only the marked part (Enter)", this::crop);
     final JToggleButton layersShown = new JToggleButton("Layers", true);
     final LayersPanel layers;
@@ -88,15 +99,18 @@ final class PaintView extends JPanel {
     private final transient List<Act> acts = new ArrayList<>();
     private boolean setting;
     private boolean drawing;
+    /** What was last picked, in words, or empty. */
+    private String picked = "";
     /** Where words will go once the button is let go, or null. */
     private transient double[] wordsAt;
     private transient Words lastWords = Words.FIRST;
 
-    PaintView(Document document, Dialogs dialogs) {
+    PaintView(Document document, Dialogs dialogs, Clip clip) {
         super(new BorderLayout());
         this.document = document;
         this.studio = document.studio();
         this.dialogs = dialogs;
+        this.clip = clip;
         canvas = new Canvas(studio);
         scroll = new JScrollPane(canvas);
         scroll.setBorder(BorderFactory.createEmptyBorder());
@@ -105,14 +119,16 @@ final class PaintView extends JPanel {
         scroll.getViewport().setScrollMode(JViewport.SIMPLE_SCROLL_MODE);
 
         JPanel top = new JPanel(new FlowLayout(FlowLayout.LEADING, 3, 4));
-        top.add(button("New", "new", "Start a blank picture (Ctrl+N)", this::startNew));
-        top.add(button("Open", "open", "Open a PNG, JPEG, GIF or ORA (Ctrl+O)", this::open));
-        top.add(button("Save", "save", "Save it (Ctrl+S)", this::save));
+        top.add(known("New", "new", "Start a blank picture (Ctrl+N)", this::startNew));
+        top.add(known("Open", "open", "Open a PNG, JPEG, GIF or ORA (Ctrl+O)", this::open));
+        top.add(known("Save", "save", "Save it (Ctrl+S)", this::save));
         top.add(button("Save as", "save", "Save it as a PNG, JPEG, GIF or ORA (Ctrl+Shift+S)", this::saveAs));
         top.add(Box.createHorizontalStrut(1));
         top.add(undo);
         top.add(redo);
         top.add(Box.createHorizontalStrut(1));
+        top.add(menu("Edit", "copy", "Cut, copy and paste", () -> editItems(true)));
+        top.add(menu("Turn", "refresh", "Rotate or flip the picture, a layer or the selected part", this::turnItems));
         top.add(button("Scale", "expand", "Change the picture's width and height", this::scale));
         top.add(crop);
         top.add(button("Filters", "theme", "Change the brightness, contrast and colour, or blur or sharpen it", this::filters));
@@ -143,8 +159,22 @@ final class PaintView extends JPanel {
         acts.add(new Act("Zoom In", () -> zoom(Zoom.in(canvas.zoom()))));
         acts.add(new Act("Zoom Out", () -> zoom(Zoom.out(canvas.zoom()))));
         acts.add(new Act("Zoom to Fit", this::fit));
+        acts.add(new Act("Copy the Picture or the Selected Part", this::copy));
+        acts.add(new Act("Cut the Picture or the Selected Part", this::cut));
+        acts.add(new Act("Paste a Picture", this::paste));
+        for (Turn how : Turn.values()) {
+            acts.add(new Act(how.label(), () -> turn(how, Turn.What.PICTURE)));
+        }
         listenToKeys();
         listenToPointer();
+        setTransferHandler(new FileDrop(this::openDropped));
+        DContextMenu.addItems(canvas, (target, point) -> {
+            List<JMenuItem> items = new ArrayList<>(editItems(false));
+            JMenu turn = new JMenu("Turn");
+            turnItems().forEach(turn::add);
+            items.add(turn);
+            return items;
+        });
         refresh();
     }
 
@@ -161,6 +191,57 @@ final class PaintView extends JPanel {
         Runnable set = () -> button.setIcon(SwingIcons.small(icon, 16).orElse(null));
         set.run();
         SwingIcons.onChange(set);
+        return button;
+    }
+
+    /** A button that opens a menu below it. */
+    private static JButton menu(String words, String icon, String hint, Supplier<List<? extends JMenuItem>> items) {
+        JButton[] button = {null};
+        button[0] = button(words + " \u25be", icon, hint, () -> {
+            JPopupMenu menu = new JPopupMenu();
+            items.get().forEach(menu::add);
+            menu.show(button[0], 0, button[0].getHeight());
+        });
+        return button[0];
+    }
+
+    private static JMenuItem item(String words, Runnable run) {
+        JMenuItem item = new JMenuItem(words);
+        item.addActionListener(e -> run.run());
+        return item;
+    }
+
+    /** Cut, Copy and Paste. On the right-click menu, their names say how they differ from the ones for text above them. */
+    List<JMenuItem> editItems(boolean brief) {
+        String what = brief ? "" : studio.isSelection() ? " Selected Part" : " Layer";
+        List<JMenuItem> items = List.of(item("Cut" + what, this::cut), item("Copy" + what, this::copy),
+                item(brief ? "Paste" : "Paste Picture", this::paste));
+        int[] keys = {KeyEvent.VK_X, KeyEvent.VK_C, KeyEvent.VK_V};
+        for (int i = 0; i < keys.length; i++) {
+            items.get(i).setAccelerator(KeyStroke.getKeyStroke(keys[i], menuKey()));
+        }
+        return items;
+    }
+
+    /** What can be turned, each with the ways to turn it. */
+    List<JMenu> turnItems() {
+        return Arrays.stream(Turn.What.values()).map(what -> {
+            JMenu menu = new JMenu(what.label());
+            for (Turn how : Turn.values()) {
+                menu.add(item(how.label(), () -> turn(how, what)));
+            }
+            menu.setEnabled(what != Turn.What.PART || studio.isSelection());
+            return menu;
+        }).toList();
+    }
+
+    /** A button that's known by its picture alone, which leaves room for the rest in a window 1000 pixels wide. */
+    private static JButton known(String words, String icon, String hint, Runnable run) {
+        JButton button = button(words, icon, hint, run);
+        if (button.getIcon() != null) {
+            button.setText(null);
+            button.getAccessibleContext().setAccessibleName(words);
+        }
         return button;
     }
 
@@ -313,6 +394,9 @@ final class PaintView extends JPanel {
         key(this, WHEN_IN_FOCUSED_WINDOW, KeyEvent.VK_Z, ctrl, this::undo);
         key(this, WHEN_IN_FOCUSED_WINDOW, KeyEvent.VK_Y, ctrl, this::redo);
         key(this, WHEN_IN_FOCUSED_WINDOW, KeyEvent.VK_Z, ctrl | shift, this::redo);
+        key(this, WHEN_IN_FOCUSED_WINDOW, KeyEvent.VK_C, ctrl, this::copy);
+        key(this, WHEN_IN_FOCUSED_WINDOW, KeyEvent.VK_X, ctrl, this::cut);
+        key(this, WHEN_IN_FOCUSED_WINDOW, KeyEvent.VK_V, ctrl, this::paste);
         for (int plus : new int[] {KeyEvent.VK_PLUS, KeyEvent.VK_EQUALS, KeyEvent.VK_ADD}) {
             key(this, WHEN_IN_FOCUSED_WINDOW, plus, ctrl, () -> zoom(Zoom.in(canvas.zoom())));
         }
@@ -358,6 +442,10 @@ final class PaintView extends JPanel {
                     double[] at = canvas.inPicture(e.getPoint());
                     drawing = true;
                     frames.stop();
+                    if (brush.tool().canPick()) {
+                        pick(at);
+                        return;
+                    }
                     wordsAt = brush.tool() == Tool.TEXT && !studio.holds(at[0], at[1]) ? at : null;
                     again(studio.press(brush, at[0], at[1]));
                 }
@@ -366,7 +454,9 @@ final class PaintView extends JPanel {
             @Override
             public void mouseDragged(MouseEvent e) {
                 where(e.getPoint());
-                if (drawing) {
+                if (drawing && brush.tool().canPick()) {
+                    pick(canvas.inPicture(e.getPoint()));
+                } else if (drawing) {
                     again(studio.drag(canvas.inPicture(e.getPoint())));
                 }
             }
@@ -432,12 +522,23 @@ final class PaintView extends JPanel {
     void choose(Tool tool) {
         cancel();
         brush = brush.with(tool);
+        picked = "";
         tools.get(tool).setSelected(true);
         refresh();
     }
 
     void colour(int rgb) {
         brush = brush.withColour(rgb);
+        refresh();
+    }
+
+    /** Draws with the colour that's here from now on. */
+    private void pick(double[] at) {
+        int there = studio.colourAt(at[0], at[1]);
+        picked = Colours.picked(there);
+        if (there >= 0) {
+            brush = brush.withColour(there);
+        }
         refresh();
     }
 
@@ -469,6 +570,55 @@ final class PaintView extends JPanel {
         frames.stop();
         studio.redo();
         changed();
+    }
+
+    /** Copies the selected part, or else the layer. */
+    void copy() {
+        if (!drawing) {
+            attempt("Can't Copy", () -> clip.put(studio.copied()));
+        }
+    }
+
+    /** Copies it, and then takes it away. */
+    void cut() {
+        if (!drawing) {
+            attempt("Can't Cut", () -> {
+                clip.put(studio.copied());
+                studio.cut();
+            });
+        }
+    }
+
+    /** Pastes what's on the clipboard as a new layer, in the middle of what's seen, ready to be moved. */
+    void paste() {
+        if (drawing) {
+            return;
+        }
+        attempt("Can't Paste", () -> {
+            for (Opened each : clip.take()) {
+                String question = studio.tooLarge(each.image());
+                Boolean grow = question.isEmpty() ? Boolean.FALSE : dialogs.grow(question);
+                if (grow == null) {
+                    return;
+                }
+                Rectangle seen = scroll.getViewport().getViewRect();
+                double[] middle = canvas.inPicture(new Point(seen.x + seen.width / 2, seen.y + seen.height / 2));
+                studio.paste(each.image(), middle[0], middle[1], grow);
+                brush = brush.with(Tool.SELECT);   // which moves it
+                picked = "";
+                tools.get(Tool.SELECT).setSelected(true);
+                changed();
+                if (!each.pasteNotice().isEmpty()) {
+                    dialogs.say("Paste", each.pasteNotice());
+                }
+            }
+        });
+    }
+
+    void turn(Turn how, Turn.What what) {
+        if (!drawing) {
+            attempt("Can't Turn It", () -> studio.turn(how, what));
+        }
     }
 
     void crop() {
@@ -580,15 +730,38 @@ final class PaintView extends JPanel {
         }
         Path file = dialogs.open();
         if (file != null) {
-            attempt("Can't Open " + file.getFileName(), () -> {
-                String notice = document.open(file);
-                changed();
-                fit();
-                if (!notice.isEmpty()) {
-                    dialogs.say(document.name(), notice);
-                }
-            });
+            load(file, "");
         }
+    }
+
+    /** Opens this file, once the picture that's open can go. */
+    void open(Path file) {
+        if (mayLeave()) {
+            load(file, "");
+        }
+    }
+
+    /** Opens the first of the files that were dropped on the window. */
+    void openDropped(List<Path> files) {
+        if (!files.isEmpty() && mayLeave()) {
+            load(files.getFirst(), Document.onlyFirst(files));
+        }
+    }
+
+    private void load(Path file, String more) {
+        attempt("Can't Open " + file.getFileName(), () -> {
+            String notice = (document.open(file) + " " + more).strip();
+            changed();
+            fit();
+            if (!notice.isEmpty()) {
+                dialogs.say(document.name(), notice);
+            }
+        });
+    }
+
+    /** The latest files that were opened or saved. */
+    Recent recent() {
+        return document.recent();
     }
 
     /** Saves it, and says whether it's saved now. */
@@ -673,7 +846,8 @@ final class PaintView extends JPanel {
         crop.setEnabled(!studio.marked().isEmpty());
         Area marked = studio.marked();
         about.setText(document.describe() + (marked.isEmpty() ? "" : ". Marked: "
-                + Document.size(marked.width(), marked.height())) + (studio.hint().isEmpty() ? "" : ". " + studio.hint()));
+                + Document.size(marked.width(), marked.height())) + (studio.hint().isEmpty() ? "" : ". " + studio.hint())
+                + (picked.isEmpty() ? "" : ". " + picked));
         layers.refresh();
         frames.refresh();
     }
