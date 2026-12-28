@@ -57,6 +57,13 @@ jobs:
         if: matrix.system == 'windows'
         run: .\gradlew.bat build --continue --no-build-cache
 
+      # The build never starts a program, so it can't see a run task that Gradle's configuration cache refuses.
+      # --dry-run plans every run task and saves its configuration, without opening a window. One system is enough.
+      # It runs even if a test failed, so one run still shows everything that's wrong.
+      - name: Check that every program's run task works
+        if: ${{ !cancelled() && matrix.system == 'ubuntu' }}
+        run: ./gradlew run --dry-run
+
       # Tests that can't run on a system skip themselves, so the number that did matters as much as the tick.
       - name: Count the tests
         if: always()

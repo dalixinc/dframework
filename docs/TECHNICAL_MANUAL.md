@@ -560,8 +560,9 @@ third-party dependencies, so the Kunststoff problem doesn't arise there.
   Theme menu and the Dark switch on the web App Decks, 4.4.35 DVisualiser,
   graphs of equations for Swing and JavaFX, 4.4.36 DVisualiser for the web and
   the range of y, 4.4.37 its Fourier screen, 4.4.38 DPaint, a paint program for
-  Swing, JavaFX and the browser, and 4.4.39 its layers, text, moving, filters,
-  recolouring and animated GIFs. (Some were set together: 4.4.30 with 4.4.31,
+  Swing, JavaFX and the browser, 4.4.39 its layers, text, moving, filters,
+  recolouring and animated GIFs, and 4.4.40 Master Studio's run task working with
+  Gradle's configuration cache again, with a check on GitHub for it. (Some were set together: 4.4.30 with 4.4.31,
   4.4.32 with 4.4.33, 4.4.35 and 4.4.36 with 4.4.37, and 4.4.38 with 4.4.39. So
   no build says 4.4.30, 4.4.32, 4.4.35, 4.4.36 or 4.4.38.)
   `-SNAPSHOT` isn't used while the library is only built from source.
@@ -4597,7 +4598,7 @@ shows how `main` is doing.
 
 | File | What it does |
 |---|---|
-| `.github/workflows/build.yml` | Runs `./gradlew build` on all three systems, with Temurin Java 21. The checks are called `build (ubuntu)`, `build (windows)` and `build (macos)`. A failure on one doesn't stop the others |
+| `.github/workflows/build.yml` | Runs `./gradlew build` on all three systems, with Temurin Java 21. The checks are called `build (ubuntu)`, `build (windows)` and `build (macos)`. A failure on one doesn't stop the others. On Linux it then runs `./gradlew run --dry-run`, which checks every program's `run` task without opening a window |
 | `.github/scripts/TestSummary.java` | Counts the tests, and lists any that failed or were skipped, on the run's summary page |
 | `.github/workflows/web.yml` | Tests and builds DFramework Web (`npm ci`, `npm test`, `npm run build` in `web/`) on Linux, with each Node line `web/package.json` accepts: 22, 24 and 26. It runs only when `web/`, Erin's Spectrum icons, `applets/` or the workflow itself change, so most pull requests don't show it. The checks are called `web (node 22)`, `web (node 24)` and `web (node 26)` |
 | `.github/workflows/release.yml` | Puts the jars and the Master Studios in a draft release when a version tag is pushed. See [Releases](#releases) below |
@@ -4608,6 +4609,13 @@ skips itself, so look at the counts too. About a dozen are skipped on
 Windows and on macOS, mostly App Manager's tests of quitting a real Linux
 program. If JavaFX couldn't start, the tick could still be green, with
 about a hundred tests skipped.
+
+**The run tasks.** `./gradlew build` never starts a program, so it can't see
+a `run` task that Gradle's configuration cache refuses. That happened with
+both Master Studios (#99). So on Linux the build also plans every `run` task
+and saves its configuration, without starting anything. In a build script,
+code inside `doFirst` or `doLast` mustn't use a `val` from the script itself:
+copy it to a `val` inside the task's own block first.
 
 **The screen.** Swing and JavaFX tests open real windows. GitHub's Windows
 and macOS computers have a screen. Linux ones don't, so the build runs under
