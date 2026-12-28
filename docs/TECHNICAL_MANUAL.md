@@ -375,7 +375,7 @@ graph LR
 | `dframework-dscribbler` | DScribbler for Swing (`com.dframework.dscribbler.swing`, on the class path): `NotesCartridge`, `NotesView` and `DScribblerApp`, which starts it |
 | `dframework-dscribbler-fx` | DScribbler for JavaFX (`com.dframework.dscribbler.fx`, on the class path): the same, started by `DScribblerFx` |
 | `dframework-dscribbler-web` | DScribbler for the web (`com.dframework.dscribbler.web`, on the class path): `DScribblerWeb`, a server for this computer only, and `NotesApi`, which answers `/dscribbler-api/`. Its browser side is `web/src/dscribbler/` |
-| `dframework-dvisualiser-core` | DVisualiser's engine, a JPMS module (`com.dframework.dvisualiser`) with no Swing or JavaFX: `Equation` (reads one and works it out), `Graph` (the ranges, the points to plot and the drawing), `GraphPen` (what a toolkit draws with) and `Sheet` (what's on the screen), and its App Deck |
+| `dframework-dvisualiser-core` | DVisualiser's engine, a JPMS module (`com.dframework.dvisualiser`) with no Swing or JavaFX: `Equation` (reads one and works it out), `Graph` (the ranges, the points to plot and the drawing), `GraphPen` (what a toolkit draws with) `Sheet` (what's on the screen) and `SheetDesk` (its file, for the desktops), and its App Deck |
 | `dframework-dvisualiser` | DVisualiser for Swing (`com.dframework.dvisualiser.swing`, on the class path): `EquationsCartridge`, `EquationsView`, `FourierCartridge`, `FourierView` and `DVisualiserApp`, which starts it |
 | `dframework-dvisualiser-fx` | DVisualiser for JavaFX (`com.dframework.dvisualiser.fx`, on the class path): the same, started by `DVisualiserFx` |
 | `dframework-dvisualiser-web` | DVisualiser for the web (`com.dframework.dvisualiser.web`, on the class path): `DVisualiserWeb`, a server for this computer only, and `GraphApi`, which answers `/dvisualiser-api/`. Its browser side is `web/src/dvisualiser/` |
@@ -4294,8 +4294,11 @@ database opens, then a login, then `DApplet` or `FxApplet` with the deck in
 `tracker-three.json`, filtered by `TrackerDeck.forSession` to what the
 user's flags allow. `setAbout`, new on both, replaces the App Deck's usual
 About box with Tracker Three's, which says it's built by Image 7 Synthetics.
-`addFileCommand`, also on both, adds to the top of the **File** menu; DPaint
-uses it for New, Open, Save and Save As.
+`addFileCommand`, also on both, adds to the top of the **File** menu. DPaint and
+DVisualiser use it for New, Open, Save and Save As, and DScribbler for New Page,
+New Section and New Notebook. Its commands find their screen with
+`goTo(Class)`, which also brings it to the front. A screen is only made when it's
+first shown, so `goTo` finds nothing before the window opens.
 Neither Master Studio shows its Cartridges. Both apps run on the class path:
 JasperReports and the libraries it brings aren't modules.
 

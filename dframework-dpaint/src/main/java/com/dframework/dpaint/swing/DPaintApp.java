@@ -102,16 +102,15 @@ public final class DPaintApp {
     /** New, Open, Save and Save As, which the toolbar has too, with the same keys. */
     static void fillFileMenu(DApplet applet) {
         int ctrl = PaintView.menuKey();
-        Container window = applet.frame().getContentPane();
-        applet.addFileCommand("New...", KeyStroke.getKeyStroke(KeyEvent.VK_N, ctrl), () -> paint(window, PaintView::startNew));
-        applet.addFileCommand("Open...", KeyStroke.getKeyStroke(KeyEvent.VK_O, ctrl), () -> paint(window, PaintView::open));
-        applet.addFileCommand("Save", KeyStroke.getKeyStroke(KeyEvent.VK_S, ctrl), () -> paint(window, PaintView::save));
+        applet.addFileCommand("New...", KeyStroke.getKeyStroke(KeyEvent.VK_N, ctrl), () -> paint(applet, PaintView::startNew));
+        applet.addFileCommand("Open...", KeyStroke.getKeyStroke(KeyEvent.VK_O, ctrl), () -> paint(applet, PaintView::open));
+        applet.addFileCommand("Save", KeyStroke.getKeyStroke(KeyEvent.VK_S, ctrl), () -> paint(applet, PaintView::save));
         applet.addFileCommand("Save As...", KeyStroke.getKeyStroke(KeyEvent.VK_S, ctrl | InputEvent.SHIFT_DOWN_MASK),
-                () -> paint(window, PaintView::saveAs));
+                () -> paint(applet, PaintView::saveAs));
     }
 
-    private static void paint(Container window, Consumer<PaintView> run) {
-        views(window).findFirst().ifPresent(run);
+    private static void paint(DApplet applet, Consumer<PaintView> run) {
+        applet.goTo(PaintView.class).ifPresent(run);
     }
 
     private static void fail(Exception e) {

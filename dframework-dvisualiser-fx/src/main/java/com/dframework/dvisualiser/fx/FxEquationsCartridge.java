@@ -2,6 +2,7 @@ package com.dframework.dvisualiser.fx;
 
 import com.dframework.dvisualiser.DVisualiserInfo;
 import com.dframework.dvisualiser.Sheet;
+import com.dframework.dvisualiser.SheetDesk;
 import com.dframework.fx.plugin.FxPlugin;
 import com.dframework.fx.plugin.FxPluginContext;
 import javafx.scene.Node;
@@ -48,7 +49,11 @@ public final class FxEquationsCartridge implements FxPlugin {
     public Node createView(FxPluginContext context) {
         Sheet sheet = new Sheet();
         sheet.add(FIRST);
-        view = new FxEquationsView(sheet);
+        view = new FxEquationsView(new SheetDesk(sheet, new FxAsks(() -> context.node().getScene().getWindow())));
+        context.addCommand(DVisualiserInfo.NAME, "New Equations", view::startNew);
+        context.addCommand(DVisualiserInfo.NAME, "Open Equations", view::open);
+        context.addCommand(DVisualiserInfo.NAME, "Save the Equations", view::save);
+        context.addCommand(DVisualiserInfo.NAME, "Save the Equations As", view::saveAs);
         context.addCommand(DVisualiserInfo.NAME, "Add Equation", view::addEquation);
         context.addCommand(DVisualiserInfo.NAME, "Choose the Range of x", () -> view.choose(view.x));
         context.addCommand(DVisualiserInfo.NAME, "Choose the Range of y", () -> view.choose(view.y));

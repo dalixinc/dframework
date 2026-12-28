@@ -7,15 +7,19 @@ import com.dframework.dscribbler.Notes;
 import com.dframework.swing.applet.DApplet;
 import com.dframework.swing.theme.DTheme;
 import com.dframework.swing.theme.ThemeManager;
+import java.awt.event.InputEvent;
+import java.awt.event.KeyEvent;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.function.Consumer;
 import javax.swing.ImageIcon;
 import javax.swing.JDialog;
 import javax.swing.JFrame;
 import javax.swing.JOptionPane;
+import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 
@@ -48,6 +52,7 @@ public final class DScribblerApp {
                     .flatMap(size -> DIcons.jewel(DScribblerInfo.NOTES_ICON, size).stream())
                     .map(url -> new ImageIcon(url).getImage()).toList());
             applet.setAbout(() -> Branding.showAbout(frame));
+            fillFileMenu(applet);
             // Closing the window ends the program, and this saves what was typed last.
             Runtime.getRuntime().addShutdownHook(new Thread(applet::dispose, "dscribbler-shutdown"));
             comeToTheFront(frame);
@@ -69,6 +74,20 @@ public final class DScribblerApp {
                 timer.start();
             }
         });
+    }
+
+    /** The three things to add. There's no Save, because a page is saved as it's typed. */
+    static void fillFileMenu(DApplet applet) {
+        int ctrl = System.getProperty("os.name").startsWith("Mac") ? InputEvent.META_DOWN_MASK : InputEvent.CTRL_DOWN_MASK;
+        applet.addFileCommand("New Page", KeyStroke.getKeyStroke(KeyEvent.VK_N, ctrl), () -> notes(applet, NotesView::addPage));
+        applet.addFileCommand("New Section...", KeyStroke.getKeyStroke(KeyEvent.VK_T, ctrl),
+                () -> notes(applet, NotesView::addSection));
+        applet.addFileCommand("New Notebook...", KeyStroke.getKeyStroke(KeyEvent.VK_N, ctrl | InputEvent.SHIFT_DOWN_MASK),
+                () -> notes(applet, NotesView::addNotebook));
+    }
+
+    private static void notes(DApplet applet, Consumer<NotesView> run) {
+        applet.goTo(NotesView.class).ifPresent(run);
     }
 
     private static void fail(Exception e) {

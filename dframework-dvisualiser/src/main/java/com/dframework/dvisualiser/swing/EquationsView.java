@@ -5,6 +5,7 @@ import com.dframework.dvisualiser.Graph;
 import com.dframework.dvisualiser.Palette;
 import com.dframework.dvisualiser.Range;
 import com.dframework.dvisualiser.Sheet;
+import com.dframework.dvisualiser.SheetDesk;
 import com.dframework.swing.util.SwingIcons;
 import java.awt.BorderLayout;
 import java.awt.Color;
@@ -49,6 +50,7 @@ import javax.swing.event.DocumentListener;
 final class EquationsView extends JPanel {
 
     private static final long serialVersionUID = 1L;
+    private static final String HINT = "such as y = 2x + 1";
 
     /** One equation's row. */
     final class Row {
@@ -66,7 +68,7 @@ final class EquationsView extends JPanel {
                 refresh();
             });
             text.addActionListener(e -> addEquation());
-            show.setSelected(true);
+            show.setSelected(line.isShown());
             show.setToolTipText("Show it on the graph");
             show.getAccessibleContext().setAccessibleName("Show it on the graph");
             show.addActionListener(e -> {
@@ -165,11 +167,16 @@ final class EquationsView extends JPanel {
 
         private void press(boolean low, boolean up) {
             bounds.press(low, up, shown.get());
+            reload();
+            refresh();
+        }
+
+        /** Shows the range the sheet has. */
+        void reload() {
             setting = true;
             box(from).setText(bounds.from());
             box(to).setText(bounds.to());
             setting = false;
-            refresh();
         }
 
         private void typed() {
@@ -263,7 +270,9 @@ final class EquationsView extends JPanel {
         }
     }
 
+    private final transient SheetDesk desk;
     private final transient Sheet sheet;
+    private transient Consumer<String> titled = title -> { };
     final transient List<Row> rows = new ArrayList<>();
     final transient Map<String, LetterRow> letters = new LinkedHashMap<>();
     final transient RangeRow x;
@@ -275,9 +284,10 @@ final class EquationsView extends JPanel {
     private final GraphPanel picture = new GraphPanel();
     transient Graph graph;
 
-    EquationsView(Sheet sheet) {
+    EquationsView(SheetDesk desk) {
         super(new BorderLayout());
-        this.sheet = sheet;
+        this.desk = desk;
+        this.sheet = desk.sheet();
         rowsPanel.setLayout(new BoxLayout(rowsPanel, BoxLayout.Y_AXIS));
         add = button("add", "+", "Add an equation (Enter, in an equation)", this::addEquation);
 
@@ -302,12 +312,61 @@ final class EquationsView extends JPanel {
     /** Adds an empty equation, ready to type in. */
     void addEquation() {
         Row row = new Row(sheet.add(""));
-        row.text.putClientProperty("JTextField.placeholderText", "such as y = 2x + 1");
+        row.text.putClientProperty("JTextField.placeholderText", HINT);
         rows.add(row);
         layOutRows();
         refresh();
         row.text.requestFocusInWindow();
         SwingUtilities.invokeLater(() -> rowsPanel.scrollRectToVisible(row.panel.getBounds()));
+    }
+
+    /** Tells this the window's title, now and each time it changes. */
+    void onTitle(Consumer<String> show) {
+        titled = show;
+        titled.accept(desk.title());
+    }
+
+    void startNew() {
+        if (desk.startNew()) {
+            reload();
+            rows.get(0).text.putClientProperty("JTextField.placeholderText", HINT);
+            rows.get(0).text.requestFocusInWindow();
+        }
+    }
+
+    void open() {
+        if (desk.open()) {
+            reload();
+        }
+    }
+
+    void save() {
+        desk.save();
+        titled.accept(desk.title());
+    }
+
+    void saveAs() {
+        desk.saveAs();
+        titled.accept(desk.title());
+    }
+
+    /** Whether what's here can go: it's saved, or it doesn't need to be. */
+    boolean mayLeave() {
+        boolean may = desk.mayLeave();
+        titled.accept(desk.title());
+        return may;
+    }
+
+    /** Shows what's on the sheet now, once another has been opened. */
+    private void reload() {
+        rows.clear();
+        sheet.lines().forEach(line -> rows.add(new Row(line)));
+        layOutRows();
+        letters.clear();
+        layOutLetters();
+        x.reload();
+        y.reload();
+        refresh();
     }
 
     /** Puts the cursor in this range. */
@@ -333,6 +392,7 @@ final class EquationsView extends JPanel {
         say(x.problem, sheet.x().problem());
         say(y.problem, sheet.y().problem());
         picture.show(graph);
+        titled.accept(desk.title());
     }
 
     private void layOutLetters() {

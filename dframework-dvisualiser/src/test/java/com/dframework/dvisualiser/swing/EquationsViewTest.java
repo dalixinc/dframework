@@ -7,20 +7,26 @@ import com.dframework.dvisualiser.Curve;
 import com.dframework.dvisualiser.DVisualiserInfo;
 import com.dframework.dvisualiser.Palette;
 import com.dframework.dvisualiser.Range;
+import com.dframework.dvisualiser.Sheet;
+import com.dframework.dvisualiser.SheetDesk;
 import com.dframework.dvisualiser.Waves;
+import com.dframework.swing.applet.DApplet;
 import com.dframework.swing.plugin.DPluginHost;
 import com.dframework.swing.plugin.DPluginPane;
 import com.dframework.swing.theme.DTheme;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.image.BufferedImage;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.UUID;
 import java.util.prefs.Preferences;
+import javax.swing.JMenu;
 import javax.swing.JTextArea;
 import javax.swing.SwingUtilities;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 /** DVisualiser's Swing screen, used as a person would, with no window. */
 class EquationsViewTest {
@@ -202,5 +208,79 @@ class EquationsViewTest {
         SwingUtilities.invokeAndWait(() -> assertThat(Branding.about().getComponents())
                 .filteredOn(JTextArea.class::isInstance).singleElement()
                 .satisfies(text -> assertThat(((JTextArea) text).getText()).contains("Built by Image 7 Synthetics")));
+    }
+
+    /** A person who always chooses this file. */
+    private record Answers(Path file) implements SheetDesk.Asks {
+        @Override
+        public Path open() {
+            return file;
+        }
+
+        @Override
+        public Path saveAs(String name, Path from) {
+            return file;
+        }
+
+        @Override
+        public SheetDesk.Unsaved unsaved(String name) {
+            return SheetDesk.Unsaved.DISCARD;
+        }
+
+        @Override
+        public void problem(String title, String why) {
+            throw new AssertionError(title + ": " + why);
+        }
+    }
+
+    @Test
+    void savedEquationsOpenAsTheyWere(@TempDir Path folder) throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            Sheet sheet = new Sheet();
+            sheet.add("y = m*x");
+            EquationsView view = new EquationsView(new SheetDesk(sheet, new Answers(folder.resolve("mine.dvis"))));
+            String[] title = {""};
+            view.onTitle(now -> title[0] = now);
+            view.letters.get("m").value.setText("3");
+            view.rows.get(0).show.doClick();
+            EquationsView.box(view.x.from).setText("0");
+            EquationsView.box(view.x.to).setText("4");
+            assertThat(title[0]).isEqualTo("Untitled, not saved - DVisualiser");
+            view.save();
+            assertThat(title[0]).isEqualTo("mine.dvis - DVisualiser");
+            view.startNew();
+            assertThat(view.rows).singleElement().satisfies(row -> assertThat(row.text.getText()).isEmpty());
+            assertThat(view.letters).isEmpty();
+            assertThat(EquationsView.box(view.x.from).getText()).isEmpty();
+            view.open();
+            assertThat(view.rows.get(0).text.getText()).isEqualTo("y = m*x");
+            assertThat(view.rows.get(0).show.isSelected()).isFalse();
+            assertThat(view.letters.get("m").value.getText()).isEqualTo("3");
+            assertThat(view.graph.x()).isEqualTo(new Range(0, 4));
+            assertThat(title[0]).isEqualTo("mine.dvis - DVisualiser");
+            view.rows.get(0).show.doClick();
+            assertThat(view.graph.curves().get(0).pieces().get(0).ys()[0]).isZero();
+        });
+    }
+
+    @Test
+    void theFileMenuIsForTheEquations() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            try {
+                DApplet applet = new DApplet(DVisualiserInfo.deck(null), DPluginHost::discover, AuditLog.inMemory(), settings);
+                DVisualiserApp.fillFileMenu(applet);
+                applet.host().getPanes().forEach(DPluginPane::start);
+                applet.bar().setSelectedItem(applet.bar().getGroups().get(0).getItems().get(1));
+                JMenu file = applet.frame().getJMenuBar().getMenu(0);
+                assertThat(List.of(file.getItem(0).getText(), file.getItem(1).getText(), file.getItem(2).getText(),
+                        file.getItem(3).getText())).containsExactly("New", "Open...", "Save", "Save As...");
+                file.getItem(0).doClick(0);
+                assertThat(applet.bar().getSelectedItem().orElseThrow().getText()).isEqualTo(DVisualiserInfo.EQUATIONS_NAME);
+                assertThat(applet.goTo(EquationsView.class).orElseThrow().rows.get(0).text.getText()).isEmpty();
+                applet.dispose();
+            } catch (Exception e) {
+                throw new AssertionError(e);
+            }
+        });
     }
 }
