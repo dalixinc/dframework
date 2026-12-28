@@ -156,15 +156,19 @@ dependencies {
 }
 tasks.named<JavaExec>("run") {
     inputs.files(trackerThree, trackerThreeWeb, dscribbler, dscribblerWeb, dvisualiser, dvisualiserWeb, dpaint, dpaintWeb)
+    // Local, not read from the script in doFirst: Gradle's configuration cache can't save a script, and fails the run.
+    val decks = mapOf<String, FileCollection>(
+        "tracker-three" to files(trackerThree),
+        "tracker-three-web" to files(trackerThreeWeb),
+        "dscribbler" to files(dscribbler),
+        "dscribbler-web" to files(dscribblerWeb),
+        "dvisualiser" to files(dvisualiser),
+        "dvisualiser-web" to files(dvisualiserWeb),
+        "dpaint-web" to files(dpaintWeb),
+        "dpaint" to files(dpaint),
+    )
     doFirst {
-        systemProperty("dframework.deck.tracker-three.path", trackerThree.asPath)
-        systemProperty("dframework.deck.tracker-three-web.path", trackerThreeWeb.asPath)
-        systemProperty("dframework.deck.dscribbler.path", dscribbler.asPath)
-        systemProperty("dframework.deck.dscribbler-web.path", dscribblerWeb.asPath)
-        systemProperty("dframework.deck.dvisualiser.path", dvisualiser.asPath)
-        systemProperty("dframework.deck.dvisualiser-web.path", dvisualiserWeb.asPath)
-        systemProperty("dframework.deck.dpaint-web.path", dpaintWeb.asPath)
-        systemProperty("dframework.deck.dpaint.path", dpaint.asPath)
+        decks.forEach { (deck, jars) -> systemProperty("dframework.deck.$deck.path", jars.asPath) }
     }
 }
 distributions.main {
