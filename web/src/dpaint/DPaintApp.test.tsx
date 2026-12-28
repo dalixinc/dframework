@@ -2,7 +2,7 @@
 
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { read, type Area, type Info, type PaintApi, type Shown, type State } from './api';
+import { PaintError, read, type Area, type Info, type PaintApi, type Shown, type State } from './api';
 import { DPaintApp } from './DPaintApp';
 import { best, kindOf, named } from './files';
 
@@ -10,12 +10,16 @@ const NONE: Area = { x: 0, y: 0, width: 0, height: 0 };
 const INFO: Info = {
   name: 'DPaint', version: '1', about: 'DPaint 1\n\nBuilt by Image 7 Synthetics.', thickest: 100, zooms: [25, 50, 100, 200],
   colours: ['#000000', '#c62828'], filters: [{ id: 'BLUR', label: 'Blur', least: 0, most: 30 }],
+  turns: [{ id: 'LEFT', label: 'Rotate Left' }, { id: 'OVER', label: 'Flip Top to Bottom' }],
+  turned: [{ id: 'PICTURE', label: 'The Whole Picture' }, { id: 'PART', label: 'The Selected Part' }],
   tools: [
-    { id: 'PENCIL', label: 'Pencil', hint: '', glyph: 'M1 1', thickness: true, fills: false, matches: false, moves: false },
-    { id: 'ELLIPSE', label: 'Ellipse', hint: '', glyph: 'M1 1', thickness: true, fills: true, matches: false, moves: false },
-    { id: 'TEXT', label: 'Text', hint: '', glyph: 'M1 1', thickness: false, fills: false, matches: false, moves: true },
-    { id: 'RECOLOUR', label: 'Recolour', hint: '', glyph: 'M1 1', thickness: true, fills: false, matches: true, moves: false },
-    { id: 'CROP', label: 'Crop', hint: '', glyph: 'M1 1', thickness: false, fills: false, matches: false, moves: false },
+    { id: 'PENCIL', label: 'Pencil', hint: '', glyph: 'M1 1', thickness: true, fills: false, matches: false, moves: false, picks: false },
+    { id: 'ELLIPSE', label: 'Ellipse', hint: '', glyph: 'M1 1', thickness: true, fills: true, matches: false, moves: false, picks: false },
+    { id: 'TEXT', label: 'Text', hint: '', glyph: 'M1 1', thickness: false, fills: false, matches: false, moves: true, picks: false },
+    { id: 'RECOLOUR', label: 'Recolour', hint: '', glyph: 'M1 1', thickness: true, fills: false, matches: true, moves: false, picks: false },
+    { id: 'SELECT', label: 'Select', hint: '', glyph: 'M1 1', thickness: false, fills: false, matches: false, moves: true, picks: false },
+    { id: 'PICK', label: 'Pick colour', hint: '', glyph: 'M1 1', thickness: false, fills: false, matches: false, moves: false, picks: true },
+    { id: 'CROP', label: 'Crop', hint: '', glyph: 'M1 1', thickness: false, fills: false, matches: false, moves: false, picks: false },
   ],
 };
 
@@ -41,6 +45,7 @@ function server() {
       switch (route) {
         case 'release': return Promise.resolve(shown({ changed: true, undo: true }));
         case 'saved': return Promise.resolve(shown({ changed: false, notice: state.layers.length > 1 ? 'The layers are now one.' : '' }));
+        case 'pick': return Promise.resolve(shown({ picked: (what as { x: number }).x > 100 ? { colour: 0xc62828, words: 'Picked #C62828' } : { colour: -1, words: "There's no colour there" } }));
         case 'frame': return Promise.resolve(shown({ frame: (what as { frame: number }).frame % state.frames }));
         case 'new': return Promise.resolve(shown({ ...size, changed: false, undo: false }));
         case 'scale': return size.width === 0 ? Promise.reject(new Error('1 pixel or more')) : Promise.resolve(shown(size));
@@ -50,6 +55,9 @@ function server() {
     open: vi.fn((_id: string, file: Blob) => (file as File).name === 'bad.png'
       ? Promise.reject(new Error("It isn't a PNG, JPEG or GIF picture."))
       : Promise.resolve(shown({ width: 40, height: 30, changed: false, notice: 'Only the first frame was opened.' }))),
+    paste: vi.fn((_id: string, file: Blob, _at: object, grow?: boolean) => file.size > 5 && grow === undefined
+      ? Promise.reject(new PaintError('Make the picture larger?', 409)) : Promise.resolve(shown({ changed: true, selection: true }))),
+    copied: vi.fn(() => Promise.resolve(new Blob(['png'], { type: 'image/png' }))),
     file: vi.fn(() => Promise.resolve(new Blob(['data']))),
     close: vi.fn(),
   };
@@ -66,6 +74,7 @@ afterEach(() => {
   for (const name of ['showOpenFilePicker', 'showSaveFilePicker']) {
     Reflect.deleteProperty(window, name);
   }
+  Reflect.deleteProperty(navigator, 'clipboard');
 });
 
 async function open() {
@@ -110,6 +119,22 @@ describe('DPaint', () => {
     expect(asked[1][1]).toEqual({ places: [50, 90, 58, 98] });
     fireEvent.keyDown(window, { key: 'z', ctrlKey: true });
     await waitFor(() => expect(asked[3]).toEqual(['undo']));
+  });
+
+  it('keeps quick strokes apart while the server is busy', async () => {
+    const { asked } = await open();
+    await settle();
+    fireEvent.click(screen.getByLabelText('Zoom in'));
+    await settle();
+    asked.length = 0;
+    for (const at of [10, 50]) {   // the second begins before the first has gone
+      fireEvent.pointerDown(paper(), { button: 0, clientX: at, clientY: at });
+      fireEvent.pointerMove(paper(), { clientX: at + 2, clientY: at + 2 });
+      fireEvent.pointerUp(paper());
+    }
+    await waitFor(() => expect(asked.map(([route]) => route)).toEqual(['press', 'drag', 'release', 'press', 'drag', 'release']));
+    expect(asked[1][1]).toEqual({ places: [50, 50] });
+    expect(asked[4][1]).toEqual({ places: [210, 210] });
   });
 
   it('crops to what is marked', async () => {
@@ -281,6 +306,98 @@ describe('DPaint', () => {
       await waitFor(() => expect(asked[asked.length - 1]).toEqual(['keep', { every: false }]));
       expect(asked.slice(0, -1)).toEqual([['filter', {}], ['filter', { BLUR: 9 }], ...(answer === 'OK' ? [] : [['filter', {}]])]);
     }
+  });
+
+  const pasteFiles = (...files: File[]) => {
+    const e = Object.assign(new Event('paste', { bubbles: true, cancelable: true }), { clipboardData: { files } });
+    act(() => void paper().dispatchEvent(e));
+  };
+
+  it('pastes what Ctrl+V brings as a layer, ready to move, and asks if it is larger', async () => {
+    const { api, asked } = await open();
+    pasteFiles(new File(['tiny'], 'a.png'));
+    await waitFor(() => expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Select' }).checked).toBe(true));
+    expect(api.paste).toHaveBeenCalledTimes(1);
+    expect(asked.some(([route]) => route === 'cancel')).toBe(false);   // which would put it down
+    for (const [answer, grow] of [['Make It Larger', true], ['Keep Its Size', false], ['Cancel', null]] as const) {
+      vi.mocked(api.paste).mockClear();
+      pasteFiles(new File(['a large one'], 'b.png'));
+      fireEvent.click(await screen.findByRole('button', { name: answer }));
+      await settle();
+      expect(vi.mocked(api.paste).mock.calls.map((call) => call[3])).toEqual(grow === null ? [undefined] : [undefined, grow]);
+    }
+    pasteFiles();
+    expect(await screen.findByText(/no picture on the clipboard/)).toBeTruthy();
+  });
+
+  it('copies and cuts through the browser, and cuts nothing if the browser refuses', async () => {
+    const { asked } = await open();
+    const written: unknown[] = [];
+    vi.stubGlobal('ClipboardItem', class { constructor(public data: Record<string, Promise<Blob>>) {} });
+    const write = vi.fn(async ([item]: { data: Record<string, Promise<Blob>> }[]) => { written.push(await item.data['image/png']); });
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { write, read: () => Promise.reject(new Error('no')) } });
+    fireEvent.keyDown(paper(), { key: 'c', ctrlKey: true });
+    await waitFor(() => expect(written).toHaveLength(1));
+    expect(asked.some(([route]) => route === 'cut')).toBe(false);
+    fireEvent.keyDown(paper(), { key: 'x', ctrlKey: true });
+    await waitFor(() => expect(asked.filter(([route]) => route === 'cut')).toHaveLength(1));
+    fireEvent.keyDown(screen.getByLabelText('Thickness, in pixels'), { key: 'c', ctrlKey: true });
+    await settle();
+    expect(written).toHaveLength(2);
+    write.mockRejectedValue(new Error('no'));
+    fireEvent.click(screen.getByRole('button', { name: /Edit/ }));
+    fireEvent.click(screen.getByRole('menuitem', { name: /Cut/ }));
+    expect(await screen.findByText(/didn't let the page use the clipboard/)).toBeTruthy();
+    expect(asked.filter(([route]) => route === 'cut')).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'OK' }));
+    fireEvent.click(screen.getByRole('button', { name: /Edit/ }));
+    fireEvent.click(screen.getByRole('menuitem', { name: /Paste/ }));
+    expect(await screen.findByText(/didn't let the page read the clipboard.*drop the file on the page/)).toBeTruthy();
+  });
+
+  it('turns the picture, and the selected part once there is one', async () => {
+    const { asked, set } = await open();
+    fireEvent.click(screen.getByRole('button', { name: /Turn/ }));
+    const over = screen.getAllByRole<HTMLButtonElement>('menuitem', { name: 'Flip Top to Bottom' });
+    expect(over.map((each) => each.disabled)).toEqual([false, true]);
+    set({ selection: true });
+    fireEvent.click(over[0]);
+    await waitFor(() => expect(asked).toContainEqual(['turn', { how: 'OVER', what: 'PICTURE' }]));
+    fireEvent.click(screen.getByRole('button', { name: /Turn/ }));
+    fireEvent.click(screen.getAllByRole('menuitem', { name: 'Rotate Left' })[1]);
+    await waitFor(() => expect(asked).toContainEqual(['turn', { how: 'LEFT', what: 'PART' }]));
+  });
+
+  it('picks a colour and draws with it', async () => {
+    const { asked } = await open();
+    await settle();
+    fireEvent.click(screen.getByRole('radio', { name: 'Pick colour' }));
+    fireEvent.pointerDown(paper(), { button: 0, clientX: 0, clientY: 0 });
+    expect(await screen.findByText(/There's no colour there/)).toBeTruthy();
+    fireEvent.pointerMove(paper(), { clientX: 300, clientY: 20 });
+    fireEvent.pointerUp(paper());
+    expect(await screen.findByText(/Picked #C62828/)).toBeTruthy();
+    expect(screen.getByLabelText<HTMLInputElement>('Colour').value).toBe('#c62828');
+    expect(asked.some(([route]) => route === 'press' || route === 'release')).toBe(false);
+  });
+
+  it('opens a dropped file, but asks about the picture first', async () => {
+    const { api } = await open();
+    const drop = (type: string, ...files: File[]) => {
+      const e = Object.assign(new Event(type, { bubbles: true, cancelable: true }), { dataTransfer: { types: ['Files'], files } });
+      act(() => void document.body.dispatchEvent(e));
+      return e.defaultPrevented;
+    };
+    expect(drop('dragover')).toBe(true);   // or the browser would leave the page for the file
+    await draw();
+    drop('drop', new File(['x'], 'cat.png'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
+    await settle();
+    expect(api.open).not.toHaveBeenCalled();
+    drop('drop', new File(['x'], 'cat.png'), new File(['x'], 'dog.png'));
+    fireEvent.click(await screen.findByRole('button', { name: "Don't Save" }));
+    expect(await screen.findByText(/only cat.png was opened/)).toBeTruthy();
+    expect(await screen.findByText(/^cat.png: 40/)).toBeTruthy();
   });
 
   it('remembers Dark, lets the picture go with the page, and says who built it', async () => {

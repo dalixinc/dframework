@@ -112,6 +112,12 @@ public final class PictureFile {
         public BufferedImage image() {
             return picture.flat(0);
         }
+
+        /** What there is to say when it's pasted, or empty: only what's seen in its first frame is. */
+        public String pasteNotice() {
+            return picture.frames() > 1 ? "The GIF is animated. Only its first frame was pasted. To keep them all, open it instead."
+                    : "";
+        }
     }
 
     private PictureFile() {

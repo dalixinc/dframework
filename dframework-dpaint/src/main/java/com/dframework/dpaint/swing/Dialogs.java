@@ -21,6 +21,9 @@ interface Dialogs {
 
     Unsaved unsaved(String name);
 
+    /** Whether to make the picture larger, so that what's pasted fits, or {@code null} not to paste it. */
+    Boolean grow(String question);
+
     /** Changes the size, or answers false to leave things as they are. */
     boolean size(String title, NewSize size, boolean scaling);
 

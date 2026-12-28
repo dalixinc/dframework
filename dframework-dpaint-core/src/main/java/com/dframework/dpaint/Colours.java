@@ -18,6 +18,11 @@ public final class Colours {
     private Colours() {
     }
 
+    /** What to say once this has been picked from the picture, or -1 if nothing was there. */
+    public static String picked(int colour) {
+        return colour < 0 ? "There's no colour there" : "Picked " + hex(colour);
+    }
+
     /** Such as #C62828. */
     public static String hex(int colour) {
         return String.format("#%06X", colour & 0xFFFFFF);

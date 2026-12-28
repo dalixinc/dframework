@@ -434,7 +434,8 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   **DPaint** is a paint program. Open a PNG, JPEG, GIF or ORA, or start with a
   blank picture. Draw on it with a pencil, an eraser, lines, rectangles and ellipses,
   write on it, work in layers, select a part and move it, fill or recolour it, blur,
-  sharpen or brighten it, crop it, scale it and undo any of it. An animated GIF plays, and
+  sharpen or brighten it, turn it or flip it, crop it, scale it and undo any of it. Paste a
+  screenshot as a new layer, copy a part into another program, or drop a file on the window to open it. An animated GIF plays, and
   stays animated when it's saved. It's an App Deck that runs on its own, in Swing
   (`./gradlew :dframework-dpaint:run`), in JavaFX
   (`./gradlew :dframework-dpaint-fx:run`) and in a browser: **App Decks ›

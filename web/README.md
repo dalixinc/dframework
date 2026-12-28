@@ -67,7 +67,7 @@ server on port 8400; open <http://localhost:5173/dvisualiser/>. Its code is in `
 paints on it with the desktop's engine, and the page shows the pixels it sends back. `npm run build` here, then
 `./gradlew :dframework-dpaint-web:run --args="--open"` from the top folder, or **App Decks › DPaint › Open in browser** in
 Master Studio. During `npm run dev`, Vite sends `/dpaint-api/` to that server on port 8500; open
-<http://localhost:5173/dpaint/>. Its code is in `src/dpaint/`: `Paint.tsx` is its screen, `Layers.tsx` has its layers and frames, `Dialogs.tsx` its windows, and `files.ts` opens and saves
+<http://localhost:5173/dpaint/>. Its code is in `src/dpaint/`: `Paint.tsx` is its screen, `Layers.tsx` has its layers and frames, `Dialogs.tsx` its windows, `Menu.tsx` its menus, `clipboard.ts` copies and pastes, and `files.ts` opens and saves
 through the browser.
 
 ## DNS Dig

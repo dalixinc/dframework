@@ -2,25 +2,40 @@ package com.dframework.dpaint.fx;
 
 import com.dframework.dpaint.Area;
 import com.dframework.dpaint.Brush;
+import com.dframework.dpaint.Clip;
 import com.dframework.dpaint.Colours;
 import com.dframework.dpaint.Document;
 import com.dframework.dpaint.Filters;
 import com.dframework.dpaint.NewSize;
 import com.dframework.dpaint.PaintException;
+import com.dframework.dpaint.PictureFile.Opened;
+import com.dframework.dpaint.Recent;
 import com.dframework.dpaint.Studio;
 import com.dframework.dpaint.Tool;
+import com.dframework.dpaint.Turn;
 import com.dframework.dpaint.Words;
 import com.dframework.dpaint.Zoom;
 import com.dframework.fx.FxIcons;
+import com.dframework.fx.menu.DContextMenu;
+import java.io.File;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.control.Menu;
+import javafx.scene.control.MenuButton;
+import javafx.scene.control.MenuItem;
+import javafx.scene.control.TextInputControl;
 import javafx.scene.Cursor;
+import javafx.scene.input.DragEvent;
+import javafx.scene.input.TransferMode;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
@@ -68,6 +83,7 @@ final class FxPaintView extends BorderPane {
     private final Document document;
     private final Studio studio;
     private final Dialogs dialogs;
+    private final Clip clip;
     Brush brush = Brush.FIRST;
 
     final FxCanvas canvas;
@@ -78,8 +94,8 @@ final class FxPaintView extends BorderPane {
     final CheckBox filled = new CheckBox("Filled in");
     final CheckBox matching = new CheckBox("Similar colours only");
     final ColorPicker colour = new ColorPicker(Color.BLACK);
-    final Button undo = button("Undo", "undo", "Undo the last change (Ctrl+Z)", this::undo);
-    final Button redo = button("Redo", "redo", "Make it again (Ctrl+Y)", this::redo);
+    final Button undo = known("Undo", "undo", "Undo the last change (Ctrl+Z)", this::undo);
+    final Button redo = known("Redo", "redo", "Make it again (Ctrl+Y)", this::redo);
     final Button crop = button("Crop to it", "success", "Keep only the marked part (Enter)", this::crop);
     final ToggleButton layersShown = new ToggleButton("Layers");
     final FxLayersPanel layers;
@@ -91,14 +107,18 @@ final class FxPaintView extends BorderPane {
     private final List<Act> acts;
     private boolean setting;
     private boolean drawing;
+    /** What was last picked, in words, or empty. */
+    private String picked = "";
+    private final MenuButton turns;
     /** Where words will go once the button is let go, or null. */
     private double[] wordsAt;
     private Words lastWords = Words.FIRST;
 
-    FxPaintView(Document document, Dialogs dialogs) {
+    FxPaintView(Document document, Dialogs dialogs, Clip clip) {
         this.document = document;
         this.studio = document.studio();
         this.dialogs = dialogs;
+        this.clip = clip;
         setId(ID);
         canvas = new FxCanvas(studio);
         scroll = new ScrollPane(canvas);
@@ -106,14 +126,17 @@ final class FxPaintView extends BorderPane {
         scroll.setFitToHeight(true);
         scroll.setStyle("-fx-background-insets: 0; -fx-padding: 0;");
 
-        HBox top = new HBox(4, button("New", "new", "Start a blank picture (Ctrl+N)", this::startNew),
-                button("Open", "open", "Open a PNG, JPEG, GIF or ORA (Ctrl+O)", this::open),
-                button("Save", "save", "Save it (Ctrl+S)", this::save),
+        turns = menu("Turn", "refresh", "Rotate or flip the picture, a layer or the selected part", turnItems());
+        HBox top = new HBox(4, known("New", "new", "Start a blank picture (Ctrl+N)", this::startNew),
+                known("Open", "open", "Open a PNG, JPEG, GIF or ORA (Ctrl+O)", this::open),
+                known("Save", "save", "Save it (Ctrl+S)", this::save),
                 button("Save as", "save", "Save it as a PNG, JPEG, GIF or ORA (Ctrl+Shift+S)", this::saveAs), undo, redo,
+                menu("Edit", "copy", "Cut, copy and paste", editItems(true)), turns,
                 button("Scale", "expand", "Change the picture's width and height", this::scale), crop,
                 button("Filters", "theme", "Change the brightness, contrast and colour, or blur or sharpen it", this::filters),
                 layersShown);
         top.setPadding(new Insets(4));
+        top.setAlignment(Pos.CENTER_LEFT);
         layersShown.setSelected(true);
         layersShown.setTooltip(new Tooltip("Show or hide the layers"));
         layersShown.setMinWidth(Region.USE_PREF_SIZE);
@@ -128,13 +151,26 @@ final class FxPaintView extends BorderPane {
         setCenter(scroll);
         setBottom(bottom());
 
-        acts = List.of(new Act("New Picture", this::startNew), new Act("Open a Picture", this::open),
+        List<Act> all = new ArrayList<>(List.of(new Act("New Picture", this::startNew), new Act("Open a Picture", this::open),
                 new Act("Save the Picture", this::save), new Act("Save the Picture As", this::saveAs),
                 new Act("Undo", this::undo), new Act("Redo", this::redo), new Act("Scale the Picture", this::scale),
                 new Act("Filters", this::filters), new Act("Add a Layer", () -> layers(studio::addLayer)),
                 new Act("Merge the Layer Down", () -> layers(studio::mergeDown)),
                 new Act("Zoom In", () -> zoom(Zoom.in(canvas.zoom()))),
-                new Act("Zoom Out", () -> zoom(Zoom.out(canvas.zoom()))), new Act("Zoom to Fit", this::fit));
+                new Act("Zoom Out", () -> zoom(Zoom.out(canvas.zoom()))), new Act("Zoom to Fit", this::fit),
+                new Act("Copy the Picture or the Selected Part", this::copy),
+                new Act("Cut the Picture or the Selected Part", this::cut), new Act("Paste a Picture", this::paste)));
+        for (Turn how : Turn.values()) {
+            all.add(new Act(how.label(), () -> turn(how, Turn.What.PICTURE)));
+        }
+        acts = List.copyOf(all);
+        DContextMenu.addItems(canvas, target -> {
+            List<MenuItem> items = new ArrayList<>(editItems(false));
+            Menu turn = new Menu("Turn");
+            turn.getItems().addAll(turnItems());
+            items.add(turn);
+            return items;
+        });
         listenToKeys();
         listenToPointer();
         refresh();
@@ -161,6 +197,51 @@ final class FxPaintView extends BorderPane {
         button.setPadding(new Insets(5, 8, 5, 8));
         button.setOnAction(e -> run.run());
         return button;
+    }
+
+    /** A button that's known by its picture alone, which leaves room for the rest in a window 1000 pixels wide. */
+    private static Button known(String words, String icon, String hint, Runnable run) {
+        Button button = button(words, icon, hint, run);
+        button.setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
+        button.setAccessibleText(words);
+        return button;
+    }
+
+    private static MenuButton menu(String words, String icon, String hint, List<? extends MenuItem> items) {
+        MenuButton button = new MenuButton(words);
+        button.setTooltip(new Tooltip(hint));
+        button.setMinWidth(Region.USE_PREF_SIZE);
+        button.getItems().setAll(items);
+        button.setPadding(new Insets(1, 0, 1, 0));
+        Runnable set = () -> button.setGraphic(FxIcons.view(FxIcons.small(icon, 16), 16));
+        set.run();
+        FxIcons.onChange(set);
+        return button;
+    }
+
+    private static MenuItem item(String words, Runnable run) {
+        MenuItem item = new MenuItem(words);
+        item.setOnAction(e -> run.run());
+        return item;
+    }
+
+    /** Cut, Copy and Paste. On the right-click menu, their names say how they differ from the ones for text above them. */
+    List<MenuItem> editItems(boolean brief) {
+        String what = brief ? "" : studio.isSelection() ? " Selected Part" : " Layer";
+        return List.of(item("Cut" + what, this::cut), item("Copy" + what, this::copy),
+                item(brief ? "Paste" : "Paste Picture", this::paste));
+    }
+
+    /** What can be turned, each with the ways to turn it. */
+    List<Menu> turnItems() {
+        return Arrays.stream(Turn.What.values()).map(what -> {
+            Menu menu = new Menu(what.label());
+            for (Turn how : Turn.values()) {
+                menu.getItems().add(item(how.label(), () -> turn(how, what)));
+            }
+            menu.setDisable(what == Turn.What.PART && !studio.isSelection());
+            return menu;
+        }).toList();
     }
 
     /** A tool's picture, in the colour of the words beside it. */
@@ -288,6 +369,9 @@ final class FxPaintView extends BorderPane {
         key(KeyCode.Z, this::undo, ctrl);
         key(KeyCode.Y, this::redo, ctrl);
         key(KeyCode.Z, this::redo, ctrl, shift);
+        key(KeyCode.C, this::copy, ctrl);
+        key(KeyCode.X, this::cut, ctrl);
+        key(KeyCode.V, this::paste, ctrl);
         for (KeyCode plus : List.of(KeyCode.PLUS, KeyCode.EQUALS, KeyCode.ADD)) {
             key(plus, () -> zoom(Zoom.in(canvas.zoom())), ctrl, KeyCombination.SHIFT_ANY);
         }
@@ -300,9 +384,13 @@ final class FxPaintView extends BorderPane {
         sceneProperty().addListener((o, was, now) -> {
             if (was != null) {
                 was.removeEventFilter(KeyEvent.KEY_PRESSED, pressed);
+                was.setOnDragOver(null);
+                was.setOnDragDropped(null);
             }
             if (now != null) {
                 now.addEventFilter(KeyEvent.KEY_PRESSED, pressed);
+                now.setOnDragOver(this::over);
+                now.setOnDragDropped(this::dropped);
             }
         });
         canvas.setOnKeyPressed(e -> {
@@ -317,10 +405,8 @@ final class FxPaintView extends BorderPane {
     }
 
     private void pressed(KeyEvent e) {
-        for (Node node = this; node != null; node = node.getParent()) {
-            if (!node.isVisible()) {
-                return;
-            }
+        if (!isSeen() || e.isShortcutDown() && isForWords(e.getCode()) && getScene().getFocusOwner() instanceof TextInputControl) {
+            return;
         }
         for (Map.Entry<KeyCombination, Runnable> each : keys.entrySet()) {
             if (each.getKey().match(e)) {
@@ -331,6 +417,36 @@ final class FxPaintView extends BorderPane {
         }
     }
 
+    private boolean isSeen() {
+        for (Node node = this; node != null; node = node.getParent()) {
+            if (!node.isVisible()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** Whether a box that's being typed in has its own use for this key. */
+    private static boolean isForWords(KeyCode code) {
+        return code == KeyCode.C || code == KeyCode.X || code == KeyCode.V;
+    }
+
+    private void over(DragEvent e) {
+        if (isSeen() && e.getDragboard().hasFiles()) {
+            e.acceptTransferModes(TransferMode.COPY);   // a move could have the file manager delete them
+            e.consume();
+        }
+    }
+
+    private void dropped(DragEvent e) {
+        if (isSeen() && e.getDragboard().hasFiles()) {
+            List<Path> files = e.getDragboard().getFiles().stream().map(File::toPath).toList();
+            e.setDropCompleted(true);
+            e.consume();
+            Platform.runLater(() -> openDropped(files));   // later, so that a question doesn't hold up the file manager
+        }
+    }
+
     private void listenToPointer() {
         canvas.setOnMousePressed(e -> {
             canvas.requestFocus();
@@ -338,13 +454,19 @@ final class FxPaintView extends BorderPane {
                 double[] at = middle(e);
                 drawing = true;
                 frames.stop();
+                if (brush.tool().canPick()) {
+                    pick(at);
+                    return;
+                }
                 wordsAt = brush.tool() == Tool.TEXT && !studio.holds(at[0], at[1]) ? at : null;
                 again(studio.press(brush, at[0], at[1]));
             }
         });
         canvas.setOnMouseDragged(e -> {
             where(e.getX(), e.getY());
-            if (drawing) {
+            if (drawing && brush.tool().canPick()) {
+                pick(middle(e));
+            } else if (drawing) {
                 again(studio.drag(middle(e)));
             }
         });
@@ -395,12 +517,23 @@ final class FxPaintView extends BorderPane {
     void choose(Tool tool) {
         cancel();
         brush = brush.with(tool);
+        picked = "";
         tools.get(tool).setSelected(true);
         refresh();
     }
 
     void colour(int rgb) {
         brush = brush.withColour(rgb);
+        refresh();
+    }
+
+    /** Draws with the colour that's here from now on. */
+    private void pick(double[] at) {
+        int there = studio.colourAt(at[0], at[1]);
+        picked = Colours.picked(there);
+        if (there >= 0) {
+            brush = brush.withColour(there);
+        }
         refresh();
     }
 
@@ -533,6 +666,57 @@ final class FxPaintView extends BorderPane {
         };
     }
 
+    /** Copies the selected part, or else the layer. */
+    void copy() {
+        if (!drawing) {
+            change("Can't Copy", () -> {
+                clip.put(studio.copied());
+                return Area.NONE;
+            });
+        }
+    }
+
+    /** Copies it, and then takes it away. */
+    void cut() {
+        if (!drawing) {
+            change("Can't Cut", () -> {
+                clip.put(studio.copied());
+                return studio.cut();
+            });
+        }
+    }
+
+    /** Pastes what's on the clipboard as a new layer, in the middle of what's seen, ready to be moved. */
+    void paste() {
+        List<Opened> found = new ArrayList<>();
+        if (drawing || !tried("Can't Paste", () -> found.addAll(clip.take()))) {
+            return;
+        }
+        for (Opened each : found) {
+            String question = studio.tooLarge(each.image());
+            Boolean grow = question.isEmpty() ? Boolean.FALSE : dialogs.grow(question);
+            double wide = scroll.getViewportBounds().getWidth();
+            double high = scroll.getViewportBounds().getHeight();
+            double[] middle = canvas.inPicture(left(canvas.getWidth(), wide, scroll.getHvalue()) + wide / 2,
+                    left(canvas.getHeight(), high, scroll.getVvalue()) + high / 2);
+            if (grow == null || !change("Can't Paste", () -> studio.paste(each.image(), middle[0], middle[1], grow))) {
+                return;
+            }
+            brush = brush.with(Tool.SELECT);   // which moves it
+            picked = "";
+            tools.get(Tool.SELECT).setSelected(true);
+            refresh();
+            if (!each.pasteNotice().isEmpty()) {
+                dialogs.say("Paste", each.pasteNotice());
+            }
+        }
+    }
+
+    void turn(Turn how, Turn.What what) {
+        if (!drawing) {
+            change("Can't Turn It", () -> studio.turn(how, what));
+        }
+    }
 
     void crop() {
         attempt("Can't Crop", studio::crop);
@@ -559,8 +743,33 @@ final class FxPaintView extends BorderPane {
             return;
         }
         Path file = dialogs.open();
+        if (file != null) {
+            load(file, "");
+        }
+    }
+
+    /** Opens this file, once the picture that's open can go. */
+    void open(Path file) {
+        if (mayLeave()) {
+            load(file, "");
+        }
+    }
+
+    /** Opens the first of the files that were dropped on the window. */
+    void openDropped(List<Path> files) {
+        if (!files.isEmpty() && mayLeave()) {
+            load(files.getFirst(), Document.onlyFirst(files));
+        }
+    }
+
+    /** The latest files that were opened or saved. */
+    Recent recent() {
+        return document.recent();
+    }
+
+    private void load(Path file, String more) {
         String[] notice = {""};
-        if (file != null && attempt("Can't Open " + file.getFileName(), () -> notice[0] = document.open(file))) {
+        if (attempt("Can't Open " + file.getFileName(), () -> notice[0] = (document.open(file) + " " + more).strip())) {
             fit();
             if (!notice[0].isEmpty()) {
                 dialogs.say(document.name(), notice[0]);
@@ -653,8 +862,10 @@ final class FxPaintView extends BorderPane {
         redo.setDisable(!studio.canRedo());
         Area marked = studio.marked();
         crop.setDisable(marked.isEmpty());
+        turns.getItems().getLast().setDisable(!studio.isSelection());
         about.setText(document.describe() + (marked.isEmpty() ? "" : ". Marked: "
-                + Document.size(marked.width(), marked.height())) + (studio.hint().isEmpty() ? "" : ". " + studio.hint()));
+                + Document.size(marked.width(), marked.height())) + (studio.hint().isEmpty() ? "" : ". " + studio.hint())
+                + (picked.isEmpty() ? "" : ". " + picked));
         layers.refresh();
         frames.refresh();
     }

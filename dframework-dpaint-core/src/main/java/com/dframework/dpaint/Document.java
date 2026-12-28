@@ -2,7 +2,9 @@ package com.dframework.dpaint;
 
 import com.dframework.dpaint.PictureFile.Kind;
 import com.dframework.dpaint.PictureFile.Opened;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 
 /** The picture that's open on the desktop, and the file it's from or saved in. */
 public final class Document {
@@ -16,9 +18,21 @@ public final class Document {
     /** What has been said about what a file loses, so that it isn't said each time it's saved. */
     private String told = "";
 
-    /** A new picture. */
+    private final Recent recent;
+
+    /** A new picture. The latest files are listed only while it's open. */
     public Document() {
-        // The fields say the rest.
+        this(new Recent(null));
+    }
+
+    /** A new picture, with the latest files in this list. */
+    public Document(Recent recent) {
+        this.recent = recent;
+    }
+
+    /** The latest files that were opened or saved. */
+    public Recent recent() {
+        return recent;
     }
 
     public Studio studio() {
@@ -35,12 +49,21 @@ public final class Document {
 
     /** Opens a file, and says anything there is to say about it. If it can't be opened, the picture that's open stays. */
     public String open(Path from) throws PaintException {
+        if (Files.notExists(from)) {
+            recent.remove(from);
+        }
         Opened opened = PictureFile.open(from);
         studio.open(opened);
         name = from.getFileName().toString();
         file = Kind.of(name) == null ? null : from;   // its name can say it's something else
         told = "";
+        recent.add(from);
         return opened.notice();
+    }
+
+    /** What to say when several files are dropped at once, or empty: only the first is opened. */
+    public static String onlyFirst(List<Path> files) {
+        return files.size() < 2 ? "" : "DPaint has one picture open at a time, so only " + files.getFirst().getFileName() + " was opened.";
     }
 
     /** Whether Save knows where to put it. Otherwise it has to be Save as. */
@@ -59,6 +82,7 @@ public final class Document {
         file = to;
         name = to.getFileName().toString();
         studio.saved();
+        recent.add(to);
         String lost = PictureFile.lost(studio.picture(), studio.frame(), Kind.of(name));
         boolean again = lost.equals(told);
         told = lost;

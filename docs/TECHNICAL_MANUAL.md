@@ -379,7 +379,7 @@ graph LR
 | `dframework-dvisualiser` | DVisualiser for Swing (`com.dframework.dvisualiser.swing`, on the class path): `EquationsCartridge`, `EquationsView`, `FourierCartridge`, `FourierView` and `DVisualiserApp`, which starts it |
 | `dframework-dvisualiser-fx` | DVisualiser for JavaFX (`com.dframework.dvisualiser.fx`, on the class path): the same, started by `DVisualiserFx` |
 | `dframework-dvisualiser-web` | DVisualiser for the web (`com.dframework.dvisualiser.web`, on the class path): `DVisualiserWeb`, a server for this computer only, and `GraphApi`, which answers `/dvisualiser-api/`. Its browser side is `web/src/dvisualiser/` |
-| `dframework-dpaint-core` | DPaint's engine, a JPMS module (`com.dframework.dpaint`) with no Swing or JavaFX: `Studio` (the picture, and all that's done to it), `Picture` and `Layer` (what it's made of), `PictureFile`, `Gif` and `OpenRaster` (opening and saving), `Filters`, `Words`, `Document` (the picture and its file, for the desktops), `Tool`, `Brush`, `Colours`, `NewSize` and `Zoom`, and its App Deck |
+| `dframework-dpaint-core` | DPaint's engine, a JPMS module (`com.dframework.dpaint`) with no Swing or JavaFX: `Studio` (the picture, and all that's done to it), `Picture` and `Layer` (what it's made of), `PictureFile`, `Gif` and `OpenRaster` (opening and saving), `Filters`, `Words`, `Document` (the picture and its file, for the desktops), `Clip`, `Recent`, `Turn`, `Tool`, `Brush`, `Colours`, `NewSize` and `Zoom`, and its App Deck |
 | `dframework-dpaint` | DPaint for Swing (`com.dframework.dpaint.swing`, on the class path): `PaintCartridge`, `PaintView`, and `DPaintApp`, which starts it |
 | `dframework-dpaint-fx` | DPaint for JavaFX (`com.dframework.dpaint.fx`, on the class path): the same, started by `DPaintFx` |
 | `dframework-dpaint-web` | DPaint for the web (`com.dframework.dpaint.web`, on the class path): `DPaintWeb`, a server for this computer only, and `PaintApi`, which answers `/dpaint-api/`. Its browser side is `web/src/dpaint/` |
@@ -4294,7 +4294,8 @@ database opens, then a login, then `DApplet` or `FxApplet` with the deck in
 `tracker-three.json`, filtered by `TrackerDeck.forSession` to what the
 user's flags allow. `setAbout`, new on both, replaces the App Deck's usual
 About box with Tracker Three's, which says it's built by Image 7 Synthetics.
-`addFileCommand`, also on both, adds to the top of the **File** menu; DPaint
+`addFileCommand`, also on both, adds to the top of the **File** menu, and `addFileList` adds a
+menu inside it that's filled as it opens, such as DPaint's **Open Recent**; DPaint
 uses it for New, Open, Save and Save As.
 Neither Master Studio shows its Cartridges. Both apps run on the class path:
 JasperReports and the libraries it brings aren't modules.
@@ -4541,6 +4542,15 @@ stroke comes out the same in all three versions.
   the layers that haven't changed.
 - **Moving.** A selected part, or words just written, floats over the layer until something else is
   done, so however often it's dragged it's one step to undo.
+- **Pasting** adds a layer with the picture floating over it, so moving it straight away is part of the
+  same step. Turning a floating part, or deleting it, is a step of its own: `Floating.step` keeps
+  the squares as they were when that step began, while `before` keeps the layer without the part.
+- **`Turn`** moves whole pixels, so nothing is blurred and turning back gives the same picture.
+- **`Clip`** is the clipboard, which each toolkit does its own way (`SwingClip`, `FxClip`). DPaint's own
+  pictures come back exactly. For other programs on Windows, see-through parts are made white, as
+  they can come out black there.
+- **`Recent`** is the latest files, one path to a line in `~/.dframework/dpaint/recent.txt`. `Document` adds
+  to it. A `Document` made without one, as in tests, writes nothing.
 - **`Ink`** mixes colours, and recolours by keeping each pixel's lightness. **`Filters`** works out
   every filter from the pixels as they were, so moving a slider back loses nothing.
 - **`Filler`** fills outwards a row at a time from the pixel that's clicked. It takes in
@@ -4575,9 +4585,13 @@ stroke comes out the same in all three versions.
   which the page puts on its canvas. Nothing is painted in the browser. Playing an animation asks for
   each frame in turn, and a filter's slider sends only its newest place.
 - **One request at a time.** The page queues them. Where the pointer goes while one is
-  away is sent together in the next, so drawing keeps up.
+  away is sent together in the next, so drawing keeps up. Each stroke keeps its own places, so a quick
+  second one can't be mixed into the first.
 - **Letting go.** The page sends `close` as it closes, and `here` each minute. There can be
   eight pictures. For a ninth, one whose page hasn't been heard from for half an hour is let go.
+- **The clipboard** is the browser's: `clipboard.ts`. <kbd>Ctrl</kbd>+<kbd>V</kbd> arrives as a `paste` event with the
+  picture in it, which needs no permission. The menu's Paste has to ask for one. `copied` gives the
+  page a PNG to put there. `paste` answers 409, with the question to ask, if the picture would have to grow.
 - **Files** are the browser's: `files.ts` uses its open and save windows where it has them,
   and a file input and a download where it doesn't. `SizeDialog` has `NewSize`'s
   arithmetic, so a change to one belongs in the other.
@@ -4589,8 +4603,8 @@ stroke comes out the same in all three versions.
 
 ## 7. Testing strategy
 
-**1744 tests**, all run by `./gradlew build`, at home and on GitHub.
-DFramework Web has 315 more of its own, run by `npm test` in `web/` with
+**1775 tests**, all run by `./gradlew build`, at home and on GitHub.
+DFramework Web has 321 more of its own, run by `npm test` in `web/` with
 Vitest and jsdom.
 
 ### Checks on GitHub

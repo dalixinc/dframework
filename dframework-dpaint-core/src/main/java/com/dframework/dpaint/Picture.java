@@ -3,6 +3,7 @@ package com.dframework.dpaint;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.awt.image.DataBufferInt;
+import java.util.Arrays;
 import java.util.List;
 import java.util.function.UnaryOperator;
 import java.util.stream.IntStream;
@@ -91,6 +92,21 @@ public record Picture(int width, int height, List<Layer> layers, List<Integer> d
     Picture each(int newWidth, int newHeight, UnaryOperator<BufferedImage> change) {
         return new Picture(newWidth, newHeight, layers.stream()
                 .map(layer -> layer.withPictures(layer.pictures().stream().map(change).toList())).toList(), delays, loops);
+    }
+
+    /** The same, with more room to the right and below: white on paper, and nothing on other layers. */
+    Picture enlarged(int wide, int high) {
+        return new Picture(wide, high, layers.stream().map(layer -> layer.withPictures(layer.pictures().stream().map(each -> {
+            BufferedImage larger = new BufferedImage(wide, high, BufferedImage.TYPE_INT_ARGB);
+            int[] to = pixels(larger);
+            if (layer.paper()) {
+                Arrays.fill(to, 0xFF000000 | Studio.PAPER);
+            }
+            for (int y = 0; y < height; y++) {
+                System.arraycopy(pixels(each), y * width, to, y * wide, width);
+            }
+            return larger;
+        }).toList())).toList(), delays, loops);
     }
 
     /** What's seen in this frame. It can be the layer's own picture, so it's only to look at. */

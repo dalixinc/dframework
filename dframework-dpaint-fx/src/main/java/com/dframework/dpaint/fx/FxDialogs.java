@@ -119,6 +119,14 @@ final class FxDialogs implements Dialogs {
     }
 
     @Override
+    public Boolean grow(String question) {
+        ButtonType larger = new ButtonType("Make It Larger", ButtonData.YES);
+        ButtonType same = new ButtonType("Keep Its Size", ButtonData.NO);
+        ButtonType chosen = ask(alert(AlertType.CONFIRMATION, "Paste", question, larger, same, ButtonType.CANCEL));
+        return chosen == larger ? Boolean.TRUE : chosen == same ? Boolean.FALSE : null;
+    }
+
+    @Override
     public boolean size(String title, NewSize size, boolean scaling) {
         FxSizeForm form = new FxSizeForm(size, scaling);
         if (ask(dialog(title, form)) != ButtonType.OK) {

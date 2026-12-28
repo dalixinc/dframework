@@ -5,6 +5,7 @@ import com.dframework.core.json.Json;
 import com.dframework.core.json.JsonException;
 import com.dframework.dpaint.Area;
 import com.dframework.dpaint.Brush;
+import com.dframework.dpaint.Clip;
 import com.dframework.dpaint.Colours;
 import com.dframework.dpaint.DPaintInfo;
 import com.dframework.dpaint.Filters;
@@ -12,10 +13,12 @@ import com.dframework.dpaint.PaintException;
 import com.dframework.dpaint.PictureFile;
 import com.dframework.dpaint.Studio;
 import com.dframework.dpaint.Tool;
+import com.dframework.dpaint.Turn;
 import com.dframework.dpaint.Words;
 import com.dframework.dpaint.Zoom;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
+import java.awt.image.BufferedImage;
 import java.io.BufferedOutputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
@@ -45,6 +48,10 @@ import java.util.regex.Pattern;
  *       {@code undo}, {@code redo}, {@code crop}, {@code scale}, {@code clear}, {@code write}, {@code filter}, {@code keep},
  *       {@code frame}, {@code saved}, and for layers {@code choose}, {@code add}, {@code copy}, {@code remove},
  *       {@code move}, {@code merge}, {@code name}, {@code show} and {@code fade}: what the desktop's {@link Studio} does;</li>
+ *   <li>{@code POST cut}, {@code turn} and {@code pick}, which adds the colour at a place to the answer;</li>
+ *   <li>{@code POST copied}: the selected part, or else the layer, as a PNG file for the browser to put on the clipboard;</li>
+ *   <li>{@code POST paste?x=&y=&grow=} (a file's contents): a new layer. If it's larger than the picture and {@code grow}
+ *       isn't {@code yes} or {@code no}, the answer is 409 and what to ask;</li>
  *   <li>{@code POST file?kind=PNG}: the picture as a file's contents, for the browser to save;</li>
  *   <li>{@code POST here}, each minute, as a page that isn't heard from for a while can lose its picture to a new one;</li>
  *   <li>{@code POST close}: forgets the picture.</li>
@@ -70,6 +77,7 @@ final class PaintApi implements HttpHandler {
     static final Duration GONE = Duration.ofMinutes(30);
 
     private static final Pattern LOCAL = Pattern.compile("(?i)(localhost|127\\.0\\.0\\.1|\\[::1])(:\\d+)?");
+    private static final Pattern PLACE = Pattern.compile("(?:^|&)([xy])=(-?[0-9]+(?:\\.[0-9]+)?)(?=&|$)");
     private static final Pattern ID = Pattern.compile("(?:^|&)id=([0-9a-f-]{36})(?:&|$)");
 
     private final Map<String, Studio> open = new ConcurrentHashMap<>();
@@ -153,7 +161,7 @@ final class PaintApi implements HttpHandler {
         }
         heard.put(which, clock.instant());
         // Read before the picture is held, so that a slow request can't hold up the others.
-        byte[] body = body(exchange, route.equals("open") ? PictureFile.MOST_BYTES : MOST_TEXT);
+        byte[] body = body(exchange, route.equals("open") || route.equals("paste") ? PictureFile.MOST_BYTES : MOST_TEXT);
         if (route.equals("file")) {
             PictureFile.Kind kind = kind(query.replaceAll(".*kind=([A-Z]+).*", "$1"));
             byte[] file;
@@ -163,7 +171,15 @@ final class PaintApi implements HttpHandler {
             bytes(exchange, 200, kind.type(), file);
             return;
         }
-        Map<?, ?> asked = route.equals("open") ? Map.of() : json(body);
+        if (route.equals("copied")) {
+            PictureFile.Opened copied;
+            synchronized (studio) {
+                copied = Clip.picture(studio.copied());
+            }
+            bytes(exchange, 200, PictureFile.Kind.PNG.type(), PictureFile.bytes(copied.picture(), 0, PictureFile.Kind.PNG));
+            return;
+        }
+        Map<?, ?> asked = route.equals("open") || route.equals("paste") ? Map.of() : json(body);
         Map<String, Object> state;
         Area area;
         int[] pixels;
@@ -174,6 +190,10 @@ final class PaintApi implements HttpHandler {
                 studio.open(opened);
                 notice = opened.notice();
                 area = studio.all();
+            } else if (route.equals("paste")) {
+                PictureFile.Opened opened = PictureFile.open(body);
+                notice = opened.pasteNotice();
+                area = paste(studio, opened.image(), query);
             } else {
                 area = act(studio, route, asked);
                 if (route.equals("saved")) {
@@ -181,9 +201,32 @@ final class PaintApi implements HttpHandler {
                 }
             }
             state = state(studio, which, area, notice);
+            if (route.equals("pick")) {
+                int colour = studio.colourAt(number(asked, "x"), number(asked, "y"));
+                state.put("picked", Map.of("colour", colour, "words", Colours.picked(colour)));
+            }
             pixels = studio.pixels(area);
         }
         picture(exchange, state, pixels);
+    }
+
+    private static Area paste(Studio studio, BufferedImage image, String query) throws Refused, PaintException {
+        double x = 0;
+        double y = 0;
+        for (Matcher place = PLACE.matcher(query); place.find();) {
+            double at = Double.parseDouble(place.group(2));
+            if (place.group(1).equals("x")) {
+                x = at;
+            } else {
+                y = at;
+            }
+        }
+        boolean grow = query.contains("grow=yes");
+        String question = studio.tooLarge(image);
+        if (!question.isEmpty() && !grow && !query.contains("grow=no")) {
+            throw new Refused(409, question);
+        }
+        return studio.paste(image, x, y, grow);
     }
 
     private void start(HttpExchange exchange) throws IOException, Refused {
@@ -226,6 +269,9 @@ final class PaintApi implements HttpHandler {
             case "crop" -> studio.crop();
             case "scale" -> studio.scale(whole(asked, "width"), whole(asked, "height"));
             case "clear" -> studio.clear();
+            case "cut" -> studio.cut();
+            case "turn" -> studio.turn(one(Turn.values(), asked, "how"), one(Turn.What.values(), asked, "what"));
+            case "pick" -> Area.NONE;
             case "write" -> studio.write(new Words(text(asked, "words"), text(asked, "font"), whole(asked, "size"),
                     Boolean.TRUE.equals(asked.get("bold")), Boolean.TRUE.equals(asked.get("italic"))), whole(asked, "colour"),
                     number(asked, "x"), number(asked, "y"));
@@ -251,6 +297,11 @@ final class PaintApi implements HttpHandler {
             }
             default -> throw new Refused(404, "There's nothing at " + route + ".");
         };
+    }
+
+    private static <E extends Enum<E>> E one(E[] all, Map<?, ?> asked, String key) throws Refused {
+        return Arrays.stream(all).filter(each -> each.name().equals(asked.get(key))).findFirst()
+                .orElseThrow(() -> new Refused(400, "The request has no such " + key + "."));
     }
 
     private static Brush brush(Map<?, ?> asked) throws Refused {
@@ -317,9 +368,11 @@ final class PaintApi implements HttpHandler {
         info.put("about", DPaintInfo.about());
         info.put("tools", Arrays.stream(Tool.values()).map(tool -> Map.of("id", tool.name(), "label", tool.label(),
                 "hint", tool.hint(), "glyph", tool.glyph(), "thickness", tool.hasThickness(), "fills", tool.canBeFilled(),
-                "matches", tool.canMatch(), "moves", tool.canMove())).toList());
+                "matches", tool.canMatch(), "moves", tool.canMove(), "picks", tool.canPick())).toList());
         info.put("filters", Arrays.stream(Filters.Kind.values()).map(kind -> Map.of("id", kind.name(), "label", kind.label(),
                 "least", kind.least(), "most", kind.most())).toList());
+        info.put("turns", Arrays.stream(Turn.values()).map(turn -> Map.of("id", turn.name(), "label", turn.label())).toList());
+        info.put("turned", Arrays.stream(Turn.What.values()).map(what -> Map.of("id", what.name(), "label", what.label())).toList());
         info.put("colours", Colours.ALL.stream().map(Colours::hex).toList());
         info.put("thickest", Brush.THICKEST);
         info.put("zooms", Zoom.STEPS);

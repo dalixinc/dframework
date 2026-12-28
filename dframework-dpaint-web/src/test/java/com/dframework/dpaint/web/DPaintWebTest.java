@@ -190,6 +190,43 @@ class DPaintWebTest {
     }
 
     @Test
+    void copiesPastesTurnsAndPicks() throws Exception {
+        String id = "?id=" + shown("start", Map.of()).id();
+        shown("new" + id, Map.of("width", 60, "height", 40));
+        shown("press" + id, press("RECTANGLE", 0xFF0000, 10, 10));
+        shown("drag" + id, Map.of("places", List.of(29, 19)));
+        shown("release" + id, Map.of());
+        assertThat(shown("pick" + id, Map.of("x", 15, "y", 15)).state().get("picked"))
+                .isEqualTo(Map.of("colour", 0xFF0000L, "words", "Picked #FF0000"));
+        shown("press" + id, press("SELECT", 0, 10, 10));
+        shown("drag" + id, Map.of("places", List.of(29, 19)));
+        shown("release" + id, Map.of());
+        byte[] part = post("copied" + id, new byte[0]).body();
+        assertThat(PictureFile.open(part).image().getWidth()).isEqualTo(20);
+        shown("cut" + id, Map.of());
+        assertThat(shown("pick" + id, Map.of("x", 15, "y", 15)).state().get("picked").toString()).contains("#FFFFFF");
+        Shown pasted = shown("paste" + id + "&x=40.50&y=30.00", part);
+        assertThat((List<?>) pasted.state().get("layers")).hasSize(2);
+        assertThat(pasted.state().get("selection")).isEqualTo(true);
+        assertThat(pasted.state().get("marked")).isEqualTo(Map.of("x", 30L, "y", 25L, "width", 20L, "height", 10L));
+        assertThat(shown("turn" + id, Map.of("how", "RIGHT", "what", "PART")).state().get("marked"))
+                .isEqualTo(Map.of("x", 35L, "y", 20L, "width", 10L, "height", 20L));
+        assertThat(shown("turn" + id, Map.of("how", "LEFT", "what", "PICTURE")).number("width")).isEqualTo(40);
+        assertThat(problem("turn" + id, "{\"how\":\"UP\"}".getBytes(StandardCharsets.UTF_8), 400)).contains("how");
+    }
+
+    @Test
+    void asksBeforePastingSomethingLarger() throws Exception {
+        String id = "?id=" + shown("start", Map.of()).id();
+        byte[] large = post("copied" + id, new byte[0]).body();
+        shown("new" + id, Map.of("width", 60, "height", 40));
+        assertThat(problem("paste" + id + "&x=1&y=1", large, 409)).contains("800 \u00d7 600 pixels");
+        assertThat(shown("paste" + id + "&x=1&y=1&grow=no", large).number("width")).isEqualTo(60);
+        assertThat(shown("paste" + id + "&x=1&y=1&grow=yes", large).number("width")).isEqualTo(800);
+        assertThat(problem("paste" + id + "&x=1&y=1", "words".getBytes(StandardCharsets.UTF_8), 422)).contains("isn't a PNG");
+    }
+
+    @Test
     void keepsAnAnimatedGifAnimated() throws Exception {
         List<BufferedImage> pictures = new ArrayList<>();
         for (int colour : new int[] {0xFF0000, 0x00FF00, 0x0000FF}) {
