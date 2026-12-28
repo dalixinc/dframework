@@ -1,6 +1,5 @@
 package com.dframework.dpaint.swing;
 
-import com.dframework.dpaint.Tool;
 import java.awt.BasicStroke;
 import java.awt.Component;
 import java.awt.Graphics;
@@ -9,15 +8,15 @@ import java.awt.RenderingHints;
 import java.awt.geom.Path2D;
 import javax.swing.Icon;
 
-/** A tool's picture, in the colour of the words beside it. */
+/** A tool's picture, such as {@link com.dframework.dpaint.Tool#glyph}, in the colour of the words beside it. */
 final class GlyphIcon implements Icon {
 
     private static final int SIZE = 20;
 
     private final Path2D path = new Path2D.Double();
 
-    GlyphIcon(Tool tool) {
-        String[] parts = tool.glyph().split(" ");
+    GlyphIcon(String glyph) {
+        String[] parts = glyph.split(" ");
         for (int i = 0; i < parts.length;) {
             char what = parts[i].charAt(0);
             if (what == 'Z') {
@@ -34,7 +33,7 @@ final class GlyphIcon implements Icon {
                 case 'M' -> path.moveTo(n[0], n[1]);
                 case 'L' -> path.lineTo(n[0], n[1]);
                 case 'C' -> path.curveTo(n[0], n[1], n[2], n[3], n[4], n[5]);
-                default -> throw new IllegalArgumentException(tool + ": " + what);
+                default -> throw new IllegalArgumentException(glyph + ": " + what);
             }
         }
     }

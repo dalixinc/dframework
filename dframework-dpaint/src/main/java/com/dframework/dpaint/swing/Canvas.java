@@ -11,6 +11,7 @@ import java.awt.Point;
 import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.TexturePaint;
+import java.awt.geom.Path2D;
 import java.awt.image.BufferedImage;
 import javax.swing.JPanel;
 import javax.swing.UIManager;
@@ -118,10 +119,7 @@ final class Canvas extends JPanel {
                 draw(inside, seen);
                 inside.dispose();
             }
-            Area marked = studio.marked();
-            if (!marked.isEmpty()) {
-                mark(g, whole, marked);
-            }
+            mark(g, whole);
         } finally {
             g.dispose();
         }
@@ -144,21 +142,38 @@ final class Canvas extends JPanel {
     }
 
     /** Draws a line round what's marked. For a crop, it darkens what would be taken away. */
-    private void mark(Graphics2D g, Rectangle whole, Area marked) {
+    private void mark(Graphics2D g, Rectangle whole) {
+        Area marked = studio.marked();
+        if (!marked.isEmpty() && !studio.isSelection()) {
+            darken(g, whole, marked);
+        }
+        Path2D lines = new Path2D.Double();
+        for (double[] line : studio.outlines()) {
+            for (int i = 0; i < line.length; i += 2) {
+                Point at = onScreen(line[i], line[i + 1]);
+                if (i == 0) {
+                    lines.moveTo(at.x, at.y);
+                } else {
+                    lines.lineTo(at.x, at.y);
+                }
+            }
+            lines.closePath();
+        }
+        g.setColor(Color.WHITE);
+        g.draw(lines);
+        g.setColor(Color.BLACK);
+        g.setStroke(new BasicStroke(1, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER, 1, new float[] {4, 4}, 0));
+        g.draw(lines);
+    }
+
+    private void darken(Graphics2D g, Rectangle whole, Area marked) {
         Point from = onScreen(marked.x(), marked.y());
         Point to = onScreen(marked.x() + marked.width(), marked.y() + marked.height());
         Rectangle keep = new Rectangle(from.x, from.y, to.x - from.x, to.y - from.y);
         java.awt.geom.Area rest = new java.awt.geom.Area(whole);
         rest.subtract(new java.awt.geom.Area(keep));
-        if (!studio.isSelection()) {
-            g.setColor(new Color(0, 0, 0, 90));
-            g.fill(rest);
-        }
-        g.setColor(Color.WHITE);
-        g.drawRect(keep.x, keep.y, keep.width - 1, keep.height - 1);
-        g.setColor(Color.BLACK);
-        g.setStroke(new BasicStroke(1, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER, 1, new float[] {4, 4}, 0));
-        g.drawRect(keep.x, keep.y, keep.width - 1, keep.height - 1);
+        g.setColor(new Color(0, 0, 0, 90));
+        g.fill(rest);
     }
 
     private static Color line() {

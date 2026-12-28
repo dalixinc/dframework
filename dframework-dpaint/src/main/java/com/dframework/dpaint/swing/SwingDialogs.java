@@ -2,6 +2,7 @@ package com.dframework.dpaint.swing;
 
 import com.dframework.dpaint.Document;
 import com.dframework.dpaint.Filters;
+import com.dframework.dpaint.Gradient;
 import com.dframework.dpaint.NewSize;
 import com.dframework.dpaint.PictureFile.Kind;
 import com.dframework.dpaint.PictureFile;
@@ -160,6 +161,13 @@ final class SwingDialogs implements Dialogs {
         dialog.setVisible(true);
         dialog.dispose();
         return Integer.valueOf(JOptionPane.OK_OPTION).equals(pane.getValue()) ? form.words() : null;
+    }
+
+    @Override
+    public Gradient gradient(Gradient last, boolean part) {
+        GradientForm form = new GradientForm(last, part, this::colour);
+        return JOptionPane.showConfirmDialog(owner.get(), form, "Gradient", JOptionPane.OK_CANCEL_OPTION,
+                JOptionPane.PLAIN_MESSAGE) == JOptionPane.OK_OPTION ? form.gradient() : null;
     }
 
     @Override

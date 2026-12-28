@@ -6,6 +6,7 @@ import com.dframework.dpaint.Clip;
 import com.dframework.dpaint.Colours;
 import com.dframework.dpaint.Document;
 import com.dframework.dpaint.Filters;
+import com.dframework.dpaint.Gradient;
 import com.dframework.dpaint.NewSize;
 import com.dframework.dpaint.PaintException;
 import com.dframework.dpaint.PictureFile.Opened;
@@ -26,6 +27,7 @@ import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.IntConsumer;
 import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.geometry.Insets;
@@ -39,6 +41,7 @@ import javafx.scene.input.DragEvent;
 import javafx.scene.input.TransferMode;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonBase;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ColorPicker;
 import javafx.scene.control.ContentDisplay;
@@ -58,6 +61,8 @@ import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.ColumnConstraints;
+import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
@@ -95,6 +100,11 @@ final class FxPaintView extends BorderPane {
     final Spinner<Integer> thickness = new Spinner<>(1, Brush.THICKEST, Brush.FIRST.thickness());
     final CheckBox filled = new CheckBox("Filled in");
     final CheckBox matching = new CheckBox("Similar colours only");
+    final Slider strength = new Slider(Brush.FAINTEST, 100, Brush.FIRST.strength());
+    final Slider tolerance = new Slider(0, 100, Brush.FIRST.tolerance());
+    private final Label strengthIs = new Label();
+    private final Label toleranceIs = new Label();
+    final Button gradient = new Button("Gradient");
     final ColorPicker colour = new ColorPicker(Color.BLACK);
     final Button undo = known("Undo", "undo", "Undo the last change (Ctrl+Z)", this::undo);
     final Button redo = known("Redo", "redo", "Make it again (Ctrl+Y)", this::redo);
@@ -117,6 +127,7 @@ final class FxPaintView extends BorderPane {
     /** Where words will go once the button is let go, or null. */
     private double[] wordsAt;
     private Words lastWords = Words.FIRST;
+    private Gradient lastGradient = new Gradient(0, Studio.PAPER, false, Gradient.Where.LAYER);
 
     FxPaintView(Document document, Dialogs dialogs, Clip clip) {
         this.document = document;
@@ -163,7 +174,8 @@ final class FxPaintView extends BorderPane {
         List<Act> all = new ArrayList<>(List.of(new Act("New Picture", this::startNew), new Act("Open a Picture", this::open),
                 new Act("Save the Picture", this::save), new Act("Save the Picture As", this::saveAs),
                 new Act("Undo", this::undo), new Act("Redo", this::redo), new Act("Scale the Picture", this::scale),
-                new Act("Filters", this::filters), new Act("Add a Layer", () -> layers(studio::addLayer)),
+                new Act("Filters", this::filters), new Act("Gradient", this::gradient),
+                new Act("Add a Layer", () -> layers(studio::addLayer)),
                 new Act("Merge the Layer Down", () -> layers(studio::mergeDown)),
                 new Act("Add a Frame", this::addFrame), new Act("Copy the Frame", this::copyFrame),
                 new Act("Delete the Frame", this::removeFrame), new Act("Speed and Repeats", this::timing),
@@ -256,9 +268,9 @@ final class FxPaintView extends BorderPane {
     }
 
     /** A tool's picture, in the colour of the words beside it. */
-    private static Node glyph(Tool tool, ToggleButton on) {
+    private static Node glyph(String glyph, ButtonBase on) {
         SVGPath path = new SVGPath();
-        path.setContent(tool.glyph());
+        path.setContent(glyph);
         path.setFill(null);
         path.strokeProperty().bind(on.textFillProperty());
         path.setStrokeWidth(1.4);
@@ -270,23 +282,23 @@ final class FxPaintView extends BorderPane {
 
     private Node left() {
         ToggleGroup group = new ToggleGroup();
-        TilePane choices = new TilePane(2, 2);
-        choices.setPrefColumns(2);
-        choices.setPrefTileWidth(96);
+        GridPane choices = new GridPane(2, 2);   // two columns, even when a scroll bar takes some of the room
+        ColumnConstraints half = new ColumnConstraints();
+        half.setPercentWidth(50);
+        choices.getColumnConstraints().addAll(half, half);
         for (Tool tool : Tool.values()) {
             ToggleButton button = new ToggleButton(tool.label());
-            button.setGraphic(glyph(tool, button));
-            button.setTooltip(new Tooltip(tool.hint()));
-            button.setAlignment(Pos.CENTER_LEFT);
-            button.setMaxWidth(Double.MAX_VALUE);
-            button.setPadding(new Insets(3, 2, 3, 4));
-            button.setGraphicTextGap(3);
+            compact(button, tool.glyph(), tool.hint());
             button.setToggleGroup(group);
             button.setSelected(tool == brush.tool());
             button.setOnAction(e -> choose(tool));   // which chooses it again if clicking it unchose it
-            choices.getChildren().add(button);
+            choices.add(button, tools.size() % 2, tools.size() / 2);
             tools.put(tool, button);
         }
+
+        compact(gradient, Gradient.GLYPH, Gradient.HINT);
+        gradient.setOnAction(e -> gradient());
+        choices.add(gradient, tools.size() % 2, tools.size() / 2);
 
         slider.setAccessibleText("Thickness");
         slider.setBlockIncrement(1);
@@ -304,7 +316,7 @@ final class FxPaintView extends BorderPane {
         HBox thick = new HBox(4, slider, thickness);
         thick.setAlignment(Pos.CENTER_LEFT);
         HBox.setHgrow(slider, Priority.ALWAYS);
-        filled.setTooltip(new Tooltip("Fill in rectangles and ellipses"));
+        filled.setTooltip(new Tooltip("Fill in rectangles, rounded or not, and ellipses"));
         filled.setOnAction(e -> brush = brush.withFilled(filled.isSelected()));
         matching.setSelected(brush.matching());
         matching.setTooltip(new Tooltip("Recolour only what's like the colour where you start"));
@@ -314,11 +326,16 @@ final class FxPaintView extends BorderPane {
         colour.setTooltip(new Tooltip("The chosen colour. Click for any other"));
         colour.setMaxWidth(Double.MAX_VALUE);
         colour.setOnAction(e -> colour(rgb(colour.getValue())));
-        TilePane palette = new TilePane(8, 2);   // which leaves no room for a seventh
+        TilePane palette = new TilePane(6, 2);   // which leaves no room for a seventh
         palette.setPrefColumns(Colours.ROW);
         Colours.ALL.forEach(each -> palette.getChildren().add(swatch(each)));
 
-        VBox column = new VBox(5, choices, new Label("Thickness"), thick, filled, matching, new Label("Colour"), colour, palette);
+        VBox column = new VBox(5, choices, new Label("Thickness"), thick, filled, matching,
+                amount(strengthIs, strength, "Strength", "How solid the paint is: less is more see-through",
+                        now -> brush = brush.withStrength(now)),
+                amount(toleranceIs, tolerance, "Tolerance", "How different a colour can be and still be selected",
+                        now -> brush = brush.withTolerance(now)),
+                new Label("Colour"), colour, palette);
         column.setPadding(new Insets(4, 6, 6, 6));
         ScrollPane left = new ScrollPane(column);
         left.setFitToWidth(true);
@@ -327,6 +344,32 @@ final class FxPaintView extends BorderPane {
         left.setMinWidth(208);
         left.setStyle("-fx-background-color: transparent; -fx-padding: 0;");
         return left;
+    }
+
+    private static void compact(ButtonBase button, String glyph, String hint) {
+        button.setGraphic(glyph(glyph, button));
+        button.setTooltip(new Tooltip(hint));
+        button.setAlignment(Pos.CENTER_LEFT);
+        button.setMaxWidth(Double.MAX_VALUE);
+        button.setPadding(new Insets(3, 2, 3, 4));
+        button.setGraphicTextGap(3);
+    }
+
+    /** A slider for a percentage, with its name and what it is now. */
+    private HBox amount(Label label, Slider slider, String name, String hint, IntConsumer changed) {
+        slider.setAccessibleText(name);
+        slider.setTooltip(new Tooltip(hint));
+        slider.setBlockIncrement(1);
+        slider.setPrefWidth(70);
+        slider.valueProperty().addListener((o, was, now) -> {
+            changed.accept((int) Math.round(now.doubleValue()));
+            refresh();
+        });
+        label.setMinWidth(Region.USE_PREF_SIZE);
+        HBox line = new HBox(4, label, slider);
+        line.setAlignment(Pos.CENTER_LEFT);
+        HBox.setHgrow(slider, Priority.ALWAYS);
+        return line;
     }
 
     private Button swatch(int rgb) {
@@ -359,7 +402,7 @@ final class FxPaintView extends BorderPane {
         return new VBox(frames, bottom);
     }
 
-    private static int rgb(Color chosen) {
+    static int rgb(Color chosen) {
         return (int) Math.round(chosen.getRed() * 255) << 16 | (int) Math.round(chosen.getGreen() * 255) << 8
                 | (int) Math.round(chosen.getBlue() * 255);
     }
@@ -485,6 +528,7 @@ final class FxPaintView extends BorderPane {
             if (drawing && e.getButton() == MouseButton.PRIMARY) {
                 drawing = false;
                 studio.release();
+                canvas.mark();
                 refresh();
                 if (wordsAt != null) {
                     write(wordsAt[0], wordsAt[1]);
@@ -552,6 +596,19 @@ final class FxPaintView extends BorderPane {
         if (!setting) {
             brush = brush.withThickness(pixels);
             refresh();
+        }
+    }
+
+    /** Fills the picture, the layer or the selected part with a blend of two colours. */
+    void gradient() {
+        frames.stop();
+        boolean part = studio.isSelection();
+        Gradient.Where where = part ? Gradient.Where.PART
+                : lastGradient.where() == Gradient.Where.PART ? Gradient.Where.LAYER : lastGradient.where();
+        Gradient chosen = dialogs.gradient(new Gradient(brush.colour(), lastGradient.to(), lastGradient.down(), where), part);
+        if (chosen != null) {
+            lastGradient = chosen;
+            change("Can't Fill It", () -> studio.blend(chosen));
         }
     }
 
@@ -925,8 +982,14 @@ final class FxPaintView extends BorderPane {
         filled.setDisable(!brush.tool().canBeFilled());
         matching.setVisible(brush.tool().canMatch());
         matching.setManaged(brush.tool().canMatch());
-        filled.setVisible(!brush.tool().canMatch());
-        filled.setManaged(!brush.tool().canMatch());
+        filled.setVisible(!brush.tool().canMatch() && !brush.tool().hasStrength() && !brush.tool().hasTolerance());
+        filled.setManaged(filled.isVisible());
+        strength.getParent().setVisible(brush.tool().hasStrength());
+        strength.getParent().setManaged(brush.tool().hasStrength());
+        strengthIs.setText("Strength " + brush.strength() + "%");
+        tolerance.getParent().setVisible(brush.tool().hasTolerance());
+        tolerance.getParent().setManaged(brush.tool().hasTolerance());
+        toleranceIs.setText("Tolerance " + brush.tolerance() + "%");
         colour.setValue(Color.web(Colours.hex(brush.colour())));
         undo.setDisable(!studio.canUndo());
         redo.setDisable(!studio.canRedo());

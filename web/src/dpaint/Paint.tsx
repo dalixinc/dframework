@@ -3,20 +3,19 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import { flatUrl } from '../core/icons';
-import { PaintError, type Brush, type Info, type PaintApi, type Shown, type State, type Timing, type Words } from './api';
+import { PaintError, type Brush, type Gradient, type Info, type PaintApi, type Shown, type State, type Timing, type Words } from './api';
 import { hasWords, NO_PICTURE, readPictures, writePicture } from './clipboard';
 import { best, canChoose, chooseToOpen, chooseWhereToSave, download, kindOf, named, write, type Handle } from './files';
-import { FiltersDialog, NameDialog, Question, SizeDialog, TimingDialog, WordsDialog } from './Dialogs';
+import { FiltersDialog, GradientDialog, hex, NameDialog, Question, SizeDialog, TimingDialog, WordsDialog } from './Dialogs';
 import { Frames, Layers } from './Layers';
 import { Menu } from './Menu';
 
 /** The icons are at the top of the site, a folder up from this page. */
 const UP = '../';
-const hex = (rgb: number) => `#${rgb.toString(16).padStart(6, '0')}`;
 
 export function Paint({ api, info, dark }: { api: PaintApi; info: Info; dark: boolean }) {
   const [state, setState] = useState<State | null>(null);
-  const [brush, setBrush] = useState<Brush>({ tool: info.tools[0].id, colour: 0, thickness: 3, filled: false, matching: true });
+  const [brush, setBrush] = useState<Brush>({ tool: info.tools[0].id, colour: 0, thickness: 3, filled: false, matching: true, strength: 100, tolerance: 15 });
   const [zoom, setZoom] = useState(100);
   const [name, setName] = useState('');
   const [place, setPlace] = useState('');
@@ -39,6 +38,7 @@ export function Paint({ api, info, dark }: { api: PaintApi; info: Info; dark: bo
   /** Where words will go once the button is let go. */
   const wordsAt = useRef<{ x: number; y: number } | null>(null);
   const lastWords = useRef<Words>({ words: '', font: 'SansSerif', size: 36, bold: false, italic: false });
+  const lastGradient = useRef<Gradient>({ from: 0, to: 0xffffff, down: false, where: 'LAYER' });
   /** What has been said about what a file loses, so that it isn't said each time it's saved. */
   const told = useRef('');
   /** Where the pointer has been since the last request went. Each stroke has its own, as an earlier one's may still be waiting. */
@@ -403,6 +403,25 @@ export function Paint({ api, info, dark }: { api: PaintApi; info: Info; dark: bo
     await act('keep', { every: every === true }, failed);
   };
 
+  /** Fills the picture, the layer or the selected part with a blend of two colours. */
+  const blend = async () => {
+    setPlaying(false);
+    const part = latest.current?.selection ?? false;
+    const last = lastGradient.current;
+    const where = part ? 'PART' : last.where === 'PART' ? 'LAYER' : last.where;
+    const chosen = await new Promise<Gradient | null>((done) => {
+      setDialog(<GradientDialog last={{ ...last, from: brush.colour, where }} wheres={info.gradient.wheres} part={part}
+        onDone={(gradient) => {
+          setDialog(null);
+          done(gradient);
+        }} />);
+    });
+    if (chosen) {
+      lastGradient.current = chosen;
+      await act('blend', chosen, say("Can't Fill It"));
+    }
+  };
+
   // ---- the pointer -------------------------------------------------------------------------
 
   const inPicture = (x: number, y: number): [number, number] => {
@@ -414,8 +433,16 @@ export function Paint({ api, info, dark }: { api: PaintApi; info: Info; dark: bo
   /** Whether this place is in the part that can be moved. */
   const holds = (x: number, y: number) => {
     const now = latest.current;
-    return !!now?.selection && x >= now.marked.x && y >= now.marked.y && x < now.marked.x + now.marked.width
-      && y < now.marked.y + now.marked.height;
+    let inside = false;
+    for (const line of now?.selection ? now.outlines : []) {   // each line it's inside of puts it in, or in a hole
+      for (let i = 0, last = line.length - 2; i < line.length; last = i, i += 2) {
+        if ((line[i + 1] > y) !== (line[last + 1] > y)
+          && x < line[i] + (line[last] - line[i]) * (y - line[i + 1]) / (line[last + 1] - line[i + 1])) {
+          inside = !inside;
+        }
+      }
+    }
+    return inside;
   };
   const down = (e: PointerEvent) => {
     if (e.button !== 0 || drawing.current || !id.current) {
@@ -641,6 +668,11 @@ export function Paint({ api, info, dark }: { api: PaintApi; info: Info; dark: bo
       <img src={UP + flatUrl(icon, dark)} width={16} height={16} alt="" />{words}
     </button>
   );
+  const amount = (name: string, hint: string, key: 'strength' | 'tolerance', least: number) => (
+    <label className="paint-filled paint-amount" title={hint}>{name} {brush[key]}%
+      <input type="range" min={least} max={100} value={brush[key]} aria-label={name} onChange={(e) => choose({ [key]: Number(e.target.value) })} />
+    </label>
+  );
   const marked = state && state.marked.width > 0 && state.marked.height > 0 ? state.marked : null;
   const size = (width: number, height: number) => `${width} × ${height} pixels`;
   const scaled = (side: number) => side * zoom / 100;
@@ -690,6 +722,10 @@ export function Paint({ api, info, dark }: { api: PaintApi; info: Info; dark: bo
               <span>{each.label}</span>
             </label>
           ))}
+          <button type="button" className="paint-tool" title={info.gradient.hint} aria-label="Gradient" disabled={!state} onClick={() => void blend()}>
+            <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d={info.gradient.glyph} /></svg>
+            <span>Gradient</span>
+          </button>
         </div>
         <div className="paint-how">
           <label className="paint-thick">Thickness
@@ -706,7 +742,8 @@ export function Paint({ api, info, dark }: { api: PaintApi; info: Info; dark: bo
             <label className="paint-filled" title="Recolour only what's like the colour where you start">
               <input type="checkbox" checked={brush.matching} onChange={(e) => choose({ matching: e.target.checked })} /> Similar colours only
             </label>
-          ) : (
+          ) : tool.strength ? amount('Strength', 'How solid the paint is: less is more see-through', 'strength', info.faintest)
+            : tool.tolerance ? amount('Tolerance', 'How different a colour can be and still be selected', 'tolerance', 0) : (
             <label className="paint-filled">
               <input type="checkbox" checked={brush.filled} disabled={!tool.fills}
                 onChange={(e) => choose({ filled: e.target.checked })} /> Filled in
@@ -739,8 +776,15 @@ export function Paint({ api, info, dark }: { api: PaintApi; info: Info; dark: bo
                 void act('cancel');
               }
             }} />
-          {marked && (
-            <div className={state?.selection ? 'paint-marked paint-selected' : 'paint-marked'} style={{
+          {state && state.outlines.length > 0 && (state.selection || !marked) && (
+            <svg className="paint-outline" viewBox={`0 0 ${state.width} ${state.height}`} preserveAspectRatio="none" aria-hidden="true">
+              {['paint-light', 'paint-dark'].map((each) => (
+                <path key={each} className={each} d={state.outlines.map((line) => `M${line.join(' ')}Z`).join('')} />
+              ))}
+            </svg>
+          )}
+          {marked && !state?.selection && (
+            <div className="paint-marked" style={{
               left: scaled(marked.x), top: scaled(marked.y), width: scaled(marked.width), height: scaled(marked.height),
             }} />
           )}

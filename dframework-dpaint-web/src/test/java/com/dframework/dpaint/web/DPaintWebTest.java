@@ -115,7 +115,8 @@ class DPaintWebTest {
     }
 
     private static Map<String, ?> press(String tool, int colour, double x, double y) {
-        return Map.of("tool", tool, "colour", colour, "thickness", 4, "filled", true, "x", x, "y", y);
+        return Map.of("tool", tool, "colour", colour, "thickness", 4, "filled", true, "x", x, "y", y,
+                "strength", 100, "tolerance", 5);
     }
 
     @Test
@@ -247,6 +248,26 @@ class DPaintWebTest {
         HttpResponse<byte[]> gif = post("file" + id + "&kind=GIF", new byte[0]);
         assertThat(gif.headers().firstValue("Content-Type")).contains("image/gif");
         assertThat(shown("open" + id, gif.body()).number("frames")).isEqualTo(3);
+    }
+
+    @Test
+    void selectsByColourAndFillsWithAGradient() throws Exception {
+        String id = "?id=" + shown("start", Map.of()).id();
+        shown("new" + id, Map.of("width", 40, "height", 30));
+        shown("press" + id, press("RECTANGLE", 0xFF0000, 5, 5));
+        shown("drag" + id, Map.of("places", List.of(14.5, 14.5)));
+        shown("release" + id, Map.of());
+        Shown marked = shown("press" + id, press("WAND", 0, 8, 8));
+        assertThat(marked.state().get("selection")).isEqualTo(true);
+        assertThat(marked.state().get("outlines")).asInstanceOf(org.assertj.core.api.InstanceOfAssertFactories.LIST).hasSize(1)
+                .first().asString().startsWith("[5").contains("15");
+        shown("release" + id, Map.of());
+        Shown blended = shown("blend" + id, Map.of("from", 0, "to", 0xFFFFFF, "down", false, "where", "PART"));
+        assertThat(blended.number("width")).isEqualTo(40);
+        assertThat(blended.pixels()).startsWith(0, 0, 0, 255);
+        shown("cancel" + id, Map.of());
+        assertThat(problem("blend" + id, "{\"from\":0,\"to\":1,\"where\":\"PART\"}".getBytes(StandardCharsets.UTF_8), 422))
+                .contains("Select a part first");
     }
 
     @Test

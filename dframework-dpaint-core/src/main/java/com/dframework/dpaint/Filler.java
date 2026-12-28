@@ -3,11 +3,11 @@ package com.dframework.dpaint;
 import java.util.ArrayDeque;
 import java.util.BitSet;
 
-/** Fills an area of one colour. */
+/** Finds an area of one colour, and can fill it. */
 final class Filler {
 
     /** How far each of red, green, blue and alpha can be from the colour and still count as it: a JPEG blurs a little. */
-    private static final int NEAR = 10;
+    static final int NEAR = 10;
     /** How far off a straight mix of two colours a soft edge can be, squared. */
     private static final int OFF = 1200;
 
@@ -15,15 +15,17 @@ final class Filler {
     private final int width;
     private final int height;
     private final int from;
+    private final int near;
     private final BitSet inside = new BitSet();
     private Area area = Area.NONE;
 
-    /** Finds the area that this pixel is in. */
-    Filler(int[] pixels, int width, int height, int x, int y) {
+    /** Finds the area that this pixel is in, of colours this near to its own. */
+    Filler(int[] pixels, int width, int height, int x, int y, int near) {
         this.pixels = pixels;
         this.width = width;
         this.height = height;
         this.from = pixels[y * width + x];
+        this.near = near;
         find(x, y);
     }
 
@@ -36,8 +38,8 @@ final class Filler {
                 && near(pixel >> 8 & 0xFF, from >> 8 & 0xFF) && near(pixel & 0xFF, from & 0xFF);
     }
 
-    private static boolean near(int one, int other) {
-        return Math.abs(one - other) <= NEAR;
+    private boolean near(int one, int other) {
+        return Math.abs(one - other) <= near;
     }
 
     /** Row by row: fills as far as it goes each way, then looks above and below for where to go on from. */
@@ -86,6 +88,11 @@ final class Filler {
             }
             was = free;
         }
+    }
+
+    /** The area itself: each pixel in it, counting along the rows. */
+    BitSet inside() {
+        return inside;
     }
 
     /** Everything that filling can change: the area, and the soft edge around it. */

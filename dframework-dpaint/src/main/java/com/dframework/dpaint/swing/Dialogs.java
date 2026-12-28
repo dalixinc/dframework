@@ -2,6 +2,7 @@ package com.dframework.dpaint.swing;
 
 import com.dframework.dpaint.Document;
 import com.dframework.dpaint.Filters;
+import com.dframework.dpaint.Gradient;
 import com.dframework.dpaint.NewSize;
 import com.dframework.dpaint.Timing;
 import com.dframework.dpaint.Words;
@@ -39,6 +40,9 @@ interface Dialogs {
 
     /** Words to put on the picture, starting with how the last ones looked, or {@code null}. */
     Words words(Words last);
+
+    /** Two colours, which way they blend, and what they fill, or {@code null}. {@code part} is whether a part is selected. */
+    Gradient gradient(Gradient last, boolean part);
 
     /** Any other colour, or {@code null}. */
     Integer colour(int now);

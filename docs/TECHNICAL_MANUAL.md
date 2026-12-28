@@ -379,7 +379,7 @@ graph LR
 | `dframework-dvisualiser` | DVisualiser for Swing (`com.dframework.dvisualiser.swing`, on the class path): `EquationsCartridge`, `EquationsView`, `FourierCartridge`, `FourierView` and `DVisualiserApp`, which starts it |
 | `dframework-dvisualiser-fx` | DVisualiser for JavaFX (`com.dframework.dvisualiser.fx`, on the class path): the same, started by `DVisualiserFx` |
 | `dframework-dvisualiser-web` | DVisualiser for the web (`com.dframework.dvisualiser.web`, on the class path): `DVisualiserWeb`, a server for this computer only, and `GraphApi`, which answers `/dvisualiser-api/`. Its browser side is `web/src/dvisualiser/` |
-| `dframework-dpaint-core` | DPaint's engine, a JPMS module (`com.dframework.dpaint`) with no Swing or JavaFX: `Studio` (the picture, and all that's done to it), `Picture` and `Layer` (what it's made of), `PictureFile`, `Gif` and `OpenRaster` (opening and saving), `Filters`, `Words`, `Document` (the picture and its file, for the desktops), `Clip`, `Recent`, `Timing`, `Player`, `Turn`, `Tool`, `Brush`, `Colours`, `NewSize` and `Zoom`, and its App Deck |
+| `dframework-dpaint-core` | DPaint's engine, a JPMS module (`com.dframework.dpaint`) with no Swing or JavaFX: `Studio` (the picture, and all that's done to it), `Picture` and `Layer` (what it's made of), `PictureFile`, `Gif` and `OpenRaster` (opening and saving), `Filters`, `Words`, `Document` (the picture and its file, for the desktops), `Clip`, `Recent`, `Gradient`, `Timing`, `Player`, `Turn`, `Tool`, `Brush`, `Colours`, `NewSize` and `Zoom`, and its App Deck |
 | `dframework-dpaint` | DPaint for Swing (`com.dframework.dpaint.swing`, on the class path): `PaintCartridge`, `PaintView`, and `DPaintApp`, which starts it |
 | `dframework-dpaint-fx` | DPaint for JavaFX (`com.dframework.dpaint.fx`, on the class path): the same, started by `DPaintFx` |
 | `dframework-dpaint-web` | DPaint for the web (`com.dframework.dpaint.web`, on the class path): `DPaintWeb`, a server for this computer only, and `PaintApi`, which answers `/dpaint-api/`. Its browser side is `web/src/dpaint/` |
@@ -4550,6 +4550,12 @@ stroke comes out the same in all three versions.
   rules.
 - **Undo** keeps those squares for a stroke, and otherwise the `Picture` as it was. `Picture`s share
   the layers that haven't changed.
+- **Selections.** What's marked is a rectangle, and a `Mask` of the pixels in it if it isn't all of them. The
+  lasso fills its line to make one, and the wand uses `Filler`, which **Fill** uses too. `Studio.outlines` traces
+  the lines round it for the screens, with 5000 corners at most, as a photo can have far more.
+- **Brushes.** `Tiles.cover` keeps how much a stroke covers each pixel, so a soft or see-through stroke is even
+  where it crosses itself. The spray's dots are spaced by how far the pointer goes, not by how fast.
+- **`Gradient`** is two colours, a direction, and what it fills: `Studio.blend`.
 - **Moving.** A selected part, or words just written, floats over the layer until something else is
   done, so however often it's dragged it's one step to undo.
 - **Pasting** adds a layer with the picture floating over it, so moving it straight away is part of the
@@ -4613,8 +4619,8 @@ stroke comes out the same in all three versions.
 
 ## 7. Testing strategy
 
-**1800 tests**, all run by `./gradlew build`, at home and on GitHub.
-DFramework Web has 324 more of its own, run by `npm test` in `web/` with
+**1818 tests**, all run by `./gradlew build`, at home and on GitHub.
+DFramework Web has 326 more of its own, run by `npm test` in `web/` with
 Vitest and jsdom.
 
 ### Checks on GitHub

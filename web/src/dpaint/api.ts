@@ -17,6 +17,8 @@ export interface State {
   marked: Area;
   /** Whether it can be moved. Otherwise it's for a crop. */
   selection: boolean;
+  /** Closed lines round what's marked, or along the lasso so far: x, y, x, y, in the picture's pixels. */
+  outlines: number[][];
   /** The bottom layer is first. */
   layers: Layer[];
   /** The layer that's drawn on. */
@@ -42,7 +44,7 @@ export interface State {
 /** The state, and the area's pixels: red, green, blue and alpha, row by row. */
 export interface Shown { state: State; pixels: Uint8ClampedArray<ArrayBuffer> }
 
-export interface Tool { id: string; label: string; hint: string; glyph: string; thickness: boolean; fills: boolean; matches: boolean; moves: boolean; picks: boolean }
+export interface Tool { id: string; label: string; hint: string; glyph: string; thickness: boolean; strength: boolean; tolerance: boolean; fills: boolean; matches: boolean; moves: boolean; picks: boolean }
 
 export interface Filter { id: string; label: string; least: number; most: number }
 
@@ -54,6 +56,9 @@ export interface Info {
   version: string;
   about: string;
   tools: Tool[];
+  gradient: { glyph: string; hint: string; wheres: Choice[] };
+  /** The most see-through paint, as a percentage. */
+  faintest: number;
   colours: string[];
   filters: Filter[];
   /** Ways to turn something. */
@@ -64,7 +69,10 @@ export interface Info {
   zooms: number[];
 }
 
-export interface Brush { tool: string; colour: number; thickness: number; filled: boolean; matching: boolean }
+export interface Brush { tool: string; colour: number; thickness: number; filled: boolean; matching: boolean; strength: number; tolerance: number }
+
+/** A blend of two colours. Where is one of the info's wheres. See Gradient.java. */
+export interface Gradient { from: number; to: number; down: boolean; where: string }
 
 export interface Words { words: string; font: string; size: number; bold: boolean; italic: boolean }
 

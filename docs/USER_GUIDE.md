@@ -5177,21 +5177,48 @@ Choose what to draw with on the left, then press and drag on the picture:
 | Choose | To |
 |---|---|
 | **Pencil** | Draw freehand |
+| **Soft brush** | Draw freehand, with [edges that fade](#soft-brush-and-spray) |
+| **Spray** | Scatter dots of paint |
 | **Eraser** | Rub out: back to white on the background, and to see-through on a layer you added |
 | **Line** | Draw a straight line |
-| **Rectangle**, **Ellipse** | Draw its outline, or tick **Filled in** for a solid one |
+| **Arrow** | Draw an arrow, from its tail to its point |
+| **Rectangle**, **Rounded**, **Ellipse** | Draw its outline, or tick **Filled in** for a solid one |
 | **Fill** | Click an area of one colour to fill it with the chosen colour |
 | **Picker** | Click the picture to [draw with a colour](#picking-a-colour) that's already there |
 | **Text** | Click where the [words](#text) go |
 | **Recolour** | Paint a [new colour](#recolouring) over an old one, keeping its light and shade |
-| **Select** | Mark a part, to [move or delete](#moving-a-part) it |
+| **Select** | Mark a rectangle, to [move or delete](#moving-a-part) it |
+| **Lasso** | [Draw round something](#lasso-and-wand) to select it |
+| **Wand** | Click a colour to [select the area of it](#lasso-and-wand) |
 | **Crop** | Mark the part to keep |
+| **Gradient** | Fill with a [blend of two colours](#gradient) |
 
-**Thickness** is for the pencil, the eraser, the lines and recolouring, from 1 to 100 pixels.
+**Rounded** is a rectangle with rounded corners. An arrow's head grows with its thickness.
+
+**Thickness** is for everything you draw with, from 1 to 100 pixels.
 The chosen colour is shown under **Colour**. Click one of the 24 below it, or choose
 any other: **Other…** in Swing, or the colour itself in JavaFX and the browser.
 
 <kbd>Esc</kbd> stops a line or shape while you're still drawing it.
+
+### Soft brush and spray
+
+The **Soft brush** is solid in the middle and fades to nothing at its edges, so make it thicker than you
+would a pencil. The **Spray** scatters dots about four times as wide as its thickness. Go over a place again
+for more of them.
+
+Both have a **Strength**. 100% is solid paint, and less is more see-through, down to a faint 5%.
+One stroke is even, however often it crosses itself, and another stroke adds to it.
+
+### Gradient
+
+Press **Gradient** for a blend of two colours. It starts from the chosen colour, and you can change both.
+It goes **Across**, from left to right, or **Down**, from top to bottom. It fills one of these:
+
+- **The whole picture**: a new layer on top of the others, so what's below is still there. Move it down,
+  or make it fainter, in the [list of layers](#layers).
+- **This layer**: the layer you're on, from edge to edge.
+- **The selected part**: what you've marked with **Select**, **Lasso** or **Wand**.
 
 ### Picking a colour
 
@@ -5213,6 +5240,17 @@ Choose **Select** and drag a rectangle round the part. Then drag inside it to mo
 you like, or press <kbd>Delete</kbd> to clear it. White is left behind on the background,
 and nothing on a layer you added. Click outside it, or press <kbd>Esc</kbd>, when you're done.
 **Crop to it** works on a selected part too.
+
+### Lasso and wand
+
+**Lasso** and **Wand** select a part that isn't a rectangle. You can do the same with it: move, delete,
+copy, cut, rotate, flip, filter or fill it. Only what's inside the dashed line changes.
+
+- **Lasso**: press, and draw round it. Let go, and the line joins up with its start.
+- **Wand**: click a colour, and the area of that colour is selected, as far as it goes without a break.
+  **Tolerance** is how different a colour can be and still count, from 0% for exactly that colour to 100%
+  for all of them. To try another tolerance, change it and click again. It looks only at the layer you're on.
+- **Crop to it** keeps the rectangle that just holds the part, as every picture is a rectangle.
 
 ### Copy, cut and paste
 
@@ -5241,7 +5279,7 @@ In Swing and JavaFX, these are on the picture's right-click menu too.
 - **The Whole Picture**: every layer and every frame.
 - **This Layer**: only the layer you're on, turned about the middle of what's on it. If it's then too
   wide or too high for the picture, what goes past the edge is cut off.
-- **The Selected Part**: what you've marked with **Select**. You can still drag it afterwards.
+- **The Selected Part**: what you've marked with **Select**, **Lasso** or **Wand**. You can still drag it afterwards.
 
 ### Recolouring
 
@@ -5254,7 +5292,7 @@ black and white stays white, as they have no colour to change. For those, use **
 
 **Filters** has a slider each for **Brightness**, **Contrast**, **Colour** (from grey to vivid),
 **Blur** and **Sharpen**. The picture shows how it looks as you move them. **OK** keeps it, and
-**Cancel** puts it back. They change the chosen layer, or only the part you've marked with **Select**.
+**Cancel** puts it back. They change the chosen layer, or only the part you've selected.
 
 ### Layers
 

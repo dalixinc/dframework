@@ -2,6 +2,7 @@ package com.dframework.dpaint.fx;
 
 import com.dframework.dpaint.Document;
 import com.dframework.dpaint.Filters;
+import com.dframework.dpaint.Gradient;
 import com.dframework.dpaint.NewSize;
 import com.dframework.dpaint.PictureFile.Kind;
 import com.dframework.dpaint.PictureFile;
@@ -167,6 +168,12 @@ final class FxDialogs implements Dialogs {
         Dialog<ButtonType> dialog = dialog("Text", form);
         dialog.setOnShown(e -> Platform.runLater(form.text::requestFocus));
         return ask(dialog) == ButtonType.OK ? form.words() : null;
+    }
+
+    @Override
+    public Gradient gradient(Gradient last, boolean part) {
+        FxGradientForm form = new FxGradientForm(last, part);
+        return ask(dialog("Gradient", form)) == ButtonType.OK ? form.gradient() : null;
     }
 
     private static Dialog<ButtonType> dialog(String title, Node form) {

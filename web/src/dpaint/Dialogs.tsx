@@ -2,7 +2,10 @@
 
 import { useState, type ReactNode } from 'react';
 import { bare, KINDS, named } from './files';
-import type { Filter, Kind, State, Timing, Words } from './api';
+import type { Choice, Filter, Gradient, Kind, State, Timing, Words } from './api';
+
+/** A colour as a browser writes it. */
+export const hex = (rgb: number) => `#${rgb.toString(16).padStart(6, '0')}`;
 
 export function Dialog({ title, aside = false, onCancel, onSubmit, children }: {
   title: string;
@@ -151,6 +154,44 @@ export function TimingDialog({ state, onDone }: { state: State; onDone: (timing:
       )}
       <div className="paint-buttons">
         <button type="submit">OK</button>
+        <button type="button" onClick={() => onDone(null)}>Cancel</button>
+      </div>
+    </Dialog>
+  );
+}
+
+/** A gradient's two colours, which way they blend, and what they fill. */
+export function GradientDialog({ last, wheres, part, onDone }: {
+  last: Gradient;
+  wheres: Choice[];
+  /** Whether a part is selected. */
+  part: boolean;
+  onDone: (gradient: Gradient | null) => void;
+}) {
+  const [now, setNow] = useState(last);
+  const change = (some: Partial<Gradient>) => setNow((was) => ({ ...was, ...some }));
+  const colour = (side: 'from' | 'to', label: string) => (
+    <label className="paint-side">{label}
+      <input type="color" value={hex(now[side])} onChange={(e) => change({ [side]: parseInt(e.target.value.slice(1), 16) })} />
+    </label>
+  );
+  return (
+    <Dialog title="Gradient" onCancel={() => onDone(null)} onSubmit={() => onDone(now)}>
+      {colour('from', 'From')}
+      {colour('to', 'To')}
+      <div className="paint-sample" style={{ background: `linear-gradient(${now.down ? 'to bottom' : 'to right'}, ${hex(now.from)}, ${hex(now.to)})` }} />
+      <div className="paint-units" role="radiogroup" aria-label="Which way">
+        <label><input type="radio" name="way" checked={!now.down} onChange={() => change({ down: false })} /> Across</label>
+        <label><input type="radio" name="way" checked={now.down} onChange={() => change({ down: true })} /> Down</label>
+      </div>
+      <div className="paint-wheres" role="radiogroup" aria-label="Fill">
+        {wheres.map((where) => (
+          <label key={where.id}><input type="radio" name="where" checked={now.where === where.id} disabled={where.id === 'PART' && !part}
+            onChange={() => change({ where: where.id })} /> {where.label}</label>
+        ))}
+      </div>
+      <div className="paint-buttons">
+        <button type="submit" autoFocus>OK</button>
         <button type="button" onClick={() => onDone(null)}>Cancel</button>
       </div>
     </Dialog>
