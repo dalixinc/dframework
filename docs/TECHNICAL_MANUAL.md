@@ -559,9 +559,11 @@ third-party dependencies, so the Kunststoff problem doesn't arise there.
   DScribbler for the web, 4.4.34 Kunststoff on every Swing App Deck's
   Theme menu and the Dark switch on the web App Decks, 4.4.35 DVisualiser,
   graphs of equations for Swing and JavaFX, 4.4.36 DVisualiser for the web and
-  the range of y, and 4.4.37 its Fourier screen. (Some were set together: 4.4.30
-  with 4.4.31, 4.4.32 with 4.4.33, and 4.4.35 and 4.4.36 with 4.4.37. So no build
-  says 4.4.30, 4.4.32, 4.4.35 or 4.4.36.)
+  the range of y, 4.4.37 its Fourier screen, 4.4.38 DPaint, a paint program for
+  Swing, JavaFX and the browser, and 4.4.39 its layers, text, moving, filters,
+  recolouring and animated GIFs. (Some were set together: 4.4.30 with 4.4.31,
+  4.4.32 with 4.4.33, 4.4.35 and 4.4.36 with 4.4.37, and 4.4.38 with 4.4.39. So
+  no build says 4.4.30, 4.4.32, 4.4.35, 4.4.36 or 4.4.38.)
   `-SNAPSHOT` isn't used while the library is only built from source.
 
 ---
