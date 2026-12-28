@@ -9,7 +9,8 @@ import { best, kindOf, named } from './files';
 const NONE: Area = { x: 0, y: 0, width: 0, height: 0 };
 const INFO: Info = {
   name: 'DPaint', version: '1', about: 'DPaint 1\n\nBuilt by Image 7 Synthetics.', thickest: 100, zooms: [25, 50, 100, 200],
-  colours: ['#000000', '#c62828'], filters: [{ id: 'BLUR', label: 'Blur', least: 0, most: 30 }],
+  colours: ['#000000', '#c62828'], filters: [{ id: 'BLUR', label: 'Blur', least: 0, most: 30, first: 0 }],
+  shadow: [{ id: 'ACROSS', label: 'Across', least: -100, most: 100, first: 8 }], thickestOutline: 50,
   turns: [{ id: 'LEFT', label: 'Rotate Left' }, { id: 'OVER', label: 'Flip Top to Bottom' }],
   turned: [{ id: 'PICTURE', label: 'The Whole Picture' }, { id: 'PART', label: 'The Selected Part' }],
   gradient: { glyph: 'M1 1', hint: '', wheres: [{ id: 'PICTURE', label: 'The whole picture, as a new layer' }, { id: 'LAYER', label: 'This layer' }, { id: 'PART', label: 'The selected part' }] },
@@ -239,10 +240,12 @@ describe('DPaint', () => {
     fireEvent.change(screen.getByLabelText('Words'), { target: { value: 'Hello' } });
     fireEvent.change(screen.getByLabelText('Size, in pixels'), { target: { value: '20' } });
     fireEvent.click(screen.getByLabelText('Bold'));
+    fireEvent.change(screen.getByLabelText('Outline, in pixels'), { target: { value: '2' } });
     set({ selection: true, marked: { x: 40, y: 80, width: 50, height: 20 }, outlines: [[40, 80, 90, 80, 90, 100, 40, 100]] });
     fireEvent.click(screen.getByRole('button', { name: 'OK' }));
     await waitFor(() => expect(asked[asked.length - 1]).toEqual(
-      ['write', { words: 'Hello', font: 'SansSerif', size: 20, bold: true, italic: false, colour: 0, x: 42, y: 82 }]));
+      ['write', { words: 'Hello', font: 'SansSerif', size: 20, bold: true, italic: false, outline: 2, outlineColour: 0xc62828, colour: 0, x: 42, y: 82 }]));
+    expect(asked.some(([route]) => route === 'tryWords')).toBe(true);
     await settle();
     fireEvent.pointerDown(paper(), { button: 0, clientX: 11, clientY: 21 });   // on the words, so it's to move them
     fireEvent.pointerUp(paper());
@@ -385,7 +388,8 @@ describe('DPaint', () => {
     const { asked } = await open();
     for (const answer of ['OK', 'Cancel']) {
       asked.length = 0;
-      fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
+      fireEvent.click(screen.getByRole('button', { name: /Effects/ }));
+      fireEvent.click(screen.getByRole('menuitem', { name: /Filters/ }));
       const blur = await screen.findByRole('slider', { name: /Blur/ });
       fireEvent.change(blur, { target: { value: '4' } });
       fireEvent.change(blur, { target: { value: '9' } });
@@ -393,6 +397,35 @@ describe('DPaint', () => {
       await waitFor(() => expect(asked[asked.length - 1]).toEqual(['keep', { every: false }]));
       expect(asked.slice(0, -1)).toEqual([['filter', {}], ['filter', { BLUR: 9 }], ...(answer === 'OK' ? [] : [['filter', {}]])]);
     }
+  });
+
+  it('shows a shadow as it is tried, and keeps it or not', async () => {
+    const { asked } = await open();
+    for (const [answer, across, colour] of [['OK', 20, '#c62828'], ['Cancel', 30, '#0000ff']] as const) {
+      asked.length = 0;
+      fireEvent.click(screen.getByRole('button', { name: /Effects/ }));
+      fireEvent.click(screen.getByRole('menuitem', { name: /Drop Shadow/ }));
+      await screen.findByRole('dialog', { name: 'Shadow of This Layer' });
+      fireEvent.change(screen.getByRole('slider', { name: /Across/ }), { target: { value: String(across) } });
+      fireEvent.change(screen.getByLabelText('Colour', { selector: '[role=dialog] input' }), { target: { value: colour } });
+      fireEvent.click(screen.getByRole('button', { name: answer }));
+      await waitFor(() => expect(asked[asked.length - 1]).toEqual(['keepShadow', { every: false }]));
+      expect(asked[0]).toEqual(['shadow', answer === 'OK' ? { colour: 0, ACROSS: 8 } : { colour: 0xc62828, ACROSS: 20 }]);
+      expect(asked[1]).toEqual(['shadow', { colour: parseInt(colour.slice(1), 16), ACROSS: across }]);
+      expect(asked[2]).toEqual(answer === 'OK' ? ['keepShadow', { every: false }] : ['shadow', {}]);
+    }
+  });
+
+  it('takes away words that were being tried when Text is cancelled', async () => {
+    const { asked } = await open();
+    fireEvent.click(screen.getByRole('radio', { name: 'Text' }));
+    await draw();
+    await screen.findByRole('dialog', { name: 'Text' });
+    fireEvent.change(screen.getByLabelText('Words'), { target: { value: 'No' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(asked[asked.length - 1][0]).toBe('cancel'));
+    expect(asked.some(([route]) => route === 'tryWords')).toBe(true);
+    expect(asked.some(([route]) => route === 'write')).toBe(false);
   });
 
   const pasteFiles = (...files: File[]) => {

@@ -4,6 +4,7 @@ import com.dframework.dpaint.Document;
 import com.dframework.dpaint.Filters;
 import com.dframework.dpaint.Gradient;
 import com.dframework.dpaint.NewSize;
+import com.dframework.dpaint.Shadow;
 import com.dframework.dpaint.Timing;
 import com.dframework.dpaint.Words;
 import java.nio.file.Path;
@@ -11,6 +12,11 @@ import java.util.function.Consumer;
 
 /** What the screen has to ask. Tests answer in place of a person. */
 interface Dialogs {
+
+    /** What the Effects menu says. */
+    String FILTERS = "Filters, Blur and Pixelate\u2026";
+    /** What the Effects menu says. */
+    String SHADOW = "Drop Shadow\u2026";
 
     /** What to do with a picture that isn't saved. */
     enum Unsaved { SAVE, DISCARD, CANCEL }
@@ -38,8 +44,14 @@ interface Dialogs {
     /** How fast the animation is to be, and how often it's played, or {@code null} to leave it. */
     Timing timing(Timing now, boolean several);
 
-    /** Words to put on the picture, starting with how the last ones looked, or {@code null}. */
-    Words words(Words last);
+    /** Words to put on the picture, starting with how the last ones looked, or {@code null}. Shows them as they're typed. */
+    Words words(Words last, Consumer<Words> show);
+
+    /**
+     * Shows each shadow that's tried. {@code part} is whether it's for the selected part, rather than the layer. Answers as
+     * {@link #filters} does.
+     */
+    Boolean shadow(Shadow last, boolean part, boolean animated, Consumer<Shadow> show);
 
     /** Two colours, which way they blend, and what they fill, or {@code null}. {@code part} is whether a part is selected. */
     Gradient gradient(Gradient last, boolean part);

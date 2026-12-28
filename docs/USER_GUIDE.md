@@ -5229,8 +5229,9 @@ pointer. It takes the colour you see, whichever layer that's on.
 ### Text
 
 Choose **Text** and click the picture where the words should go. Type them, on as many
-lines as you like, and choose their font, their size in pixels, **Bold** and **Italic**. They're
-written in the chosen colour. Until you do something else you can drag them into place, or press
+lines as you like, and choose their font, their size in pixels, **Bold** and **Italic**. **Outline** draws
+a line round each letter, as thick as you say and in its own colour. 0 is no outline. They're
+written in the chosen colour, and the picture shows them as you type. Until you do something else you can drag them into place, or press
 <kbd>Delete</kbd> to take them away. After that they're part of the picture, and can't be
 typed over. To keep them separate, [add a layer](#layers) for them first.
 
@@ -5290,9 +5291,42 @@ black and white stays white, as they have no colour to change. For those, use **
 
 ### Filters
 
-**Filters** has a slider each for **Brightness**, **Contrast**, **Colour** (from grey to vivid),
-**Blur** and **Sharpen**. The picture shows how it looks as you move them. **OK** keeps it, and
-**Cancel** puts it back. They change the chosen layer, or only the part you've selected.
+**Effects › Filters, Blur and Pixelate…** has a slider for each filter. The picture shows how it looks as you
+move them. **OK** keeps it, and **Cancel** puts it back. They change the layer you're on, or only the part
+you've selected, with **Select**, **Lasso** or **Wand**.
+
+| Filter | What it does |
+|---|---|
+| **Brightness**, **Contrast** | Make it lighter or darker, and the difference stronger or weaker |
+| **Colour** | From black and white, all the way down, to vivid |
+| **Blur**, **Sharpen** | Soften it, or make its edges crisper |
+| **Pixelate** | Turns it into blocks of one colour each, as many pixels wide as the number |
+| **Sepia** | Brown, like an old photo |
+
+### Hiding a name or a face
+
+1. Select it, a little past its edges.
+2. Choose **Effects › Filters, Blur and Pixelate…**
+3. Move **Pixelate** or **Blur** until you can't make it out, and press **OK**.
+
+- **For a password or an account number**, cover it with a filled rectangle instead. Letters that are only blurred
+  or pixelated can sometimes be worked out.
+- **It changes only the layer you're on.** If the name is on another layer, do it there. In an animation, keep
+  **Every frame** ticked, and check that what you're hiding doesn't move out of the part you selected.
+- **Share a PNG, a JPEG or a GIF.** An ORA file keeps every layer, even hidden ones.
+
+### Drop shadow
+
+**Effects › Drop Shadow…** puts a shadow below something, as if it stood a little above the picture. The
+picture shows it as you choose how far **Across** and **Down** it falls, its **Softness**, its **Strength** and its
+colour. Less than 0 is to the left, or up.
+
+- **Words**: use it straight after writing them, while they still have the dashed line round them.
+- **A part**: select it first. Its shadow is the shape of the part, so a lasso or the wand can follow an edge.
+- **A layer**: with nothing selected, everything on the layer you're on has a shadow. The layer needs
+  see-through parts for it to show, so it isn't for the background.
+
+A selected part and its shadow move as one until you do something else.
 
 ### Layers
 
@@ -5339,7 +5373,7 @@ first. With 0, it plays once. **Play** repeats it that often too, then stops.
   there in all of them, and in the frames you add later.
 - **When you add the first frame to a still picture**, the layer you're on starts to change from frame to
   frame. The other layers stay in every frame.
-- **Filters** ask whether you mean every frame or only this one. **Crop** and **Scale** always
+- **Filters**, and a layer's shadow, ask whether you mean every frame or only this one. **Crop** and **Scale** always
   change them all.
 - **Save it as a GIF** and it keeps its speed and how often it repeats. The layers are saved as one.
   No kind of file keeps both layers and animation, so do the layers last.

@@ -1,5 +1,6 @@
 package com.dframework.dpaint;
 
+import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.Map;
 
@@ -10,14 +11,18 @@ public record Filters(Map<Filters.Kind, Integer> amounts) {
     public static final Filters NONE = new Filters(Map.of());
 
     /** Something about the picture that can be changed. */
-    public enum Kind {
+    public enum Kind implements Amount {
         BRIGHTNESS("Brightness", -100, 100),
         CONTRAST("Contrast", -100, 100),
         /** At the least there's no colour left: black and white. */
         COLOUR("Colour", -100, 100),
         /** In pixels. */
         BLUR("Blur", 0, 30),
-        SHARPEN("Sharpen", 0, 100);
+        SHARPEN("Sharpen", 0, 100),
+        /** Blocks this many pixels wide, each of one colour. */
+        PIXELATE("Pixelate", 0, 100),
+        /** Brown, like an old photo. */
+        SEPIA("Sepia", 0, 100);
 
         private final String label;
         private final int least;
@@ -29,16 +34,25 @@ public record Filters(Map<Filters.Kind, Integer> amounts) {
             this.most = most;
         }
 
+        @Override
         public String label() {
             return label;
         }
 
+        @Override
         public int least() {
             return least;
         }
 
+        @Override
         public int most() {
             return most;
+        }
+
+        /** Which changes nothing. */
+        @Override
+        public int first() {
+            return 0;
         }
     }
 
@@ -46,7 +60,7 @@ public record Filters(Map<Filters.Kind, Integer> amounts) {
         Map<Kind, Integer> tidy = new EnumMap<>(Kind.class);
         amounts.forEach((kind, amount) -> {
             int within = Math.clamp(amount, kind.least(), kind.most());
-            if (within != 0) {
+            if (within != 0 && !(kind == Kind.PIXELATE && within == 1)) {   // blocks of one pixel change nothing
                 tidy.put(kind, within);
             }
         });
@@ -93,9 +107,61 @@ public record Filters(Map<Filters.Kind, Integer> amounts) {
                 }
             });
         }
+        if (amount(Kind.PIXELATE) > 0) {
+            pixelate(pixels, width, area, amount(Kind.PIXELATE));
+        }
         if (amount(Kind.BRIGHTNESS) != 0 || amount(Kind.CONTRAST) != 0 || amount(Kind.COLOUR) != 0) {
             tone(pixels, width, area);
         }
+        if (amount(Kind.SEPIA) > 0) {
+            sepia(pixels, width, area, amount(Kind.SEPIA) / 100.0);
+        }
+    }
+
+    /** Each block becomes the average of its pixels. See-through ones count for less. */
+    private static void pixelate(int[] pixels, int width, Area area, int side) {
+        for (int top = area.y(); top < area.y() + area.height(); top += side) {
+            int bottom = Math.min(top + side, area.y() + area.height());
+            for (int left = area.x(); left < area.x() + area.width(); left += side) {
+                int right = Math.min(left + side, area.x() + area.width());
+                long alpha = 0;
+                long red = 0;
+                long green = 0;
+                long blue = 0;
+                for (int y = top; y < bottom; y++) {
+                    for (int at = y * width + left; at < y * width + right; at++) {
+                        int one = pixels[at] >>> 24;
+                        alpha += one;
+                        red += (long) one * (pixels[at] >> 16 & 0xFF);
+                        green += (long) one * (pixels[at] >> 8 & 0xFF);
+                        blue += (long) one * (pixels[at] & 0xFF);
+                    }
+                }
+                long count = (long) (bottom - top) * (right - left);
+                int block = alpha == 0 ? 0 : (int) ((alpha + count / 2) / count << 24 | (red + alpha / 2) / alpha << 16
+                        | (green + alpha / 2) / alpha << 8 | (blue + alpha / 2) / alpha);
+                for (int y = top; y < bottom; y++) {
+                    Arrays.fill(pixels, y * width + left, y * width + right, block);
+                }
+            }
+        }
+    }
+
+    private static void sepia(int[] pixels, int width, Area area, double much) {
+        Picture.rows(area, y -> {
+            for (int at = y * width + area.x(); at < y * width + area.x() + area.width(); at++) {
+                int pixel = pixels[at];
+                int red = pixel >> 16 & 0xFF;
+                int green = pixel >> 8 & 0xFF;
+                int blue = pixel & 0xFF;
+                // The usual sums for sepia.
+                double newRed = Math.min(255, 0.393 * red + 0.769 * green + 0.189 * blue);
+                double newGreen = Math.min(255, 0.349 * red + 0.686 * green + 0.168 * blue);
+                double newBlue = Math.min(255, 0.272 * red + 0.534 * green + 0.131 * blue);
+                pixels[at] = pixel & 0xFF000000 | whole(red + much * (newRed - red)) << 16
+                        | whole(green + much * (newGreen - green)) << 8 | whole(blue + much * (newBlue - blue));
+            }
+        });
     }
 
     private static int whole(double value) {
@@ -126,7 +192,7 @@ public record Filters(Map<Filters.Kind, Integer> amounts) {
      * The area, blurred. Each pixel becomes the average of those around it, three times over, which is close to a true
      * blur and takes no longer for a large one. The picture just outside the area is counted too.
      */
-    private static int[] blurred(int[] pixels, int width, int height, Area area, int reach) {
+    static int[] blurred(int[] pixels, int width, int height, Area area, int reach) {
         int pad = 3 * reach;
         Area wide = new Area(area.x() - pad, area.y() - pad, area.width() + 2 * pad, area.height() + 2 * pad)
                 .within(width, height);

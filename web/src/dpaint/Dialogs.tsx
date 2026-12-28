@@ -2,21 +2,24 @@
 
 import { useState, type ReactNode } from 'react';
 import { bare, KINDS, named } from './files';
-import type { Choice, Filter, Gradient, Kind, State, Timing, Words } from './api';
+import type { Choice, Filter, Gradient, Kind, Shadow, State, Timing, Words } from './api';
 
 /** A colour as a browser writes it. */
 export const hex = (rgb: number) => `#${rgb.toString(16).padStart(6, '0')}`;
 
-export function Dialog({ title, aside = false, onCancel, onSubmit, children }: {
+/** Which side of the window something is at. */
+export type Side = 'left' | 'right';
+
+export function Dialog({ title, aside, onCancel, onSubmit, children }: {
   title: string;
-  /** At the side, with the picture left in sight. */
-  aside?: boolean;
+  /** At this side, with the picture left in sight. */
+  aside?: Side;
   onCancel: () => void;
   onSubmit?: () => void;
   children: ReactNode;
 }) {
   return (
-    <div className={aside ? 'paint-veil paint-aside' : 'paint-veil'} onKeyDown={(e) => {
+    <div className={aside ? `paint-veil paint-aside paint-aside-${aside}` : 'paint-veil'} onKeyDown={(e) => {
       e.stopPropagation();
       if (e.key === 'Escape') {
         onCancel();
@@ -228,20 +231,52 @@ const SMALLEST = 6;
 const LARGEST = 500;
 
 /** Words to put on the picture, and how they look. */
-export function WordsDialog({ last, fonts, onDone }: { last: Words; fonts: string[]; onDone: (words: Words | null) => void }) {
+export function WordsDialog({ side, last, fonts, thickest, onTry, onDone }: {
+  side: Side;
+  last: Words;
+  fonts: string[];
+  /** The thickest outline. */
+  thickest: number;
+  /** Shows them on the picture as they're typed. */
+  onTry: (words: Words) => void;
+  onDone: (words: Words | null) => void;
+}) {
   const [words, setWords] = useState(last);
   const [size, setSize] = useState(String(last.size));
-  const change = (now: Partial<Words>) => setWords((was) => ({ ...was, ...now }));
+  const [outline, setOutline] = useState(String(last.outline));
+  const all = (now: Words, sized: string, outlined: string) => ({ ...now, size: Math.round(Number(sized)), outline: Math.round(Number(outlined)) });
+  const attempt = (now: Words, sized: string, outlined: string) => {
+    if (Number(sized) >= SMALLEST) {   // not while a number is half typed
+      onTry(all(now, sized, outlined));
+    }
+  };
+  const change = (some: Partial<Words>) => {
+    const now = { ...words, ...some };
+    setWords(now);
+    attempt(now, size, outline);
+  };
   return (
-    <Dialog title="Text" onCancel={() => onDone(null)} onSubmit={() => onDone({ ...words, size: Math.round(Number(size)) })}>
+    <Dialog title="Text" aside={side} onCancel={() => onDone(null)} onSubmit={() => onDone(all(words, size, outline))}>
       <div className="paint-look">
         <select value={words.font} aria-label="Font" onChange={(e) => change({ font: e.target.value })}>
           {(fonts.includes(words.font) ? fonts : [words.font, ...fonts]).map((font) => <option key={font}>{font}</option>)}
         </select>
         <label><input type="number" min={SMALLEST} max={LARGEST} required value={size} aria-label="Size, in pixels"
-          onChange={(e) => setSize(e.target.value)} /> pixels</label>
+          onChange={(e) => {
+            setSize(e.target.value);
+            attempt(words, e.target.value, outline);
+          }} /> pixels</label>
         <label><input type="checkbox" checked={words.bold} onChange={(e) => change({ bold: e.target.checked })} /> Bold</label>
         <label><input type="checkbox" checked={words.italic} onChange={(e) => change({ italic: e.target.checked })} /> Italic</label>
+      </div>
+      <div className="paint-look">
+        <label title="How thick a line to draw round each letter, or 0 for none">Outline <input type="number" min={0} max={thickest}
+          required value={outline} aria-label="Outline, in pixels" onChange={(e) => {
+            setOutline(e.target.value);
+            attempt(words, size, e.target.value);
+          }} /> pixels</label>
+        <input type="color" aria-label="The outline’s colour" value={hex(words.outlineColour)}
+          onChange={(e) => change({ outlineColour: parseInt(e.target.value.slice(1), 16) })} />
       </div>
       <textarea rows={4} aria-label="Words" autoFocus value={words.words} onChange={(e) => change({ words: e.target.value })}
         style={{
@@ -257,8 +292,62 @@ export function WordsDialog({ last, fonts, onDone }: { last: Words; fonts: strin
   );
 }
 
+/** A slider for each of some amounts. */
+function Sliders({ kinds, amounts, onChange }: {
+  kinds: Filter[];
+  amounts: Record<string, number>;
+  onChange: (amounts: Record<string, number>) => void;
+}) {
+  return kinds.map((each, i) => (
+    <label key={each.id} className="paint-filter">{each.label}
+      <input type="range" min={each.least} max={each.most} value={amounts[each.id]} autoFocus={i === 0}
+        onChange={(e) => onChange({ ...amounts, [each.id]: Number(e.target.value) })} />
+      <output>{amounts[each.id]}</output>
+    </label>
+  ));
+}
+
+function EveryFrame({ every, onChange }: { every: boolean; onChange: (every: boolean) => void }) {
+  return <label><input type="checkbox" checked={every} onChange={(e) => onChange(e.target.checked)} /> Every frame, not only this one</label>;
+}
+
+/** Where a shadow falls, and how it looks. The picture shows it as it's changed. */
+export function ShadowDialog({ side, kinds, last, part, animated, onTry, onDone }: {
+  side: Side;
+  kinds: Filter[];
+  last: Shadow;
+  /** Whether it's for the selected part, rather than the layer. */
+  part: boolean;
+  animated: boolean;
+  onTry: (shadow: Shadow) => void;
+  /** The one to keep, and whether to do it on every frame, or null to keep none. */
+  onDone: (kept: { shadow: Shadow; every: boolean } | null) => void;
+}) {
+  const [shadow, setShadow] = useState(last);
+  const [every, setEvery] = useState(true);
+  const attempt = (now: Shadow) => {
+    setShadow(now);
+    onTry(now);
+  };
+  return (
+    <Dialog title={part ? 'Shadow of the Selected Part' : 'Shadow of This Layer'} aside={side} onCancel={() => onDone(null)}
+      onSubmit={() => onDone({ shadow, every: animated && every })}>
+      <Sliders kinds={kinds} amounts={shadow} onChange={attempt} />
+      <label className="paint-filter">Colour
+        <input type="color" value={hex(shadow.colour)} onChange={(e) => attempt({ ...shadow, colour: parseInt(e.target.value.slice(1), 16) })} />
+      </label>
+      {animated && <EveryFrame every={every} onChange={setEvery} />}
+      <div className="paint-buttons">
+        <button type="submit">OK</button>
+        <button type="button" onClick={() => onDone(null)}>Cancel</button>
+      </div>
+    </Dialog>
+  );
+}
+
 /** A slider for each filter. The picture shows how it looks as they're moved. */
-export function FiltersDialog({ filters, animated, onTry, onDone }: {
+export function FiltersDialog({ side, filters, animated, onTry, onDone }: {
+  side: Side;
   filters: Filter[];
   animated: boolean;
   onTry: (amounts: Record<string, number>) => void;
@@ -273,17 +362,9 @@ export function FiltersDialog({ filters, animated, onTry, onDone }: {
     onTry(now);
   };
   return (
-    <Dialog title="Filters" aside onCancel={() => onDone(null)} onSubmit={() => onDone(animated && every)}>
-      {filters.map((each, i) => (
-        <label key={each.id} className="paint-filter">{each.label}
-          <input type="range" min={each.least} max={each.most} value={amounts[each.id]} autoFocus={i === 0}
-            onChange={(e) => attempt({ ...amounts, [each.id]: Number(e.target.value) })} />
-          <output>{amounts[each.id]}</output>
-        </label>
-      ))}
-      {animated && (
-        <label><input type="checkbox" checked={every} onChange={(e) => setEvery(e.target.checked)} /> Every frame, not only this one</label>
-      )}
+    <Dialog title="Filters" aside={side} onCancel={() => onDone(null)} onSubmit={() => onDone(animated && every)}>
+      <Sliders kinds={filters} amounts={amounts} onChange={attempt} />
+      {animated && <EveryFrame every={every} onChange={setEvery} />}
       <div className="paint-buttons">
         <button type="button" onClick={() => attempt(none)}>Set them all to 0</button>
         <button type="submit">OK</button>

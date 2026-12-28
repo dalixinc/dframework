@@ -3,6 +3,7 @@ package com.dframework.dpaint.web;
 import com.dframework.core.DFramework;
 import com.dframework.core.json.Json;
 import com.dframework.core.json.JsonException;
+import com.dframework.dpaint.Amount;
 import com.dframework.dpaint.Area;
 import com.dframework.dpaint.Brush;
 import com.dframework.dpaint.Clip;
@@ -12,6 +13,7 @@ import com.dframework.dpaint.Filters;
 import com.dframework.dpaint.Gradient;
 import com.dframework.dpaint.PaintException;
 import com.dframework.dpaint.PictureFile;
+import com.dframework.dpaint.Shadow;
 import com.dframework.dpaint.Studio;
 import com.dframework.dpaint.Timing;
 import com.dframework.dpaint.Tool;
@@ -50,6 +52,7 @@ import java.util.regex.Pattern;
  *       {@code undo}, {@code redo}, {@code crop}, {@code scale}, {@code clear}, {@code write}, {@code filter}, {@code keep},
  *       {@code frame}, {@code saved}, and for layers {@code choose}, {@code add}, {@code copy}, {@code remove},
  *       {@code move}, {@code merge}, {@code name}, {@code show} and {@code fade}: what the desktop's {@link Studio} does;</li>
+ *   <li>{@code POST tryWords}, {@code shadow} (nothing, for none) and {@code keepShadow};</li>
  *   <li>{@code POST cut}, {@code turn} and {@code pick}, which adds the colour at a place to the answer;</li>
  *   <li>{@code POST copied}: the selected part, or else the layer, as a PNG file for the browser to put on the clipboard;</li>
  *   <li>{@code POST paste?x=&y=&grow=} (a file's contents): a new layer. If it's larger than the picture and {@code grow}
@@ -274,12 +277,16 @@ final class PaintApi implements HttpHandler {
             case "cut" -> studio.cut();
             case "turn" -> studio.turn(one(Turn.values(), asked, "how"), one(Turn.What.values(), asked, "what"));
             case "pick" -> Area.NONE;
-            case "write" -> studio.write(new Words(text(asked, "words"), text(asked, "font"), whole(asked, "size"),
-                    Boolean.TRUE.equals(asked.get("bold")), Boolean.TRUE.equals(asked.get("italic"))), whole(asked, "colour"),
-                    number(asked, "x"), number(asked, "y"));
+            case "write" -> studio.write(words(asked), whole(asked, "colour"), number(asked, "x"), number(asked, "y"));
+            case "tryWords" -> studio.tryWords(words(asked), whole(asked, "colour"), number(asked, "x"), number(asked, "y"));
             case "filter" -> studio.filter(filters(asked));
             case "keep" -> {
                 studio.keepFilters(Boolean.TRUE.equals(asked.get("every")));
+                yield Area.NONE;
+            }
+            case "shadow" -> studio.shadow(asked.isEmpty() ? null : shadow(asked));
+            case "keepShadow" -> {
+                studio.keepShadow(Boolean.TRUE.equals(asked.get("every")));
                 yield Area.NONE;
             }
             case "blend" -> studio.blend(new Gradient(whole(asked, "from"), whole(asked, "to"),
@@ -327,6 +334,20 @@ final class PaintApi implements HttpHandler {
             throw new Refused(400, "There's no such layer.");
         }
         return layer;
+    }
+
+    private static Words words(Map<?, ?> asked) throws Refused {
+        return new Words(text(asked, "words"), text(asked, "font"), whole(asked, "size"),
+                Boolean.TRUE.equals(asked.get("bold")), Boolean.TRUE.equals(asked.get("italic")), whole(asked, "outline"),
+                whole(asked, "outlineColour"));
+    }
+
+    private static Shadow shadow(Map<?, ?> asked) throws Refused {
+        Shadow shadow = Shadow.USUAL.withColour(whole(asked, "colour"));
+        for (Shadow.Kind kind : Shadow.Kind.values()) {
+            shadow = shadow.with(kind, whole(asked, kind.name()));
+        }
+        return shadow;
     }
 
     private static Filters filters(Map<?, ?> asked) throws Refused {
@@ -380,14 +401,19 @@ final class PaintApi implements HttpHandler {
         info.put("gradient", Map.of("glyph", Gradient.GLYPH, "hint", Gradient.HINT, "wheres",
                 Arrays.stream(Gradient.Where.values()).map(where -> Map.of("id", where.name(), "label", where.label())).toList()));
         info.put("faintest", Brush.FAINTEST);
-        info.put("filters", Arrays.stream(Filters.Kind.values()).map(kind -> Map.of("id", kind.name(), "label", kind.label(),
-                "least", kind.least(), "most", kind.most())).toList());
+        info.put("filters", Arrays.stream(Filters.Kind.values()).map(kind -> amount(kind.name(), kind)).toList());
+        info.put("shadow", Arrays.stream(Shadow.Kind.values()).map(kind -> amount(kind.name(), kind)).toList());
+        info.put("thickestOutline", Words.THICKEST_OUTLINE);
         info.put("turns", Arrays.stream(Turn.values()).map(turn -> Map.of("id", turn.name(), "label", turn.label())).toList());
         info.put("turned", Arrays.stream(Turn.What.values()).map(what -> Map.of("id", what.name(), "label", what.label())).toList());
         info.put("colours", Colours.ALL.stream().map(Colours::hex).toList());
         info.put("thickest", Brush.THICKEST);
         info.put("zooms", Zoom.STEPS);
         return info;
+    }
+
+    private static Map<String, Object> amount(String id, Amount kind) {
+        return Map.of("id", id, "label", kind.label(), "least", kind.least(), "most", kind.most(), "first", kind.first());
     }
 
     private static Map<String, Object> tool(Tool tool) {

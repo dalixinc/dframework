@@ -11,6 +11,7 @@ import com.dframework.dpaint.NewSize;
 import com.dframework.dpaint.PaintException;
 import com.dframework.dpaint.PictureFile.Opened;
 import com.dframework.dpaint.Recent;
+import com.dframework.dpaint.Shadow;
 import com.dframework.dpaint.Studio;
 import com.dframework.dpaint.Timing;
 import com.dframework.dpaint.Tool;
@@ -81,6 +82,7 @@ final class FxPaintView extends BorderPane {
     static final String ID = "dpaint-view";
 
     private static final String NO_LAYER = "Can't Change the Layers";
+    private static final String NO_SHADOW = "Can't Add a Shadow";
     private static final String NO_FRAME = "Can't Change the Frames";
 
     /** Something that can be done: a button, a key and a command. */
@@ -127,6 +129,7 @@ final class FxPaintView extends BorderPane {
     /** Where words will go once the button is let go, or null. */
     private double[] wordsAt;
     private Words lastWords = Words.FIRST;
+    private Shadow lastShadow = Shadow.USUAL;
     private Gradient lastGradient = new Gradient(0, Studio.PAPER, false, Gradient.Where.LAYER);
 
     FxPaintView(Document document, Dialogs dialogs, Clip clip) {
@@ -142,23 +145,29 @@ final class FxPaintView extends BorderPane {
         scroll.setStyle("-fx-background-insets: 0; -fx-padding: 0;");
 
         turns = menu("Turn", "refresh", "Rotate or flip the picture, a layer or the selected part", turnItems());
-        HBox top = new HBox(4, known("New", "new", "Start a blank picture (Ctrl+N)", this::startNew),
+        HBox top = new HBox(2, known("New", "new", "Start a blank picture (Ctrl+N)", this::startNew),
                 known("Open", "open", "Open a PNG, JPEG, GIF or ORA (Ctrl+O)", this::open),
                 known("Save", "save", "Save it (Ctrl+S)", this::save),
                 button("Save as", "save", "Save it as a PNG, JPEG, GIF or ORA (Ctrl+Shift+S)", this::saveAs), undo, redo,
                 menu("Edit", "copy", "Cut, copy and paste", editItems(true)), turns,
                 button("Scale", "expand", "Change the picture's width and height", this::scale), crop,
-                button("Filters", "theme", "Change the brightness, contrast and colour, or blur or sharpen it", this::filters),
+                menu("Effects", "theme", "Blur or pixelate a part to hide it, change its colours, or give it a shadow",
+                        effectItems()),
                 layersShown, framesShown);
         top.setPadding(new Insets(4));
+        for (Node each : top.getChildren()) {   // it all fits in a window 1000 pixels wide
+            if (each instanceof Button button) {
+                button.setPadding(new Insets(5, 6, 5, 6));
+            }
+        }
         top.setAlignment(Pos.CENTER_LEFT);
         layersShown.setSelected(true);
         layersShown.setTooltip(new Tooltip("Show or hide the layers"));
         layersShown.setMinWidth(Region.USE_PREF_SIZE);
-        layersShown.setPadding(new Insets(5, 8, 5, 8));
+        layersShown.setPadding(new Insets(5, 6, 5, 6));
         framesShown.setTooltip(new Tooltip("Show or hide the frames, to make or change an animation"));
         framesShown.setMinWidth(Region.USE_PREF_SIZE);
-        framesShown.setPadding(new Insets(5, 8, 5, 8));
+        framesShown.setPadding(new Insets(5, 6, 5, 6));
         layers = new FxLayersPanel(studio, layerActions());
         layers.visibleProperty().bind(layersShown.selectedProperty());
         layers.managedProperty().bind(layersShown.selectedProperty());
@@ -174,7 +183,8 @@ final class FxPaintView extends BorderPane {
         List<Act> all = new ArrayList<>(List.of(new Act("New Picture", this::startNew), new Act("Open a Picture", this::open),
                 new Act("Save the Picture", this::save), new Act("Save the Picture As", this::saveAs),
                 new Act("Undo", this::undo), new Act("Redo", this::redo), new Act("Scale the Picture", this::scale),
-                new Act("Filters", this::filters), new Act("Gradient", this::gradient),
+                new Act("Filters", this::filters), new Act("Drop Shadow", this::shadow),
+                new Act("Gradient", this::gradient),
                 new Act("Add a Layer", () -> layers(studio::addLayer)),
                 new Act("Merge the Layer Down", () -> layers(studio::mergeDown)),
                 new Act("Add a Frame", this::addFrame), new Act("Copy the Frame", this::copyFrame),
@@ -253,6 +263,10 @@ final class FxPaintView extends BorderPane {
         String what = brief ? "" : studio.isSelection() ? " Selected Part" : " Layer";
         return List.of(item("Cut" + what, this::cut), item("Copy" + what, this::copy),
                 item(brief ? "Paste" : "Paste Picture", this::paste));
+    }
+
+    List<MenuItem> effectItems() {
+        return List.of(item(Dialogs.FILTERS, this::filters), item(Dialogs.SHADOW, this::shadow));
     }
 
     /** What can be turned, each with the ways to turn it. */
@@ -667,9 +681,32 @@ final class FxPaintView extends BorderPane {
         });
     }
 
+    /** Tries a shadow of the selected part, or of what's on the layer. */
+    void shadow() {
+        Shadow[] now = {lastShadow};
+        if (drawing || !change(NO_SHADOW, () -> studio.shadow(now[0]))) {
+            return;
+        }
+        boolean part = studio.isSelection();
+        Boolean everyFrame = dialogs.shadow(now[0], part, !part && studio.picture().layers().get(studio.layer()).isAnimated(),
+                tried -> {
+                    now[0] = tried;
+                    change(NO_SHADOW, () -> studio.shadow(tried));
+                });
+        change(NO_SHADOW, () -> {
+            Area again = everyFrame == null ? studio.shadow(null) : Area.NONE;
+            lastShadow = everyFrame == null ? lastShadow : now[0];
+            studio.keepShadow(Boolean.TRUE.equals(everyFrame));
+            return again;
+        });
+    }
+
     private void write(double x, double y) {
-        Words words = studio.hint().contains("hidden") ? lastWords : dialogs.words(lastWords);
-        if (words != null) {
+        Words words = studio.hint().contains("hidden") ? lastWords : dialogs.words(lastWords,
+                tried -> change("Can't Write There", () -> studio.tryWords(tried, brush.colour(), x, y)));
+        if (words == null) {
+            change("Can't Write There", studio::cancel);
+        } else {
             lastWords = words;
             change("Can't Write There", () -> studio.write(words, brush.colour(), x, y));
         }

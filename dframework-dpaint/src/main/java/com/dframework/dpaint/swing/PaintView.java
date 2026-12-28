@@ -11,6 +11,7 @@ import com.dframework.dpaint.NewSize;
 import com.dframework.dpaint.PaintException;
 import com.dframework.dpaint.PictureFile.Opened;
 import com.dframework.dpaint.Recent;
+import com.dframework.dpaint.Shadow;
 import com.dframework.dpaint.Studio;
 import com.dframework.dpaint.Tool;
 import com.dframework.dpaint.Timing;
@@ -72,6 +73,7 @@ final class PaintView extends JPanel {
     private static final long serialVersionUID = 1L;
 
     private static final String NO_LAYER = "Can't Change the Layers";
+    private static final String NO_SHADOW = "Can't Add a Shadow";
     private static final String NO_FRAME = "Can't Change the Frames";
 
     /** Something that can be done: a button, a key and a command. */
@@ -116,6 +118,7 @@ final class PaintView extends JPanel {
     /** Where words will go once the button is let go, or null. */
     private transient double[] wordsAt;
     private transient Words lastWords = Words.FIRST;
+    private transient Shadow lastShadow = Shadow.USUAL;
     private transient Gradient lastGradient = new Gradient(0, Studio.PAPER, false, Gradient.Where.LAYER);
 
     PaintView(Document document, Dialogs dialogs, Clip clip) {
@@ -144,7 +147,7 @@ final class PaintView extends JPanel {
         top.add(menu("Turn", "refresh", "Rotate or flip the picture, a layer or the selected part", this::turnItems));
         top.add(button("Scale", "expand", "Change the picture's width and height", this::scale));
         top.add(crop);
-        top.add(button("Filters", "theme", "Change the brightness, contrast and colour, or blur or sharpen it", this::filters));
+        top.add(menu("Effects", "theme", "Blur or pixelate a part to hide it, change its colours, or give it a shadow", this::effectItems));
         layersShown.setToolTipText("Show or hide the layers");
         top.add(layersShown);
         framesShown.setToolTipText("Show or hide the frames, to make or change an animation");
@@ -170,6 +173,7 @@ final class PaintView extends JPanel {
         acts.add(new Act("Redo", this::redo));
         acts.add(new Act("Scale the Picture", this::scale));
         acts.add(new Act("Filters", this::filters));
+        acts.add(new Act("Drop Shadow", this::shadow));
         acts.add(new Act("Gradient", this::gradient));
         acts.add(new Act("Add a Layer", () -> attempt(NO_LAYER, studio::addLayer)));
         acts.add(new Act("Merge the Layer Down", () -> attempt(NO_LAYER, studio::mergeDown)));
@@ -242,6 +246,10 @@ final class PaintView extends JPanel {
             items.get(i).setAccelerator(KeyStroke.getKeyStroke(keys[i], menuKey()));
         }
         return items;
+    }
+
+    List<JMenuItem> effectItems() {
+        return List.of(item(Dialogs.FILTERS, this::filters), item(Dialogs.SHADOW, this::shadow));
     }
 
     /** What can be turned, each with the ways to turn it. */
@@ -709,9 +717,34 @@ final class PaintView extends JPanel {
         });
     }
 
+    /** Tries a shadow of the selected part, or of what's on the layer. */
+    void shadow() {
+        Shadow[] now = {lastShadow};
+        if (drawing || !attempt(NO_SHADOW, () -> studio.shadow(now[0]))) {
+            return;
+        }
+        boolean part = studio.isSelection();
+        Boolean everyFrame = dialogs.shadow(now[0], part, !part && studio.picture().layers().get(studio.layer()).isAnimated(),
+                tried -> {
+                    now[0] = tried;
+                    attempt(NO_SHADOW, () -> studio.shadow(tried));
+                });
+        attempt(NO_SHADOW, () -> {
+            if (everyFrame == null) {
+                studio.shadow(null);
+            } else {
+                lastShadow = now[0];
+            }
+            studio.keepShadow(Boolean.TRUE.equals(everyFrame));
+        });
+    }
+
     private void write(double x, double y) {
-        Words words = studio.hint().contains("hidden") ? lastWords : dialogs.words(lastWords);
-        if (words != null) {
+        Words words = studio.hint().contains("hidden") ? lastWords : dialogs.words(lastWords,
+                tried -> attempt("Can't Write There", () -> studio.tryWords(tried, brush.colour(), x, y)));
+        if (words == null) {
+            attempt("Can't Write There", studio::cancel);
+        } else {
             lastWords = words;
             attempt("Can't Write There", () -> studio.write(words, brush.colour(), x, y));
         }

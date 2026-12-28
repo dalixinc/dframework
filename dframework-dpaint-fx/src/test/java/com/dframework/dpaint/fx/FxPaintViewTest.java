@@ -15,6 +15,7 @@ import com.dframework.dpaint.Gradient;
 import com.dframework.dpaint.NewSize;
 import com.dframework.dpaint.PaintException;
 import com.dframework.dpaint.PictureFile;
+import com.dframework.dpaint.Shadow;
 import com.dframework.dpaint.Timing;
 import com.dframework.dpaint.Tool;
 import com.dframework.dpaint.Turn;
@@ -83,6 +84,9 @@ class FxPaintViewTest {
         Words words = null;
         Timing timing = null;
         Gradient gradient = null;
+        List<Words> typed = List.of();
+        List<Shadow> shadows = List.of();
+        Runnable look = () -> { };
         final List<String> said = new ArrayList<>();
 
         @Override
@@ -135,8 +139,18 @@ class FxPaintViewTest {
         }
 
         @Override
-        public Words words(Words last) {
+        public Words words(Words last, Consumer<Words> show) {
+            typed.forEach(show);
+            look.run();
             return words;
+        }
+
+        @Override
+        public Boolean shadow(Shadow last, boolean part, boolean animated, Consumer<Shadow> show) {
+            said.add("shadow " + last.amount(Shadow.Kind.ACROSS) + " " + part + " " + animated);
+            shadows.forEach(show);
+            look.run();
+            return keep;
         }
 
         @Override
@@ -532,7 +546,7 @@ class FxPaintViewTest {
             form.sliders.get(Filters.Kind.BLUR).setValue(4);
             form.finish();
             assertThat(shown[0]).isTrue();
-            FxWordsForm words = new FxWordsForm(new Words("", "Serif", 50, false, true));
+            FxWordsForm words = new FxWordsForm(new Words("", "Serif", 50, false, true), tried -> { });
             words.text.setText("Hi");
             assertThat(words.words()).isEqualTo(new Words("Hi", "Serif", 50, false, true));
         });
@@ -640,6 +654,64 @@ class FxPaintViewTest {
             assertThat(form.wheres.get(Gradient.Where.PART).isDisabled()).isTrue();
             form.wheres.get(Gradient.Where.PICTURE).setSelected(true);
             assertThat(form.gradient()).isEqualTo(new Gradient(0xFF0000, 0x123456, true, Gradient.Where.PICTURE));
+        });
+    }
+
+    @Test
+    void aShadowIsTriedAndKeptOrNot() throws Exception {
+        onFx(() -> {
+            assertThat(view.effectItems()).hasSize(2);
+            view.colour(0xFF0000);
+            view.tools.get(Tool.RECTANGLE).fire();
+            view.filled.fire();
+            drag(20, 20, 60, 60);
+            view.tools.get(Tool.SELECT).fire();
+            drag(20, 20, 60, 60);
+            Shadow hard = Shadow.USUAL.with(Shadow.Kind.SOFTNESS, 0).with(Shadow.Kind.STRENGTH, 100).with(Shadow.Kind.ACROSS, 15);
+            answers.shadows = List.of(hard.with(Shadow.Kind.ACROSS, 40), hard);
+            answers.look = () -> {
+                assertThat(at(70, 60)).isEqualTo(0xFF000000);
+                assertThat(at(90, 60)).isEqualTo(0xFFFFFFFF);
+            };
+            answers.keep = null;
+            view.shadow();
+            assertThat(at(70, 60)).isEqualTo(0xFFFFFFFF);
+            assertThat(document.studio().isSelection()).isTrue();
+            answers.keep = false;
+            view.shadow();
+            assertThat(at(70, 60)).isEqualTo(0xFF000000);
+            assertThat(answers.said).containsExactly("shadow 8 true false", "shadow 8 true false");
+            view.undo.fire();
+            assertThat(at(70, 60)).isEqualTo(0xFFFFFFFF);
+            answers.said.clear();
+            view.shadow();
+            assertThat(answers.said).singleElement().asString().contains("fills the picture");
+
+            Shadow[] shown = {null};
+            var form = new FxShadowForm(Shadow.USUAL, true, tried -> shown[0] = tried);
+            form.sliders.get(Shadow.Kind.DOWN).setValue(-7);
+            form.colour.setValue(javafx.scene.paint.Color.web("#123456"));
+            form.finish();
+            assertThat(shown[0]).isEqualTo(Shadow.USUAL.with(Shadow.Kind.DOWN, -7).withColour(0x123456));
+        });
+    }
+
+    @Test
+    void wordsAreSeenAsTheyAreTypedAndCanHaveAnOutline() throws Exception {
+        onFx(() -> {
+            int[] before = document.studio().pixels(document.studio().all());
+            answers.typed = List.of(new Words("H", "SansSerif", 60, true, false), new Words("He", "SansSerif", 60, true, false));
+            answers.look = () -> assertThat(document.studio().pixels(document.studio().all())).isNotEqualTo(before);
+            view.tools.get(Tool.TEXT).fire();
+            drag(30, 30, 30, 30);
+            assertThat(document.studio().pixels(document.studio().all())).isEqualTo(before);
+            assertThat(document.studio().canUndo()).isFalse();
+
+            var words = new FxWordsForm(Words.FIRST, tried -> { });
+            words.outline.getValueFactory().setValue(3);
+            words.outlineColour.setValue(javafx.scene.paint.Color.web("#123456"));
+            words.text.setText("Hi");
+            assertThat(words.words()).isEqualTo(new Words("Hi", "SansSerif", 36, false, false, 3, 0x123456));
         });
     }
 

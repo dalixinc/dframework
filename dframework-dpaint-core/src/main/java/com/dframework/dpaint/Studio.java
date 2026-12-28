@@ -102,6 +102,16 @@ public final class Studio {
         }
     }
 
+    /** A way to change pixels, in an area. */
+    @FunctionalInterface
+    private interface Look {
+        void on(int[] pixels, Area area);
+    }
+
+    /** The part on the move as it was before a shadow was tried on it. */
+    private record Shading(BufferedImage plain, Mask mask, int x, int y, boolean picked, Tiles step, Change change) {
+    }
+
     private Picture picture;
     private int layer;
     private int frame;
@@ -147,8 +157,13 @@ public final class Studio {
     private int fromX;
     private int fromY;
 
-    private Filters filters = Filters.NONE;
+    /** What's being tried on the layer, or null for no change. */
+    private Look look;
     private Tiles unfiltered;
+    /** Whether that's a shadow, rather than filters. */
+    private boolean shadowing;
+    /** A shadow that's being tried on the selected part, or null. */
+    private Shading shading;
 
     /** A blank picture of the usual size. */
     public Studio() {
@@ -188,6 +203,7 @@ public final class Studio {
         mask = null;
         lasso = null;
         floating = null;
+        shading = null;
         moving = false;
     }
 
@@ -390,13 +406,12 @@ public final class Studio {
 
     /** Forgets what's being drawn or tried, and unmarks what's marked. What's been moved stays where it is. */
     public Area cancel() {
-        Area again = marked.within(width(), height());
-        if (moving && floating != null) {
-            if (floating.change == null) {
-                again = again.and(floating.before.swap(pixels));
-            } else {
-                again = again.and(moveTo(fromX, fromY));
-            }
+        Area again = shading == null ? Area.NONE : unshade();
+        again = again.and(marked.within(width(), height()));
+        if (floating != null && floating.change == null) {   // it's being moved for the first time, or words are being tried
+            again = again.and(floating.before.swap(pixels));
+        } else if (moving && floating != null) {
+            again = again.and(moveTo(fromX, fromY));
         }
         if (drawing != null) {
             again = again.and(drawing.swap(pixels));
@@ -1024,15 +1039,31 @@ public final class Studio {
 
     /** Puts words on the picture, with their top left corner here. They can be moved until something else is done. */
     public Area write(Words words, int colour, double x, double y) throws PaintException {
+        Area again = putWords(words, colour, x, y);
+        keepMove();
+        return again;
+    }
+
+    /**
+     * Shows how {@link #write} would look, until that or {@link #cancel}. Words that can't be drawn, such as none at all,
+     * aren't shown.
+     */
+    public Area tryWords(Words words, int colour, double x, double y) {
+        try {
+            return putWords(words, colour, x, y);
+        } catch (PaintException e) {
+            return cancel();   // write says why
+        }
+    }
+
+    private Area putWords(Words words, int colour, double x, double y) throws PaintException {
         checkVisible();
         BufferedImage drawn = words.draw(colour);
         Area again = cancel();
         selecting = true;
         floating = new Floating(drawn, Area.NONE, null, new Tiles(width(), height()), (int) Math.floor(near(x)), (int) Math.floor(near(y)));
         marked = floating.area();
-        again = again.and(seen(putDown()));
-        keepMove();
-        return again;
+        return again.and(seen(putDown()));
     }
 
     // ---- filters ----------------------------------------------------------------------------
@@ -1040,9 +1071,18 @@ public final class Studio {
     /** Shows how the layer, or the marked part of it, looks with these, until {@link #keepFilters} or {@link #cancel}. */
     public Area filter(Filters now) throws PaintException {
         checkVisible();
-        if (brush != null) {
-            cancel();
+        Area again = brush == null ? Area.NONE : cancel();
+        if (shading != null) {
+            again = again.and(unshade());
         }
+        if (now.isNone() && unfiltered == null) {
+            return again;   // so words that are still separate stay so
+        }
+        shadowing = false;
+        return again.and(attempt(now.isNone() ? null : (on, area) -> now.apply(on, width(), height(), area)));
+    }
+
+    private Area attempt(Look now) {
         Area area = marked().isEmpty() ? all() : marked();
         if (unfiltered == null) {
             settle();
@@ -1051,15 +1091,17 @@ public final class Studio {
         } else {
             unfiltered.restore(pixels);
         }
-        filters = now;
-        apply(now, pixels, area);
+        look = now;
+        if (now != null) {
+            apply(now, pixels, area);
+        }
         return seen(area);
     }
 
-    /** Filters this area, or only what's marked in it. */
-    private void apply(Filters what, int[] on, Area area) {
+    /** Changes this area, or only what's marked in it. */
+    private void apply(Look what, int[] on, Area area) {
         int[] was = mask == null ? null : copy(on, area);
-        what.apply(on, width(), height(), area);
+        what.on(on, area);
         for (int i = 0; was != null && i < was.length; i++) {
             int x = area.x() + i % area.width();
             int y = area.y() + i / area.width();
@@ -1075,20 +1117,111 @@ public final class Studio {
             return;
         }
         Area area = marked().isEmpty() ? all() : marked();
-        if (!filters.isNone()) {
+        if (look != null) {
             List<Part> parts = new ArrayList<>(List.of(new Part(pixels, unfiltered)));
             for (BufferedImage each : everyFrame ? picture.layers().get(layer).pictures() : List.<BufferedImage>of()) {
                 int[] other = Picture.pixels(each);
                 if (other != pixels) {
                     Tiles before = new Tiles(width(), height());
                     before.keep(other, area);
-                    apply(filters, other, area);
+                    apply(look, other, area);
                     parts.add(new Part(other, before));
                 }
             }
             did(new Change(layer, frame, List.copyOf(parts)));
         }
         unfiltered = null;
+    }
+
+    // ---- a shadow ---------------------------------------------------------------------------
+
+    /**
+     * Shows a shadow below the selected part, such as words just written, or below what's on the layer if nothing is
+     * selected, until {@link #keepShadow} or {@link #cancel}. The selected part and its shadow then move as one.
+     *
+     * @param how or null for none
+     */
+    public Area shadow(Shadow how) throws PaintException {
+        checkVisible();
+        if (brush != null || drawing != null) {
+            return Area.NONE;
+        }
+        Area again = Area.NONE;
+        if (unfiltered != null && !shadowing) {
+            again = seen(unfiltered.swap(pixels));
+            unfiltered = null;
+        }
+        if (shading != null || isSelection()) {
+            return again.and(shade(how));
+        }
+        if (how == null) {
+            return unfiltered == null ? again : again.and(attempt(null));
+        }
+        if (unfiltered == null) {
+            if (Arrays.stream(pixels).allMatch(pixel -> pixel >>> 24 == 0)) {
+                throw new PaintException("There's nothing on this layer to have a shadow.");
+            }
+            if (Arrays.stream(pixels).allMatch(pixel -> pixel >>> 24 == 255)) {
+                throw new PaintException("This layer fills the picture, so its shadow wouldn't show. Select a part of it, or "
+                        + "choose a layer with see-through parts.");
+            }
+            again = again.and(cancel());
+            shadowing = true;
+        }
+        return again.and(attempt((on, area) -> how.apply(on, width(), height())));
+    }
+
+    private Area shade(Shadow how) throws PaintException {
+        if (how == null) {
+            return shading == null ? Area.NONE : unshade();
+        }
+        if (shading == null) {
+            if (marked().isEmpty()) {
+                throw new PaintException("The selected part is outside the picture.");
+            }
+            BufferedImage thing = floating == null ? lifted(marked()) : floating.drawn;
+            if (Arrays.stream(Picture.pixels(thing)).allMatch(pixel -> pixel >>> 24 == 0)) {
+                throw new PaintException("There's nothing in the selected part to have a shadow.");
+            }
+            boolean picked = floating == null;
+            if (picked) {
+                settle();
+                pickUp();
+            }
+            shading = new Shading(floating.drawn, mask, floating.x, floating.y, picked, floating.step, floating.change);
+            nextStep();
+        }
+        Shadow.Cast cast = how.under(shading.plain());
+        mask = shading.mask() == null ? null : Mask.drawn(cast.image());
+        return put(cast.image(), shading.x() - cast.left(), shading.y() - cast.up());
+    }
+
+    /** Takes a shadow that's being tried away again. What it was on is still selected. */
+    private Area unshade() {
+        Shading was = shading;
+        shading = null;
+        mask = was.mask();
+        Area again;
+        if (was.picked()) {
+            again = floating.area().within(width(), height()).and(seen(floating.before.swap(pixels)));
+            marked = new Area(was.x(), was.y(), was.plain().getWidth(), was.plain().getHeight());
+            floating = null;
+        } else {
+            again = put(was.plain(), was.x(), was.y());
+            floating.step = was.step();
+            floating.change = was.change();
+        }
+        return again;
+    }
+
+    /** Keeps what {@link #shadow} shows. If it's on a layer, it does the same to the layer's other frames if asked. */
+    public void keepShadow(boolean everyFrame) {
+        if (shading != null) {
+            keepMove();
+            shading = null;
+        } else {
+            keepFilters(everyFrame);
+        }
     }
 
     // ---- a gradient -------------------------------------------------------------------------

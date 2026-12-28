@@ -46,7 +46,7 @@ export interface Shown { state: State; pixels: Uint8ClampedArray<ArrayBuffer> }
 
 export interface Tool { id: string; label: string; hint: string; glyph: string; thickness: boolean; strength: boolean; tolerance: boolean; fills: boolean; matches: boolean; moves: boolean; picks: boolean }
 
-export interface Filter { id: string; label: string; least: number; most: number }
+export interface Filter { id: string; label: string; least: number; most: number; first: number }
 
 /** A choice on a menu. */
 export interface Choice { id: string; label: string }
@@ -61,6 +61,9 @@ export interface Info {
   faintest: number;
   colours: string[];
   filters: Filter[];
+  /** What can be chosen about a shadow, as well as its colour. */
+  shadow: Filter[];
+  thickestOutline: number;
   /** Ways to turn something. */
   turns: Choice[];
   /** What can be turned: the picture, a layer or the selected part. */
@@ -74,7 +77,10 @@ export interface Brush { tool: string; colour: number; thickness: number; filled
 /** A blend of two colours. Where is one of the info's wheres. See Gradient.java. */
 export interface Gradient { from: number; to: number; down: boolean; where: string }
 
-export interface Words { words: string; font: string; size: number; bold: boolean; italic: boolean }
+export interface Words { words: string; font: string; size: number; bold: boolean; italic: boolean; outline: number; outlineColour: number }
+
+/** Its colour, and an amount for each of the info's. See Shadow.java. */
+export type Shadow = Record<string, number>;
 
 /** How fast an animation is to be, and how often it's played. See Timing.java. */
 export interface Timing { seconds: number; every: boolean; percent: number; forever: boolean; times: number }

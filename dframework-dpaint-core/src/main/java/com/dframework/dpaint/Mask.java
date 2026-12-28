@@ -47,6 +47,16 @@ final class Mask {
         return new Mask(box.width(), box.height(), bits).orNull();
     }
 
+    /** Which of an image's pixels have something in them, or null for all of them. */
+    static Mask drawn(BufferedImage image) {
+        int[] from = Picture.pixels(image);
+        BitSet bits = new BitSet(from.length);
+        for (int i = 0; i < from.length; i++) {
+            bits.set(i, from[i] >>> 24 != 0);
+        }
+        return new Mask(image.getWidth(), image.getHeight(), bits).orNull();
+    }
+
     /** Every pixel whose middle is inside a line round these places, x, y, x, y, in a picture this size. */
     static BitSet inside(double[] places, int wide, int high) {
         BitSet inside = new BitSet();
