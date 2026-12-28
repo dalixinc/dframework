@@ -7,6 +7,7 @@ import com.dframework.dpaint.Colours;
 import com.dframework.dpaint.Document;
 import com.dframework.dpaint.Filters;
 import com.dframework.dpaint.Gradient;
+import com.dframework.dpaint.Help;
 import com.dframework.dpaint.NewSize;
 import com.dframework.dpaint.PaintException;
 import com.dframework.dpaint.PictureFile.Opened;
@@ -110,6 +111,7 @@ final class PaintView extends JPanel {
     final JLabel about = new JLabel();
     final JLabel place = new JLabel(" ", SwingConstants.TRAILING);
     final JButton percent = new JButton("100%");
+    private final JButton help = new JButton("Help");
     private final transient List<Act> acts = new ArrayList<>();
     private boolean setting;
     private boolean drawing;
@@ -169,6 +171,7 @@ final class PaintView extends JPanel {
         acts.add(new Act("Open a Picture", this::open));
         acts.add(new Act("Save the Picture", this::save));
         acts.add(new Act("Save the Picture As", this::saveAs));
+        acts.add(new Act(Help.TITLE, this::help));
         acts.add(new Act("Undo", this::undo));
         acts.add(new Act("Redo", this::redo));
         acts.add(new Act("Scale the Picture", this::scale));
@@ -401,6 +404,10 @@ final class PaintView extends JPanel {
         return swatch;
     }
 
+    private void help() {
+        HelpWindow.open(SwingUtilities.getWindowAncestor(this));
+    }
+
     private JComponent bottom() {
         JPanel zooms = new JPanel(new FlowLayout(FlowLayout.TRAILING, 4, 0));
         JButton out = new JButton("\u2212");
@@ -415,7 +422,9 @@ final class PaintView extends JPanel {
         fit.setToolTipText("Show the whole picture");
         fit.addActionListener(e -> fit());
         zooms.add(place);
-        for (JButton each : List.of(out, percent, in, fit)) {
+        help.setToolTipText(Help.HINT);
+        help.addActionListener(e -> help());
+        for (JButton each : List.of(out, percent, in, fit, help)) {
             zooms.add(each);
         }
         JPanel line = new JPanel(new BorderLayout(8, 0));

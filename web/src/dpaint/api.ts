@@ -94,9 +94,30 @@ export class PaintError extends Error {
   }
 }
 
+/** A piece of the help's text. */
+export type Inline =
+  | { kind: 'text' | 'code'; text: string }
+  | { kind: 'strong' | 'emphasis'; children: Inline[] }
+  | { kind: 'link'; to: string; children: Inline[] }
+  | { kind: 'break' };
+
+/** A block of the help. See HelpPages.java. */
+export type Block =
+  | { kind: 'heading'; level: number; anchor: string; text: Inline[] }
+  | { kind: 'paragraph'; text: Inline[] }
+  | { kind: 'list'; ordered: boolean; items: { text: Inline[]; lists: Block[] }[] }
+  | { kind: 'code'; text: string }
+  | { kind: 'table'; header: Inline[][]; rows: Inline[][][] }
+  | { kind: 'rule' };
+
+/** The help, and the User Guide's chapter on DPaint. */
+export interface HelpPages { title: string; guideTitle: string; topics: Block[]; guide: Block[] }
+
 export interface PaintApi {
   logoUrl: string;
   info(): Promise<Info>;
+  /** The help, which comes with DPaint. */
+  help(): Promise<HelpPages>;
   /** The fonts on this computer. */
   fonts(): Promise<string[]>;
   /** A new blank picture, for this page. */
@@ -144,6 +165,7 @@ export function serverApi(base = '../dpaint-api/'): PaintApi {
   return {
     logoUrl: `${base}logo.png`,
     info: async () => await (await ask('info')).json() as Info,
+    help: async () => await (await ask('help')).json() as HelpPages,
     fonts: async () => (await (await ask('fonts')).json() as { fonts: string[] }).fonts,
     start: () => shown(post('start', '{}')),
     act: (id, route, asked = {}) => shown(post(`${route}?id=${id}`, JSON.stringify(asked))),

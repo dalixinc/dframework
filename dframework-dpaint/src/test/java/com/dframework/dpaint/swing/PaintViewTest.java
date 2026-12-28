@@ -820,6 +820,39 @@ class PaintViewTest {
     }
 
     @Test
+    void theHelpMenuOpensTheHelpAndGoesOnToTheUserGuide() throws Exception {
+        Preferences settings = Preferences.userRoot().node("com/dframework/test/dpaint-help-" + UUID.randomUUID());
+        HelpWindow[] help = {null};
+        SwingUtilities.invokeAndWait(() -> {
+            try {
+                DApplet applet = new DApplet(DPaintInfo.deck(null), () -> List.of(new Painting()), AuditLog.inMemory(), settings);
+                DPaintApp.fillHelpMenu(applet);
+                JMenu menu = applet.frame().getJMenuBar().getMenu(2);
+                assertThat(List.of(menu.getItem(0).getText(), menu.getItem(1).getText())).containsExactly("DPaint Help", "About DPaint");
+                assertThat(menu.getItem(0).getAccelerator()).isEqualTo(javax.swing.KeyStroke.getKeyStroke("F1"));
+                help[0] = HelpWindow.of(applet.frame());
+                help[0].setFocusableWindowState(false);   // other modules' tests, at the same time, may need the keyboard
+                menu.getItem(0).doClick(0);
+                assertThat(help[0].isVisible()).isTrue();
+                assertThat(help[0].topics.isShowing()).isTrue();
+                help[0].follow("guide#layers");
+                assertThat(help[0].guide.isShowing()).isTrue();
+            } catch (Exception e) {
+                throw new AssertionError(e);
+            }
+        });
+        SwingUtilities.invokeAndWait(() -> { });   // it goes to the heading once it's laid out
+        SwingUtilities.invokeAndWait(() -> {
+            assertThat(help[0].guide.scrollTop()).isPositive();
+            help[0].topicsShown.doClick(0);
+            assertThat(help[0].topics.isShowing()).isTrue();
+            assertThat(HelpWindow.of(help[0].getOwner())).isSameAs(help[0]);
+            help[0].getOwner().dispose();
+        });
+        settings.removeNode();
+    }
+
+    @Test
     void theFileMenuOpensAndSaves() throws Exception {
         Preferences settings = Preferences.userRoot().node("com/dframework/test/dpaint-menu-" + UUID.randomUUID());
         SwingUtilities.invokeAndWait(() -> {

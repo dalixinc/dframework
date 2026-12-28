@@ -851,6 +851,43 @@ class FxPaintViewTest {
     }
 
     @Test
+    void theHelpMenuOpensTheHelpAndGoesOnToTheUserGuide() throws Exception {
+        Preferences settings = Preferences.userRoot().node("com/dframework/test/dpaint-fx-help-" + UUID.randomUUID());
+        FxHelpWindow[] help = {null};
+        onFx(() -> {
+            scene.setRoot(new javafx.scene.layout.Pane());   // so that the App Deck can have the screen
+            FxApplet applet = paintingDeck(settings);
+            DPaintFxApp.fillHelpMenu(applet);
+            applet.stage().show();
+            List<MenuItem> menu = ((MenuBar) applet.stage().getScene().getRoot().lookup(".menu-bar")).getMenus().get(2).getItems();
+            assertThat(menu).extracting(MenuItem::getText).containsExactly("DPaint Help", "About DPaint");
+            assertThat(menu.get(0).getAccelerator()).isEqualTo(javafx.scene.input.KeyCombination.valueOf("F1"));
+            menu.get(0).fire();
+            help[0] = FxHelpWindow.of(applet.stage());
+            assertThat(help[0].isShowing()).isTrue();
+            assertThat(help[0].topics.isVisible()).isTrue();
+            help[0].follow("guide#layers");
+            assertThat(help[0].guide.isVisible()).isTrue();
+            assertThat(help[0].topics.isVisible()).isFalse();
+        });
+        onFx(() -> {   // it goes to the heading once it's laid out
+            assertThat(help[0].guide.scrollPosition()).isPositive();
+            Event.fireEvent(help[0].getScene().getFocusOwner(), new javafx.scene.input.KeyEvent(
+                    javafx.scene.input.KeyEvent.KEY_PRESSED, "", "", javafx.scene.input.KeyCode.ESCAPE, false, false, false, false));
+            assertThat(help[0].isShowing()).isFalse();
+            FxHelpWindow.open(help[0].getOwner());
+            assertThat(help[0].isShowing()).isTrue();
+            help[0].topicsShown.fire();
+            help[0].topicsShown.fire();
+            assertThat(help[0].topicsShown.isSelected()).isTrue();
+            assertThat(help[0].topics.isVisible()).isTrue();
+            assertThat(FxHelpWindow.of(help[0].getOwner())).isSameAs(help[0]);
+            help[0].getOwner().hide();
+        });
+        settings.removeNode();
+    }
+
+    @Test
     void theFileMenuOpensAndSaves() throws Exception {
         Preferences settings = Preferences.userRoot().node("com/dframework/test/dpaint-fx-menu-" + UUID.randomUUID());
         onFx(() -> {

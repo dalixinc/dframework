@@ -3,6 +3,7 @@ package com.dframework.dpaint.fx;
 import com.dframework.core.applet.AppletException;
 import com.dframework.core.icon.DIcons;
 import com.dframework.dpaint.DPaintInfo;
+import com.dframework.dpaint.Help;
 import com.dframework.dpaint.Recent;
 import com.dframework.fx.applet.FxApplet;
 import com.dframework.fx.theme.FxTheme;
@@ -61,6 +62,7 @@ public final class DPaintFxApp extends Application {
                 .ifPresent(url -> stage.getIcons().setAll(new Image(url.toExternalForm())));
         applet.setAbout(() -> FxBranding.showAbout(stage));
         fillFileMenu(applet);
+        fillHelpMenu(applet);
         stage.setAlwaysOnTop(true);   // Windows can open a program started from another one behind it
         PauseTransition front = new PauseTransition(FRONT);
         front.setOnFinished(e -> stage.setAlwaysOnTop(false));
@@ -85,6 +87,11 @@ public final class DPaintFxApp extends Application {
         applet.addFileList("Open Recent", menu -> paint(applet, view -> fillRecent(menu, view)));
         applet.addFileCommand("Save", KeyCombination.valueOf("Shortcut+S"), () -> paint(applet, FxPaintView::save));
         applet.addFileCommand("Save As...", KeyCombination.valueOf("Shortcut+Shift+S"), () -> paint(applet, FxPaintView::saveAs));
+    }
+
+    /** The help, with F1, above About DPaint. */
+    static void fillHelpMenu(FxApplet applet) {
+        applet.addHelpCommand(Help.TITLE, KeyCombination.valueOf("F1"), () -> FxHelpWindow.open(applet.stage()));
     }
 
     private static void fillRecent(Menu menu, FxPaintView view) {

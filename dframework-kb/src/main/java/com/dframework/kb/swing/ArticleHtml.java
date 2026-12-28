@@ -19,14 +19,21 @@ final class ArticleHtml {
     }
 
     private final Style style;
+    private final boolean follows;
     private final StringBuilder out = new StringBuilder();
 
-    private ArticleHtml(Style style) {
+    private ArticleHtml(Style style, boolean follows) {
         this.style = style;
+        this.follows = follows;
     }
 
     static String render(Article article, Style style) {
-        return new ArticleHtml(style).document(article);
+        return render(article, style, false);
+    }
+
+    /** {@code follows} is whether a link to somewhere else can be followed, rather than only shown. */
+    static String render(Article article, Style style, boolean follows) {
+        return new ArticleHtml(style, follows).document(article);
     }
 
     private String document(Article article) {
@@ -135,8 +142,8 @@ final class ArticleHtml {
                 }
                 case Inline.Code c -> out.append("<code>").append(escape(c.code())).append("</code>");
                 case Inline.Link l -> {
-                    if (l.isInternal()) {
-                        out.append("<a class=\"link\" href=\"#").append(escape(l.anchor())).append("\">");
+                    if (l.isInternal() || follows) {
+                        out.append("<a class=\"link\" href=\"").append(escape(l.target())).append("\">");
                         inlines(l.children());
                         out.append("</a>");
                     } else {

@@ -70,6 +70,7 @@ public final class FxApplet {
     /** In the same order as the bar's items. */
     private final List<FxPluginPane> panes;
     private final Menu file = new Menu("File");
+    private final Menu help = new Menu("Help");
     private int fileCommands;
     private Runnable about = this::showUsualAbout;
 
@@ -237,7 +238,8 @@ public final class FxApplet {
         MenuItem about = new MenuItem("About " + config.name());
         about.setOnAction(e -> showAbout());
         file.getItems().add(exit);
-        return new MenuBar(file, theme, new Menu("Help", null, about));
+        help.getItems().add(about);
+        return new MenuBar(file, theme, help);
     }
 
     /**
@@ -273,6 +275,19 @@ public final class FxApplet {
             file.getItems().add(0, new SeparatorMenuItem());
         }
         file.getItems().add(fileCommands++, list);
+        return this;
+    }
+
+    /**
+     * Adds a command to the Help menu, above About, in the order they're added.
+     *
+     * @param shortcut the keys that do it too, such as F1, or null for none. The command palette gives up F1 to it
+     */
+    public FxApplet addHelpCommand(String text, KeyCombination shortcut, Runnable run) {
+        MenuItem item = new MenuItem(text);
+        item.setAccelerator(shortcut);
+        item.setOnAction(e -> run.run());
+        help.getItems().add(help.getItems().size() - 1, item);
         return this;
     }
 
