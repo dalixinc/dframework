@@ -565,8 +565,9 @@ third-party dependencies, so the Kunststoff problem doesn't arise there.
   Gradle's configuration cache again, with a check on GitHub for it, 4.4.41
   New, Open, Save and Save As on DPaint's File menu, 4.4.42 File menus for
   DScribbler and DVisualiser, and sets of equations in files, 4.4.43 DPaint's
-  copying, pasting, turning, colour picker, dropped files and recent files, and 4.4.44 making
-  animated GIFs in DPaint. (Some were set together: 4.4.30 with 4.4.31,
+  copying, pasting, turning, colour picker, dropped files and recent files, 4.4.44 making
+  animated GIFs in DPaint, and 4.4.45 its arrows, rounded shapes, soft brush, spray, gradients, wand
+  and lasso. (Some were set together: 4.4.30 with 4.4.31,
   4.4.32 with 4.4.33, 4.4.35 and 4.4.36 with 4.4.37, 4.4.38 with 4.4.39, and 4.4.42 with 4.4.43. So
   no build says 4.4.30, 4.4.32, 4.4.35, 4.4.36, 4.4.38 or 4.4.42.)
   `-SNAPSHOT` isn't used while the library is only built from source.
