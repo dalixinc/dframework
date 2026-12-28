@@ -5145,7 +5145,7 @@ These are on the toolbar, and in Swing and JavaFX on the **File** menu too. Ther
 
 | To | Do this |
 |---|---|
-| Start a blank picture | **New**, or <kbd>Ctrl</kbd>+<kbd>N</kbd>. Type its width and height |
+| Start a blank picture | **New**, or <kbd>Ctrl</kbd>+<kbd>N</kbd>. Type its width and height. Tick **An animation, with frames** to [make an animation](#animated-gifs) |
 | Open a PNG, JPEG, GIF or ORA | **Open**, or <kbd>Ctrl</kbd>+<kbd>O</kbd>. Or drop the file on the window |
 | Open one of the latest files | **File › Open Recent**, in Swing and JavaFX |
 | Save it | **Save**, or <kbd>Ctrl</kbd>+<kbd>S</kbd>. The first time, it asks where |
@@ -5277,16 +5277,35 @@ day, save it as an **ORA** file.
 
 ### Animated GIFs
 
-Open an animated GIF and a bar appears below the picture. **Play** plays it, and **◀**, **▶** and
-the slider go from frame to frame.
+Open an animated GIF, or make your own: press **New** and tick **An animation, with frames**, or press
+**Frames** and add a frame to the picture you have. The frames' bar is below the picture, and the
+**Frames** button hides it and shows it again.
+
+| To | Do this |
+|---|---|
+| Play it, or stop it | **Play**, or **Stop** |
+| Go from frame to frame | **◀**, **▶** or the slider |
+| Add an empty frame after this one | **Add** |
+| Add a copy of this frame after it, to change a little | **Copy** |
+| Change this frame's place in the order | **Earlier**, or **Later** |
+| Take this frame away | **Delete**. The only frame can't be deleted, and DPaint says so |
+| Set the speed, and how often it repeats | **Speed…** |
+
+**Speed…** has how long this frame is shown, in seconds. Tick **Show every frame for this long** to give
+them all the same time. The speed of the whole animation is a percentage of what it is now: 200
+is twice as fast, and 50 is half as fast. It repeats for ever, or as many times as you say after the
+first. With 0, it plays once. **Play** repeats it that often too, then stops.
 
 - **Drawing** changes only the frame you see.
 - **To put something on every frame**, such as a title, **Add** a layer and draw on that. It's
-  there in all of them.
+  there in all of them, and in the frames you add later.
+- **When you add the first frame to a still picture**, the layer you're on starts to change from frame to
+  frame. The other layers stay in every frame.
 - **Filters** ask whether you mean every frame or only this one. **Crop** and **Scale** always
   change them all.
 - **Save it as a GIF** and it keeps its speed and how often it repeats. The layers are saved as one.
   No kind of file keeps both layers and animation, so do the layers last.
+- **An animation with only one frame** opens again as a still picture, as a GIF can't tell them apart.
 
 ### Undo and redo
 
@@ -5345,7 +5364,7 @@ Synthetics, with their logo.
 
 ### What DPaint doesn't do yet
 
-It can't start an animation from nothing, or add, remove or retime an animation's frames. A part can be
+A part can be
 turned only by quarter turns, and words can't be typed over once they're part of the picture. DPaint is an App Deck, so more Cartridges can join it:
 `--args="--applet my-deck.json"` starts it with an App Deck file of your own.
 

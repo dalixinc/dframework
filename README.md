@@ -437,7 +437,7 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   write on it, work in layers, select a part and move it, fill or recolour it, blur,
   sharpen or brighten it, turn it or flip it, crop it, scale it and undo any of it. Paste a
   screenshot as a new layer, copy a part into another program, or drop a file on the window to open it. An animated GIF plays, and
-  stays animated when it's saved. It's an App Deck that runs on its own, in Swing
+  stays animated when it's saved, and you can make your own, frame by frame. It's an App Deck that runs on its own, in Swing
   (`./gradlew :dframework-dpaint:run`), in JavaFX
   (`./gradlew :dframework-dpaint-fx:run`) and in a browser: **App Decks ›
   DPaint › Open in browser** in either Master Studio.
