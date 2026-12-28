@@ -5,6 +5,7 @@ import com.dframework.dvisualiser.Graph;
 import com.dframework.dvisualiser.Palette;
 import com.dframework.dvisualiser.Range;
 import com.dframework.dvisualiser.Sheet;
+import com.dframework.dvisualiser.SheetDesk;
 import com.dframework.fx.FxIcons;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -55,7 +56,7 @@ final class FxEquationsView extends BorderPane {
             });
             text.setOnAction(e -> addEquation());
             HBox.setHgrow(text, Priority.ALWAYS);
-            show.setSelected(true);
+            show.setSelected(line.isShown());
             show.setAccessibleText("Show it on the graph");
             show.setTooltip(new Tooltip("Show it on the graph"));
             show.setMinWidth(Region.USE_PREF_SIZE);
@@ -157,11 +158,16 @@ final class FxEquationsView extends BorderPane {
 
         private void press(boolean low, boolean up) {
             bounds.press(low, up, shown.get());
+            reload();
+            refresh();
+        }
+
+        /** Shows the range the sheet has. */
+        void reload() {
             setting = true;
             put(from, bounds.from());
             put(to, bounds.to());
             setting = false;
-            refresh();
         }
 
         private static void put(Spinner<String> spinner, String text) {
@@ -177,7 +183,11 @@ final class FxEquationsView extends BorderPane {
         }
     }
 
+    private static final String HINT = "such as y = 2x + 1";
+
+    private final SheetDesk desk;
     private final Sheet sheet;
+    private Consumer<String> titled = title -> { };
     final List<Row> rows = new ArrayList<>();
     final Map<String, LetterRow> letters = new LinkedHashMap<>();
     final RangeRow x;
@@ -190,8 +200,9 @@ final class FxEquationsView extends BorderPane {
     private final FxGraphPane picture = new FxGraphPane(dark -> rows().forEach(row -> row.shade(dark)));
     Graph graph;
 
-    FxEquationsView(Sheet sheet) {
-        this.sheet = sheet;
+    FxEquationsView(SheetDesk desk) {
+        this.desk = desk;
+        this.sheet = desk.sheet();
         add = button("add", "+", "Add an equation (Enter, in an equation)", this::addEquation);
         Region space = new Region();
         HBox.setHgrow(space, Priority.ALWAYS);
@@ -215,7 +226,7 @@ final class FxEquationsView extends BorderPane {
     /** Adds an empty equation, ready to type in. */
     void addEquation() {
         Row row = new Row(sheet.add(""));
-        row.text.setPromptText("such as y = 2x + 1");
+        row.text.setPromptText(HINT);
         rows.add(row);
         rowsBox.getChildren().setAll(rows);
         refresh();
@@ -227,6 +238,55 @@ final class FxEquationsView extends BorderPane {
                 left.setVvalue(Math.max(left.getVvalue(), Math.min(1, below / room)));
             }
         });
+    }
+
+    /** Tells this the window's title, now and each time it changes. */
+    void onTitle(Consumer<String> show) {
+        titled = show;
+        titled.accept(desk.title());
+    }
+
+    void startNew() {
+        if (desk.startNew()) {
+            reload();
+            rows.get(0).text.setPromptText(HINT);
+            rows.get(0).text.requestFocus();
+        }
+    }
+
+    void open() {
+        if (desk.open()) {
+            reload();
+        }
+    }
+
+    void save() {
+        desk.save();
+        titled.accept(desk.title());
+    }
+
+    void saveAs() {
+        desk.saveAs();
+        titled.accept(desk.title());
+    }
+
+    /** Whether what's here can go: it's saved, or it doesn't need to be. */
+    boolean mayLeave() {
+        boolean may = desk.mayLeave();
+        titled.accept(desk.title());
+        return may;
+    }
+
+    /** Shows what's on the sheet now, once another has been opened. */
+    private void reload() {
+        rows.clear();
+        sheet.lines().forEach(line -> rows.add(new Row(line)));
+        rowsBox.getChildren().setAll(rows);
+        letters.clear();
+        lettersBox.getChildren().clear();
+        x.reload();
+        y.reload();
+        refresh();
     }
 
     /** Puts the cursor in this range. */
@@ -251,6 +311,7 @@ final class FxEquationsView extends BorderPane {
         say(x.problem, sheet.x().problem());
         say(y.problem, sheet.y().problem());
         picture.show(graph);
+        titled.accept(desk.title());
     }
 
     private List<Row> rows() {

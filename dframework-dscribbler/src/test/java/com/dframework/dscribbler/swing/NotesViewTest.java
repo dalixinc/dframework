@@ -7,6 +7,7 @@ import com.dframework.core.icon.DIcons;
 import com.dframework.core.icon.IconSet;
 import com.dframework.dscribbler.DScribblerInfo;
 import com.dframework.dscribbler.Notes;
+import com.dframework.swing.applet.DApplet;
 import com.dframework.swing.plugin.DPluginHost;
 import com.dframework.swing.plugin.DPluginPane;
 import java.awt.Component;
@@ -24,6 +25,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.prefs.Preferences;
 import javax.swing.JButton;
+import javax.swing.JMenu;
 import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
 import javax.swing.TransferHandler;
@@ -285,6 +287,33 @@ class NotesViewTest {
             view.delete(view.notebooks.getSelectedValue());
             assertThat(view.body.isEnabled()).isFalse();
             assertThat(view.status.getText()).startsWith("No notebooks");
+        });
+    }
+
+    @Test
+    void theFileMenuAddsAPageASectionAndANotebook() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            try {
+                DApplet applet = new DApplet(DScribblerInfo.deck(null), () -> List.of(new NotesCartridge(() -> notes)),
+                        AuditLog.inMemory(), settings);
+                DScribblerApp.fillFileMenu(applet);
+                applet.host().getPanes().forEach(DPluginPane::start);
+                NotesView view = applet.goTo(NotesView.class).orElseThrow();
+                view.askName = (question, start) -> question.contains("section") ? "A section" : "A notebook";
+                JMenu file = applet.frame().getJMenuBar().getMenu(0);
+                assertThat(List.of(file.getItem(0).getText(), file.getItem(1).getText(), file.getItem(2).getText()))
+                        .containsExactly("New Page", "New Section...", "New Notebook...");
+                int pages = view.pages.getModel().getSize();
+                file.getItem(0).doClick(0);
+                assertThat(view.pages.getModel().getSize()).isEqualTo(pages + 1);
+                file.getItem(1).doClick(0);
+                assertThat(view.sections.getSelectedValue().name()).isEqualTo("A section");
+                file.getItem(2).doClick(0);
+                assertThat(view.notebooks.getSelectedValue().name()).isEqualTo("A notebook");
+                applet.dispose();
+            } catch (Exception e) {
+                throw new AssertionError(e);
+            }
         });
     }
 }

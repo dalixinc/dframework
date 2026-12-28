@@ -8,11 +8,13 @@ import com.dframework.fx.applet.FxApplet;
 import com.dframework.fx.theme.FxTheme;
 import com.dframework.fx.theme.FxThemeManager;
 import java.io.IOException;
+import java.util.function.Consumer;
 import javafx.animation.PauseTransition;
 import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.scene.control.Alert;
 import javafx.scene.image.Image;
+import javafx.scene.input.KeyCombination;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 
@@ -56,6 +58,7 @@ public final class DScribblerFxApp extends Application {
         DIcons.jewel(DScribblerInfo.NOTES_ICON, 64)
                 .ifPresent(url -> stage.getIcons().setAll(new Image(url.toExternalForm())));
         applet.setAbout(() -> FxBranding.showAbout(stage));
+        fillFileMenu(applet);
         stage.setAlwaysOnTop(true);   // Windows can open a program started from another one behind it
         PauseTransition front = new PauseTransition(FRONT);
         front.setOnFinished(e -> stage.setAlwaysOnTop(false));
@@ -65,5 +68,17 @@ public final class DScribblerFxApp extends Application {
         });
         stage.setOnHidden(e -> Platform.exit());
         stage.show();
+    }
+
+    /** The three things to add. There's no Save, because a page is saved as it's typed. */
+    static void fillFileMenu(FxApplet applet) {
+        applet.addFileCommand("New Page", KeyCombination.valueOf("Shortcut+N"), () -> notes(applet, FxNotesView::addPage));
+        applet.addFileCommand("New Section...", KeyCombination.valueOf("Shortcut+T"), () -> notes(applet, FxNotesView::addSection));
+        applet.addFileCommand("New Notebook...", KeyCombination.valueOf("Shortcut+Shift+N"),
+                () -> notes(applet, FxNotesView::addNotebook));
+    }
+
+    private static void notes(FxApplet applet, Consumer<FxNotesView> run) {
+        applet.goTo(FxNotesView.class).ifPresent(run);
     }
 }

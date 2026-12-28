@@ -1,5 +1,6 @@
 package com.dframework.dvisualiser;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -91,6 +92,74 @@ public final class Sheet {
     /** An empty one. */
     public Sheet() {
         // Nothing on it until an equation is added.
+    }
+
+    // ---- in a file --------------------------------------------------------------------------
+
+    /** The version of the file, in case it has to change. */
+    private static final long FORMAT = 1;
+
+    /** What a file keeps: the equations that aren't blank, the values of their letters, and the ranges as they're typed. */
+    Map<String, Object> written() {
+        List<Object> equations = new ArrayList<>();
+        for (Line line : lines) {
+            if (!line.text.isBlank()) {
+                Map<String, Object> equation = new LinkedHashMap<>();
+                equation.put("text", line.text);
+                equation.put("colour", (long) line.colour);
+                equation.put("shown", line.shown);
+                equations.add(equation);
+            }
+        }
+        Map<String, Object> typed = new LinkedHashMap<>();
+        letters().forEach(letter -> typed.put(letter, letterText(letter)));
+        Map<String, Object> all = new LinkedHashMap<>();
+        all.put("dvisualiser", FORMAT);
+        all.put("equations", equations);
+        all.put("values", typed);
+        all.put("x", List.of(x.from(), x.to()));
+        all.put("y", List.of(y.from(), y.to()));
+        return all;
+    }
+
+    /** Reads what {@link #written} gave. */
+    static Sheet read(Object from) throws IOException {
+        if (!(from instanceof Map<?, ?> all) || !(all.get("dvisualiser") instanceof Long format)) {
+            throw new IOException("It isn't a DVisualiser file.");
+        }
+        if (format != FORMAT) {
+            throw new IOException("It's from a newer DVisualiser than this one.");
+        }
+        try {
+            Sheet sheet = new Sheet();
+            for (Object each : (List<?>) all.get("equations")) {
+                Map<?, ?> equation = (Map<?, ?>) each;
+                sheet.add(text(equation.get("text")), (int) (long) (Long) equation.get("colour"))
+                        .setShown((Boolean) equation.get("shown"));
+            }
+            ((Map<?, ?>) all.get("values")).forEach((letter, typed) -> sheet.setLetter(text(letter), text(typed)));
+            List<?> x = (List<?>) all.get("x");
+            sheet.x.set(text(x.get(0)), text(x.get(1)));
+            List<?> y = (List<?>) all.get("y");
+            sheet.y.set(text(y.get(0)), text(y.get(1)));
+            return sheet;
+        } catch (ClassCastException | NullPointerException | IndexOutOfBoundsException e) {
+            throw new IOException("Part of it is missing or damaged.", e);
+        }
+    }
+
+    private static String text(Object value) {
+        return java.util.Objects.requireNonNull((String) value);
+    }
+
+    /** Takes on everything that's on another sheet, in place of what's here. */
+    void become(Sheet other) {
+        lines.clear();
+        other.lines.forEach(line -> add(line.text, line.colour).setShown(line.shown));
+        values.clear();
+        other.values.forEach((letter, value) -> setLetter(letter, value.text));
+        x.set(other.x.from(), other.x.to());
+        y.set(other.y.from(), other.y.to());
     }
 
     /** The equations, in order. */

@@ -430,7 +430,8 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   sawtooth or triangle wave. It's an App Deck that runs on its own, in Swing
   (`./gradlew :dframework-dvisualiser:run`), in JavaFX
   (`./gradlew :dframework-dvisualiser-fx:run`) and in a browser: **App Decks ›
-  DVisualiser › Open in browser** in either Master Studio.
+  DVisualiser › Open in browser** in either Master Studio. In Swing and JavaFX, a
+  set of equations can be saved in a file and opened again.
   **DPaint** is a paint program. Open a PNG, JPEG, GIF or ORA, or start with a
   blank picture. Draw on it with a pencil, an eraser, lines, rectangles and ellipses,
   write on it, work in layers, select a part and move it, fill or recolour it, blur,
