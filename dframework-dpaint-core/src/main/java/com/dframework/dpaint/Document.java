@@ -41,7 +41,12 @@ public final class Document {
 
     /** Starts a blank picture. If it can't, the one that's open stays. */
     public void start(int width, int height) throws PaintException {
-        studio.start(width, height);
+        start(width, height, false);
+    }
+
+    /** Starts a blank picture, or an animation with one blank frame. If it can't, the one that's open stays. */
+    public void start(int width, int height, boolean animation) throws PaintException {
+        studio.start(width, height, animation);
         file = null;
         name = UNTITLED;
         told = "";

@@ -12,6 +12,7 @@ import com.dframework.dpaint.Filters;
 import com.dframework.dpaint.PaintException;
 import com.dframework.dpaint.PictureFile;
 import com.dframework.dpaint.Studio;
+import com.dframework.dpaint.Timing;
 import com.dframework.dpaint.Tool;
 import com.dframework.dpaint.Turn;
 import com.dframework.dpaint.Words;
@@ -254,7 +255,7 @@ final class PaintApi implements HttpHandler {
     private static Area act(Studio studio, String route, Map<?, ?> asked) throws Refused, PaintException {
         return switch (route) {
             case "new" -> {
-                studio.start(whole(asked, "width"), whole(asked, "height"));
+                studio.start(whole(asked, "width"), whole(asked, "height"), Boolean.TRUE.equals(asked.get("animation")));
                 yield studio.all();
             }
             case "press" -> studio.press(brush(asked), number(asked, "x"), number(asked, "y"));
@@ -281,6 +282,12 @@ final class PaintApi implements HttpHandler {
                 yield Area.NONE;
             }
             case "frame" -> studio.showFrame(whole(asked, "frame"));
+            case "addFrame" -> studio.addFrame();
+            case "copyFrame" -> studio.copyFrame();
+            case "moveFrame" -> studio.moveFrame(whole(asked, "by"));
+            case "removeFrame" -> studio.removeFrame();
+            case "time" -> studio.time(new Timing(number(asked, "seconds"), Boolean.TRUE.equals(asked.get("every")),
+                    whole(asked, "percent"), Boolean.TRUE.equals(asked.get("forever")), whole(asked, "times")));
             case "choose" -> studio.choose(layer(studio, asked));
             case "add" -> studio.addLayer();
             case "copy" -> studio.copyLayer();
@@ -393,6 +400,8 @@ final class PaintApi implements HttpHandler {
         state.put("frames", studio.picture().frames());
         state.put("frame", studio.frame());
         state.put("milliseconds", studio.picture().milliseconds(studio.frame()));
+        state.put("animation", studio.picture().isAnimation());
+        state.put("repeats", studio.picture().loops());
         state.put("hint", studio.hint());
         state.put("undo", studio.canUndo());
         state.put("redo", studio.canRedo());

@@ -3,10 +3,10 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import { flatUrl } from '../core/icons';
-import { PaintError, type Brush, type Info, type PaintApi, type Shown, type State, type Words } from './api';
+import { PaintError, type Brush, type Info, type PaintApi, type Shown, type State, type Timing, type Words } from './api';
 import { hasWords, NO_PICTURE, readPictures, writePicture } from './clipboard';
 import { best, canChoose, chooseToOpen, chooseWhereToSave, download, kindOf, named, write, type Handle } from './files';
-import { FiltersDialog, NameDialog, Question, SizeDialog, WordsDialog } from './Dialogs';
+import { FiltersDialog, NameDialog, Question, SizeDialog, TimingDialog, WordsDialog } from './Dialogs';
 import { Frames, Layers } from './Layers';
 import { Menu } from './Menu';
 
@@ -25,6 +25,7 @@ export function Paint({ api, info, dark }: { api: PaintApi; info: Info; dark: bo
   const [picked, setPicked] = useState('');
   const [layers, setLayers] = useState(() => window.innerWidth > 640);
   const [playing, setPlaying] = useState(false);
+  const [frames, setFrames] = useState(false);
   const [dialog, setDialog] = useState<ReactNode>(null);
 
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -122,6 +123,13 @@ export function Paint({ api, info, dark }: { api: PaintApi; info: Info; dark: bo
     return () => window.removeEventListener('beforeunload', ask);
   }, []);
 
+  const animation = state?.animation ?? false;
+  useEffect(() => {
+    if (animation) {
+      setFrames(true);
+    }
+  }, [animation]);
+
   const title = name || 'Untitled';
   useEffect(() => {
     document.title = `${state?.changed ? '• ' : ''}${title} - DPaint`;
@@ -136,7 +144,7 @@ export function Paint({ api, info, dark }: { api: PaintApi; info: Info; dark: bo
     }} />);
   }), []);
   const askSize = (heading: string, was: { width: number; height: number }, scaling: boolean) =>
-    new Promise<{ width: number; height: number } | null>((done) => {
+    new Promise<{ width: number; height: number; animation?: boolean } | null>((done) => {
       setDialog(<SizeDialog title={heading} was={was} scaling={scaling} onDone={(size) => {
         setDialog(null);
         done(size);
@@ -227,6 +235,7 @@ export function Paint({ api, info, dark }: { api: PaintApi; info: Info; dark: bo
       told.current = '';
       handle.current = kindOf(file.name) ? from : null;
       setName(file.name);
+      setFrames(latest.current?.animation ?? false);
       fit();
       const notice = `${latest.current?.notice ?? ''} ${more}`.trim();
       if (notice) {
@@ -252,6 +261,7 @@ export function Paint({ api, info, dark }: { api: PaintApi; info: Info; dark: bo
       handle.current = null;
       told.current = '';
       setName('');
+      setFrames(size.animation ?? false);
       zoomTo(100);
     }
   };
@@ -324,6 +334,23 @@ export function Paint({ api, info, dark }: { api: PaintApi; info: Info; dark: bo
   // ---- layers, words and filters -----------------------------------------------------------
 
   const change = (route: string, asked?: object) => void act(route, asked, say("Can't Change the Layers"));
+
+  const reframe = (route: string, asked?: object) => void act(route, asked, say("Can't Change the Frames"));
+  /** Asks how long frames are shown, and how often it's all played. */
+  const time = async () => {
+    setPlaying(false);
+    await act('cancel');
+    const now = latest.current;
+    const timing = now && await new Promise<Timing | null>((done) => {
+      setDialog(<TimingDialog state={now} onDone={(chosen) => {
+        setDialog(null);
+        done(chosen);
+      }} />);
+    });
+    if (timing) {
+      reframe('time', timing);
+    }
+  };
 
   const writeAt = async (at: { x: number; y: number }) => {
     let words: Words | null = lastWords.current;
@@ -643,6 +670,11 @@ export function Paint({ api, info, dark }: { api: PaintApi; info: Info; dark: bo
         {button('Crop to it', 'success', 'Keep only the marked part (Enter)', crop, !marked)}
         {button('Filters', 'theme', 'Change the brightness, contrast and colour, or blur or sharpen it', () => void filter())}
         <button type="button" title="Show or hide the layers" aria-pressed={layers} onClick={() => setLayers(!layers)}>Layers</button>
+        <button type="button" title="Show or hide the frames, to make or change an animation" aria-pressed={frames}
+          onClick={() => {
+            setPlaying(false);
+            setFrames(!frames);
+          }}>Frames</button>
       </div>
 
       <div className="paint-left">
@@ -716,12 +748,9 @@ export function Paint({ api, info, dark }: { api: PaintApi; info: Info; dark: bo
       </div>
 
       {layers && state && <Layers state={state} change={change} />}
-      {state && state.frames > 1 && (
-        <Frames state={state} playing={playing} setPlaying={setPlaying} go={(frame) => {
-          if (!drawing.current) {
-            void act('frame', { frame });
-          }
-        }} />
+      {state && frames && (
+        <Frames state={state} playing={playing} setPlaying={setPlaying} change={reframe} time={() => void time()}
+          go={async (frame) => drawing.current || act('frame', { frame })} />
       )}
 
       <div className="paint-bottom">

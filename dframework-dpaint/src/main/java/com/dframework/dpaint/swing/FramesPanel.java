@@ -1,9 +1,9 @@
 package com.dframework.dpaint.swing;
 
+import com.dframework.dpaint.Player;
 import com.dframework.dpaint.Studio;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
-import java.util.function.IntConsumer;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JLabel;
@@ -11,48 +11,64 @@ import javax.swing.JPanel;
 import javax.swing.JSlider;
 import javax.swing.Timer;
 
-/** An animation's frames: which one is seen, and playing them. It's only there when the picture is animated. */
+/** An animation's frames: which one is seen, playing them, and adding, moving and deleting them. */
 final class FramesPanel extends JPanel {
 
     private static final long serialVersionUID = 1L;
 
+    /** What the panel asks for. */
+    interface Actions {
+        /** Shows this frame. */
+        void go(int frame);
+
+        void add();
+
+        void copy();
+
+        /** Moves the frame that's seen this many places. */
+        void move(int by);
+
+        void remove();
+
+        void time();
+    }
+
     private final transient Studio studio;
-    private final transient IntConsumer go;
+    private final transient Actions actions;
+    private final transient Player player;
     private final Timer timer;
     final JButton play = new JButton("Play");
     final JSlider slider = new JSlider();
     final JLabel which = new JLabel();
+    final JButton earlier;
+    final JButton later;
+    final JButton time;
     private boolean setting;
 
-    FramesPanel(Studio studio, IntConsumer go) {
+    FramesPanel(Studio studio, Actions actions) {
         super(new BorderLayout(6, 0));
         this.studio = studio;
-        this.go = go;
+        this.actions = actions;
+        player = new Player(studio);
         setBorder(BorderFactory.createEmptyBorder(4, 8, 0, 4));
         timer = new Timer(100, e -> next());
         timer.setRepeats(false);
-        JButton back = new JButton("\u25C0");
-        back.setToolTipText("The frame before");
-        back.getAccessibleContext().setAccessibleName("The frame before");
-        back.addActionListener(e -> step(-1));
-        JButton on = new JButton("\u25B6");
-        on.setToolTipText("The next frame");
-        on.getAccessibleContext().setAccessibleName("The next frame");
-        on.addActionListener(e -> step(1));
+        JButton back = button("\u25C0", "The frame before", () -> step(-1));
+        JButton on = button("\u25B6", "The next frame", () -> step(1));
         play.setToolTipText("Play the animation");
         play.addActionListener(e -> {
             if (isPlaying()) {
                 stop();
             } else {
                 play.setText("Stop");
-                wait(studio.frame());
+                show(player.start());
             }
         });
         slider.getAccessibleContext().setAccessibleName("Frame");
         slider.addChangeListener(e -> {
             if (!setting) {
                 stop();
-                go.accept(slider.getValue() - 1);
+                actions.go(slider.getValue() - 1);
             }
         });
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEADING, 4, 0));
@@ -61,17 +77,39 @@ final class FramesPanel extends JPanel {
         buttons.add(on);
         add(buttons, BorderLayout.WEST);
         add(slider, BorderLayout.CENTER);
-        add(which, BorderLayout.EAST);
+        earlier = button("Earlier", "Move this frame one place earlier", () -> actions.move(-1));
+        later = button("Later", "Move this frame one place later", () -> actions.move(1));
+        time = button("Speed\u2026", "Set how long frames are shown, and how often it repeats", actions::time);
+        JPanel changes = new JPanel(new FlowLayout(FlowLayout.TRAILING, 4, 0));
+        changes.add(which);
+        changes.add(button("Add", "Add an empty frame after this one", actions::add));
+        changes.add(button("Copy", "Add a copy of this frame after it", actions::copy));
+        changes.add(earlier);
+        changes.add(later);
+        changes.add(button("Delete", "Take this frame away", actions::remove));
+        changes.add(time);
+        add(changes, BorderLayout.EAST);
         refresh();
+    }
+
+    private static JButton button(String words, String hint, Runnable run) {
+        JButton button = new JButton(words);
+        button.setToolTipText(hint);
+        button.getAccessibleContext().setAccessibleName(hint);
+        button.addActionListener(e -> run.run());
+        return button;
     }
 
     private void step(int by) {
         stop();
-        go.accept(studio.frame() + by);
+        actions.go(studio.frame() + by);
     }
 
-    private void wait(int frame) {
-        timer.setInitialDelay(studio.picture().milliseconds(frame));
+    private void show(int frame) {
+        if (frame != studio.frame()) {
+            actions.go(frame);
+        }
+        timer.setInitialDelay(studio.picture().milliseconds(studio.frame()));
         timer.restart();
     }
 
@@ -80,8 +118,12 @@ final class FramesPanel extends JPanel {
             stop();   // another Cartridge is being used
             return;
         }
-        go.accept(studio.frame() + 1);
-        wait(studio.frame());
+        int next = player.next();
+        if (next < 0) {
+            stop();   // it has been played as often as it says
+        } else {
+            show(next);
+        }
     }
 
     boolean isPlaying() {
@@ -95,12 +137,16 @@ final class FramesPanel extends JPanel {
 
     void refresh() {
         int frames = studio.picture().frames();
-        setVisible(frames > 1);
         setting = true;
         slider.setMinimum(1);
         slider.setMaximum(frames);
         slider.setValue(studio.frame() + 1);
         setting = false;
+        slider.setEnabled(frames > 1);
+        play.setEnabled(frames > 1);
+        earlier.setEnabled(studio.frame() > 0);
+        later.setEnabled(studio.frame() < frames - 1);
+        time.setEnabled(studio.picture().isAnimation());
         which.setText("Frame " + (studio.frame() + 1) + " of " + frames);
     }
 }

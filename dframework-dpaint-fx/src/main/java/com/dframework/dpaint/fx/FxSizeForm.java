@@ -23,6 +23,7 @@ final class FxSizeForm extends GridPane {
     final RadioButton pixels = new RadioButton("Pixels");
     final RadioButton percent = new RadioButton("Percentage");
     final CheckBox kept = new CheckBox("Keep the proportions");
+    final CheckBox animation = new CheckBox("An animation, with frames");
     final Label result = new Label();
     private boolean setting;
 
@@ -48,6 +49,10 @@ final class FxSizeForm extends GridPane {
         addRow(row++, new Label("Height"), height);
         if (scaling) {
             add(kept, 0, row++, 2, 1);
+        } else {
+            animation.setSelected(size.isAnimation());
+            animation.selectedProperty().addListener((o, was, now) -> size.setAnimation(now));
+            add(animation, 0, row++, 2, 1);
         }
         add(result, 0, row, 2, 1);
         set(() -> { });

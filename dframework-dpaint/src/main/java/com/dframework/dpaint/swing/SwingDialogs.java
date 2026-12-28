@@ -5,6 +5,7 @@ import com.dframework.dpaint.Filters;
 import com.dframework.dpaint.NewSize;
 import com.dframework.dpaint.PictureFile.Kind;
 import com.dframework.dpaint.PictureFile;
+import com.dframework.dpaint.Timing;
 import com.dframework.dpaint.Words;
 import java.awt.Color;
 import java.awt.Component;
@@ -135,6 +136,13 @@ final class SwingDialogs implements Dialogs {
         }
         form.finish();
         return animated && form.every.isSelected();
+    }
+
+    @Override
+    public Timing timing(Timing now, boolean several) {
+        TimingForm form = new TimingForm(now, several);
+        return JOptionPane.showConfirmDialog(owner.get(), form, "Speed and Repeats", JOptionPane.OK_CANCEL_OPTION,
+                JOptionPane.PLAIN_MESSAGE) == JOptionPane.OK_OPTION ? form.timing() : null;
     }
 
     @Override

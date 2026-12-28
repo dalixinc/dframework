@@ -11,8 +11,8 @@ import java.util.stream.IntStream;
 /**
  * Everything a picture is: its layers, from the bottom one up, and its frames if it's animated.
  *
- * @param delays how long each frame is shown, in hundredths of a second, or empty if it isn't animated
- * @param loops  how often it's played: 0 for ever
+ * @param delays how long each frame is shown, in hundredths of a second, or empty if it isn't an animation
+ * @param loops  how often it's played again after the first time: 0 for ever, and less than 0 never
  */
 public record Picture(int width, int height, List<Layer> layers, List<Integer> delays, int loops) {
 
@@ -47,6 +47,13 @@ public record Picture(int width, int height, List<Layer> layers, List<Integer> d
         return own;
     }
 
+    static BufferedImage copy(BufferedImage argb) {
+        BufferedImage copy = new BufferedImage(argb.getWidth(), argb.getHeight(), BufferedImage.TYPE_INT_ARGB);
+        int[] from = pixels(argb);
+        System.arraycopy(from, 0, pixels(copy), 0, from.length);
+        return copy;
+    }
+
     static int[] pixels(BufferedImage argb) {
         return ((DataBufferInt) argb.getRaster().getDataBuffer()).getData();
     }
@@ -61,7 +68,12 @@ public record Picture(int width, int height, List<Layer> layers, List<Integer> d
         return true;
     }
 
-    /** How many frames it has: 1 if it isn't animated. */
+    /** Whether it has frames. It can have only one so far. */
+    public boolean isAnimation() {
+        return !delays.isEmpty();
+    }
+
+    /** How many frames it has: 1 if it isn't an animation. */
     public int frames() {
         return Math.max(1, delays.size());
     }
@@ -82,6 +94,14 @@ public record Picture(int width, int height, List<Layer> layers, List<Integer> d
             throw new PaintException("That's too much for one picture. All its layers and frames together can have "
                     + MOST_HELD / 1_000_000 + " million pixels.");
         }
+    }
+
+    Picture withFrames(List<Layer> chosen, List<Integer> times) {
+        return new Picture(width, height, chosen, times, loops);
+    }
+
+    Picture withTiming(List<Integer> times, int repeats) {
+        return new Picture(width, height, layers, times, repeats);
     }
 
     Picture withLayers(List<Layer> chosen) {

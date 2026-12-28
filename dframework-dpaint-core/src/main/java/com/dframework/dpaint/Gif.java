@@ -71,12 +71,12 @@ final class Gif {
                         "This animated GIF is too large to keep all of it. Only its first frame was opened.");
             }
             String after = word(about, "GraphicControlExtension", "disposalMethod", "none");
-            BufferedImage before = after.equals("restoreToPrevious") ? copy(screen) : null;
+            BufferedImage before = after.equals("restoreToPrevious") ? Picture.copy(screen) : null;
             int x = number(about, "ImageDescriptor", "imageLeftPosition", 0);
             int y = number(about, "ImageDescriptor", "imageTopPosition", 0);
             Graphics2D g = screen.createGraphics();
             g.drawImage(frame, x, y, null);
-            frames.add(copy(screen));
+            frames.add(Picture.copy(screen));
             delays.add(number(about, "GraphicControlExtension", "delayTime", 0));
             if (after.equals("restoreToBackgroundColor")) {
                 g.setComposite(AlphaComposite.Clear);
@@ -91,13 +91,6 @@ final class Gif {
         boolean paper = frames.stream().allMatch(Picture::isSolid);
         return new PictureFile.Opened(new Picture(wide, high, List.of(new Layer("Animation", true, 100, paper, frames)),
                 delays, loops(reader.getImageMetadata(0))), notice);
-    }
-
-    private static BufferedImage copy(BufferedImage image) {
-        BufferedImage copy = new BufferedImage(image.getWidth(), image.getHeight(), BufferedImage.TYPE_INT_ARGB);
-        int[] from = Picture.pixels(image);
-        System.arraycopy(from, 0, Picture.pixels(copy), 0, from.length);
-        return copy;
     }
 
     private static int number(IIOMetadata about, String part, String name, int otherwise) {

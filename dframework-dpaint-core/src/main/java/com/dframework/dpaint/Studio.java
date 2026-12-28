@@ -14,6 +14,7 @@ import java.util.Deque;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Consumer;
 
 /**
  * The picture that's open, and everything that's done to it. The screen passes on where the pointer is, in the picture's
@@ -221,8 +222,14 @@ public final class Studio {
 
     /** Starts a blank picture. */
     public void start(int width, int height) throws PaintException {
+        start(width, height, false);
+    }
+
+    /** Starts a blank picture, or an animation with one blank frame. */
+    public void start(int width, int height, boolean animation) throws PaintException {
         PictureFile.check(width, height);
-        begin(Picture.of(blank(width, height)));
+        Picture blank = Picture.of(blank(width, height));
+        begin(animation ? blank.withTiming(List.of(Timing.USUAL), 0) : blank);
     }
 
     /** Puts a picture that's been opened in place of this one. */
@@ -884,11 +891,7 @@ public final class Studio {
         Layer from = picture.layers().get(layer);
         checkRoom(from.pictures().size());
         return add(new Layer(from.name() + " copy", from.visible(), from.opacity(), false,
-                from.pictures().stream().map(each -> {
-                    BufferedImage copy = new BufferedImage(width(), height(), BufferedImage.TYPE_INT_ARGB);
-                    System.arraycopy(Picture.pixels(each), 0, Picture.pixels(copy), 0, width() * height());
-                    return copy;
-                }).toList()));
+                from.pictures().stream().map(Picture::copy).toList()));
     }
 
     private void checkRoom(int pictures) throws PaintException {
@@ -976,6 +979,10 @@ public final class Studio {
     }
 
     private Area rebuild(Picture now, int which, Object like) {
+        return rebuild(now, which, frame, like);
+    }
+
+    private Area rebuild(Picture now, int which, int whichFrame, Object like) {
         cancel();
         Change last = undo.peek();
         if (like == null || last == null || !like.equals(last.like) || last == savedAt || !redo.isEmpty()) {
@@ -985,7 +992,7 @@ public final class Studio {
                     .count();
             did(new Change(new State(picture, layer, frame), like, gone * width() * height()));
         }
-        return show(new State(now, which, frame));
+        return show(new State(now, which, whichFrame));
     }
 
     // ---- frames -----------------------------------------------------------------------------
@@ -999,6 +1006,89 @@ public final class Studio {
     public Area showFrame(int which) {
         cancel();
         return show(new State(picture, layer, Math.floorMod(which, picture.frames())));
+    }
+
+    /**
+     * Adds an empty frame after this one, and shows it. Each layer that changes from frame to frame has a new picture in
+     * it. If none does yet, the layer that's being drawn on does from now on. The rest are still there in every frame.
+     */
+    public Area addFrame() throws PaintException {
+        return insertFrame(false);
+    }
+
+    /** Adds a copy of this frame after it, and shows it. Layers are treated as {@link #addFrame} does. */
+    public Area copyFrame() throws PaintException {
+        return insertFrame(true);
+    }
+
+    private Area insertFrame(boolean copied) throws PaintException {
+        int frames = picture.frames();
+        long moving = picture.layers().stream().filter(Layer::isAnimated).count();
+        Picture.checkHeld(picture.held() + (moving == 0 ? frames : moving) * width() * height());
+        cancel();
+        List<Layer> layers = new ArrayList<>();
+        for (Layer each : picture.layers()) {
+            if (moving == 0 ? layers.size() != layer : !each.isAnimated()) {
+                layers.add(each);
+                continue;
+            }
+            List<BufferedImage> pictures = new ArrayList<>(each.pictures());
+            while (pictures.size() < frames) {
+                pictures.add(Picture.copy(each.picture(0)));   // so that drawing on one leaves the others
+            }
+            pictures.add(frame + 1, copied ? Picture.copy(each.picture(frame)) : each.paper() ? blank(width(), height())
+                    : new BufferedImage(width(), height(), BufferedImage.TYPE_INT_ARGB));
+            layers.add(each.withPictures(pictures));
+        }
+        List<Integer> times = new ArrayList<>(picture.isAnimation() ? picture.delays() : List.of(Timing.USUAL));
+        times.add(frame + 1, times.get(frame));
+        return rebuild(picture.withFrames(layers, times), layer, frame + 1, null);
+    }
+
+    /** Takes this frame away. The next one is shown, or the one before if it was the last. */
+    public Area removeFrame() throws PaintException {
+        if (picture.frames() == 1) {
+            throw new PaintException("It's the only frame, and a picture needs one.");
+        }
+        return reframe(frame, pictures -> pictures.remove(frame));
+    }
+
+    /** Moves this frame this many places later, or earlier if it's less than 0. It goes no further than either end. */
+    public Area moveFrame(int by) {
+        int to = Math.clamp((long) frame + by, 0, picture.frames() - 1);
+        if (to == frame) {
+            return Area.NONE;
+        }
+        return reframe(to, all -> shift(all, to));
+    }
+
+    private <T> void shift(List<T> all, int to) {
+        all.add(to, all.remove(frame));
+    }
+
+    /** Does the same to the pictures of each layer that changes from frame to frame, and to the times. */
+    private Area reframe(int shown, Consumer<List<?>> change) {
+        List<Layer> layers = picture.layers().stream().map(each -> {
+            if (!each.isAnimated()) {
+                return each;
+            }
+            List<BufferedImage> pictures = new ArrayList<>(each.pictures());
+            change.accept(pictures);
+            return each.withPictures(pictures);
+        }).toList();
+        List<Integer> times = new ArrayList<>(picture.delays());
+        change.accept(times);
+        return rebuild(picture.withFrames(layers, times), layer, shown, null);
+    }
+
+    /** Changes how long frames are shown, and how often it's all played. It's one change. */
+    public Area time(Timing timing) throws PaintException {
+        if (!picture.isAnimation()) {
+            throw new PaintException("It isn't an animation yet. Add a frame first.");
+        }
+        Picture now = timing.on(picture, frame);
+        return now.delays().equals(picture.delays()) && now.loops() == picture.loops() ? Area.NONE
+                : rebuild(now, layer, null);
     }
 
     // ---- the whole picture ------------------------------------------------------------------

@@ -379,7 +379,7 @@ graph LR
 | `dframework-dvisualiser` | DVisualiser for Swing (`com.dframework.dvisualiser.swing`, on the class path): `EquationsCartridge`, `EquationsView`, `FourierCartridge`, `FourierView` and `DVisualiserApp`, which starts it |
 | `dframework-dvisualiser-fx` | DVisualiser for JavaFX (`com.dframework.dvisualiser.fx`, on the class path): the same, started by `DVisualiserFx` |
 | `dframework-dvisualiser-web` | DVisualiser for the web (`com.dframework.dvisualiser.web`, on the class path): `DVisualiserWeb`, a server for this computer only, and `GraphApi`, which answers `/dvisualiser-api/`. Its browser side is `web/src/dvisualiser/` |
-| `dframework-dpaint-core` | DPaint's engine, a JPMS module (`com.dframework.dpaint`) with no Swing or JavaFX: `Studio` (the picture, and all that's done to it), `Picture` and `Layer` (what it's made of), `PictureFile`, `Gif` and `OpenRaster` (opening and saving), `Filters`, `Words`, `Document` (the picture and its file, for the desktops), `Clip`, `Recent`, `Turn`, `Tool`, `Brush`, `Colours`, `NewSize` and `Zoom`, and its App Deck |
+| `dframework-dpaint-core` | DPaint's engine, a JPMS module (`com.dframework.dpaint`) with no Swing or JavaFX: `Studio` (the picture, and all that's done to it), `Picture` and `Layer` (what it's made of), `PictureFile`, `Gif` and `OpenRaster` (opening and saving), `Filters`, `Words`, `Document` (the picture and its file, for the desktops), `Clip`, `Recent`, `Timing`, `Player`, `Turn`, `Tool`, `Brush`, `Colours`, `NewSize` and `Zoom`, and its App Deck |
 | `dframework-dpaint` | DPaint for Swing (`com.dframework.dpaint.swing`, on the class path): `PaintCartridge`, `PaintView`, and `DPaintApp`, which starts it |
 | `dframework-dpaint-fx` | DPaint for JavaFX (`com.dframework.dpaint.fx`, on the class path): the same, started by `DPaintFx` |
 | `dframework-dpaint-web` | DPaint for the web (`com.dframework.dpaint.web`, on the class path): `DPaintWeb`, a server for this computer only, and `PaintApi`, which answers `/dpaint-api/`. Its browser side is `web/src/dpaint/` |
@@ -4543,6 +4543,11 @@ stroke comes out the same in all three versions.
 - **`Picture`** is a size, its `Layer`s from the bottom up, and its frames' times. A layer has one
   picture, or one for each frame, so a layer added to an animation is there in all of them. `Studio`
   draws on one layer's picture and keeps the flattened result, which is what the views show.
+- **Frames.** A `Picture` with frames' times is an animation, even with one frame. `Studio` adds, copies,
+  moves and removes frames: the layers that already change get a picture for the new frame, and if none
+  does, the layer being drawn on starts to. `Timing` is what **Speed…** asks for, with its limits, and
+  `Player` says which frame is next and when the repeats are done. The browser's `Frames` follows the same
+  rules.
 - **Undo** keeps those squares for a stroke, and otherwise the `Picture` as it was. `Picture`s share
   the layers that haven't changed.
 - **Moving.** A selected part, or words just written, floats over the layer until something else is
@@ -4608,8 +4613,8 @@ stroke comes out the same in all three versions.
 
 ## 7. Testing strategy
 
-**1785 tests**, all run by `./gradlew build`, at home and on GitHub.
-DFramework Web has 321 more of its own, run by `npm test` in `web/` with
+**1800 tests**, all run by `./gradlew build`, at home and on GitHub.
+DFramework Web has 324 more of its own, run by `npm test` in `web/` with
 Vitest and jsdom.
 
 ### Checks on GitHub
@@ -5326,8 +5331,7 @@ colour.
 - **DVisualiser draws equations and sums of sine waves only.** It doesn't save what's typed, and its web
   version has no login, so it's for one person on one computer. A curve that wiggles faster than its 1601 points, such as
   `sin(1000x)`, is drawn wrongly unless the range of x is narrow.
-- **DPaint can't make an animation**, only change one: frames can't be added, removed or retimed.
-  Words are pixels once something else is done, and no file it writes keeps both layers and
+- **DPaint's limits.** Words are pixels once something else is done, and no file it writes keeps both layers and
   animation. A picture can be 10,000 pixels on a side and 50 million in all, with 150 million
   over all its layers and frames, and undo lets go of its oldest changes when
   they add up to 60 million pixels. Its web version has no login, so it's for one person on

@@ -250,6 +250,22 @@ class DPaintWebTest {
     }
 
     @Test
+    void makesAnAnimation() throws Exception {
+        String id = "?id=" + shown("start", Map.of()).id();
+        assertThat(problem("removeFrame" + id, new byte[0], 422)).contains("only frame");
+        Shown made = shown("new" + id, Map.of("width", 8, "height", 6, "animation", true));
+        assertThat(made.state().get("animation")).isEqualTo(true);
+        assertThat(shown("addFrame" + id, Map.of()).number("frame")).isEqualTo(1);
+        assertThat(shown("copyFrame" + id, Map.of()).number("frames")).isEqualTo(3);
+        assertThat(shown("moveFrame" + id, Map.of("by", -2)).number("frame")).isZero();
+        Shown timed = shown("time" + id, Map.of("seconds", 0.4, "every", false, "percent", 100, "forever", false, "times", 2));
+        assertThat(timed.number("milliseconds")).isEqualTo(400);
+        assertThat(timed.number("repeats")).isEqualTo(2);
+        assertThat(shown("undo" + id, Map.of()).number("milliseconds")).isEqualTo(100);
+        assertThat(shown("removeFrame" + id, Map.of()).number("frames")).isEqualTo(2);
+    }
+
+    @Test
     void eachPageHasItsOwnPictureUntilItsClosed() throws Exception {
         String one = "?id=" + shown("start", Map.of()).id();
         shown("new" + one, Map.of("width", 7, "height", 7));

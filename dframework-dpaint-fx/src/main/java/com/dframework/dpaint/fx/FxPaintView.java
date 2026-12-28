@@ -11,6 +11,7 @@ import com.dframework.dpaint.PaintException;
 import com.dframework.dpaint.PictureFile.Opened;
 import com.dframework.dpaint.Recent;
 import com.dframework.dpaint.Studio;
+import com.dframework.dpaint.Timing;
 import com.dframework.dpaint.Tool;
 import com.dframework.dpaint.Turn;
 import com.dframework.dpaint.Words;
@@ -75,6 +76,7 @@ final class FxPaintView extends BorderPane {
     static final String ID = "dpaint-view";
 
     private static final String NO_LAYER = "Can't Change the Layers";
+    private static final String NO_FRAME = "Can't Change the Frames";
 
     /** Something that can be done: a button, a key and a command. */
     record Act(String name, Runnable run) {
@@ -99,7 +101,9 @@ final class FxPaintView extends BorderPane {
     final Button crop = button("Crop to it", "success", "Keep only the marked part (Enter)", this::crop);
     final ToggleButton layersShown = new ToggleButton("Layers");
     final FxLayersPanel layers;
+    final ToggleButton framesShown = new ToggleButton("Frames");
     final FxFramesPanel frames;
+    private boolean animated;
     final Label about = new Label();
     final Label place = new Label();
     final Button percent = new Button("100%");
@@ -134,17 +138,22 @@ final class FxPaintView extends BorderPane {
                 menu("Edit", "copy", "Cut, copy and paste", editItems(true)), turns,
                 button("Scale", "expand", "Change the picture's width and height", this::scale), crop,
                 button("Filters", "theme", "Change the brightness, contrast and colour, or blur or sharpen it", this::filters),
-                layersShown);
+                layersShown, framesShown);
         top.setPadding(new Insets(4));
         top.setAlignment(Pos.CENTER_LEFT);
         layersShown.setSelected(true);
         layersShown.setTooltip(new Tooltip("Show or hide the layers"));
         layersShown.setMinWidth(Region.USE_PREF_SIZE);
         layersShown.setPadding(new Insets(5, 8, 5, 8));
+        framesShown.setTooltip(new Tooltip("Show or hide the frames, to make or change an animation"));
+        framesShown.setMinWidth(Region.USE_PREF_SIZE);
+        framesShown.setPadding(new Insets(5, 8, 5, 8));
         layers = new FxLayersPanel(studio, layerActions());
         layers.visibleProperty().bind(layersShown.selectedProperty());
         layers.managedProperty().bind(layersShown.selectedProperty());
-        frames = new FxFramesPanel(studio, this::showFrame);
+        frames = new FxFramesPanel(studio, frameActions());
+        frames.visibleProperty().bind(framesShown.selectedProperty());
+        frames.managedProperty().bind(framesShown.selectedProperty());
         setTop(top);
         setRight(layers);
         setLeft(left());
@@ -156,6 +165,8 @@ final class FxPaintView extends BorderPane {
                 new Act("Undo", this::undo), new Act("Redo", this::redo), new Act("Scale the Picture", this::scale),
                 new Act("Filters", this::filters), new Act("Add a Layer", () -> layers(studio::addLayer)),
                 new Act("Merge the Layer Down", () -> layers(studio::mergeDown)),
+                new Act("Add a Frame", this::addFrame), new Act("Copy the Frame", this::copyFrame),
+                new Act("Delete the Frame", this::removeFrame), new Act("Speed and Repeats", this::timing),
                 new Act("Zoom In", () -> zoom(Zoom.in(canvas.zoom()))),
                 new Act("Zoom Out", () -> zoom(Zoom.out(canvas.zoom()))), new Act("Zoom to Fit", this::fit),
                 new Act("Copy the Picture or the Selected Part", this::copy),
@@ -617,6 +628,63 @@ final class FxPaintView extends BorderPane {
         }
     }
 
+    private FxFramesPanel.Actions frameActions() {
+        return new FxFramesPanel.Actions() {
+            @Override
+            public void go(int frame) {
+                showFrame(frame);
+            }
+
+            @Override
+            public void add() {
+                addFrame();
+            }
+
+            @Override
+            public void copy() {
+                copyFrame();
+            }
+
+            @Override
+            public void move(int by) {
+                change(NO_FRAME, () -> studio.moveFrame(by));
+            }
+
+            @Override
+            public void remove() {
+                removeFrame();
+            }
+
+            @Override
+            public void time() {
+                timing();
+            }
+        };
+    }
+
+    void addFrame() {
+        change(NO_FRAME, studio::addFrame);
+    }
+
+    void copyFrame() {
+        change(NO_FRAME, studio::copyFrame);
+    }
+
+    void removeFrame() {
+        change(NO_FRAME, studio::removeFrame);
+    }
+
+    /** Asks how fast the animation is to be, and how often it repeats. */
+    void timing() {
+        frames.stop();
+        boolean ready = studio.picture().isAnimation();
+        Timing chosen = ready ? dialogs.timing(Timing.of(studio.picture(), studio.frame()), studio.picture().frames() > 1)
+                : Timing.of(studio.picture(), 0);   // which says why it can't be
+        if (chosen != null) {
+            change(NO_FRAME, () -> studio.time(chosen));
+        }
+    }
+
     private FxLayersPanel.Actions layerActions() {
         return new FxLayersPanel.Actions() {
             @Override
@@ -733,7 +801,8 @@ final class FxPaintView extends BorderPane {
         NewSize size = new NewSize(Studio.USUAL_WIDTH, Studio.USUAL_HEIGHT);
         size.setKept(false);
         if (mayLeave() && dialogs.size("New Picture", size, false)
-                && attempt("Can't Start It", () -> document.start(size.pixelsWide(), size.pixelsHigh()))) {
+                && attempt("Can't Start It", () -> document.start(size.pixelsWide(), size.pixelsHigh(), size.isAnimation()))) {
+            framesShown.setSelected(size.isAnimation());
             zoom(100);
         }
     }
@@ -770,6 +839,7 @@ final class FxPaintView extends BorderPane {
     private void load(Path file, String more) {
         String[] notice = {""};
         if (attempt("Can't Open " + file.getFileName(), () -> notice[0] = (document.open(file) + " " + more).strip())) {
+            framesShown.setSelected(studio.picture().isAnimation());
             fit();
             if (!notice[0].isEmpty()) {
                 dialogs.say(document.name(), notice[0]);
@@ -867,6 +937,11 @@ final class FxPaintView extends BorderPane {
                 + Document.size(marked.width(), marked.height())) + (studio.hint().isEmpty() ? "" : ". " + studio.hint())
                 + (picked.isEmpty() ? "" : ". " + picked));
         layers.refresh();
+        boolean now = studio.picture().isAnimation();
+        if (now && !animated) {
+            framesShown.setSelected(true);
+        }
+        animated = now;
         frames.refresh();
     }
 

@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from 'react';
 import { bare, KINDS, named } from './files';
-import type { Filter, Kind, Words } from './api';
+import type { Filter, Kind, State, Timing, Words } from './api';
 
 export function Dialog({ title, aside = false, onCancel, onSubmit, children }: {
   title: string;
@@ -56,10 +56,11 @@ export function SizeDialog({ title, was, scaling, onDone }: {
   title: string;
   was: { width: number; height: number };
   scaling: boolean;
-  onDone: (size: { width: number; height: number } | null) => void;
+  onDone: (size: { width: number; height: number; animation?: boolean } | null) => void;
 }) {
   const [percent, setPercent] = useState(false);
   const [kept, setKept] = useState(scaling);
+  const [animation, setAnimation] = useState(false);
   const [typed, setTyped] = useState({ width: String(was.width), height: String(was.height) });
   const pixels = (side: 'width' | 'height') => whole(Number(typed[side]) * (percent ? was[side] / 100 : 1));
   const tidy = (value: number) => String(percent ? Math.round(value * 100) / 100 : whole(value));
@@ -94,7 +95,8 @@ export function SizeDialog({ title, was, scaling, onDone }: {
     </label>
   );
   return (
-    <Dialog title={title} onCancel={() => onDone(null)} onSubmit={() => onDone({ width: pixels('width'), height: pixels('height') })}>
+    <Dialog title={title} onCancel={() => onDone(null)} onSubmit={() =>
+      onDone({ width: pixels('width'), height: pixels('height'), ...(animation ? { animation } : {}) })}>
       {scaling && (
         <div className="paint-units">
           <label><input type="radio" name="units" checked={!percent} onChange={() => units(false)} /> Pixels</label>
@@ -103,10 +105,50 @@ export function SizeDialog({ title, was, scaling, onDone }: {
       )}
       {box('width', 'Width')}
       {box('height', 'Height')}
-      {scaling && (
+      {scaling ? (
         <label><input type="checkbox" checked={kept} onChange={(e) => keep(e.target.checked)} /> Keep the proportions</label>
+      ) : (
+        <label><input type="checkbox" checked={animation} onChange={(e) => setAnimation(e.target.checked)} /> An animation, with frames</label>
       )}
       <p>{pixels('width')} × {pixels('height')} pixels</p>
+      <div className="paint-buttons">
+        <button type="submit">OK</button>
+        <button type="button" onClick={() => onDone(null)}>Cancel</button>
+      </div>
+    </Dialog>
+  );
+}
+
+/** How long frames are shown, and how often an animation repeats. The limits are Timing.java's. */
+export function TimingDialog({ state, onDone }: { state: State; onDone: (timing: Timing | null) => void }) {
+  const [seconds, setSeconds] = useState(String(state.milliseconds / 1000));
+  const [every, setEvery] = useState(false);
+  const [percent, setPercent] = useState('100');
+  const [forever, setForever] = useState(state.repeats === 0);
+  const [times, setTimes] = useState(String(Math.max(0, state.repeats)));
+  return (
+    <Dialog title="Speed and Repeats" onCancel={() => onDone(null)} onSubmit={() =>
+      onDone({ seconds: Number(seconds), every, percent: Number(percent), forever, times: Number(times) })}>
+      <label className="paint-side paint-time">Show this frame for
+        <input type="number" min={0.02} max={655.35} step={0.01} required autoFocus value={seconds}
+          onFocus={(e) => e.target.select()} onChange={(e) => setSeconds(e.target.value)} />
+        seconds
+      </label>
+      <label><input type="checkbox" checked={every} disabled={state.frames === 1}
+        onChange={(e) => setEvery(e.target.checked)} /> Show every frame for this long</label>
+      <label className="paint-side paint-time" title="200 is twice as fast">Speed of it all
+        <input type="number" min={10} max={1000} step={1} required value={percent} onChange={(e) => setPercent(e.target.value)} />
+        %
+      </label>
+      <div className="paint-units" role="radiogroup" aria-label="Repeat it">
+        <label><input type="radio" name="repeats" checked={forever} onChange={() => setForever(true)} /> Repeat for ever</label>
+        <label><input type="radio" name="repeats" checked={!forever} onChange={() => setForever(false)} /> Repeat a number of times</label>
+      </div>
+      {!forever && (
+        <label className="paint-side paint-time">Times after the first
+          <input type="number" min={0} max={65535} step={1} required value={times} onChange={(e) => setTimes(e.target.value)} />
+        </label>
+      )}
       <div className="paint-buttons">
         <button type="submit">OK</button>
         <button type="button" onClick={() => onDone(null)}>Cancel</button>

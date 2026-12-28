@@ -63,37 +63,69 @@ export function Layers({ state, change }: { state: State; change: Change }) {
   );
 }
 
-/** Going from frame to frame, and playing them. A frame is shown before the next one's turn is counted. */
-export function Frames({ state, playing, setPlaying, go }: {
+/** Going from frame to frame, playing them, and adding, moving and deleting them. A frame is shown before the next one's turn is counted. */
+export function Frames({ state, playing, setPlaying, go, change, time }: {
   state: State;
   playing: boolean;
   setPlaying: (now: boolean) => void;
-  go: (frame: number) => void;
+  go: (frame: number) => Promise<unknown>;
+  change: Change;
+  /** Asks how fast it's to be. */
+  time: () => void;
 }) {
-  const next = useRef(go);
+  const last = state.frames - 1;
+  /** How often it has been played again. */
+  const repeated = useRef(0);
+  // The same rules as the desktop's Player.
+  const onward = () => {
+    if (state.frame < last) {
+      void go(state.frame + 1);
+    } else if (state.repeats === 0 || repeated.current < state.repeats) {
+      repeated.current++;
+      void go(0);
+    } else {
+      setPlaying(false);
+    }
+  };
+  const next = useRef(onward);
   useEffect(() => {
-    next.current = go;
+    next.current = onward;
   });
   useEffect(() => {
     if (playing) {
-      const wait = setTimeout(() => next.current(state.frame + 1), state.milliseconds);
+      const wait = setTimeout(() => next.current(), state.milliseconds);
       return () => clearTimeout(wait);
     }
   }, [playing, state]);
+  const play = async () => {
+    repeated.current = 0;
+    if (state.frame === last && state.repeats !== 0) {
+      await go(0);
+    }
+    setPlaying(true);
+  };
   const step = (to: number) => {
     setPlaying(false);
-    go(to);
+    void go(to);
   };
+  const button = (words: string, hint: string, run: () => void, off = false) => (
+    <button type="button" aria-label={hint} title={hint} disabled={off} onClick={run}>{words}</button>
+  );
   return (
     <div className="paint-frames" role="group" aria-label="Animation">
-      <button type="button" aria-label="The frame before" title="The frame before" onClick={() => step(state.frame - 1)}>◀</button>
-      <button type="button" className="paint-play" title="Play the animation" onClick={() => setPlaying(!playing)}>
-        {playing ? 'Stop' : 'Play'}
-      </button>
-      <button type="button" aria-label="The next frame" title="The next frame" onClick={() => step(state.frame + 1)}>▶</button>
-      <input type="range" min={1} max={state.frames} value={state.frame + 1} aria-label="Frame"
+      {button('◀', 'The frame before', () => step(state.frame - 1))}
+      <button type="button" className="paint-play" title="Play the animation" disabled={last === 0}
+        onClick={() => playing ? setPlaying(false) : void play()}>{playing ? 'Stop' : 'Play'}</button>
+      {button('▶', 'The next frame', () => step(state.frame + 1))}
+      <input type="range" min={1} max={state.frames} value={state.frame + 1} aria-label="Frame" disabled={last === 0}
         onChange={(e) => step(Number(e.target.value) - 1)} />
       <span>Frame {state.frame + 1} of {state.frames}</span>
+      {button('Add', 'Add an empty frame after this one', () => change('addFrame'))}
+      {button('Copy', 'Add a copy of this frame after it', () => change('copyFrame'))}
+      {button('Earlier', 'Move this frame one place earlier', () => change('moveFrame', { by: -1 }), state.frame === 0)}
+      {button('Later', 'Move this frame one place later', () => change('moveFrame', { by: 1 }), state.frame === last)}
+      {button('Delete', 'Take this frame away', () => change('removeFrame'))}
+      {button('Speed…', 'Set how long frames are shown, and how often it repeats', time, !state.animation)}
     </div>
   );
 }

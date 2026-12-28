@@ -25,6 +25,7 @@ final class SizeForm extends JPanel {
     final JRadioButton pixels = new JRadioButton("Pixels", true);
     final JRadioButton percent = new JRadioButton("Percentage");
     final JCheckBox kept = new JCheckBox("Keep the proportions");
+    final JCheckBox animation = new JCheckBox("An animation, with frames");
     final JLabel result = new JLabel();
     private boolean setting;
 
@@ -52,6 +53,10 @@ final class SizeForm extends JPanel {
         place(height, 1, row++, 1);
         if (scaling) {
             place(kept, 0, row++, 2);
+        } else {
+            animation.setSelected(size.isAnimation());
+            animation.addActionListener(e -> size.setAnimation(animation.isSelected()));
+            place(animation, 0, row++, 2);
         }
         place(result, 0, row, 2);
         set(() -> { });
