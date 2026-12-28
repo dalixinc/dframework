@@ -7,10 +7,12 @@ import com.dframework.dpaint.Area;
 import com.dframework.dpaint.Brush;
 import com.dframework.dpaint.Colours;
 import com.dframework.dpaint.DPaintInfo;
+import com.dframework.dpaint.Filters;
 import com.dframework.dpaint.PaintException;
 import com.dframework.dpaint.PictureFile;
 import com.dframework.dpaint.Studio;
 import com.dframework.dpaint.Tool;
+import com.dframework.dpaint.Words;
 import com.dframework.dpaint.Zoom;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
@@ -36,10 +38,13 @@ import java.util.regex.Pattern;
  * DPaint's API for the browser, under {@value #PATH}.
  *
  * <ul>
- *   <li>{@code GET info}, {@code GET logo.png}: the tools, the colours, the zooms and About;</li>
+ *   <li>{@code GET info}, {@code GET logo.png}: the tools, the colours, the filters, the zooms and About;</li>
+ *   <li>{@code GET fonts}: the fonts on this computer;</li>
  *   <li>{@code POST start}: a new blank picture, with an id for the rest to name, as {@code ?id=};</li>
  *   <li>{@code POST new}, {@code open} (a file's contents), {@code press}, {@code drag}, {@code release}, {@code cancel},
- *       {@code undo}, {@code redo}, {@code crop}, {@code scale}, {@code saved}: what the desktop's {@link Studio} does;</li>
+ *       {@code undo}, {@code redo}, {@code crop}, {@code scale}, {@code clear}, {@code write}, {@code filter}, {@code keep},
+ *       {@code frame}, {@code saved}, and for layers {@code choose}, {@code add}, {@code copy}, {@code remove},
+ *       {@code move}, {@code merge}, {@code name}, {@code show} and {@code fade}: what the desktop's {@link Studio} does;</li>
  *   <li>{@code POST file?kind=PNG}: the picture as a file's contents, for the browser to save;</li>
  *   <li>{@code POST here}, each minute, as a page that isn't heard from for a while can lose its picture to a new one;</li>
  *   <li>{@code POST close}: forgets the picture.</li>
@@ -117,6 +122,7 @@ final class PaintApi implements HttpHandler {
         if (exchange.getRequestMethod().equals("GET")) {
             switch (route) {
                 case "info" -> send(exchange, 200, info());
+                case "fonts" -> send(exchange, 200, Map.of("fonts", Words.fonts()));
                 case "logo.png" -> logo(exchange);
                 default -> throw new Refused(404, "There's nothing at " + route + ".");
             }
@@ -149,12 +155,12 @@ final class PaintApi implements HttpHandler {
         // Read before the picture is held, so that a slow request can't hold up the others.
         byte[] body = body(exchange, route.equals("open") ? PictureFile.MOST_BYTES : MOST_TEXT);
         if (route.equals("file")) {
-            PictureFile.Kind kind = query.contains("kind=JPEG") ? PictureFile.Kind.JPEG : PictureFile.Kind.PNG;
+            PictureFile.Kind kind = kind(query.replaceAll(".*kind=([A-Z]+).*", "$1"));
             byte[] file;
             synchronized (studio) {
-                file = PictureFile.bytes(studio.image(), kind);
+                file = PictureFile.bytes(studio.picture(), studio.frame(), kind);
             }
-            bytes(exchange, 200, kind == PictureFile.Kind.PNG ? "image/png" : "image/jpeg", file);
+            bytes(exchange, 200, kind.type(), file);
             return;
         }
         Map<?, ?> asked = route.equals("open") ? Map.of() : json(body);
@@ -170,6 +176,9 @@ final class PaintApi implements HttpHandler {
                 area = studio.all();
             } else {
                 area = act(studio, route, asked);
+                if (route.equals("saved")) {
+                    notice = PictureFile.lost(studio.picture(), studio.frame(), kind(asked.get("kind")));
+                }
             }
             state = state(studio, which, area, notice);
             pixels = studio.pixels(area);
@@ -194,6 +203,11 @@ final class PaintApi implements HttpHandler {
         picture(exchange, state(studio, id, studio.all(), ""), studio.pixels(studio.all()));
     }
 
+    private static PictureFile.Kind kind(Object name) throws Refused {
+        return Arrays.stream(PictureFile.Kind.values()).filter(each -> each.name().equals(name)).findFirst()
+                .orElseThrow(() -> new Refused(400, "There's no such kind of file."));
+    }
+
     private static Area act(Studio studio, String route, Map<?, ?> asked) throws Refused, PaintException {
         return switch (route) {
             case "new" -> {
@@ -211,6 +225,25 @@ final class PaintApi implements HttpHandler {
             case "redo" -> studio.redo();
             case "crop" -> studio.crop();
             case "scale" -> studio.scale(whole(asked, "width"), whole(asked, "height"));
+            case "clear" -> studio.clear();
+            case "write" -> studio.write(new Words(text(asked, "words"), text(asked, "font"), whole(asked, "size"),
+                    Boolean.TRUE.equals(asked.get("bold")), Boolean.TRUE.equals(asked.get("italic"))), whole(asked, "colour"),
+                    number(asked, "x"), number(asked, "y"));
+            case "filter" -> studio.filter(filters(asked));
+            case "keep" -> {
+                studio.keepFilters(Boolean.TRUE.equals(asked.get("every")));
+                yield Area.NONE;
+            }
+            case "frame" -> studio.showFrame(whole(asked, "frame"));
+            case "choose" -> studio.choose(layer(studio, asked));
+            case "add" -> studio.addLayer();
+            case "copy" -> studio.copyLayer();
+            case "remove" -> studio.removeLayer();
+            case "move" -> studio.moveLayer(whole(asked, "by"));
+            case "merge" -> studio.mergeDown();
+            case "name" -> studio.nameLayer(layer(studio, asked), text(asked, "name"));
+            case "show" -> studio.showLayer(layer(studio, asked), Boolean.TRUE.equals(asked.get("visible")));
+            case "fade" -> studio.fadeLayer(layer(studio, asked), whole(asked, "opacity"));
             case "here" -> Area.NONE;
             case "saved" -> {
                 studio.saved();
@@ -223,7 +256,33 @@ final class PaintApi implements HttpHandler {
     private static Brush brush(Map<?, ?> asked) throws Refused {
         Tool tool = Arrays.stream(Tool.values()).filter(each -> each.name().equals(asked.get("tool"))).findFirst()
                 .orElseThrow(() -> new Refused(400, "There's no such tool."));
-        return new Brush(tool, whole(asked, "colour"), whole(asked, "thickness"), Boolean.TRUE.equals(asked.get("filled")));
+        return new Brush(tool, whole(asked, "colour"), whole(asked, "thickness"), Boolean.TRUE.equals(asked.get("filled")),
+                Boolean.TRUE.equals(asked.get("matching")));
+    }
+
+    private static int layer(Studio studio, Map<?, ?> asked) throws Refused {
+        int layer = whole(asked, "layer");
+        if (layer < 0 || layer >= studio.picture().layers().size()) {
+            throw new Refused(400, "There's no such layer.");
+        }
+        return layer;
+    }
+
+    private static Filters filters(Map<?, ?> asked) throws Refused {
+        Filters filters = Filters.NONE;
+        for (Filters.Kind kind : Filters.Kind.values()) {
+            if (asked.containsKey(kind.name())) {
+                filters = filters.with(kind, whole(asked, kind.name()));
+            }
+        }
+        return filters;
+    }
+
+    private static String text(Map<?, ?> asked, String key) throws Refused {
+        if (asked.get(key) instanceof String text) {
+            return text;
+        }
+        throw new Refused(400, "The request has no " + key + ".");
     }
 
     private static double[] places(Map<?, ?> asked) throws Refused {
@@ -257,8 +316,10 @@ final class PaintApi implements HttpHandler {
         info.put("version", DFramework.version());
         info.put("about", DPaintInfo.about());
         info.put("tools", Arrays.stream(Tool.values()).map(tool -> Map.of("id", tool.name(), "label", tool.label(),
-                "hint", tool.hint(), "glyph", tool.glyph(), "thickness", tool.hasThickness(), "fills", tool.canBeFilled()))
-                .toList());
+                "hint", tool.hint(), "glyph", tool.glyph(), "thickness", tool.hasThickness(), "fills", tool.canBeFilled(),
+                "matches", tool.canMatch(), "moves", tool.canMove())).toList());
+        info.put("filters", Arrays.stream(Filters.Kind.values()).map(kind -> Map.of("id", kind.name(), "label", kind.label(),
+                "least", kind.least(), "most", kind.most())).toList());
         info.put("colours", Colours.ALL.stream().map(Colours::hex).toList());
         info.put("thickest", Brush.THICKEST);
         info.put("zooms", Zoom.STEPS);
@@ -272,6 +333,14 @@ final class PaintApi implements HttpHandler {
         state.put("height", studio.height());
         state.put("area", area(area));
         state.put("marked", area(studio.marked()));
+        state.put("selection", studio.isSelection());
+        state.put("layers", studio.picture().layers().stream().map(layer -> Map.of("name", layer.name(),
+                "visible", layer.visible(), "opacity", layer.opacity(), "animated", layer.isAnimated())).toList());
+        state.put("layer", studio.layer());
+        state.put("frames", studio.picture().frames());
+        state.put("frame", studio.frame());
+        state.put("milliseconds", studio.picture().milliseconds(studio.frame()));
+        state.put("hint", studio.hint());
         state.put("undo", studio.canUndo());
         state.put("redo", studio.canRedo());
         state.put("changed", studio.isChanged());

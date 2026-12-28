@@ -6,13 +6,14 @@ package com.dframework.dpaint;
  * @param colour    red, green and blue, as 0xRRGGBB
  * @param thickness of a line, in pixels, from 1 to {@link #THICKEST}
  * @param filled    whether a rectangle or an ellipse is filled in, rather than an outline
+ * @param matching  whether {@link Tool#RECOLOUR} changes only colours like the one where it starts
  */
-public record Brush(Tool tool, int colour, int thickness, boolean filled) {
+public record Brush(Tool tool, int colour, int thickness, boolean filled, boolean matching) {
 
     /** The thickest line. */
     public static final int THICKEST = 100;
     /** What DPaint starts with. */
-    public static final Brush FIRST = new Brush(Tool.PENCIL, 0x000000, 3, false);
+    public static final Brush FIRST = new Brush(Tool.PENCIL, 0x000000, 3, false, true);
 
     public Brush {
         colour &= 0xFFFFFF;
@@ -20,18 +21,22 @@ public record Brush(Tool tool, int colour, int thickness, boolean filled) {
     }
 
     public Brush with(Tool chosen) {
-        return new Brush(chosen, colour, thickness, filled);
+        return new Brush(chosen, colour, thickness, filled, matching);
     }
 
     public Brush withColour(int chosen) {
-        return new Brush(tool, chosen, thickness, filled);
+        return new Brush(tool, chosen, thickness, filled, matching);
     }
 
     public Brush withThickness(int chosen) {
-        return new Brush(tool, colour, chosen, filled);
+        return new Brush(tool, colour, chosen, filled, matching);
     }
 
     public Brush withFilled(boolean chosen) {
-        return new Brush(tool, colour, thickness, chosen);
+        return new Brush(tool, colour, thickness, chosen, matching);
+    }
+
+    public Brush withMatching(boolean chosen) {
+        return new Brush(tool, colour, thickness, filled, chosen);
     }
 }

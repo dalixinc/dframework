@@ -7,11 +7,14 @@ import com.dframework.core.audit.AuditLog;
 import com.dframework.dpaint.Area;
 import com.dframework.dpaint.DPaintInfo;
 import com.dframework.dpaint.Document;
+import com.dframework.dpaint.Filters;
 import com.dframework.dpaint.NewSize;
 import com.dframework.dpaint.PictureFile;
 import com.dframework.dpaint.Tool;
+import com.dframework.dpaint.Words;
 import com.dframework.fx.plugin.FxPluginHost;
 import com.dframework.fx.plugin.FxPluginPane;
+import java.awt.image.BufferedImage;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -22,11 +25,16 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import java.util.prefs.Preferences;
 import javafx.application.Platform;
+import javafx.event.ActionEvent;
 import javafx.event.EventType;
 import javafx.geometry.Point2D;
 import javafx.scene.Scene;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.TextField;
 import javafx.scene.image.WritableImage;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import org.junit.jupiter.api.BeforeAll;
@@ -52,6 +60,9 @@ class FxPaintViewTest {
         Path file;
         Unsaved unsaved = Unsaved.CANCEL;
         Consumer<NewSize> size = null;
+        List<Filters> tried = List.of();
+        Boolean keep = null;
+        Words words = null;
         final List<String> said = new ArrayList<>();
 
         @Override
@@ -77,6 +88,17 @@ class FxPaintViewTest {
             }
             size.accept(typed);
             return true;
+        }
+
+        @Override
+        public Boolean filters(boolean animated, Consumer<Filters> show) {
+            tried.forEach(show);
+            return keep;
+        }
+
+        @Override
+        public Words words(Words last) {
+            return words;
         }
 
         @Override
@@ -225,7 +247,7 @@ class FxPaintViewTest {
             assertThat(view.about.getText()).isEqualTo("a.png: 800 \u00d7 600 pixels");
             answers.file = words;
             view.open();
-            assertThat(answers.said).containsExactly("Can't Open words.jpg: It isn't a PNG, JPEG or GIF picture.");
+            assertThat(answers.said).containsExactly("Can't Open words.jpg: It isn't a PNG, JPEG, GIF or ORA picture.");
             assertThat(view.about.getText()).startsWith("a.png");
             drag(10, 10, 20, 90);
             answers.file = null;
@@ -248,6 +270,145 @@ class FxPaintViewTest {
             view.startNew();
             assertThat(document.describe()).isEqualTo("Untitled: 50 \u00d7 600 pixels");
         });
+    }
+
+    @Test
+    void layersAreChosenShownNamedAndFadedInThePanel() throws Exception {
+        onFx(() -> {
+            view.colour(0xFF0000);
+            view.slider.setValue(9);
+            assertThat(view.layers.remove.isDisabled()).isTrue();
+            view.layers.add.fire();
+            assertThat(view.layers.list.getItems().size()).isEqualTo(2);
+            assertThat(view.layers.list.getItems().get(0).name()).as("the top one is first").isEqualTo("Layer 2");
+            assertThat(view.layers.list.getSelectionModel().getSelectedIndex()).isZero();
+            drag(50, 50, 150, 50);
+            showTop().fire();
+            assertThat(at(100, 50)).isEqualTo(0xFFFFFFFF);
+            assertThat(view.about.getText()).contains("Layer 2 is hidden");
+            showTop().fire();
+            view.layers.list.edit(0);
+            TextField name = (TextField) view.layers.list.lookup(".text-field");
+            name.setText("Line");
+            name.fireEvent(new ActionEvent());
+            view.layers.opacity.setValue(50);
+            assertThat(at(100, 50)).isIn(0xFFFF7F7F, 0xFFFF8080);
+            view.layers.list.getSelectionModel().select(1);
+            assertThat(document.studio().layer()).isZero();
+            assertThat(view.layers.opacity.getValue()).isEqualTo(100);
+            assertThat(document.studio().picture().layers().get(1).opacity()).as("only the slider moved").isEqualTo(50);
+            view.layers.up.fire();
+            assertThat(view.layers.list.getItems().get(1).name()).isEqualTo("Line");
+            view.undo();
+            view.layers.list.getSelectionModel().select(0);
+            view.layers.merge.fire();
+            assertThat(view.layers.list.getItems().size()).isEqualTo(1);
+            assertThat(answers.said).isEmpty();
+        });
+    }
+
+    @Test
+    void movesAPartAndWritesWords() throws Exception {
+        onFx(() -> {
+            view.colour(0xFF0000);
+            view.choose(Tool.RECTANGLE);
+            view.filled.fire();
+            drag(50, 50, 60, 60);
+            view.choose(Tool.SELECT);
+            drag(45, 45, 65, 65);
+            assertThat(view.crop.isDisabled()).isFalse();
+            drag(55, 55, 155, 55);
+            assertThat(at(155, 55)).isEqualTo(RED);
+            assertThat(at(55, 55)).isEqualTo(0xFFFFFFFF);
+            view.canvas.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.DELETE, false, false, false, false));
+            assertThat(at(155, 55)).isEqualTo(0xFFFFFFFF);
+            view.choose(Tool.TEXT);
+            drag(300, 300, 300, 300);
+            assertThat(document.studio().isSelection()).as("nothing was typed").isFalse();
+            answers.words = new Words("Hello", "SansSerif", 40, true, false);
+            drag(300, 300, 300, 300);
+            Area words = document.studio().marked();
+            assertThat(words.x()).isBetween(295, 301);
+            answers.words = null;   // so asking again would write nothing
+            drag(320, 320, 370, 330);
+            assertThat(document.studio().marked()).isEqualTo(new Area(words.x() + 50, words.y() + 10, words.width(), words.height()));
+        });
+    }
+
+    @Test
+    void filtersAreTriedAndThenKeptOrNot() throws Exception {
+        onFx(() -> {
+            answers.tried = List.of(Filters.NONE.with(Filters.Kind.BRIGHTNESS, -40), Filters.NONE.with(Filters.Kind.BRIGHTNESS, -20));
+            view.filters();
+            assertThat(at(5, 5)).isEqualTo(0xFFFFFFFF);
+            assertThat(view.undo.isDisabled()).isTrue();
+            answers.keep = false;
+            view.filters();
+            assertThat(at(5, 5)).isEqualTo(0xFFE1E1E1);
+            view.undo.fire();
+            assertThat(at(5, 5)).isEqualTo(0xFFFFFFFF);
+            boolean[] shown = {false};
+            FxFiltersForm form = new FxFiltersForm(true, filters -> shown[0] = filters.amount(Filters.Kind.BLUR) == 4);
+            form.sliders.get(Filters.Kind.BLUR).setValue(4);
+            form.finish();
+            assertThat(shown[0]).isTrue();
+            FxWordsForm words = new FxWordsForm(new Words("", "Serif", 50, false, true));
+            words.text.setText("Hi");
+            assertThat(words.words()).isEqualTo(new Words("Hi", "Serif", 50, false, true));
+        });
+    }
+
+    @Test
+    void anAnimationIsOpenedSteppedThroughAndSaved() throws Exception {
+        byte[] gif = Files.readAllBytes(animation(folder));
+        onFx(() -> {
+            assertThat(view.frames.isVisible()).isFalse();
+            answers.file = folder.resolve("moving.gif");
+            view.open();
+            assertThat(view.frames.isVisible()).isTrue();
+            assertThat(view.frames.which.getText()).isEqualTo("Frame 1 of 3");
+            view.frames.slider.setValue(2);
+            assertThat(at(5, 5)).isEqualTo(0xFF00FF00);
+            view.frames.play.fire();
+            assertThat(view.frames.isPlaying()).isTrue();
+            view.colour(0xFF0000);
+            drag(10, 10, 12, 10);
+            assertThat(view.frames.isPlaying()).as("drawing stops it").isFalse();
+            assertThat(view.save()).isTrue();
+            assertThat(answers.said).isEmpty();
+            answers.file = folder.resolve("one.png");
+            view.saveAs();
+            assertThat(answers.said).singleElement().asString().contains("only frame 2 was saved");
+        });
+        assertThat(PictureFile.open(folder.resolve("moving.gif")).picture().frames()).isEqualTo(3);
+        assertThat(Files.readAllBytes(folder.resolve("moving.gif"))).isNotEqualTo(gif);
+    }
+
+    /** Three frames: red, green, blue. */
+    static Path animation(Path folder) throws Exception {
+        javax.imageio.ImageWriter writer = javax.imageio.ImageIO.getImageWritersByFormatName("gif").next();
+        Path file = folder.resolve("moving.gif");
+        try (var out = javax.imageio.ImageIO.createImageOutputStream(file.toFile())) {
+            writer.setOutput(out);
+            writer.prepareWriteSequence(null);
+            for (int colour : new int[] {0xFF0000, 0x00FF00, 0x0000FF}) {
+                BufferedImage frame = new BufferedImage(60, 40, BufferedImage.TYPE_INT_RGB);
+                for (int i = 0; i < 60 * 40; i++) {
+                    frame.setRGB(i % 60, i / 60, colour);
+                }
+                writer.writeToSequence(new javax.imageio.IIOImage(frame, null, null), null);
+            }
+            writer.endWriteSequence();
+        }
+        writer.dispose();
+        return file;
+    }
+
+    /** The box that shows or hides the top layer. */
+    private CheckBox showTop() {
+        scene.snapshot(null);
+        return view.layers.list.lookupAll(".check-box").stream().map(CheckBox.class::cast)
+                .filter(box -> box.getAccessibleText().endsWith(view.layers.list.getItems().getFirst().name())).findFirst().orElseThrow();
     }
 
     @Test

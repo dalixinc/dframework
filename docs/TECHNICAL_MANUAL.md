@@ -379,7 +379,7 @@ graph LR
 | `dframework-dvisualiser` | DVisualiser for Swing (`com.dframework.dvisualiser.swing`, on the class path): `EquationsCartridge`, `EquationsView`, `FourierCartridge`, `FourierView` and `DVisualiserApp`, which starts it |
 | `dframework-dvisualiser-fx` | DVisualiser for JavaFX (`com.dframework.dvisualiser.fx`, on the class path): the same, started by `DVisualiserFx` |
 | `dframework-dvisualiser-web` | DVisualiser for the web (`com.dframework.dvisualiser.web`, on the class path): `DVisualiserWeb`, a server for this computer only, and `GraphApi`, which answers `/dvisualiser-api/`. Its browser side is `web/src/dvisualiser/` |
-| `dframework-dpaint-core` | DPaint's engine, a JPMS module (`com.dframework.dpaint`) with no Swing or JavaFX: `Studio` (the picture, and all that's done to it), `PictureFile` (opening and saving), `Document` (the picture and its file, for the desktops), `Tool`, `Brush`, `Colours`, `NewSize` and `Zoom`, and its App Deck |
+| `dframework-dpaint-core` | DPaint's engine, a JPMS module (`com.dframework.dpaint`) with no Swing or JavaFX: `Studio` (the picture, and all that's done to it), `Picture` and `Layer` (what it's made of), `PictureFile`, `Gif` and `OpenRaster` (opening and saving), `Filters`, `Words`, `Document` (the picture and its file, for the desktops), `Tool`, `Brush`, `Colours`, `NewSize` and `Zoom`, and its App Deck |
 | `dframework-dpaint` | DPaint for Swing (`com.dframework.dpaint.swing`, on the class path): `PaintCartridge`, `PaintView`, and `DPaintApp`, which starts it |
 | `dframework-dpaint-fx` | DPaint for JavaFX (`com.dframework.dpaint.fx`, on the class path): the same, started by `DPaintFx` |
 | `dframework-dpaint-web` | DPaint for the web (`com.dframework.dpaint.web`, on the class path): `DPaintWeb`, a server for this computer only, and `PaintApi`, which answers `/dpaint-api/`. Its browser side is `web/src/dpaint/` |
@@ -4528,8 +4528,15 @@ stroke comes out the same in all three versions.
 - **Strokes** are drawn afresh over what was there, by how much of each pixel they
   cover, so a slow pencil line's edge is as smooth as a fast one's. `Tiles` keeps
   the coverage, and what was there, in squares of 64 pixels, only where the stroke has been.
-- **Undo** keeps those squares for a stroke and the whole picture for a crop or a
-  scale.
+- **`Picture`** is a size, its `Layer`s from the bottom up, and its frames' times. A layer has one
+  picture, or one for each frame, so a layer added to an animation is there in all of them. `Studio`
+  draws on one layer's picture and keeps the flattened result, which is what the views show.
+- **Undo** keeps those squares for a stroke, and otherwise the `Picture` as it was. `Picture`s share
+  the layers that haven't changed.
+- **Moving.** A selected part, or words just written, floats over the layer until something else is
+  done, so however often it's dragged it's one step to undo.
+- **`Ink`** mixes colours, and recolours by keeping each pixel's lightness. **`Filters`** works out
+  every filter from the pixels as they were, so moving a slider back loses nothing.
 - **`Filler`** fills outwards a row at a time from the pixel that's clicked. It takes in
   colours a little different, and mixes the new colour into the soft edges of
   lines beside it, so no pale rim is left.
@@ -4537,6 +4544,11 @@ stroke comes out the same in all three versions.
   the picture, so that one that's too large is refused before it takes any memory. It turns a
   phone's photo the right way up, from its EXIF data. It saves to a file beside
   the old one and then swaps them, so a failed save leaves the old one whole.
+  `lost` says what a kind of file doesn't keep of a picture.
+- **`Gif`** reads every frame as it looks once those before it are drawn, with its time and how often it
+  all repeats. It writes them with each frame's own colours if there are 256 or fewer, and otherwise the
+  nearest 256. **`OpenRaster`** reads and writes `.ora`, a zip of PNGs and an XML list. It takes no
+  outside entities from the XML, and opens groups of layers as single layers.
 - **`Tool.glyph()`** is each button's picture, as an SVG path that all three
   versions draw in their own colours.
 - **`PaintView`** and **`FxPaintView`** are the screens. Swing draws the `Studio`'s
@@ -4554,7 +4566,8 @@ stroke comes out the same in all three versions.
 
 - **The server has the picture**: a `Studio` in memory for each page, by a random id.
   An answer is the length of some JSON, the JSON, then the changed area's pixels,
-  which the page puts on its canvas. Nothing is painted in the browser.
+  which the page puts on its canvas. Nothing is painted in the browser. Playing an animation asks for
+  each frame in turn, and a filter's slider sends only its newest place.
 - **One request at a time.** The page queues them. Where the pointer goes while one is
   away is sent together in the next, so drawing keeps up.
 - **Letting go.** The page sends `close` as it closes, and `here` each minute. There can be
@@ -4570,8 +4583,8 @@ stroke comes out the same in all three versions.
 
 ## 7. Testing strategy
 
-**1711 tests**, all run by `./gradlew build`, at home and on GitHub.
-DFramework Web has 311 more of its own, run by `npm test` in `web/` with
+**1744 tests**, all run by `./gradlew build`, at home and on GitHub.
+DFramework Web has 315 more of its own, run by `npm test` in `web/` with
 Vitest and jsdom.
 
 ### Checks on GitHub
@@ -5281,9 +5294,10 @@ colour.
 - **DVisualiser draws equations and sums of sine waves only.** It doesn't save what's typed, and its web
   version has no login, so it's for one person on one computer. A curve that wiggles faster than its 1601 points, such as
   `sin(1000x)`, is drawn wrongly unless the range of x is narrow.
-- **DPaint is a first version.** One layer, no text, no selecting and moving, and no
-  filters. It opens only the first frame of an animated GIF. A picture can be 10,000
-  pixels on a side and 50 million in all, and undo lets go of its oldest changes when
+- **DPaint can't make an animation**, only change one: frames can't be added, removed or retimed.
+  Words are pixels once something else is done, and no file it writes keeps both layers and
+  animation. A picture can be 10,000 pixels on a side and 50 million in all, with 150 million
+  over all its layers and frames, and undo lets go of its oldest changes when
   they add up to 60 million pixels. Its web version has no login, so it's for one person on
   one computer.
 - **How a Processor Works' processor is a sketch.** Two registers, five

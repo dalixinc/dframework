@@ -21,12 +21,10 @@ import javax.imageio.ImageIO;
 import javax.imageio.ImageReader;
 import javax.imageio.ImageWriteParam;
 import javax.imageio.ImageWriter;
-import javax.imageio.metadata.IIOMetadata;
 import javax.imageio.stream.ImageInputStream;
 import javax.imageio.stream.ImageOutputStream;
-import org.w3c.dom.Node;
 
-/** Opens PNG, JPEG and GIF files, and saves PNG and JPEG ones. */
+/** Opens and saves PNG, JPEG, GIF and OpenRaster files. */
 public final class PictureFile {
 
     /** The longest side a picture can have, in pixels. */
@@ -35,21 +33,26 @@ public final class PictureFile {
     public static final int MOST_PIXELS = 50_000_000;
     /** The most bytes a file can have. */
     public static final int MOST_BYTES = 200 << 20;
-    /** What's said when only part of a GIF is opened. */
-    public static final String FIRST_FRAME = "This GIF is animated. Only its first frame was opened.";
 
     private static final float JPEG_QUALITY = 0.92f;
 
     /** A kind of file to save as. */
     public enum Kind {
-        PNG("PNG", "png"), JPEG("JPEG", "jpg");
+        PNG("PNG", "png", "image/png"),
+        JPEG("JPEG", "jpg", "image/jpeg"),
+        /** Keeps an animation, but has 256 colours at most in each frame. */
+        GIF("GIF", "gif", "image/gif"),
+        /** OpenRaster: keeps the layers. */
+        ORA("ORA", "ora", "image/openraster");
 
         private final String label;
         private final String ending;
+        private final String type;
 
-        Kind(String label, String ending) {
+        Kind(String label, String ending, String type) {
             this.label = label;
             this.ending = ending;
+            this.type = type;
         }
 
         public String label() {
@@ -61,14 +64,41 @@ public final class PictureFile {
             return ending;
         }
 
+        /** Its media type. */
+        public String type() {
+            return type;
+        }
+
+        /** The kind that loses the least of this picture, or this one if that does as well. */
+        public static Kind best(Picture picture, Kind now) {
+            return picture.frames() > 1 ? GIF : picture.layers().size() > 1 ? ORA : now == null ? PNG : now;
+        }
+
         /** The kind a file's name says it is, or {@code null} if it can't be saved as that. */
         public static Kind of(String name) {
             return switch (PictureFile.ending(name)) {
                 case "png" -> PNG;
                 case "jpg", "jpeg", "jfif", "jpe" -> JPEG;
+                case "gif" -> GIF;
+                case "ora" -> ORA;
                 default -> null;
             };
         }
+    }
+
+    /** What a file of this kind doesn't keep of the picture, and what would, or empty if it keeps it all. */
+    public static String lost(Picture picture, int frame, Kind kind) {
+        String a = (kind == Kind.ORA ? "An " : "A ") + kind.label() + " file ";
+        if (picture.frames() > 1 && kind != Kind.GIF) {
+            return a + "can't be animated, so only frame " + (frame + 1) + " was saved. The animation is still open here. "
+                    + "To keep it, save it as a GIF.";
+        }
+        if (picture.layers().size() > 1 && kind != Kind.ORA) {
+            return a + "has no layers, so they were saved as one. They're still separate here. "
+                    + (picture.frames() > 1 ? "No kind of file keeps both the animation and the layers."
+                    : "To keep them, save the picture as an ORA file too.");
+        }
+        return "";
     }
 
     /**
@@ -76,7 +106,12 @@ public final class PictureFile {
      *
      * @param notice something to say about it, or empty
      */
-    public record Opened(BufferedImage image, String notice) {
+    public record Opened(Picture picture, String notice) {
+
+        /** What's seen in its first frame. */
+        public BufferedImage image() {
+            return picture.flat(0);
+        }
     }
 
     private PictureFile() {
@@ -93,7 +128,7 @@ public final class PictureFile {
             return name;
         }
         String ending = ending(name);
-        boolean picture = Kind.of(name) != null || ending.equals("gif");
+        boolean picture = Kind.of(name) != null;
         return (picture ? name.substring(0, name.length() - ending.length() - 1) : name) + "." + kind.ending();
     }
 
@@ -134,19 +169,25 @@ public final class PictureFile {
         if (data.length == 0) {
             throw new PaintException("The file is empty.");
         }
+        if (OpenRaster.is(data)) {
+            try {
+                return OpenRaster.open(data);
+            } catch (IOException | RuntimeException e) {
+                throw new PaintException("The ORA file is damaged, or only part of it is there.");
+            }
+        }
         String kind = kind(data);
         if (kind == null) {
-            throw new PaintException("It isn't a PNG, JPEG or GIF picture.");
+            throw new PaintException("It isn't a PNG, JPEG, GIF or ORA picture.");
         }
         ImageReader reader = ImageIO.getImageReadersByFormatName(kind).next();
         try (ImageInputStream in = ImageIO.createImageInputStream(new ByteArrayInputStream(data))) {
             reader.setInput(in);
             check(reader.getWidth(0), reader.getHeight(0));
-            BufferedImage read = reader.read(0);
             if (kind.equals("gif")) {
-                return new Opened(onItsScreen(reader, read), reader.getNumImages(true) > 1 ? FIRST_FRAME : "");
+                return Gif.open(reader);
             }
-            return new Opened(upright(read, orientation(data, kind)), "");
+            return new Opened(Picture.of(upright(reader.read(0), orientation(data, kind))), "");
         } catch (IOException | RuntimeException e) {   // the JDK's readers throw either for a damaged file
             if (kind.equals("jpeg") && String.valueOf(e.getMessage()).contains("Unsupported Image Type")) {
                 throw new PaintException("It's a JPEG with colours for printing (CMYK), which DPaint can't read.");
@@ -175,33 +216,6 @@ public final class PictureFile {
             }
         }
         return true;
-    }
-
-    /** A GIF's first frame can be smaller than the GIF, and somewhere inside it. */
-    private static BufferedImage onItsScreen(ImageReader reader, BufferedImage frame) throws IOException, PaintException {
-        int wide = number(reader.getStreamMetadata(), "LogicalScreenDescriptor", "logicalScreenWidth", frame.getWidth());
-        int high = number(reader.getStreamMetadata(), "LogicalScreenDescriptor", "logicalScreenHeight", frame.getHeight());
-        int left = number(reader.getImageMetadata(0), "ImageDescriptor", "imageLeftPosition", 0);
-        int top = number(reader.getImageMetadata(0), "ImageDescriptor", "imageTopPosition", 0);
-        wide = Math.max(wide, left + frame.getWidth());
-        high = Math.max(high, top + frame.getHeight());
-        check(wide, high);
-        BufferedImage whole = new BufferedImage(wide, high, BufferedImage.TYPE_INT_ARGB);
-        draw(whole, frame, AffineTransform.getTranslateInstance(left, top));
-        return whole;
-    }
-
-    private static int number(IIOMetadata about, String part, String name, int otherwise) {
-        if (about == null) {
-            return otherwise;
-        }
-        Node root = about.getAsTree(about.getNativeMetadataFormatName());
-        for (Node node = root.getFirstChild(); node != null; node = node.getNextSibling()) {
-            if (node.getNodeName().equals(part) && node.getAttributes().getNamedItem(name) != null) {
-                return Integer.parseInt(node.getAttributes().getNamedItem(name).getNodeValue());
-            }
-        }
-        return otherwise;
     }
 
     private static void draw(BufferedImage onto, BufferedImage image, AffineTransform where) {
@@ -262,12 +276,19 @@ public final class PictureFile {
 
     // ---- saving -----------------------------------------------------------------------------
 
-    /** The picture as a file's contents. A JPEG has no see-through parts, so they become white. */
-    public static byte[] bytes(BufferedImage image, Kind kind) throws PaintException {
+    /** The picture as a file's contents, with this frame if it can have only one. A JPEG's see-through parts become white. */
+    public static byte[] bytes(Picture picture, int frame, Kind kind) throws PaintException {
         try {
+            if (kind == Kind.GIF) {
+                return Gif.bytes(picture);
+            }
+            if (kind == Kind.ORA) {
+                return OpenRaster.bytes(picture, frame);
+            }
+            BufferedImage image = picture.flat(frame);
             ByteArrayOutputStream out = new ByteArrayOutputStream();
             if (kind == Kind.PNG) {
-                ImageIO.write(solid(image) ? copy(image, BufferedImage.TYPE_INT_RGB) : image, "png", out);
+                ImageIO.write(Picture.isSolid(image) ? copy(image, BufferedImage.TYPE_INT_RGB) : image, "png", out);
                 return out.toByteArray();
             }
             ImageWriter writer = ImageIO.getImageWritersByFormatName("jpeg").next();
@@ -286,19 +307,6 @@ public final class PictureFile {
         }
     }
 
-    private static boolean solid(BufferedImage image) {
-        int[] row = new int[image.getWidth()];
-        for (int y = 0; y < image.getHeight(); y++) {
-            image.getRGB(0, y, row.length, 1, row, 0, row.length);
-            for (int pixel : row) {
-                if (pixel >>> 24 != 0xFF) {
-                    return false;
-                }
-            }
-        }
-        return true;
-    }
-
     /** A copy on white. */
     private static BufferedImage copy(BufferedImage image, int type) {
         BufferedImage copy = new BufferedImage(image.getWidth(), image.getHeight(), type);
@@ -309,12 +317,12 @@ public final class PictureFile {
     }
 
     /** Saves to a file on this computer, whose name says what kind it is. The old file stays until the new one is whole. */
-    public static void save(BufferedImage image, Path file) throws PaintException {
+    public static void save(Picture picture, int frame, Path file) throws PaintException {
         Kind kind = Kind.of(file.getFileName().toString());
         if (kind == null) {
-            throw new PaintException("DPaint saves PNG and JPEG pictures, so the name has to end with .png or .jpg.");
+            throw new PaintException("DPaint saves PNG, JPEG, GIF and ORA pictures, so the name has to end with .png, .jpg, .gif or .ora.");
         }
-        byte[] data = bytes(image, kind);
+        byte[] data = bytes(picture, frame, kind);
         Path target = file.toAbsolutePath();
         Path part = null;
         try {

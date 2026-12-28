@@ -32,7 +32,7 @@ final class Filler {
             return false;
         }
         int pixel = pixels[at];
-        return pixel == from || near(pixel >>> 24, from >>> 24) && near(pixel >> 16 & 0xFF, from >> 16 & 0xFF)
+        return pixel == from || pixel >>> 24 == 0 && from >>> 24 == 0 || near(pixel >>> 24, from >>> 24) && near(pixel >> 16 & 0xFF, from >> 16 & 0xFF)
                 && near(pixel >> 8 & 0xFF, from >> 8 & 0xFF) && near(pixel & 0xFF, from & 0xFF);
     }
 
@@ -135,6 +135,9 @@ final class Filler {
      */
     private int edge(int x, int y, int colour) {
         int pixel = pixels[y * width + x];
+        if (from >>> 24 == 0) {
+            return Ink.over(0xFF000000 | colour, pixel, pixel >>> 24);   // the new colour goes behind the soft edge
+        }
         if (pixel >>> 24 != 0xFF || from >>> 24 != 0xFF) {
             return pixel;
         }

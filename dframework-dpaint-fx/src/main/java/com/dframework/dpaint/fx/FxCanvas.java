@@ -128,11 +128,11 @@ final class FxCanvas extends Region {
         requestLayout();
     }
 
-    /** Darkens what a crop would take away, and draws a line round the rest. */
+    /** Draws a line round what's marked. For a crop, it darkens what would be taken away. */
     void mark() {
         Area marked = studio.marked();
         boolean any = !marked.isEmpty();
-        rest.setVisible(any);
+        rest.setVisible(any && !studio.isSelection());
         light.setVisible(any);
         dark.setVisible(any);
         rest.getElements().clear();

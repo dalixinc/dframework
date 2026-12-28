@@ -53,11 +53,27 @@ class DocumentTest {
     }
 
     @Test
-    void aGifHasToBeSavedAsSomethingElse() throws Exception {
+    void aGifIsSavedAsAGif() throws Exception {
         Path gif = folder.resolve("cat.gif");
         ImageIO.write(new BufferedImage(8, 8, BufferedImage.TYPE_INT_RGB), "gif", gif.toFile());
         document.open(gif);
-        assertThat(document.hasFile()).isFalse();
-        assertThat(document.suggestedName()).isEqualTo("cat.png");
+        assertThat(document.hasFile()).isTrue();
+        assertThat(document.suggestedName()).isEqualTo("cat.gif");
+        assertThat(document.save()).isEmpty();
+        assertThat(PictureFile.open(gif).image().getWidth()).isEqualTo(8);
+    }
+
+    @Test
+    void saysOnceWhenAFileDoesNotKeepTheLayers() throws Exception {
+        document.studio().addLayer();
+        assertThat(document.suggestedName()).isEqualTo("Untitled.ora");
+        assertThat(document.saveAs(folder.resolve("a.ora"))).isEmpty();
+        assertThat(document.saveAs(folder.resolve("a.jpg"))).startsWith("A JPEG file has no layers").contains("ORA file");
+        assertThat(document.studio().picture().layers()).as("they're still here").hasSize(2);
+        assertThat(document.save()).as("it's been said").isEmpty();
+        assertThat(document.saveAs(folder.resolve("a.gif"))).startsWith("A GIF file has no layers");
+        document.open(folder.resolve("a.ora"));
+        assertThat(document.studio().picture().layers()).hasSize(2);
+        assertThat(document.saveAs(folder.resolve("a.jpg"))).as("another picture").isNotEmpty();
     }
 }

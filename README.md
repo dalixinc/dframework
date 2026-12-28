@@ -98,7 +98,7 @@ build (`UserGuideExamplesTest`), so they can't drift from the API.
 | `dframework-dvisualiser` | **DVisualiser** for Swing, graphs of equations as a standalone App Deck (`./gradlew :dframework-dvisualiser:run`) |
 | `dframework-dvisualiser-fx` | **DVisualiser** for JavaFX: the same App Deck, with the same graphs (`DVisualiserFx`) |
 | `dframework-dvisualiser-web` | **DVisualiser** for the web: a server for this computer only, on the JDK's own HTTP server, that works the graphs out with the same engine and serves the browser version built from `web/dvisualiser/index.html`. Both Master Studios start it with **Open in browser** |
-| `dframework-dpaint-core` | DPaint's engine, with no user interface: opens and saves pictures, draws, fills, crops, scales, and undoes it all. Every version uses it |
+| `dframework-dpaint-core` | DPaint's engine, with no user interface: opens and saves pictures, layers and animations, draws, writes, fills, recolours, filters, crops, scales, and undoes it all. Every version uses it |
 | `dframework-dpaint` | **DPaint** for Swing, a paint program as a standalone App Deck (`./gradlew :dframework-dpaint:run`) |
 | `dframework-dpaint-fx` | **DPaint** for JavaFX: the same App Deck, painting with the same engine (`DPaintFx`) |
 | `dframework-dpaint-web` | **DPaint** for the web: a server for this computer only, on the JDK's own HTTP server, that paints with the same engine and serves the browser version built from `web/dpaint/index.html`. Both Master Studios start it with **Open in browser** |
@@ -431,10 +431,11 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   (`./gradlew :dframework-dvisualiser:run`), in JavaFX
   (`./gradlew :dframework-dvisualiser-fx:run`) and in a browser: **App Decks ›
   DVisualiser › Open in browser** in either Master Studio.
-  **DPaint** is a paint program. Open a PNG, JPEG or GIF, or start with a blank
-  picture. Draw on it with a pencil, an eraser, lines, rectangles and ellipses,
-  fill an area with colour, crop it, scale it, undo any of it, and save it as a
-  PNG or JPEG. It's an App Deck that runs on its own, in Swing
+  **DPaint** is a paint program. Open a PNG, JPEG, GIF or ORA, or start with a
+  blank picture. Draw on it with a pencil, an eraser, lines, rectangles and ellipses,
+  write on it, work in layers, select a part and move it, fill or recolour it, blur,
+  sharpen or brighten it, crop it, scale it and undo any of it. An animated GIF plays, and
+  stays animated when it's saved. It's an App Deck that runs on its own, in Swing
   (`./gradlew :dframework-dpaint:run`), in JavaFX
   (`./gradlew :dframework-dpaint-fx:run`) and in a browser: **App Decks ›
   DPaint › Open in browser** in either Master Studio.

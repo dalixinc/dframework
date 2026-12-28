@@ -3,9 +3,10 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import { flatUrl } from '../core/icons';
-import type { Brush, Info, PaintApi, Shown, State } from './api';
-import { canChoose, chooseToOpen, chooseWhereToSave, download, kindOf, named, write, type Handle } from './files';
-import { NameDialog, Question, SizeDialog } from './Dialogs';
+import type { Brush, Info, PaintApi, Shown, State, Words } from './api';
+import { best, canChoose, chooseToOpen, chooseWhereToSave, download, kindOf, named, write, type Handle } from './files';
+import { FiltersDialog, NameDialog, Question, SizeDialog, WordsDialog } from './Dialogs';
+import { Frames, Layers } from './Layers';
 
 /** The icons are at the top of the site, a folder up from this page. */
 const UP = '../';
@@ -13,11 +14,13 @@ const hex = (rgb: number) => `#${rgb.toString(16).padStart(6, '0')}`;
 
 export function Paint({ api, info, dark }: { api: PaintApi; info: Info; dark: boolean }) {
   const [state, setState] = useState<State | null>(null);
-  const [brush, setBrush] = useState<Brush>({ tool: info.tools[0].id, colour: 0, thickness: 3, filled: false });
+  const [brush, setBrush] = useState<Brush>({ tool: info.tools[0].id, colour: 0, thickness: 3, filled: false, matching: true });
   const [zoom, setZoom] = useState(100);
   const [name, setName] = useState('');
   const [place, setPlace] = useState('');
   const [problem, setProblem] = useState('');
+  const [layers, setLayers] = useState(() => window.innerWidth > 640);
+  const [playing, setPlaying] = useState(false);
   const [dialog, setDialog] = useState<ReactNode>(null);
 
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -28,6 +31,11 @@ export function Paint({ api, info, dark }: { api: PaintApi; info: Info; dark: bo
   /** Requests wait for the one before. */
   const queue = useRef<Promise<unknown>>(Promise.resolve());
   const drawing = useRef(false);
+  /** Where words will go once the button is let go. */
+  const wordsAt = useRef<{ x: number; y: number } | null>(null);
+  const lastWords = useRef<Words>({ words: '', font: 'SansSerif', size: 36, bold: false, italic: false });
+  /** What has been said about what a file loses, so that it isn't said each time it's saved. */
+  const told = useRef('');
   /** Where the pointer has been since the last request went. */
   const places = useRef<number[]>([]);
   /** The place in the picture to keep still while it's zoomed, and where that is in the window. */
@@ -65,8 +73,12 @@ export function Paint({ api, info, dark }: { api: PaintApi; info: Info; dark: bo
     queue.current = turn;
     return turn;
   }, [show]);
-  const act = useCallback((route: string, asked?: object, failed?: (why: string) => void) =>
-    inTurn(() => api.act(id.current, route, asked), failed), [api, inTurn]);
+  const act = useCallback((route: string, asked?: object, failed?: (why: string) => void) => {
+    if (route !== 'frame' && route !== 'here') {
+      setPlaying(false);
+    }
+    return inTurn(() => api.act(id.current, route, asked), failed);
+  }, [api, inTurn]);
 
   useEffect(() => {
     let gone = false;
@@ -136,13 +148,13 @@ export function Paint({ api, info, dark }: { api: PaintApi; info: Info; dark: bo
     let called = name;
     try {
       if (!to && canChoose()) {
-        to = await chooseWhereToSave(name || 'picture.png');
+        to = await chooseWhereToSave(name || 'picture', best(latest.current, name));
         if (!to) {
           return false;
         }
       } else if (!to && (asNew || !name || kindOf(name) === null)) {
         const typed = await new Promise<string | null>((done) => {
-          setDialog(<NameDialog name={name} onDone={(now) => {
+          setDialog(<NameDialog name={name} best={best(latest.current, name)} onDone={(now) => {
             setDialog(null);
             done(now);
           }} />);
@@ -158,7 +170,7 @@ export function Paint({ api, info, dark }: { api: PaintApi; info: Info; dark: bo
     }
     const target = to;
     const kind = kindOf(target?.name ?? called) ?? 'PNG';
-    return await inTurn(async () => {
+    const done = await inTurn(async () => {
       const data = await api.file(id.current, kind);
       if (target) {
         await write(target, data);
@@ -168,8 +180,16 @@ export function Paint({ api, info, dark }: { api: PaintApi; info: Info; dark: bo
         download(named(called, kind), data);
         setName(named(called, kind));
       }
-      return api.act(id.current, 'saved');
+      return api.act(id.current, 'saved', { kind });
     }, say("Can't Save"));
+    const lost = done ? latest.current?.notice ?? '' : '';
+    if (done && lost !== told.current) {
+      told.current = lost;
+      if (lost) {
+        await ask(target?.name ?? named(called, kind), lost, 'OK');
+      }
+    }
+    return done;
   };
 
   /** Whether the picture can go: it's saved, or it doesn't need to be. */
@@ -194,7 +214,7 @@ export function Paint({ api, info, dark }: { api: PaintApi; info: Info; dark: bo
       return;
     }
     if (chosen && await inTurn(() => api.open(id.current, chosen.file), say(`Can't Open ${chosen.file.name}`))) {
-      // A GIF is saved as a PNG or a JPEG, so it isn't saved over.
+      told.current = '';
       handle.current = kindOf(chosen.file.name) ? chosen.handle : null;
       setName(chosen.file.name);
       fit();
@@ -211,6 +231,7 @@ export function Paint({ api, info, dark }: { api: PaintApi; info: Info; dark: bo
     const size = await askSize('New Picture', { width: 800, height: 600 }, false);
     if (size && await act('new', size, say("Can't Start It"))) {
       handle.current = null;
+      told.current = '';
       setName('');
       zoomTo(100);
     }
@@ -224,6 +245,61 @@ export function Paint({ api, info, dark }: { api: PaintApi; info: Info; dark: bo
     }
   };
 
+  // ---- layers, words and filters -----------------------------------------------------------
+
+  const change = (route: string, asked?: object) => void act(route, asked, say("Can't Change the Layers"));
+
+  const writeAt = async (at: { x: number; y: number }) => {
+    let words: Words | null = lastWords.current;
+    const now = latest.current;
+    if (now?.layers[now.layer].visible) {   // or else the server says why it can't be done
+      const fonts = await api.fonts().catch(() => []);
+      words = await new Promise((done) => {
+        setDialog(<WordsDialog last={lastWords.current} fonts={fonts} onDone={(typed) => {
+          setDialog(null);
+          done(typed);
+        }} />);
+      });
+    }
+    if (words) {
+      lastWords.current = words;
+      await act('write', { ...words, colour: brush.colour, ...at }, say("Can't Write There"));
+    }
+  };
+
+  /** Tries filters on the picture, or on the part that's marked. */
+  const filter = async () => {
+    const failed = say("Can't Change It");
+    if (!await act('filter', {}, failed)) {
+      return;
+    }
+    const now = latest.current!;
+    let wanted: object | null = null;
+    const every = await new Promise<boolean | null>((done) => {
+      // While one is on its way, only the newest of the rest is kept.
+      const attempt = (amounts: object) => {
+        const waiting = wanted !== null;
+        wanted = amounts;
+        if (!waiting) {
+          void inTurn(() => {
+            const asked = wanted ?? {};
+            wanted = null;
+            return api.act(id.current, 'filter', asked);
+          });
+        }
+      };
+      setDialog(<FiltersDialog filters={info.filters} animated={now.layers[now.layer].animated} onTry={attempt}
+        onDone={(kept) => {
+          setDialog(null);
+          done(kept);
+        }} />);
+    });
+    if (every === null) {
+      await act('filter', {}, failed);
+    }
+    await act('keep', { every: every === true }, failed);
+  };
+
   // ---- the pointer -------------------------------------------------------------------------
 
   const inPicture = (x: number, y: number): [number, number] => {
@@ -232,6 +308,12 @@ export function Paint({ api, info, dark }: { api: PaintApi; info: Info; dark: bo
     return [(Math.floor(x - box.left) + 0.5) * 100 / zoom, (Math.floor(y - box.top) + 0.5) * 100 / zoom];
   };
 
+  /** Whether this place is in the part that can be moved. */
+  const holds = (x: number, y: number) => {
+    const now = latest.current;
+    return !!now?.selection && x >= now.marked.x && y >= now.marked.y && x < now.marked.x + now.marked.width
+      && y < now.marked.y + now.marked.height;
+  };
   const down = (e: PointerEvent) => {
     if (e.button !== 0 || drawing.current || !id.current) {
       return;
@@ -243,6 +325,7 @@ export function Paint({ api, info, dark }: { api: PaintApi; info: Info; dark: bo
     }
     drawing.current = true;
     const [x, y] = inPicture(e.clientX, e.clientY);
+    wordsAt.current = brush.tool === 'TEXT' && !holds(x, y) ? { x, y } : null;
     void act('press', { ...brush, x, y });
   };
   const move = (e: PointerEvent) => {
@@ -250,6 +333,7 @@ export function Paint({ api, info, dark }: { api: PaintApi; info: Info; dark: bo
     const inside = state && x >= 0 && y >= 0 && x < state.width && y < state.height;
     setPlace(inside ? `${Math.floor(x)}, ${Math.floor(y)}` : '');
     if (!drawing.current) {
+      e.currentTarget.classList.toggle('paint-move', tool.moves && holds(x, y));
       return;
     }
     const first = places.current.length === 0;
@@ -266,7 +350,9 @@ export function Paint({ api, info, dark }: { api: PaintApi; info: Info; dark: bo
   const up = () => {
     if (drawing.current) {
       drawing.current = false;
-      void act('release');
+      const at = wordsAt.current;
+      wordsAt.current = null;
+      void act('release').then((done) => done && at ? writeAt(at) : undefined);
     }
   };
 
@@ -340,7 +426,16 @@ export function Paint({ api, info, dark }: { api: PaintApi; info: Info; dark: bo
   const redo = () => void act('redo');
   const crop = () => void act('crop', undefined, say("Can't Crop"));
   const keys = (e: KeyboardEvent) => {
-    if (dialog || (!e.ctrlKey && !e.metaKey) || e.altKey) {
+    if (dialog) {
+      return;
+    }
+    const typing = e.target instanceof HTMLElement && e.target.matches('input:not([type=radio], [type=checkbox]), textarea, select');
+    if ((e.key === 'Delete' || e.key === 'Backspace') && !typing && state?.selection && !drawing.current) {
+      e.preventDefault();
+      void act('clear', undefined, say("Can't Delete It"));
+      return;
+    }
+    if ((!e.ctrlKey && !e.metaKey) || e.altKey) {
       return;
     }
     const pressed = e.key.toLowerCase();
@@ -378,15 +473,17 @@ export function Paint({ api, info, dark }: { api: PaintApi; info: Info; dark: bo
     <div className="paint-desk">
       <div className="paint-top" role="toolbar" aria-label="Picture">
         {button('New', 'new', 'Start a blank picture', () => void startNew())}
-        {button('Open', 'open', 'Open a PNG, JPEG or GIF (Ctrl+O)', () => void open())}
+        {button('Open', 'open', 'Open a PNG, JPEG, GIF or ORA (Ctrl+O)', () => void open())}
         {button('Save', 'save', 'Save it (Ctrl+S)', () => void save(false))}
-        {button('Save as', 'save', 'Save it as a PNG or JPEG (Ctrl+Shift+S)', () => void save(true))}
+        {button('Save as', 'save', 'Save it as a PNG, JPEG, GIF or ORA (Ctrl+Shift+S)', () => void save(true))}
         <span className="paint-gap" />
         {button('Undo', 'undo', 'Undo the last change (Ctrl+Z)', undo, !state?.undo)}
         {button('Redo', 'redo', 'Make it again (Ctrl+Y)', redo, !state?.redo)}
         <span className="paint-gap" />
         {button('Scale', 'expand', "Change the picture's width and height", () => void scale())}
         {button('Crop to it', 'success', 'Keep only the marked part (Enter)', crop, !marked)}
+        {button('Filters', 'theme', 'Change the brightness, contrast and colour, or blur or sharpen it', () => void filter())}
+        <button type="button" title="Show or hide the layers" aria-pressed={layers} onClick={() => setLayers(!layers)}>Layers</button>
       </div>
 
       <div className="paint-left">
@@ -413,10 +510,16 @@ export function Paint({ api, info, dark }: { api: PaintApi; info: Info; dark: bo
                 choose({ thickness: Math.max(1, Math.min(info.thickest, Math.round(Number(e.target.value)))) });
               }
             }} />
-          <label className="paint-filled">
-            <input type="checkbox" checked={brush.filled} disabled={!tool.fills}
-              onChange={(e) => choose({ filled: e.target.checked })} /> Filled in
-          </label>
+          {tool.matches ? (
+            <label className="paint-filled" title="Recolour only what's like the colour where you start">
+              <input type="checkbox" checked={brush.matching} onChange={(e) => choose({ matching: e.target.checked })} /> Similar colours only
+            </label>
+          ) : (
+            <label className="paint-filled">
+              <input type="checkbox" checked={brush.filled} disabled={!tool.fills}
+                onChange={(e) => choose({ filled: e.target.checked })} /> Filled in
+            </label>
+          )}
           <label className="paint-colour" title="The chosen colour. Click for any other">Colour
             <input type="color" value={hex(brush.colour)} onChange={(e) => choose({ colour: parseInt(e.target.value.slice(1), 16) })} />
           </label>
@@ -437,7 +540,7 @@ export function Paint({ api, info, dark }: { api: PaintApi; info: Info; dark: bo
             onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
             onPointerLeave={() => setPlace('')}
             onKeyDown={(e) => {
-              if (e.key === 'Enter' && marked) {
+              if (e.key === 'Enter' && marked && !state?.selection) {
                 crop();
               } else if (e.key === 'Escape') {
                 drawing.current = false;
@@ -445,17 +548,27 @@ export function Paint({ api, info, dark }: { api: PaintApi; info: Info; dark: bo
               }
             }} />
           {marked && (
-            <div className="paint-marked" style={{
+            <div className={state?.selection ? 'paint-marked paint-selected' : 'paint-marked'} style={{
               left: scaled(marked.x), top: scaled(marked.y), width: scaled(marked.width), height: scaled(marked.height),
             }} />
           )}
         </div>
       </div>
 
+      {layers && state && <Layers state={state} change={change} />}
+      {state && state.frames > 1 && (
+        <Frames state={state} playing={playing} setPlaying={setPlaying} go={(frame) => {
+          if (!drawing.current) {
+            void act('frame', { frame });
+          }
+        }} />
+      )}
+
       <div className="paint-bottom">
         <span className="paint-about" role="status">
           {state ? `${title}${state.changed ? ', not saved' : ''}: ${size(state.width, state.height)}` : 'Starting…'}
           {marked && `. Marked: ${size(marked.width, marked.height)}`}
+          {state?.hint && `. ${state.hint}`}
         </span>
         {problem && <span className="paint-problem" role="alert">{problem}</span>}
         <span className="paint-place">{place}</span>

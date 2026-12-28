@@ -1,17 +1,19 @@
-// DPaint's windows: a picture's size, where to save it, and questions and messages.
+// DPaint's windows: a picture's size, where to save it, words, filters, and questions and messages.
 
 import { useState, type ReactNode } from 'react';
-import { kindOf, named } from './files';
-import type { Kind } from './api';
+import { bare, KINDS, named } from './files';
+import type { Filter, Kind, Words } from './api';
 
-export function Dialog({ title, onCancel, onSubmit, children }: {
+export function Dialog({ title, aside = false, onCancel, onSubmit, children }: {
   title: string;
+  /** At the side, with the picture left in sight. */
+  aside?: boolean;
   onCancel: () => void;
   onSubmit?: () => void;
   children: ReactNode;
 }) {
   return (
-    <div className="paint-veil" onKeyDown={(e) => {
+    <div className={aside ? 'paint-veil paint-aside' : 'paint-veil'} onKeyDown={(e) => {
       e.stopPropagation();
       if (e.key === 'Escape') {
         onCancel();
@@ -114,21 +116,94 @@ export function SizeDialog({ title, was, scaling, onDone }: {
 }
 
 /** For a browser that saves only to the downloads folder: the name and the kind of file. */
-export function NameDialog({ name, onDone }: { name: string; onDone: (name: string | null) => void }) {
-  const [typed, setTyped] = useState(name.replace(/\.(png|jpe?g|jfif|gif)$/i, ''));
-  const [kind, setKind] = useState<Kind>(kindOf(name) ?? 'PNG');
+export function NameDialog({ name, best, onDone }: { name: string; best: Kind; onDone: (name: string | null) => void }) {
+  const [typed, setTyped] = useState(bare(name));
+  const [kind, setKind] = useState<Kind>(best);
   return (
     <Dialog title="Save As" onCancel={() => onDone(null)} onSubmit={() => onDone(named(typed.trim() || 'picture', kind))}>
       <label className="paint-side">Name
         <input type="text" value={typed} autoFocus onChange={(e) => setTyped(e.target.value)} />
       </label>
       <div className="paint-units">
-        <label><input type="radio" name="kind" checked={kind === 'PNG'} onChange={() => setKind('PNG')} /> PNG</label>
-        <label><input type="radio" name="kind" checked={kind === 'JPEG'} onChange={() => setKind('JPEG')} /> JPEG</label>
+        {(Object.keys(KINDS) as Kind[]).map((each) => (
+          <label key={each} title={KINDS[each].description}>
+            <input type="radio" name="kind" checked={kind === each} onChange={() => setKind(each)} /> {each}
+          </label>
+        ))}
       </div>
       <p>It’s saved to your downloads folder.</p>
       <div className="paint-buttons">
         <button type="submit">Save</button>
+        <button type="button" onClick={() => onDone(null)}>Cancel</button>
+      </div>
+    </Dialog>
+  );
+}
+
+/** The sizes words can have, in pixels: Words.java's. */
+const SMALLEST = 6;
+const LARGEST = 500;
+
+/** Words to put on the picture, and how they look. */
+export function WordsDialog({ last, fonts, onDone }: { last: Words; fonts: string[]; onDone: (words: Words | null) => void }) {
+  const [words, setWords] = useState(last);
+  const [size, setSize] = useState(String(last.size));
+  const change = (now: Partial<Words>) => setWords((was) => ({ ...was, ...now }));
+  return (
+    <Dialog title="Text" onCancel={() => onDone(null)} onSubmit={() => onDone({ ...words, size: Math.round(Number(size)) })}>
+      <div className="paint-look">
+        <select value={words.font} aria-label="Font" onChange={(e) => change({ font: e.target.value })}>
+          {(fonts.includes(words.font) ? fonts : [words.font, ...fonts]).map((font) => <option key={font}>{font}</option>)}
+        </select>
+        <label><input type="number" min={SMALLEST} max={LARGEST} required value={size} aria-label="Size, in pixels"
+          onChange={(e) => setSize(e.target.value)} /> pixels</label>
+        <label><input type="checkbox" checked={words.bold} onChange={(e) => change({ bold: e.target.checked })} /> Bold</label>
+        <label><input type="checkbox" checked={words.italic} onChange={(e) => change({ italic: e.target.checked })} /> Italic</label>
+      </div>
+      <textarea rows={4} aria-label="Words" autoFocus value={words.words} onChange={(e) => change({ words: e.target.value })}
+        style={{
+          fontFamily: words.font === 'SansSerif' ? 'sans-serif' : `"${words.font.replace(/["\\]/g, '')}", ${words.font === 'Monospaced' ? 'monospace' : 'serif'}`,
+          fontWeight: words.bold ? 'bold' : 'normal', fontStyle: words.italic ? 'italic' : 'normal',
+        }} />
+      <p>They’re in the chosen colour. You can drag them into place.</p>
+      <div className="paint-buttons">
+        <button type="submit">OK</button>
+        <button type="button" onClick={() => onDone(null)}>Cancel</button>
+      </div>
+    </Dialog>
+  );
+}
+
+/** A slider for each filter. The picture shows how it looks as they're moved. */
+export function FiltersDialog({ filters, animated, onTry, onDone }: {
+  filters: Filter[];
+  animated: boolean;
+  onTry: (amounts: Record<string, number>) => void;
+  /** Whether to keep them on every frame, or null to keep none. */
+  onDone: (every: boolean | null) => void;
+}) {
+  const none = Object.fromEntries(filters.map((each) => [each.id, 0]));
+  const [amounts, setAmounts] = useState<Record<string, number>>(none);
+  const [every, setEvery] = useState(true);
+  const attempt = (now: Record<string, number>) => {
+    setAmounts(now);
+    onTry(now);
+  };
+  return (
+    <Dialog title="Filters" aside onCancel={() => onDone(null)} onSubmit={() => onDone(animated && every)}>
+      {filters.map((each, i) => (
+        <label key={each.id} className="paint-filter">{each.label}
+          <input type="range" min={each.least} max={each.most} value={amounts[each.id]} autoFocus={i === 0}
+            onChange={(e) => attempt({ ...amounts, [each.id]: Number(e.target.value) })} />
+          <output>{amounts[each.id]}</output>
+        </label>
+      ))}
+      {animated && (
+        <label><input type="checkbox" checked={every} onChange={(e) => setEvery(e.target.checked)} /> Every frame, not only this one</label>
+      )}
+      <div className="paint-buttons">
+        <button type="button" onClick={() => attempt(none)}>Set them all to 0</button>
+        <button type="submit">OK</button>
         <button type="button" onClick={() => onDone(null)}>Cancel</button>
       </div>
     </Dialog>

@@ -86,28 +86,17 @@ final class Tiles {
     }
 
     /**
-     * Covers a pixel this much, from 0 to 255, with a colour. A stroke that crosses itself, or whose parts overlap, covers
+     * Covers a pixel this much, from 0 to 255, with ink. A stroke that crosses itself, or whose parts overlap, covers
      * a pixel only as much as its fullest part does, so that its edges stay smooth. The pixel has been kept.
      */
-    void cover(int[] pixels, int x, int y, int amount, int colour) {
+    void cover(int[] pixels, int x, int y, int amount, Ink ink) {
         int key = y / SIDE * across + x / SIDE;
         int inTile = y % SIDE * SIDE + x % SIDE;
         byte[] tile = covered.computeIfAbsent(key, missing -> new byte[SIDE * SIDE]);
         if (amount > (tile[inTile] & 0xFF)) {
             tile[inTile] = (byte) amount;
-            pixels[y * width + x] = mix(before.get(key)[inTile], colour, amount);
+            pixels[y * width + x] = ink.on(before.get(key)[inTile], amount);
         }
-    }
-
-    /** An opaque colour over a pixel, which can be partly see-through, covering this much of it, from 0 to 255. */
-    static int mix(int under, int colour, int amount) {
-        int alpha = under >>> 24;
-        int left = alpha * (255 - amount);   // what still shows of the pixel, out of 255 * 255
-        int all = 255 * amount + left;
-        int red = ((colour >> 16 & 0xFF) * 255 * amount + (under >> 16 & 0xFF) * left + all / 2) / all;
-        int green = ((colour >> 8 & 0xFF) * 255 * amount + (under >> 8 & 0xFF) * left + all / 2) / all;
-        int blue = ((colour & 0xFF) * 255 * amount + (under & 0xFF) * left + all / 2) / all;
-        return (all + 127) / 255 << 24 | red << 16 | green << 8 | blue;
     }
 
     /** Part of a row of a square: where it is in the picture, where in the square, and how long. */
