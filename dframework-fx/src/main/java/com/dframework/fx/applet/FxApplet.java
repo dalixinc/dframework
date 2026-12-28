@@ -14,6 +14,7 @@ import javafx.scene.control.MenuItem;
 import javafx.scene.control.RadioMenuItem;
 import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.control.ToggleGroup;
+import javafx.scene.input.KeyCombination;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.StackPane;
 import javafx.stage.WindowEvent;
@@ -64,6 +65,8 @@ public final class FxApplet {
     private final DOutlookBar bar = new DOutlookBar();
     private final StackPane screens = new StackPane();
     private final DStage stage;
+    private final Menu file = new Menu("File");
+    private int fileCommands;
     private Runnable about = this::showUsualAbout;
 
     /**
@@ -214,7 +217,25 @@ public final class FxApplet {
 
         MenuItem about = new MenuItem("About " + config.name());
         about.setOnAction(e -> showAbout());
-        return new MenuBar(new Menu("File", null, exit), theme, new Menu("Help", null, about));
+        file.getItems().add(exit);
+        return new MenuBar(file, theme, new Menu("Help", null, about));
+    }
+
+    /**
+     * Adds a command to the top of the File menu, above the App Deck's own, in the order they're added. For an App Deck
+     * that runs as its own application and has files to open and save.
+     *
+     * @param shortcut the keys that do it too, or null for none
+     */
+    public FxApplet addFileCommand(String text, KeyCombination shortcut, Runnable run) {
+        MenuItem item = new MenuItem(text);
+        item.setAccelerator(shortcut);
+        item.setOnAction(e -> run.run());
+        if (fileCommands == 0) {
+            file.getItems().add(0, new SeparatorMenuItem());
+        }
+        file.getItems().add(fileCommands++, item);
+        return this;
     }
 
     /**

@@ -11,8 +11,11 @@ import com.dframework.dpaint.NewSize;
 import com.dframework.dpaint.PictureFile;
 import com.dframework.dpaint.Tool;
 import com.dframework.dpaint.Words;
+import com.dframework.swing.applet.DApplet;
+import com.dframework.swing.plugin.DPlugin;
 import com.dframework.swing.plugin.DPluginHost;
 import com.dframework.swing.plugin.DPluginPane;
+import com.dframework.swing.plugin.PluginContext;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.Point;
@@ -26,6 +29,8 @@ import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.prefs.Preferences;
+import javax.swing.JComponent;
+import javax.swing.JMenu;
 import javax.swing.JTextArea;
 import javax.swing.SwingUtilities;
 import org.junit.jupiter.api.BeforeEach;
@@ -404,5 +409,61 @@ class PaintViewTest {
         SwingUtilities.invokeAndWait(() -> assertThat(Branding.about().getComponents())
                 .filteredOn(JTextArea.class::isInstance).singleElement()
                 .satisfies(text -> assertThat(((JTextArea) text).getText()).contains("Built by Image 7 Synthetics")));
+    }
+
+    /** The Cartridge, showing the test's own screen. */
+    private final class Painting implements DPlugin {
+        @Override
+        public String id() {
+            return DPaintInfo.PAINT_ID;
+        }
+
+        @Override
+        public String name() {
+            return DPaintInfo.PAINT_NAME;
+        }
+
+        @Override
+        public JComponent createView(PluginContext context) {
+            return view;
+        }
+    }
+
+    @Test
+    void theFileMenuOpensAndSaves() throws Exception {
+        Preferences settings = Preferences.userRoot().node("com/dframework/test/dpaint-menu-" + UUID.randomUUID());
+        SwingUtilities.invokeAndWait(() -> {
+            try {
+                DApplet applet = new DApplet(DPaintInfo.deck(null), () -> List.of(new Painting()), AuditLog.inMemory(), settings);
+                DPaintApp.fillFileMenu(applet);
+                start(applet.frame().getContentPane());
+                JMenu file = applet.frame().getJMenuBar().getMenu(0);
+                assertThat(List.of(file.getItem(0).getText(), file.getItem(1).getText(), file.getItem(2).getText(),
+                        file.getItem(3).getText())).containsExactly("New...", "Open...", "Save", "Save As...");
+                answers.file = folder.resolve("first.png");
+                file.getItem(2).doClick(0);
+                assertThat(answers.file).exists();
+                answers.file = folder.resolve("second.png");
+                file.getItem(3).doClick(0);
+                assertThat(answers.file).exists();
+                answers.file = folder.resolve("first.png");
+                file.getItem(1).doClick(0);
+                assertThat(view.about.getText()).contains("first.png");
+                applet.dispose();
+            } catch (Exception e) {
+                throw new AssertionError(e);
+            }
+        });
+        settings.removeNode();
+    }
+
+    private static void start(Container container) {
+        for (Component each : container.getComponents()) {
+            if (each instanceof DPluginPane pane) {
+                pane.start();
+            } else if (each instanceof Container inside) {
+                start(inside);
+            }
+        }
     }
 }

@@ -6,11 +6,13 @@ import com.dframework.dpaint.DPaintInfo;
 import com.dframework.fx.applet.FxApplet;
 import com.dframework.fx.theme.FxTheme;
 import com.dframework.fx.theme.FxThemeManager;
+import java.util.function.Consumer;
 import javafx.animation.PauseTransition;
 import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.scene.control.Alert;
 import javafx.scene.image.Image;
+import javafx.scene.input.KeyCombination;
 import javafx.stage.Stage;
 import javafx.stage.WindowEvent;
 import javafx.util.Duration;
@@ -53,6 +55,7 @@ public final class DPaintFxApp extends Application {
         DIcons.spectrum(DPaintInfo.PAINT_ICON, 64, false)
                 .ifPresent(url -> stage.getIcons().setAll(new Image(url.toExternalForm())));
         applet.setAbout(() -> FxBranding.showAbout(stage));
+        fillFileMenu(applet);
         stage.setAlwaysOnTop(true);   // Windows can open a program started from another one behind it
         PauseTransition front = new PauseTransition(FRONT);
         front.setOnFinished(e -> stage.setAlwaysOnTop(false));
@@ -62,11 +65,28 @@ public final class DPaintFxApp extends Application {
         });
         // A picture that isn't saved is asked about first, and the window stays if that's cancelled.
         stage.addEventFilter(WindowEvent.WINDOW_CLOSE_REQUEST, e -> {
-            if (stage.getScene().getRoot().lookup("#" + FxPaintView.ID) instanceof FxPaintView view && !view.mayLeave()) {
-                e.consume();
-            }
+            paint(stage, view -> {
+                if (!view.mayLeave()) {
+                    e.consume();
+                }
+            });
         });
         stage.setOnHidden(e -> Platform.exit());
         stage.show();
+    }
+
+    /** New, Open, Save and Save As, which the toolbar has too, with the same keys. */
+    static void fillFileMenu(FxApplet applet) {
+        Stage stage = applet.stage();
+        applet.addFileCommand("New...", KeyCombination.valueOf("Shortcut+N"), () -> paint(stage, FxPaintView::startNew));
+        applet.addFileCommand("Open...", KeyCombination.valueOf("Shortcut+O"), () -> paint(stage, FxPaintView::open));
+        applet.addFileCommand("Save", KeyCombination.valueOf("Shortcut+S"), () -> paint(stage, FxPaintView::save));
+        applet.addFileCommand("Save As...", KeyCombination.valueOf("Shortcut+Shift+S"), () -> paint(stage, FxPaintView::saveAs));
+    }
+
+    private static void paint(Stage stage, Consumer<FxPaintView> run) {
+        if (stage.getScene().getRoot().lookup("#" + FxPaintView.ID) instanceof FxPaintView view) {
+            run.accept(view);
+        }
     }
 }

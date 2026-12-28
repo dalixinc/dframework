@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.net.URL;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -14,9 +15,13 @@ import java.util.prefs.Preferences;
 
 import javafx.scene.Node;
 import javafx.scene.control.Label;
+import javafx.scene.control.Menu;
+import javafx.scene.control.MenuBar;
+import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.control.TextArea;
 import javafx.scene.image.Image;
 import javafx.scene.image.PixelFormat;
+import javafx.scene.input.KeyCombination;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -196,5 +201,24 @@ class FxAppletTest {
         int[] pixels = new int[width * (int) image.getHeight()];
         image.getPixelReader().getPixels(0, 0, width, (int) image.getHeight(), PixelFormat.getIntArgbInstance(), pixels, 0, width);
         return pixels;
+    }
+
+    @Test
+    void anAppDeckCanAddToTheTopOfItsFileMenu() throws Exception {
+        onFx(() -> {
+            List<String> done = new ArrayList<>();
+            KeyCombination keys = KeyCombination.valueOf("Shortcut+O");
+            FxApplet applet = applet(FILE).addFileCommand("Open...", keys, () -> done.add("open"))
+                    .addFileCommand("Save", null, () -> done.add("save"));
+            Menu file = ((MenuBar) applet.stage().getScene().getRoot().lookup(".menu-bar")).getMenus().get(0);
+            assertThat(file.getItems()).extracting(item -> item instanceof SeparatorMenuItem ? "-" : item.getText())
+                    .containsExactly("Open...", "Save", "-", "Exit");
+            assertThat(file.getItems().get(0).getAccelerator()).isEqualTo(keys);
+            file.getItems().get(1).fire();
+            file.getItems().get(0).fire();
+            assertThat(done).containsExactly("save", "open");
+            applet.dispose();
+            return null;
+        });
     }
 }

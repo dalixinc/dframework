@@ -5114,6 +5114,8 @@ bottom has the picture's name, whether it's saved, and its size.
 
 ### Opening and saving pictures
 
+These are on the toolbar, and in Swing and JavaFX on the **File** menu too:
+
 | To | Do this |
 |---|---|
 | Start a blank picture | **New**, or <kbd>Ctrl</kbd>+<kbd>N</kbd>. Type its width and height |
