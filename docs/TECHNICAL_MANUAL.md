@@ -375,7 +375,7 @@ graph LR
 | `dframework-dscribbler` | DScribbler for Swing (`com.dframework.dscribbler.swing`, on the class path): `NotesCartridge`, `NotesView` and `DScribblerApp`, which starts it |
 | `dframework-dscribbler-fx` | DScribbler for JavaFX (`com.dframework.dscribbler.fx`, on the class path): the same, started by `DScribblerFx` |
 | `dframework-dscribbler-web` | DScribbler for the web (`com.dframework.dscribbler.web`, on the class path): `DScribblerWeb`, a server for this computer only, and `NotesApi`, which answers `/dscribbler-api/`. Its browser side is `web/src/dscribbler/` |
-| `dframework-dvisualiser-core` | DVisualiser's engine, a JPMS module (`com.dframework.dvisualiser`) with no Swing or JavaFX: `Equation` (reads one and works it out), `Graph` (the ranges, the points to plot and the drawing), `GraphPen` (what a toolkit draws with) and `Sheet` (what's on the screen), and its App Deck |
+| `dframework-dvisualiser-core` | DVisualiser's engine, a JPMS module (`com.dframework.dvisualiser`) with no Swing or JavaFX: `Equation` (reads one and works it out), `Graph` (the ranges, the points to plot and the drawing), `GraphPen` (what a toolkit draws with) `Sheet` (what's on the screen) and `SheetDesk` (its file, for the desktops), and its App Deck |
 | `dframework-dvisualiser` | DVisualiser for Swing (`com.dframework.dvisualiser.swing`, on the class path): `EquationsCartridge`, `EquationsView`, `FourierCartridge`, `FourierView` and `DVisualiserApp`, which starts it |
 | `dframework-dvisualiser-fx` | DVisualiser for JavaFX (`com.dframework.dvisualiser.fx`, on the class path): the same, started by `DVisualiserFx` |
 | `dframework-dvisualiser-web` | DVisualiser for the web (`com.dframework.dvisualiser.web`, on the class path): `DVisualiserWeb`, a server for this computer only, and `GraphApi`, which answers `/dvisualiser-api/`. Its browser side is `web/src/dvisualiser/` |
@@ -562,10 +562,12 @@ third-party dependencies, so the Kunststoff problem doesn't arise there.
   the range of y, 4.4.37 its Fourier screen, 4.4.38 DPaint, a paint program for
   Swing, JavaFX and the browser, 4.4.39 its layers, text, moving, filters,
   recolouring and animated GIFs, 4.4.40 Master Studio's run task working with
-  Gradle's configuration cache again, with a check on GitHub for it, and 4.4.41
-  New, Open, Save and Save As on DPaint's File menu. (Some were set together: 4.4.30 with 4.4.31,
-  4.4.32 with 4.4.33, 4.4.35 and 4.4.36 with 4.4.37, and 4.4.38 with 4.4.39. So
-  no build says 4.4.30, 4.4.32, 4.4.35, 4.4.36 or 4.4.38.)
+  Gradle's configuration cache again, with a check on GitHub for it, 4.4.41
+  New, Open, Save and Save As on DPaint's File menu, 4.4.42 File menus for
+  DScribbler and DVisualiser, and sets of equations in files, and 4.4.43 DPaint's
+  copying, pasting, turning, colour picker, dropped files and recent files. (Some were set together: 4.4.30 with 4.4.31,
+  4.4.32 with 4.4.33, 4.4.35 and 4.4.36 with 4.4.37, 4.4.38 with 4.4.39, and 4.4.42 with 4.4.43. So
+  no build says 4.4.30, 4.4.32, 4.4.35, 4.4.36, 4.4.38 or 4.4.42.)
   `-SNAPSHOT` isn't used while the library is only built from source.
 
 ---
@@ -4294,9 +4296,12 @@ database opens, then a login, then `DApplet` or `FxApplet` with the deck in
 `tracker-three.json`, filtered by `TrackerDeck.forSession` to what the
 user's flags allow. `setAbout`, new on both, replaces the App Deck's usual
 About box with Tracker Three's, which says it's built by Image 7 Synthetics.
-`addFileCommand`, also on both, adds to the top of the **File** menu, and `addFileList` adds a
-menu inside it that's filled as it opens, such as DPaint's **Open Recent**; DPaint
-uses it for New, Open, Save and Save As.
+`addFileCommand`, also on both, adds to the top of the **File** menu, and
+`addFileList` adds a menu inside it that's filled as it opens, such as DPaint's **Open Recent**. DPaint and
+DVisualiser use it for New, Open, Save and Save As, and DScribbler for New Page,
+New Section and New Notebook. Its commands find their screen with
+`goTo(Class)`, which also brings it to the front. A screen is only made when it's
+first shown, so `goTo` finds nothing before the window opens.
 Neither Master Studio shows its Cartridges. Both apps run on the class path:
 JasperReports and the libraries it brings aren't modules.
 
@@ -4603,7 +4608,7 @@ stroke comes out the same in all three versions.
 
 ## 7. Testing strategy
 
-**1775 tests**, all run by `./gradlew build`, at home and on GitHub.
+**1785 tests**, all run by `./gradlew build`, at home and on GitHub.
 DFramework Web has 321 more of its own, run by `npm test` in `web/` with
 Vitest and jsdom.
 

@@ -6,12 +6,15 @@ import com.dframework.dvisualiser.DVisualiserInfo;
 import com.dframework.fx.applet.FxApplet;
 import com.dframework.fx.theme.FxTheme;
 import com.dframework.fx.theme.FxThemeManager;
+import java.util.function.Consumer;
 import javafx.animation.PauseTransition;
 import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.scene.control.Alert;
 import javafx.scene.image.Image;
+import javafx.scene.input.KeyCombination;
 import javafx.stage.Stage;
+import javafx.stage.WindowEvent;
 import javafx.util.Duration;
 
 /**
@@ -52,6 +55,13 @@ public final class DVisualiserFxApp extends Application {
         DIcons.spectrum(DVisualiserInfo.EQUATIONS_ICON, 64, false)
                 .ifPresent(url -> stage.getIcons().setAll(new Image(url.toExternalForm())));
         applet.setAbout(() -> FxBranding.showAbout(stage));
+        fillFileMenu(applet);
+        // Equations that aren't saved are asked about first, and the window stays if that's cancelled.
+        stage.addEventFilter(WindowEvent.WINDOW_CLOSE_REQUEST, e -> equations(applet, view -> {
+            if (!view.mayLeave()) {
+                e.consume();
+            }
+        }));
         stage.setAlwaysOnTop(true);   // Windows can open a program started from another one behind it
         PauseTransition front = new PauseTransition(FRONT);
         front.setOnFinished(e -> stage.setAlwaysOnTop(false));
@@ -61,5 +71,19 @@ public final class DVisualiserFxApp extends Application {
         });
         stage.setOnHidden(e -> Platform.exit());
         stage.show();
+        equations(applet, view -> view.onTitle(stage::setTitle));   // there's no view until it's shown
+    }
+
+    /** New, Open, Save and Save As, for the equations. */
+    static void fillFileMenu(FxApplet applet) {
+        applet.addFileCommand("New", KeyCombination.valueOf("Shortcut+N"), () -> equations(applet, FxEquationsView::startNew));
+        applet.addFileCommand("Open...", KeyCombination.valueOf("Shortcut+O"), () -> equations(applet, FxEquationsView::open));
+        applet.addFileCommand("Save", KeyCombination.valueOf("Shortcut+S"), () -> equations(applet, FxEquationsView::save));
+        applet.addFileCommand("Save As...", KeyCombination.valueOf("Shortcut+Shift+S"),
+                () -> equations(applet, FxEquationsView::saveAs));
+    }
+
+    private static void equations(FxApplet applet, Consumer<FxEquationsView> run) {
+        applet.goTo(FxEquationsView.class).ifPresent(run);
     }
 }

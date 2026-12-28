@@ -6,14 +6,19 @@ import com.dframework.dvisualiser.DVisualiserInfo;
 import com.dframework.swing.applet.DApplet;
 import com.dframework.swing.theme.DTheme;
 import com.dframework.swing.theme.ThemeManager;
+import java.awt.Toolkit;
+import java.awt.event.InputEvent;
+import java.awt.event.KeyEvent;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.function.Consumer;
 import javax.swing.ImageIcon;
 import javax.swing.JDialog;
 import javax.swing.JFrame;
 import javax.swing.JOptionPane;
+import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 
@@ -45,10 +50,13 @@ public final class DVisualiserApp {
                     .flatMap(size -> DIcons.spectrum(DVisualiserInfo.EQUATIONS_ICON, size, false).stream())
                     .map(url -> new ImageIcon(url).getImage()).toList());
             applet.setAbout(() -> Branding.showAbout(frame));
+            fillFileMenu(applet);
+            askBeforeClosing(applet);
             // Closing the window ends the program.
             Runtime.getRuntime().addShutdownHook(new Thread(applet::dispose, "dvisualiser-shutdown"));
             comeToTheFront(frame);
             frame.setVisible(true);
+            equations(applet, view -> view.onTitle(frame::setTitle));   // there's no view until it's shown
         } catch (AppletException e) {
             fail(e);
         }
@@ -64,6 +72,34 @@ public final class DVisualiserApp {
                 Timer timer = new Timer(FRONT_MILLIS, done -> frame.setAlwaysOnTop(false));
                 timer.setRepeats(false);
                 timer.start();
+            }
+        });
+    }
+
+    /** New, Open, Save and Save As, for the equations. */
+    static void fillFileMenu(DApplet applet) {
+        int ctrl = Toolkit.getDefaultToolkit().getMenuShortcutKeyMaskEx();
+        applet.addFileCommand("New", KeyStroke.getKeyStroke(KeyEvent.VK_N, ctrl), () -> equations(applet, EquationsView::startNew));
+        applet.addFileCommand("Open...", KeyStroke.getKeyStroke(KeyEvent.VK_O, ctrl), () -> equations(applet, EquationsView::open));
+        applet.addFileCommand("Save", KeyStroke.getKeyStroke(KeyEvent.VK_S, ctrl), () -> equations(applet, EquationsView::save));
+        applet.addFileCommand("Save As...", KeyStroke.getKeyStroke(KeyEvent.VK_S, ctrl | InputEvent.SHIFT_DOWN_MASK),
+                () -> equations(applet, EquationsView::saveAs));
+    }
+
+    private static void equations(DApplet applet, Consumer<EquationsView> run) {
+        applet.goTo(EquationsView.class).ifPresent(run);
+    }
+
+    /** Equations that aren't saved are asked about first, and the window stays if that's cancelled. */
+    private static void askBeforeClosing(DApplet applet) {
+        JFrame frame = applet.frame();
+        frame.setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
+        frame.addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosing(WindowEvent e) {
+                if (applet.goTo(EquationsView.class).map(EquationsView::mayLeave).orElse(true)) {
+                    System.exit(0);
+                }
             }
         });
     }

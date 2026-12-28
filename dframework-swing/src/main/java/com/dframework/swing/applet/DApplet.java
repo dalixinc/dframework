@@ -13,6 +13,7 @@ import java.util.prefs.Preferences;
 import java.util.stream.Collectors;
 
 import javax.swing.ButtonGroup;
+import javax.swing.JComponent;
 import javax.swing.JMenu;
 import javax.swing.JMenuBar;
 import javax.swing.JMenuItem;
@@ -72,6 +73,8 @@ public final class DApplet {
     private final CardLayout cards = new CardLayout();
     private final JPanel screens = new JPanel(cards);
     private final DFrame frame;
+    /** In the same order as the bar's items. */
+    private final List<DPluginPane> panes;
     private final JMenu file = new JMenu("File");
     private int fileCommands;
     private Runnable about = this::showUsualAbout;
@@ -101,7 +104,8 @@ public final class DApplet {
         ThemeManager.applyOrFallback(theme(settings.get(THEME, "")).orElse(start), DTheme.FLAT_LIGHT);
         DIcons.setIconSet(savedIconSet());
 
-        for (DPluginPane pane : host.addToOutlookBar(bar, config, discover, this::show)) {
+        this.panes = host.addToOutlookBar(bar, config, discover, this::show);
+        for (DPluginPane pane : panes) {
             screens.add(pane, String.valueOf(System.identityHashCode(pane)));
         }
         JPanel main = new JPanel(new BorderLayout());
@@ -138,6 +142,21 @@ public final class DApplet {
 
     public DOutlookBar bar() {
         return bar;
+    }
+
+    /**
+     * The first plugin's view of this class, for an App Deck's own menu commands to use, and goes to its screen. Empty if
+     * there's none, or it hasn't been shown yet.
+     */
+    public <T extends JComponent> Optional<T> goTo(Class<T> view) {
+        for (int i = 0; i < panes.size(); i++) {
+            Optional<JComponent> found = panes.get(i).getView();
+            if (found.filter(view::isInstance).isPresent()) {
+                bar.setSelectedItem(bar.getGroups().stream().flatMap(group -> group.getItems().stream()).toList().get(i));
+                return found.map(view::cast);
+            }
+        }
+        return Optional.empty();
     }
 
     /** Stops the plugins' background work. Call it as the application exits. */

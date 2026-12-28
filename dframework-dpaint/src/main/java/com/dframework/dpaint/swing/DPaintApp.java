@@ -57,7 +57,7 @@ public final class DPaintApp {
             applet.setAbout(() -> Branding.showAbout(frame));
             fillFileMenu(applet);
             // The screen takes what's dropped on it. This is for the rest of the window.
-            frame.getRootPane().setTransferHandler(new FileDrop(files -> paint(frame.getContentPane(), view -> view.openDropped(files))));
+            frame.getRootPane().setTransferHandler(new FileDrop(files -> paint(applet, view -> view.openDropped(files))));
             // Closing the window ends the program.
             Runtime.getRuntime().addShutdownHook(new Thread(applet::dispose, "dpaint-shutdown"));
             askBeforeClosing(frame);
@@ -107,13 +107,12 @@ public final class DPaintApp {
     /** New, Open, Save and Save As, which the toolbar has too, with the same keys. */
     static void fillFileMenu(DApplet applet) {
         int ctrl = PaintView.menuKey();
-        Container window = applet.frame().getContentPane();
-        applet.addFileCommand("New...", KeyStroke.getKeyStroke(KeyEvent.VK_N, ctrl), () -> paint(window, PaintView::startNew));
-        applet.addFileCommand("Open...", KeyStroke.getKeyStroke(KeyEvent.VK_O, ctrl), () -> paint(window, PaintView::open));
-        applet.addFileList("Open Recent", menu -> paint(window, view -> fillRecent(menu, view)));
-        applet.addFileCommand("Save", KeyStroke.getKeyStroke(KeyEvent.VK_S, ctrl), () -> paint(window, PaintView::save));
+        applet.addFileCommand("New...", KeyStroke.getKeyStroke(KeyEvent.VK_N, ctrl), () -> paint(applet, PaintView::startNew));
+        applet.addFileCommand("Open...", KeyStroke.getKeyStroke(KeyEvent.VK_O, ctrl), () -> paint(applet, PaintView::open));
+        applet.addFileList("Open Recent", menu -> paint(applet, view -> fillRecent(menu, view)));
+        applet.addFileCommand("Save", KeyStroke.getKeyStroke(KeyEvent.VK_S, ctrl), () -> paint(applet, PaintView::save));
         applet.addFileCommand("Save As...", KeyStroke.getKeyStroke(KeyEvent.VK_S, ctrl | InputEvent.SHIFT_DOWN_MASK),
-                () -> paint(window, PaintView::saveAs));
+                () -> paint(applet, PaintView::saveAs));
     }
 
     private static void fillRecent(JMenu menu, PaintView view) {
@@ -129,8 +128,8 @@ public final class DPaintApp {
         menu.add("Clear the List").addActionListener(e -> view.recent().clear());
     }
 
-    private static void paint(Container window, Consumer<PaintView> run) {
-        views(window).findFirst().ifPresent(run);
+    private static void paint(DApplet applet, Consumer<PaintView> run) {
+        applet.goTo(PaintView.class).ifPresent(run);
     }
 
     private static void fail(Exception e) {

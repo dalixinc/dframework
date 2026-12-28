@@ -3,9 +3,11 @@ package com.dframework.dscribbler.fx;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
+import com.dframework.core.applet.AppletException;
 import com.dframework.core.audit.AuditLog;
 import com.dframework.dscribbler.DScribblerInfo;
 import com.dframework.dscribbler.Notes;
+import com.dframework.fx.applet.FxApplet;
 import com.dframework.fx.plugin.FxPluginHost;
 import com.dframework.fx.plugin.FxPluginPane;
 import java.nio.file.Files;
@@ -18,6 +20,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.prefs.Preferences;
 import javafx.application.Platform;
 import javafx.scene.control.ContextMenu;
+import javafx.scene.control.MenuBar;
 import javafx.scene.control.MenuItem;
 import javafx.scene.image.WritableImage;
 import javafx.scene.input.ClipboardContent;
@@ -226,6 +229,34 @@ class FxNotesViewTest {
             view.delete(view.notebooks.getSelectionModel().getSelectedItem());
             assertThat(view.body.isDisable()).isTrue();
             assertThat(view.status.getText()).startsWith("No notebooks");
+        });
+    }
+
+    @Test
+    void theFileMenuAddsAPageASectionAndANotebook() throws Exception {
+        onFx(() -> {
+            FxApplet applet;
+            try {
+                applet = new FxApplet(DScribblerInfo.deck(null), () -> List.of(new FxNotesCartridge(() -> notes)),
+                        AuditLog.inMemory(), settings);
+            } catch (AppletException e) {
+                throw new AssertionError(e);
+            }
+            DScribblerFxApp.fillFileMenu(applet);
+            applet.host().getPanes().forEach(FxPluginPane::start);
+            FxNotesView shown = applet.goTo(FxNotesView.class).orElseThrow();
+            shown.askName = (question, start) -> question.contains("section") ? "A section" : "A notebook";
+            List<MenuItem> file = ((MenuBar) applet.stage().getScene().getRoot().lookup(".menu-bar")).getMenus().get(0).getItems();
+            assertThat(file.subList(0, 3)).extracting(MenuItem::getText)
+                    .containsExactly("New Page", "New Section...", "New Notebook...");
+            int pages = shown.pages.getItems().size();
+            file.get(0).fire();
+            assertThat(shown.pages.getItems()).hasSize(pages + 1);
+            file.get(1).fire();
+            assertThat(shown.sections.getSelectionModel().getSelectedItem().name()).isEqualTo("A section");
+            file.get(2).fire();
+            assertThat(shown.notebooks.getSelectionModel().getSelectedItem().name()).isEqualTo("A notebook");
+            applet.dispose();
         });
     }
 }

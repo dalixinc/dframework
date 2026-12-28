@@ -70,11 +70,9 @@ public final class DPaintFxApp extends Application {
         });
         // A picture that isn't saved is asked about first, and the window stays if that's cancelled.
         stage.addEventFilter(WindowEvent.WINDOW_CLOSE_REQUEST, e -> {
-            paint(stage, view -> {
-                if (!view.mayLeave()) {
-                    e.consume();
-                }
-            });
+            if (stage.getScene().getRoot().lookup("#" + FxPaintView.ID) instanceof FxPaintView view && !view.mayLeave()) {
+                e.consume();
+            }
         });
         stage.setOnHidden(e -> Platform.exit());
         stage.show();
@@ -82,12 +80,11 @@ public final class DPaintFxApp extends Application {
 
     /** New, Open, Save and Save As, which the toolbar has too, with the same keys. */
     static void fillFileMenu(FxApplet applet) {
-        Stage stage = applet.stage();
-        applet.addFileCommand("New...", KeyCombination.valueOf("Shortcut+N"), () -> paint(stage, FxPaintView::startNew));
-        applet.addFileCommand("Open...", KeyCombination.valueOf("Shortcut+O"), () -> paint(stage, FxPaintView::open));
-        applet.addFileList("Open Recent", menu -> paint(stage, view -> fillRecent(menu, view)));
-        applet.addFileCommand("Save", KeyCombination.valueOf("Shortcut+S"), () -> paint(stage, FxPaintView::save));
-        applet.addFileCommand("Save As...", KeyCombination.valueOf("Shortcut+Shift+S"), () -> paint(stage, FxPaintView::saveAs));
+        applet.addFileCommand("New...", KeyCombination.valueOf("Shortcut+N"), () -> paint(applet, FxPaintView::startNew));
+        applet.addFileCommand("Open...", KeyCombination.valueOf("Shortcut+O"), () -> paint(applet, FxPaintView::open));
+        applet.addFileList("Open Recent", menu -> paint(applet, view -> fillRecent(menu, view)));
+        applet.addFileCommand("Save", KeyCombination.valueOf("Shortcut+S"), () -> paint(applet, FxPaintView::save));
+        applet.addFileCommand("Save As...", KeyCombination.valueOf("Shortcut+Shift+S"), () -> paint(applet, FxPaintView::saveAs));
     }
 
     private static void fillRecent(Menu menu, FxPaintView view) {
@@ -108,9 +105,7 @@ public final class DPaintFxApp extends Application {
         menu.getItems().addAll(new SeparatorMenuItem(), clear);
     }
 
-    private static void paint(Stage stage, Consumer<FxPaintView> run) {
-        if (stage.getScene().getRoot().lookup("#" + FxPaintView.ID) instanceof FxPaintView view) {
-            run.accept(view);
-        }
+    private static void paint(FxApplet applet, Consumer<FxPaintView> run) {
+        applet.goTo(FxPaintView.class).ifPresent(run);
     }
 }

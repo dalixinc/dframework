@@ -8,6 +8,7 @@ import java.util.function.Supplier;
 import java.util.prefs.Preferences;
 import java.util.stream.Collectors;
 
+import javafx.scene.Node;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Menu;
 import javafx.scene.control.MenuBar;
@@ -66,6 +67,8 @@ public final class FxApplet {
     private final DOutlookBar bar = new DOutlookBar();
     private final StackPane screens = new StackPane();
     private final DStage stage;
+    /** In the same order as the bar's items. */
+    private final List<FxPluginPane> panes;
     private final Menu file = new Menu("File");
     private int fileCommands;
     private Runnable about = this::showUsualAbout;
@@ -97,7 +100,7 @@ public final class FxApplet {
         bar.setIconSize(DIcons.barIconSize(DIcons.iconSet()));
         DIcons.addIconSetListener(set -> bar.setIconSize(DIcons.barIconSize(set)));
 
-        List<FxPluginPane> panes = host.addToOutlookBar(bar, config, discover, this::show);
+        this.panes = host.addToOutlookBar(bar, config, discover, this::show);
         panes.forEach(pane -> pane.setVisible(false));   // a plugin starts the first time it's shown
         screens.getChildren().addAll(panes);
         BorderPane main = new BorderPane(screens);
@@ -132,6 +135,21 @@ public final class FxApplet {
 
     public DOutlookBar bar() {
         return bar;
+    }
+
+    /**
+     * The first plugin's view of this class, for an App Deck's own menu commands to use, and goes to its screen. Empty if
+     * there's none, or it hasn't been shown yet.
+     */
+    public <T extends Node> Optional<T> goTo(Class<T> view) {
+        for (int i = 0; i < panes.size(); i++) {
+            Optional<Node> found = panes.get(i).getView();
+            if (found.filter(view::isInstance).isPresent()) {
+                bar.setSelectedItem(bar.getGroups().stream().flatMap(group -> group.getItems().stream()).toList().get(i));
+                return found.map(view::cast);
+            }
+        }
+        return Optional.empty();
     }
 
     /** Stops the plugins' background work. Call it as the application exits. */

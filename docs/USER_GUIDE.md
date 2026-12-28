@@ -4885,6 +4885,11 @@ Next time, it opens at the page you left.
 | Undo typing, or a picture added or removed | <kbd>Ctrl</kbd>+<kbd>Z</kbd> on the page |
 | Do any of these by name | The command palette: **New Page**, **New Section**, **New Notebook**, **Search Notes** |
 
+In Swing and JavaFX, the **File** menu adds them too: **New Page** (<kbd>Ctrl</kbd>+<kbd>N</kbd>),
+**New Section** (<kbd>Ctrl</kbd>+<kbd>T</kbd>) and **New Notebook**
+(<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>N</kbd>), with <kbd>Cmd</kbd> on a Mac. There's no Save,
+because a page is saved as you type.
+
 ### Pictures
 
 Copy a picture, then press <kbd>Ctrl</kbd>+<kbd>V</kbd> on the page
@@ -5045,6 +5050,27 @@ Set y when a curve grows fast. With x from -100 to 100, `y = x^3` reaches a
 million, and any other curve looks flat beside it. Set y from -50 to 50 and only that
 part is drawn: a curve that goes above or below is cut off at the edge.
 
+### Saving your equations
+
+In Swing and JavaFX, the **File** menu keeps a set of equations in a file:
+
+| To | Do this |
+|---|---|
+| Start again with an empty one | **New**, or <kbd>Ctrl</kbd>+<kbd>N</kbd> |
+| Open a set you saved | **Open**, or <kbd>Ctrl</kbd>+<kbd>O</kbd> |
+| Save it | **Save**, or <kbd>Ctrl</kbd>+<kbd>S</kbd>. The first time, it asks where |
+| Save it under another name | **Save As**, or <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> |
+
+On a Mac, use <kbd>Cmd</kbd> for <kbd>Ctrl</kbd>.
+
+The file's name ends in `.dvis`. It keeps the equations, their colours, which
+are hidden, the values of their letters, and the ranges as you typed them. Swing
+and JavaFX open each other's files.
+
+The top of the window has the file's name, and says when it's not saved. If you
+close DVisualiser, or choose New or Open, with changes that aren't saved, it asks
+first. The **Fourier** screen isn't part of the file.
+
 ### Sine waves added together: Fourier
 
 Joseph Fourier's idea was that any wave that repeats, even one with corners, is
@@ -5087,8 +5113,8 @@ logo.
 
 ### What it doesn't do yet
 
-It doesn't save your equations: closing DVisualiser, or reloading its page,
-clears them. Histograms, bar charts and pie charts come later. DVisualiser is
+In a browser it doesn't save your equations: reloading the page clears them.
+Histograms, bar charts and pie charts come later. DVisualiser is
 an App Deck, so they can join it as more Cartridges:
 `--args="--applet my-deck.json"` starts it with an App Deck file of your own.
 

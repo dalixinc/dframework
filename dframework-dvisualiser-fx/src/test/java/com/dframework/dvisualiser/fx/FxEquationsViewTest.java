@@ -3,14 +3,19 @@ package com.dframework.dvisualiser.fx;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
+import com.dframework.core.applet.AppletException;
 import com.dframework.core.audit.AuditLog;
 import com.dframework.dvisualiser.Curve;
 import com.dframework.dvisualiser.DVisualiserInfo;
 import com.dframework.dvisualiser.Palette;
 import com.dframework.dvisualiser.Range;
+import com.dframework.dvisualiser.Sheet;
+import com.dframework.dvisualiser.SheetDesk;
 import com.dframework.dvisualiser.Waves;
+import com.dframework.fx.applet.FxApplet;
 import com.dframework.fx.plugin.FxPluginHost;
 import com.dframework.fx.plugin.FxPluginPane;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.FutureTask;
@@ -18,11 +23,14 @@ import java.util.concurrent.TimeUnit;
 import java.util.prefs.Preferences;
 import javafx.application.Platform;
 import javafx.scene.Scene;
+import javafx.scene.control.MenuBar;
+import javafx.scene.control.MenuItem;
 import javafx.scene.image.WritableImage;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 /** DVisualiser's JavaFX screen, used as a person would, with no window. */
 class FxEquationsViewTest {
@@ -207,5 +215,77 @@ class FxEquationsViewTest {
     void aboutSaysWhoBuiltIt() throws Exception {
         onFx(() -> assertThat(((javafx.scene.control.Label) FxBranding.about().lookup("#about")).getText())
                 .contains("Built by Image 7 Synthetics"));
+    }
+
+    /** A person who always chooses this file. */
+    private record Answers(Path file) implements SheetDesk.Asks {
+        @Override
+        public Path open() {
+            return file;
+        }
+
+        @Override
+        public Path saveAs(String name, Path from) {
+            return file;
+        }
+
+        @Override
+        public SheetDesk.Unsaved unsaved(String name) {
+            return SheetDesk.Unsaved.DISCARD;
+        }
+
+        @Override
+        public void problem(String title, String why) {
+            throw new AssertionError(title + ": " + why);
+        }
+    }
+
+    @Test
+    void savedEquationsOpenAsTheyWere(@TempDir Path folder) throws Exception {
+        onFx(() -> {
+            Sheet sheet = new Sheet();
+            sheet.add("y = m*x");
+            FxEquationsView view = new FxEquationsView(new SheetDesk(sheet, new Answers(folder.resolve("mine.dvis"))));
+            String[] title = {""};
+            view.onTitle(now -> title[0] = now);
+            view.letters.get("m").value.setText("3");
+            view.rows.get(0).show.fire();
+            view.x.from.getEditor().setText("0");
+            view.x.to.getEditor().setText("4");
+            assertThat(title[0]).isEqualTo("Untitled, not saved - DVisualiser");
+            view.save();
+            assertThat(title[0]).isEqualTo("mine.dvis - DVisualiser");
+            view.startNew();
+            assertThat(view.rows).singleElement().satisfies(row -> assertThat(row.text.getText()).isEmpty());
+            assertThat(view.letters).isEmpty();
+            assertThat(view.x.from.getEditor().getText()).isEmpty();
+            view.open();
+            assertThat(view.rows.get(0).text.getText()).isEqualTo("y = m*x");
+            assertThat(view.rows.get(0).show.isSelected()).isFalse();
+            assertThat(view.letters.get("m").value.getText()).isEqualTo("3");
+            assertThat(view.graph.x()).isEqualTo(new Range(0, 4));
+            assertThat(title[0]).isEqualTo("mine.dvis - DVisualiser");
+        });
+    }
+
+    @Test
+    void theFileMenuIsForTheEquations() throws Exception {
+        onFx(() -> {
+            FxApplet applet;
+            try {
+                applet = new FxApplet(DVisualiserInfo.deck(null), FxPluginHost::discover, AuditLog.inMemory(), settings);
+            } catch (AppletException e) {
+                throw new AssertionError(e);
+            }
+            DVisualiserFxApp.fillFileMenu(applet);
+            applet.host().getPanes().forEach(FxPluginPane::start);
+            applet.bar().setSelectedItem(applet.bar().getGroups().get(0).getItems().get(1));
+            List<MenuItem> file = ((MenuBar) applet.stage().getScene().getRoot().lookup(".menu-bar")).getMenus().get(0).getItems();
+            assertThat(file.subList(0, 4)).extracting(MenuItem::getText).containsExactly("New", "Open...", "Save", "Save As...");
+            file.get(0).fire();
+            assertThat(applet.bar().getSelectedItem().getText()).isEqualTo(DVisualiserInfo.EQUATIONS_NAME);
+            assertThat(applet.goTo(FxEquationsView.class).orElseThrow().rows.get(0).text.getText()).isEmpty();
+            applet.dispose();
+        });
     }
 }
