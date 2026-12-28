@@ -2,6 +2,8 @@ package com.dframework.dpaint.fx;
 
 import com.dframework.dpaint.Area;
 import com.dframework.dpaint.Studio;
+import java.util.ArrayList;
+import java.util.List;
 import javafx.scene.Cursor;
 import javafx.scene.image.ImageView;
 import javafx.scene.image.PixelFormat;
@@ -12,7 +14,11 @@ import javafx.scene.paint.Color;
 import javafx.scene.paint.CycleMethod;
 import javafx.scene.paint.LinearGradient;
 import javafx.scene.paint.Stop;
+import javafx.scene.shape.ClosePath;
+import javafx.scene.shape.LineTo;
+import javafx.scene.shape.MoveTo;
 import javafx.scene.shape.Path;
+import javafx.scene.shape.PathElement;
 import javafx.scene.shape.Rectangle;
 
 /**
@@ -27,8 +33,8 @@ final class FxCanvas extends Region {
     private final Studio studio;
     private final Pane sheet = new Pane();
     private final Rectangle paper = new Rectangle();
-    private final Rectangle light = new Rectangle();
-    private final Rectangle dark = new Rectangle();
+    private final Path light = new Path();
+    private final Path dark = new Path();
     private final Path rest = new Path();
     private ImageView[][] squares = {};
     private int zoom = 100;
@@ -39,7 +45,7 @@ final class FxCanvas extends Region {
         sheet.setManaged(false);
         paper.setFill(checks());
         paper.setStroke(Color.GRAY);
-        for (Rectangle line : new Rectangle[] {light, dark}) {
+        for (Path line : List.of(light, dark)) {
             line.setFill(null);
             line.setStroke(line == light ? Color.WHITE : Color.BLACK);
         }
@@ -133,29 +139,33 @@ final class FxCanvas extends Region {
         Area marked = studio.marked();
         boolean any = !marked.isEmpty();
         rest.setVisible(any && !studio.isSelection());
-        light.setVisible(any);
-        dark.setVisible(any);
         rest.getElements().clear();
         if (any) {
             double x = marked.x() * scale();
             double y = marked.y() * scale();
             double wide = marked.width() * scale();
             double high = marked.height() * scale();
-            for (Rectangle line : new Rectangle[] {light, dark}) {
-                line.setX(x + 0.5);
-                line.setY(y + 0.5);
-                line.setWidth(Math.max(0, wide - 1));
-                line.setHeight(Math.max(0, high - 1));
-            }
             outline(0, 0, studio.width() * scale(), studio.height() * scale());
             outline(x, y, wide, high);
+        }
+        List<double[]> lines = studio.outlines();
+        for (Path path : List.of(light, dark)) {
+            List<PathElement> elements = new ArrayList<>();
+            for (double[] line : lines) {
+                for (int i = 0; i < line.length; i += 2) {
+                    double atX = Math.round(line[i] * scale()) + 0.5;
+                    double atY = Math.round(line[i + 1] * scale()) + 0.5;
+                    elements.add(i == 0 ? new MoveTo(atX, atY) : new LineTo(atX, atY));
+                }
+                elements.add(new ClosePath());
+            }
+            path.getElements().setAll(elements);
         }
     }
 
     private void outline(double x, double y, double wide, double high) {
-        rest.getElements().addAll(new javafx.scene.shape.MoveTo(x, y), new javafx.scene.shape.LineTo(x + wide, y),
-                new javafx.scene.shape.LineTo(x + wide, y + high), new javafx.scene.shape.LineTo(x, y + high),
-                new javafx.scene.shape.ClosePath());
+        rest.getElements().addAll(new MoveTo(x, y), new LineTo(x + wide, y), new LineTo(x + wide, y + high),
+                new LineTo(x, y + high), new ClosePath());
     }
 
     @Override

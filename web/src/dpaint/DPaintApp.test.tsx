@@ -12,21 +12,25 @@ const INFO: Info = {
   colours: ['#000000', '#c62828'], filters: [{ id: 'BLUR', label: 'Blur', least: 0, most: 30 }],
   turns: [{ id: 'LEFT', label: 'Rotate Left' }, { id: 'OVER', label: 'Flip Top to Bottom' }],
   turned: [{ id: 'PICTURE', label: 'The Whole Picture' }, { id: 'PART', label: 'The Selected Part' }],
+  gradient: { glyph: 'M1 1', hint: '', wheres: [{ id: 'PICTURE', label: 'The whole picture, as a new layer' }, { id: 'LAYER', label: 'This layer' }, { id: 'PART', label: 'The selected part' }] },
+  faintest: 5,
   tools: [
-    { id: 'PENCIL', label: 'Pencil', hint: '', glyph: 'M1 1', thickness: true, fills: false, matches: false, moves: false, picks: false },
-    { id: 'ELLIPSE', label: 'Ellipse', hint: '', glyph: 'M1 1', thickness: true, fills: true, matches: false, moves: false, picks: false },
-    { id: 'TEXT', label: 'Text', hint: '', glyph: 'M1 1', thickness: false, fills: false, matches: false, moves: true, picks: false },
-    { id: 'RECOLOUR', label: 'Recolour', hint: '', glyph: 'M1 1', thickness: true, fills: false, matches: true, moves: false, picks: false },
-    { id: 'SELECT', label: 'Select', hint: '', glyph: 'M1 1', thickness: false, fills: false, matches: false, moves: true, picks: false },
-    { id: 'PICK', label: 'Pick colour', hint: '', glyph: 'M1 1', thickness: false, fills: false, matches: false, moves: false, picks: true },
-    { id: 'CROP', label: 'Crop', hint: '', glyph: 'M1 1', thickness: false, fills: false, matches: false, moves: false, picks: false },
+    { id: 'PENCIL', label: 'Pencil', hint: '', glyph: 'M1 1', thickness: true, strength: false, tolerance: false, fills: false, matches: false, moves: false, picks: false },
+    { id: 'ELLIPSE', label: 'Ellipse', hint: '', glyph: 'M1 1', thickness: true, strength: false, tolerance: false, fills: true, matches: false, moves: false, picks: false },
+    { id: 'TEXT', label: 'Text', hint: '', glyph: 'M1 1', thickness: false, strength: false, tolerance: false, fills: false, matches: false, moves: true, picks: false },
+    { id: 'RECOLOUR', label: 'Recolour', hint: '', glyph: 'M1 1', thickness: true, strength: false, tolerance: false, fills: false, matches: true, moves: false, picks: false },
+    { id: 'SELECT', label: 'Select', hint: '', glyph: 'M1 1', thickness: false, strength: false, tolerance: false, fills: false, matches: false, moves: true, picks: false },
+    { id: 'PICK', label: 'Pick colour', hint: '', glyph: 'M1 1', thickness: false, strength: false, tolerance: false, fills: false, matches: false, moves: false, picks: true },
+    { id: 'SOFT', label: 'Soft brush', hint: '', glyph: 'M1 1', thickness: true, strength: true, tolerance: false, fills: false, matches: false, moves: false, picks: false },
+    { id: 'WAND', label: 'Wand', hint: '', glyph: 'M1 1', thickness: false, strength: false, tolerance: true, fills: false, matches: false, moves: true, picks: false },
+    { id: 'CROP', label: 'Crop', hint: '', glyph: 'M1 1', thickness: false, strength: false, tolerance: false, fills: false, matches: false, moves: false, picks: false },
   ],
 };
 
 function server() {
   const asked: [string, object?][] = [];
   const state: State = {
-    id: 'one', width: 800, height: 600, area: NONE, marked: NONE, selection: false, layers: [{ name: 'Background', visible: true, opacity: 100, animated: false }],
+    id: 'one', width: 800, height: 600, area: NONE, marked: NONE, selection: false, outlines: [], layers: [{ name: 'Background', visible: true, opacity: 100, animated: false }],
     layer: 0, animation: false, frames: 1, frame: 0, milliseconds: 0, repeats: 0, hint: '', undo: false, redo: false, changed: false, notice: '',
   };
   const shown = (now: Partial<State> = {}): Shown => {
@@ -117,7 +121,7 @@ describe('DPaint', () => {
     asked.length = 0;
     await draw();
     expect(asked.map(([route]) => route)).toEqual(['press', 'drag', 'release']);
-    expect(asked[0][1]).toEqual({ tool: 'ELLIPSE', colour: 0xc62828, thickness: 100, filled: true, matching: true, x: 42, y: 82 });
+    expect(asked[0][1]).toEqual({ tool: 'ELLIPSE', colour: 0xc62828, thickness: 100, filled: true, matching: true, strength: 100, tolerance: 15, x: 42, y: 82 });
     expect(asked[1][1]).toEqual({ places: [50, 90, 58, 98] });
     fireEvent.keyDown(window, { key: 'z', ctrlKey: true });
     await waitFor(() => expect(asked[3]).toEqual(['undo']));
@@ -235,7 +239,7 @@ describe('DPaint', () => {
     fireEvent.change(screen.getByLabelText('Words'), { target: { value: 'Hello' } });
     fireEvent.change(screen.getByLabelText('Size, in pixels'), { target: { value: '20' } });
     fireEvent.click(screen.getByLabelText('Bold'));
-    set({ selection: true, marked: { x: 40, y: 80, width: 50, height: 20 } });
+    set({ selection: true, marked: { x: 40, y: 80, width: 50, height: 20 }, outlines: [[40, 80, 90, 80, 90, 100, 40, 100]] });
     fireEvent.click(screen.getByRole('button', { name: 'OK' }));
     await waitFor(() => expect(asked[asked.length - 1]).toEqual(
       ['write', { words: 'Hello', font: 'SansSerif', size: 20, bold: true, italic: false, colour: 0, x: 42, y: 82 }]));
@@ -294,6 +298,41 @@ describe('DPaint', () => {
       .toEqual([{ frame: 1 }, { frame: 2 }, { frame: 0 }, { frame: 1 }]);
     fireEvent.click(screen.getByRole('radio', { name: 'Ellipse' }));
     await screen.findByRole('button', { name: 'Play' });
+  });
+
+  it('shows the soft brush its strength and the wand its tolerance', async () => {
+    const { asked } = await open();
+    fireEvent.click(screen.getByRole('radio', { name: 'Soft brush' }));
+    fireEvent.change(screen.getByLabelText('Strength'), { target: { value: '40' } });
+    expect(screen.queryByLabelText(/Filled in/)).toBeNull();
+    fireEvent.click(screen.getByRole('radio', { name: 'Wand' }));
+    expect(screen.queryByLabelText('Strength')).toBeNull();
+    fireEvent.change(screen.getByLabelText('Tolerance'), { target: { value: '30' } });
+    await settle();
+    asked.length = 0;
+    await draw();
+    expect(asked[0][1]).toMatchObject({ tool: 'WAND', strength: 40, tolerance: 30 });
+  });
+
+  it('draws a line round a part of any shape, and fills it with a gradient', async () => {
+    const { asked, set } = await open();
+    set({ selection: true, marked: { x: 0, y: 0, width: 50, height: 50 }, outlines: [[0, 0, 50, 0, 0, 50]] });
+    fireEvent.click(screen.getByRole('radio', { name: 'Wand' }));
+    await settle();
+    expect(document.querySelectorAll('.paint-outline path')).toHaveLength(2);
+    expect(document.querySelector('.paint-outline path')?.getAttribute('d')).toBe('M0 0 50 0 0 50Z');
+    fireEvent.click(screen.getByLabelText('Zoom in'));   // to 25%
+    fireEvent.pointerMove(paper(), { clientX: 2, clientY: 2 });
+    expect(paper().className).toBe('paint-move');
+    fireEvent.pointerMove(paper(), { clientX: 10, clientY: 10 });   // in the box, but outside the line
+    expect(paper().className).toBe('');
+    fireEvent.click(screen.getByRole('button', { name: 'Gradient' }));
+    await screen.findByRole('dialog', { name: 'Gradient' });
+    expect(screen.getByLabelText<HTMLInputElement>('The selected part').checked).toBe(true);
+    fireEvent.change(screen.getByLabelText('To'), { target: { value: '#c62828' } });
+    fireEvent.click(screen.getByLabelText('Down'));
+    fireEvent.submit(screen.getByRole('dialog'));
+    await waitFor(() => expect(asked[asked.length - 1]).toEqual(['blend', { from: 0, to: 0xc62828, down: true, where: 'PART' }]));
   });
 
   it('makes an animation: adds and moves frames, and sets the speed and repeats', async () => {

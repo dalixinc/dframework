@@ -9,6 +9,7 @@ import com.dframework.dpaint.Clip;
 import com.dframework.dpaint.Colours;
 import com.dframework.dpaint.DPaintInfo;
 import com.dframework.dpaint.Filters;
+import com.dframework.dpaint.Gradient;
 import com.dframework.dpaint.PaintException;
 import com.dframework.dpaint.PictureFile;
 import com.dframework.dpaint.Studio;
@@ -281,6 +282,8 @@ final class PaintApi implements HttpHandler {
                 studio.keepFilters(Boolean.TRUE.equals(asked.get("every")));
                 yield Area.NONE;
             }
+            case "blend" -> studio.blend(new Gradient(whole(asked, "from"), whole(asked, "to"),
+                    Boolean.TRUE.equals(asked.get("down")), one(Gradient.Where.values(), asked, "where")));
             case "frame" -> studio.showFrame(whole(asked, "frame"));
             case "addFrame" -> studio.addFrame();
             case "copyFrame" -> studio.copyFrame();
@@ -315,7 +318,7 @@ final class PaintApi implements HttpHandler {
         Tool tool = Arrays.stream(Tool.values()).filter(each -> each.name().equals(asked.get("tool"))).findFirst()
                 .orElseThrow(() -> new Refused(400, "There's no such tool."));
         return new Brush(tool, whole(asked, "colour"), whole(asked, "thickness"), Boolean.TRUE.equals(asked.get("filled")),
-                Boolean.TRUE.equals(asked.get("matching")));
+                Boolean.TRUE.equals(asked.get("matching")), whole(asked, "strength"), whole(asked, "tolerance"));
     }
 
     private static int layer(Studio studio, Map<?, ?> asked) throws Refused {
@@ -373,9 +376,10 @@ final class PaintApi implements HttpHandler {
         info.put("name", DPaintInfo.NAME);
         info.put("version", DFramework.version());
         info.put("about", DPaintInfo.about());
-        info.put("tools", Arrays.stream(Tool.values()).map(tool -> Map.of("id", tool.name(), "label", tool.label(),
-                "hint", tool.hint(), "glyph", tool.glyph(), "thickness", tool.hasThickness(), "fills", tool.canBeFilled(),
-                "matches", tool.canMatch(), "moves", tool.canMove(), "picks", tool.canPick())).toList());
+        info.put("tools", Arrays.stream(Tool.values()).map(PaintApi::tool).toList());
+        info.put("gradient", Map.of("glyph", Gradient.GLYPH, "hint", Gradient.HINT, "wheres",
+                Arrays.stream(Gradient.Where.values()).map(where -> Map.of("id", where.name(), "label", where.label())).toList()));
+        info.put("faintest", Brush.FAINTEST);
         info.put("filters", Arrays.stream(Filters.Kind.values()).map(kind -> Map.of("id", kind.name(), "label", kind.label(),
                 "least", kind.least(), "most", kind.most())).toList());
         info.put("turns", Arrays.stream(Turn.values()).map(turn -> Map.of("id", turn.name(), "label", turn.label())).toList());
@@ -386,6 +390,22 @@ final class PaintApi implements HttpHandler {
         return info;
     }
 
+    private static Map<String, Object> tool(Tool tool) {
+        Map<String, Object> each = new LinkedHashMap<>();
+        each.put("id", tool.name());
+        each.put("label", tool.label());
+        each.put("hint", tool.hint());
+        each.put("glyph", tool.glyph());
+        each.put("thickness", tool.hasThickness());
+        each.put("strength", tool.hasStrength());
+        each.put("tolerance", tool.hasTolerance());
+        each.put("fills", tool.canBeFilled());
+        each.put("matches", tool.canMatch());
+        each.put("moves", tool.canMove());
+        each.put("picks", tool.canPick());
+        return each;
+    }
+
     private static Map<String, Object> state(Studio studio, String id, Area area, String notice) {
         Map<String, Object> state = new LinkedHashMap<>();
         state.put("id", id);
@@ -394,6 +414,8 @@ final class PaintApi implements HttpHandler {
         state.put("area", area(area));
         state.put("marked", area(studio.marked()));
         state.put("selection", studio.isSelection());
+        state.put("outlines", studio.outlines().stream()
+                .map(line -> Arrays.stream(line).mapToObj(place -> Math.round(10 * place) / 10.0).toList()).toList());
         state.put("layers", studio.picture().layers().stream().map(layer -> Map.of("name", layer.name(),
                 "visible", layer.visible(), "opacity", layer.opacity(), "animated", layer.isAnimated())).toList());
         state.put("layer", studio.layer());

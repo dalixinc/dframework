@@ -11,6 +11,7 @@ import com.dframework.dpaint.Clip;
 import com.dframework.dpaint.DPaintInfo;
 import com.dframework.dpaint.Document;
 import com.dframework.dpaint.Filters;
+import com.dframework.dpaint.Gradient;
 import com.dframework.dpaint.NewSize;
 import com.dframework.dpaint.PaintException;
 import com.dframework.dpaint.PictureFile;
@@ -81,6 +82,7 @@ class FxPaintViewTest {
         Boolean grow = null;
         Words words = null;
         Timing timing = null;
+        Gradient gradient = null;
         final List<String> said = new ArrayList<>();
 
         @Override
@@ -118,6 +120,12 @@ class FxPaintViewTest {
         public Boolean filters(boolean animated, Consumer<Filters> show) {
             tried.forEach(show);
             return keep;
+        }
+
+        @Override
+        public Gradient gradient(Gradient last, boolean part) {
+            said.add(last + " " + part);
+            return gradient;
         }
 
         @Override
@@ -554,6 +562,85 @@ class FxPaintViewTest {
         });
         assertThat(PictureFile.open(folder.resolve("moving.gif")).picture().frames()).isEqualTo(3);
         assertThat(Files.readAllBytes(folder.resolve("moving.gif"))).isNotEqualTo(gif);
+    }
+
+    @Test
+    void theNewToolsDrawAndHaveTheirOwnChoices() throws Exception {
+        onFx(() -> {
+            view.colour(0xFF0000);
+            view.tools.get(Tool.ARROW).fire();
+            drag(20, 30, 120, 30);
+            assertThat(at(60, 30)).isEqualTo(RED);
+            view.tools.get(Tool.ROUNDED).fire();
+            view.filled.fire();
+            drag(20, 50, 120, 90);
+            assertThat(at(20, 50)).isEqualTo(0xFFFFFFFF);
+            assertThat(at(70, 70)).isEqualTo(RED);
+            assertThat(view.strength.getParent().isVisible()).isFalse();
+            view.tools.get(Tool.SOFT).fire();
+            assertThat(view.strength.getParent().isVisible()).isTrue();
+            assertThat(view.filled.isVisible()).isFalse();
+            view.strength.setValue(50);
+            assertThat(view.brush.strength()).isEqualTo(50);
+            drag(20, 120, 120, 120);
+            assertThat(at(60, 120)).isNotEqualTo(RED).isNotEqualTo(0xFFFFFFFF);
+            assertThat(view.tools.get(Tool.SOFT).getLayoutY()).as("side by side").isEqualTo(view.tools.get(Tool.PENCIL).getLayoutY());
+            view.tools.get(Tool.SPRAY).fire();
+            drag(20, 140, 120, 140);
+            view.tools.get(Tool.WAND).fire();
+            assertThat(view.strength.getParent().isVisible()).isFalse();
+            assertThat(view.tolerance.getParent().isVisible()).isTrue();
+            view.tolerance.setValue(3);
+            assertThat(view.brush.tolerance()).isEqualTo(3);
+        });
+    }
+
+    @Test
+    void theWandAndTheLassoSelectAndAGradientFills() throws Exception {
+        onFx(() -> {
+            view.colour(0xFF0000);
+            view.tools.get(Tool.RECTANGLE).fire();
+            view.filled.fire();
+            drag(20, 20, 60, 60);
+            view.tools.get(Tool.WAND).fire();
+            drag(30, 30, 30, 30);
+            assertThat(document.studio().marked()).isEqualTo(new Area(20, 20, 41, 41));
+            answers.gradient = new Gradient(0x00FF00, 0x0000FF, false, Gradient.Where.PART);
+            view.gradient.fire();
+            assertThat(answers.said).containsExactly(new Gradient(0xFF0000, 0xFFFFFF, false, Gradient.Where.PART) + " true");
+            assertThat(at(20, 40)).isEqualTo(0xFF00FF00);
+            assertThat(at(60, 40)).isEqualTo(0xFF0000FF);
+            assertThat(at(61, 40)).isEqualTo(0xFFFFFFFF);
+            drag(30, 30, 130, 30);
+            assertThat(at(120, 40)).isEqualTo(0xFF00FF00);
+            assertThat(at(20, 40)).isEqualTo(0xFFFFFFFF);
+            view.undo.fire();
+            view.undo.fire();
+            assertThat(at(40, 40)).isEqualTo(RED);
+
+            view.tools.get(Tool.LASSO).fire();
+            mouse(MouseEvent.MOUSE_PRESSED, 20, 20);
+            mouse(MouseEvent.MOUSE_DRAGGED, 60, 20);
+            mouse(MouseEvent.MOUSE_DRAGGED, 20, 60);
+            mouse(MouseEvent.MOUSE_RELEASED, 20, 60);
+            assertThat(document.studio().holds(25, 25)).isTrue();
+            assertThat(document.studio().holds(55, 55)).isFalse();
+            drag(25, 25, 25, 125);
+            assertThat(at(25, 25)).isEqualTo(0xFFFFFFFF);
+            assertThat(at(25, 125)).isEqualTo(RED);
+            assertThat(at(55, 55)).isEqualTo(RED);
+            view.cancel();
+            answers.said.clear();
+            answers.gradient = null;
+            view.gradient.fire();
+            assertThat(answers.said).singleElement().asString().contains("where=LAYER").endsWith("false");
+
+            var form = new FxGradientForm(new Gradient(0xFF0000, 0x0000FF, true, Gradient.Where.LAYER), false);
+            form.to.setValue(javafx.scene.paint.Color.web("#123456"));
+            assertThat(form.wheres.get(Gradient.Where.PART).isDisabled()).isTrue();
+            form.wheres.get(Gradient.Where.PICTURE).setSelected(true);
+            assertThat(form.gradient()).isEqualTo(new Gradient(0xFF0000, 0x123456, true, Gradient.Where.PICTURE));
+        });
     }
 
     @Test

@@ -63,16 +63,21 @@ public enum Turn {
         int wide = turned.getWidth();
         Picture.rows(new Area(0, 0, wide, turned.getHeight()), y -> {
             for (int x = 0; x < wide; x++) {
-                to[y * wide + x] = from[switch (this) {
-                    case LEFT -> x * w + w - 1 - y;
-                    case RIGHT -> (h - 1 - x) * w + y;
-                    case HALF -> (h - 1 - y) * w + w - 1 - x;
-                    case ACROSS -> y * w + w - 1 - x;
-                    case OVER -> (h - 1 - y) * w + x;
-                }];
+                to[y * wide + x] = from[from(x, y, w, h)];
             }
         });
         return turned;
+    }
+
+    /** Which pixel, in rows, of something this wide and high comes here. */
+    int from(int x, int y, int w, int h) {
+        return switch (this) {
+            case LEFT -> x * w + w - 1 - y;
+            case RIGHT -> (h - 1 - x) * w + y;
+            case HALF -> (h - 1 - y) * w + w - 1 - x;
+            case ACROSS -> y * w + w - 1 - x;
+            case OVER -> (h - 1 - y) * w + x;
+        };
     }
 
     /** Where this area goes, turned about its own middle. */

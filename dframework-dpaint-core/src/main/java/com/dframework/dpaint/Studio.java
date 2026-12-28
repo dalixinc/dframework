@@ -5,14 +5,17 @@ import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.Path2D;
+import java.awt.geom.RoundRectangle2D;
 import java.awt.image.BufferedImage;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.BitSet;
 import java.util.Collections;
 import java.util.Deque;
 import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Random;
 import java.util.Set;
 import java.util.function.Consumer;
 
@@ -75,6 +78,8 @@ public final class Studio {
         private BufferedImage drawn;
         /** Where it was picked up from, or nowhere if it's words. */
         private final Area hole;
+        /** Which of those pixels were picked up, or null for all of them. */
+        private final Mask holeMask;
         private final Tiles before;
         /** What the last change to it began from, for undo: the same as before for the first, or null if it was pasted. */
         private Tiles step;
@@ -82,9 +87,10 @@ public final class Studio {
         private int y;
         private Change change;
 
-        Floating(BufferedImage drawn, Area hole, Tiles before, int x, int y) {
+        Floating(BufferedImage drawn, Area hole, Mask holeMask, Tiles before, int x, int y) {
             this.drawn = drawn;
             this.hole = hole;
+            this.holeMask = holeMask;
             this.before = before;
             this.step = before;
             this.x = x;
@@ -121,13 +127,23 @@ public final class Studio {
     private double lastX;
     private double lastY;
     private Area shape = Area.NONE;
+    /** How far the spray has gone since its last burst. */
+    private double sprayed;
+    private final Random random = new Random();
 
     /** What's marked, some of which can be outside the picture once it's been moved. */
     private Area marked = Area.NONE;
+    /** Which pixels of that rectangle are marked, or null for all of them. */
+    private Mask mask;
+    /** The lasso's line so far, as x, y, x, y, or null. */
+    private double[] lasso;
+    private int lassoed;
     private boolean selecting;
     private Floating floating;
     /** Whether the marked part is being dragged, and where it was before that. */
     private boolean moving;
+    /** Whether the pointer has moved since it went down on the marked part. */
+    private boolean dragged;
     private int fromX;
     private int fromY;
 
@@ -150,9 +166,7 @@ public final class Studio {
         layer = Math.min(now.layer(), picture.layers().size() - 1);
         frame = Math.min(now.frame(), picture.frames() - 1);
         pixels = Picture.pixels(drawnOn());
-        marked = Area.NONE;
-        floating = null;
-        moving = false;
+        unmark();
         brush = null;
         drawing = null;
         unfiltered = null;
@@ -167,6 +181,14 @@ public final class Studio {
             seen(all());
         }
         return all();
+    }
+
+    private void unmark() {
+        marked = Area.NONE;
+        mask = null;
+        lasso = null;
+        floating = null;
+        moving = false;
     }
 
     private BufferedImage drawnOn() {
@@ -279,6 +301,7 @@ public final class Studio {
                 startX = near(x);
                 startY = near(y);
                 moving = true;
+                dragged = false;
                 fromX = marked.x();
                 fromY = marked.y();
             }
@@ -289,13 +312,22 @@ public final class Studio {
         startX = lastX = near(x);
         startY = lastY = near(y);
         shape = Area.NONE;
-        if (with.tool() == Tool.CROP || with.tool() == Tool.SELECT) {
-            selecting = with.tool() == Tool.SELECT;
+        sprayed = 0;
+        if (with.tool() == Tool.CROP || with.tool() == Tool.SELECT || with.tool() == Tool.LASSO) {
+            selecting = with.tool() != Tool.CROP;
+            if (with.tool() == Tool.LASSO) {
+                lasso = new double[256];
+                lassoed = 0;
+                draw(startX, startY);
+            }
             return again;
         }
         if (with.tool() == Tool.TEXT || with.tool() == Tool.PICK || !picture.layers().get(layer).visible()) {
             brush = null;
             return again;
+        }
+        if (with.tool() == Tool.WAND) {
+            return again.and(wand());
         }
         drawing = new Tiles(width(), height());
         if (with.tool() == Tool.FILL) {
@@ -326,9 +358,10 @@ public final class Studio {
         double x = near(places[places.length - 2]);
         double y = near(places[places.length - 1]);
         if (moving) {
+            dragged = true;
             return moveTo(fromX + (int) (Math.floor(x) - Math.floor(startX)), fromY + (int) (Math.floor(y) - Math.floor(startY)));
         }
-        if (brush.tool() != Tool.PENCIL && brush.tool() != Tool.ERASER && brush.tool() != Tool.RECOLOUR) {
+        if (!brush.tool().isFreehand()) {
             return draw(x, y);
         }
         Area drawn = Area.NONE;
@@ -343,6 +376,11 @@ public final class Studio {
         if (moving) {
             moving = false;
             keepMove();
+            if (brush.tool() == Tool.WAND && !dragged) {
+                wand();   // a click where something is marked already chooses again
+            }
+        } else if (lasso != null) {
+            tieLasso();
         } else if (drawing != null) {
             commit();
         }
@@ -366,9 +404,7 @@ public final class Studio {
         if (unfiltered != null) {
             again = again.and(unfiltered.swap(pixels));
         }
-        marked = Area.NONE;
-        floating = null;
-        moving = false;
+        unmark();
         brush = null;
         drawing = null;
         unfiltered = null;
@@ -389,31 +425,40 @@ public final class Studio {
 
     private Area draw(double x, double y) {
         Area drawn = switch (brush.tool()) {
-            case PENCIL, ERASER, RECOLOUR -> stroke(lastX, lastY, x, y, ink);
+            case PENCIL, SOFT, ERASER, RECOLOUR -> stroke(lastX, lastY, x, y, ink);
+            case SPRAY -> spray(lastX, lastY, x, y);
             case LINE -> {
                 drawing.restore(pixels);
                 Area was = shape;
                 shape = stroke(startX, startY, x, y, ink);
                 yield was.and(shape);
             }
-            case RECTANGLE, ELLIPSE -> {
+            case RECTANGLE, ROUNDED, ELLIPSE, ARROW -> {
                 drawing.restore(pixels);
                 Area was = shape;
-                shape = shape(Area.between(startX, startY, x, y));
+                shape = brush.tool() == Tool.ARROW ? arrow(startX, startY, x, y) : shape(Area.between(startX, startY, x, y));
                 yield was.and(shape);
             }
             case CROP, SELECT -> {
                 marked = Area.between(startX, startY, x, y).within(width(), height());
                 yield Area.NONE;
             }
-            case FILL, TEXT, PICK -> Area.NONE;
+            case LASSO -> {
+                if (lassoed == lasso.length) {
+                    lasso = Arrays.copyOf(lasso, 2 * lassoed);
+                }
+                lasso[lassoed++] = x;
+                lasso[lassoed++] = y;
+                yield Area.NONE;
+            }
+            case FILL, TEXT, PICK, WAND -> Area.NONE;
         };
         lastX = x;
         lastY = y;
         return seen(drawn);
     }
 
-    /** A straight line with round ends. Each pixel is covered by how near its middle is. */
+    /** A straight line with round ends. Each pixel is covered by how near its middle is. The soft brush fades to its edge. */
     private Area stroke(double x1, double y1, double x2, double y2, Ink ink) {
         // A line one pixel thick goes from the middle of one pixel to the middle of another, so that it's sharp.
         double shift = brush.thickness() == 1 ? 0.5 : 0;
@@ -422,6 +467,7 @@ public final class Studio {
         double bx = shift == 0 ? x2 : Math.floor(x2) + shift;
         double by = shift == 0 ? y2 : Math.floor(y2) + shift;
         double reach = brush.thickness() / 2.0 + 0.5;
+        boolean soft = brush.tool() == Tool.SOFT;
         Area area = Area.between(Math.min(ax, bx) - reach, Math.min(ay, by) - reach, Math.max(ax, bx) + reach,
                 Math.max(ay, by) + reach).within(width(), height());
         double dx = bx - ax;
@@ -448,13 +494,98 @@ public final class Studio {
                 double py = y + 0.5 - ay;
                 double along = length == 0 ? 0 : Math.clamp((px * dx + py * dy) / length, 0, 1);
                 double away = Math.hypot(px - along * dx, py - along * dy);
-                int amount = (int) Math.round(255 * Math.clamp(reach - away, 0, 1));
+                int amount = soft ? soft(1 - away / reach) : (int) Math.round(255 * Math.clamp(reach - away, 0, 1));
                 if (amount > 0) {
                     drawing.cover(pixels, x, y, amount, ink);
                 }
             }
         }
         return area;
+    }
+
+    /** How much the soft brush covers: from 0 at its edge to its full strength in the middle, with no sharp step. */
+    private int soft(double in) {
+        double part = Math.clamp(in, 0, 1);
+        return (int) Math.round(2.55 * brush.strength() * part * part * (3 - 2 * part));
+    }
+
+    /** Scatters dots along here, as many for each pixel it goes, however fast that is. Where it starts there's one burst. */
+    private Area spray(double x1, double y1, double x2, double y2) {
+        double reach = 2 * brush.thickness() + 4.0;
+        double step = reach / 3;
+        double far = Math.hypot(x2 - x1, y2 - y1);
+        if (far == 0) {
+            return burst(x2, y2, reach);
+        }
+        Area drawn = Area.NONE;
+        double next = step - sprayed;
+        for (; next <= far; next += step) {
+            drawn = drawn.and(burst(x1 + (x2 - x1) * next / far, y1 + (y2 - y1) * next / far, reach));
+        }
+        sprayed = far - (next - step);
+        return drawn;
+    }
+
+    private Area burst(double x, double y, double reach) {
+        Area area = Area.between(x - reach, y - reach, x + reach, y + reach).within(width(), height());
+        if (area.isEmpty()) {
+            return area;
+        }
+        drawing.keep(pixels, area);
+        int amount = (int) Math.round(2.55 * brush.strength());
+        for (long dots = Math.round(0.04 * Math.PI * reach * reach); dots > 0; dots--) {
+            double way = random.nextDouble() * 2 * Math.PI;
+            double out = reach * Math.pow(random.nextDouble(), 0.7);   // a little thicker in the middle
+            int dotX = (int) Math.floor(x + out * Math.cos(way));
+            int dotY = (int) Math.floor(y + out * Math.sin(way));
+            if (dotX >= 0 && dotY >= 0 && dotX < width() && dotY < height()) {
+                drawing.cover(pixels, dotX, dotY, amount, ink);
+            }
+        }
+        return area;
+    }
+
+    /** An arrow, whose point is where the pointer is. Its head grows with its thickness, but is never longer than all of it. */
+    private Area arrow(double x1, double y1, double x2, double y2) {
+        double length = Math.hypot(x2 - x1, y2 - y1);
+        if (length < 1) {
+            return Area.NONE;
+        }
+        double alongX = (x2 - x1) / length;
+        double alongY = (y2 - y1) / length;
+        double head = Math.min(length, 3.5 * brush.thickness() + 6);
+        double half = Math.min(brush.thickness() / 2.0, 0.2 * head);
+        double wide = 0.45 * head;
+        double neckX = x2 - alongX * head;
+        double neckY = y2 - alongY * head;
+        Path2D arrow = new Path2D.Double();
+        arrow.moveTo(x2, y2);
+        arrow.lineTo(neckX - alongY * wide, neckY + alongX * wide);
+        arrow.lineTo(neckX - alongY * half, neckY + alongX * half);
+        arrow.lineTo(x1 - alongY * half, y1 + alongX * half);
+        arrow.lineTo(x1 + alongY * half, y1 - alongX * half);
+        arrow.lineTo(neckX + alongY * half, neckY - alongX * half);
+        arrow.lineTo(neckX + alongY * wide, neckY - alongX * wide);
+        arrow.closePath();
+        java.awt.geom.Rectangle2D box = arrow.getBounds2D();
+        Area area = Area.between(box.getMinX() - 1, box.getMinY() - 1, box.getMaxX() + 1, box.getMaxY() + 1)
+                .within(width(), height());
+        if (!area.isEmpty()) {
+            drawing.keep(pixels, area);
+            Graphics2D g = smooth();
+            g.fill(arrow);
+            g.dispose();
+        }
+        return area;
+    }
+
+    /** Draws on the layer in the brush's colour, with smooth edges. */
+    private Graphics2D smooth() {
+        Graphics2D g = drawnOn().createGraphics();
+        g.setColor(new Color(brush.colour()));
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
+        return g;
     }
 
     /** A rectangle or an ellipse that just fits in this space. Its outline is inside it. */
@@ -466,9 +597,9 @@ public final class Studio {
         drawing.keep(pixels, area);
         int thick = brush.thickness();
         boolean solid = brush.filled() || 2 * thick >= Math.min(space.width(), space.height());
-        Graphics2D g = drawnOn().createGraphics();
-        g.setColor(new Color(brush.colour()));
+        Graphics2D g = smooth();
         if (brush.tool() == Tool.RECTANGLE) {
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
             if (solid) {
                 g.fillRect(space.x(), space.y(), space.width(), space.height());
             } else {
@@ -478,18 +609,27 @@ public final class Studio {
                 g.fillRect(space.x() + space.width() - thick, space.y(), thick, space.height());
             }
         } else {
-            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
-            Path2D ellipse = new Path2D.Double(Path2D.WIND_EVEN_ODD);
-            ellipse.append(new Ellipse2D.Double(space.x(), space.y(), space.width(), space.height()), false);
+            Path2D outline = new Path2D.Double(Path2D.WIND_EVEN_ODD);
+            outline.append(round(space, 0), false);
             if (!solid) {
-                ellipse.append(new Ellipse2D.Double(space.x() + thick, space.y() + thick, space.width() - 2.0 * thick,
-                        space.height() - 2.0 * thick), false);
+                outline.append(round(space, thick), false);
             }
-            g.fill(ellipse);
+            g.fill(outline);
         }
         g.dispose();
         return area;
+    }
+
+    /** The ellipse or the rounded rectangle that fits this far inside a space. */
+    private java.awt.Shape round(Area space, int in) {
+        double wide = space.width() - 2.0 * in;
+        double high = space.height() - 2.0 * in;
+        if (brush.tool() == Tool.ELLIPSE) {
+            return new Ellipse2D.Double(space.x() + in, space.y() + in, wide, high);
+        }
+        double least = Math.min(space.width(), space.height());
+        double across = 2 * Math.max(0, Math.min(least / 2, 6 + 1.5 * brush.thickness() + least / 12) - in);
+        return new RoundRectangle2D.Double(space.x() + in, space.y() + in, wide, high, across, across);
     }
 
     private Area fill() {
@@ -497,7 +637,8 @@ public final class Studio {
         if (from == null || from == (0xFF000000 | brush.colour())) {
             return Area.NONE;   // it's outside, or it's that colour already
         }
-        Filler filler = new Filler(pixels, width(), height(), (int) Math.floor(startX), (int) Math.floor(startY));
+        Filler filler = new Filler(pixels, width(), height(), (int) Math.floor(startX), (int) Math.floor(startY),
+                Filler.NEAR);
         drawing.keep(pixels, filler.area());
         filler.fill(brush.colour());
         commit();
@@ -506,7 +647,70 @@ public final class Studio {
 
     // ---- a marked part ----------------------------------------------------------------------
 
-    /** The part that's marked, to keep or to move, or {@link Area#NONE}. */
+    /** Marks the area of one colour that the pointer went down on. */
+    private Area wand() {
+        int tolerance = brush.tolerance();
+        Area again = cancel();
+        if (start() != null) {
+            selecting = true;
+            mark(new Filler(pixels, width(), height(), (int) Math.floor(startX), (int) Math.floor(startY),
+                    (int) Math.round(2.55 * tolerance)).inside());
+        }
+        return again;
+    }
+
+    /** Marks what's inside the lasso's line, which is joined up from its end to its start. */
+    private void tieLasso() {
+        BitSet inside = Mask.inside(Arrays.copyOf(lasso, lassoed), width(), height());
+        lasso = null;
+        mark(inside);
+    }
+
+    private void mark(BitSet inPicture) {
+        marked = Mask.box(inPicture, width());
+        mask = marked.isEmpty() ? null : Mask.of(inPicture, width(), marked);
+    }
+
+    /**
+     * Closed lines round what's marked, or along the lasso so far, each as x, y, x, y, in the picture's pixels. There can be
+     * several, as a part can have holes. The finest detail of a very ragged one is left out.
+     */
+    public List<double[]> outlines() {
+        if (lasso != null) {
+            return List.of(Mask.thinned(Arrays.copyOf(lasso, lassoed), Mask.MOST_CORNERS));
+        }
+        if (mask != null) {
+            return mask.outlines().stream().map(line -> {
+                double[] here = line.clone();
+                for (int i = 0; i < here.length; i++) {
+                    here[i] += i % 2 == 0 ? marked.x() : marked.y();
+                }
+                return here;
+            }).toList();
+        }
+        Area box = marked();
+        double right = box.x() + (double) box.width();
+        double bottom = box.y() + (double) box.height();
+        return box.isEmpty() ? List.of()
+                : List.of(new double[] {box.x(), box.y(), right, box.y(), right, bottom, box.x(), bottom});
+    }
+
+    /** Whether the marked rectangle's pixel here is really marked. */
+    private boolean isIn(int x, int y) {
+        return mask == null || mask.has(x - marked.x(), y - marked.y());
+    }
+
+    /** What's been moved stays where it is, as part of the picture. What's left of the mark is inside the picture. */
+    private void settle() {
+        Area left = marked();
+        if (mask != null) {
+            mask = left.isEmpty() ? null : mask.part(new Area(left.x() - marked.x(), left.y() - marked.y(), left.width(), left.height()));
+        }
+        marked = left;
+        floating = null;
+    }
+
+    /** The smallest rectangle that holds the part that's marked, to keep or to move, or {@link Area#NONE}. */
     public Area marked() {
         return marked.within(width(), height());
     }
@@ -519,7 +723,7 @@ public final class Studio {
     /** Whether this place is in the part that can be moved. */
     public boolean holds(double x, double y) {
         return isSelection() && x >= marked.x() && y >= marked.y() && x < marked.x() + marked.width()
-                && y < marked.y() + marked.height();
+                && y < marked.y() + marked.height() && isIn((int) Math.floor(x), (int) Math.floor(y));
     }
 
     private Area moveTo(int x, int y) {
@@ -536,7 +740,19 @@ public final class Studio {
     private void pickUp() {
         Tiles before = new Tiles(width(), height());
         before.keep(pixels, marked);
-        floating = new Floating(part(pixels, marked), marked, before, marked.x(), marked.y());
+        floating = new Floating(lifted(marked), marked, mask, before, marked.x(), marked.y());
+    }
+
+    /** A copy of the marked pixels here, and nothing where the rest are. */
+    private BufferedImage lifted(Area area) {
+        BufferedImage lifted = part(pixels, area);
+        int[] to = Picture.pixels(lifted);
+        for (int i = 0; mask != null && i < to.length; i++) {
+            if (!isIn(area.x() + i % area.width(), area.y() + i / area.width())) {
+                to[i] = 0;
+            }
+        }
+        return lifted;
     }
 
     private BufferedImage part(int[] from, Area area) {
@@ -571,7 +787,7 @@ public final class Studio {
     /** Draws what's on the move where it is now, on the picture as it was before. */
     private Area putDown() {
         floating.before.restore(pixels);
-        empty(floating.hole);
+        empty(floating.hole, floating.holeMask);
         Area here = floating.area().within(width(), height());
         floating.before.keep(pixels, here);
         int[] from = Picture.pixels(floating.drawn);
@@ -585,10 +801,15 @@ public final class Studio {
         return here;
     }
 
-    private void empty(Area area) {
+    /** Takes away what's here, or only what the mask has. */
+    private void empty(Area area, Mask only) {
         int nothing = picture.layers().get(layer).paper() ? 0xFF000000 | PAPER : 0;
         for (int y = area.y(); y < area.y() + area.height(); y++) {
-            Arrays.fill(pixels, y * width() + area.x(), y * width() + area.x() + area.width(), nothing);
+            for (int x = area.x(); x < area.x() + area.width(); x++) {
+                if (only == null || only.has(x - area.x(), y - area.y())) {
+                    pixels[y * width() + x] = nothing;
+                }
+            }
         }
     }
 
@@ -617,12 +838,12 @@ public final class Studio {
             nextStep();
             floating.step.keep(pixels, again);
             floating.before.restore(pixels);
-            empty(floating.hole);
+            empty(floating.hole, floating.holeMask);
             keepMove();
         } else {
             drawing = new Tiles(width(), height());
             drawing.keep(pixels, again);
-            empty(again);
+            empty(again, mask);
             commit();
         }
         again = seen(again);
@@ -635,7 +856,8 @@ public final class Studio {
     /** A copy of the selected part of this layer, or of all of the layer if nothing is selected. */
     public BufferedImage copied() throws PaintException {
         checkVisible();
-        return part(pixels, toCopy());
+        Area from = toCopy();
+        return isSelection() ? lifted(from) : part(pixels, from);
     }
 
     private Area toCopy() throws PaintException {
@@ -657,7 +879,7 @@ public final class Studio {
         Area again = cancel();
         drawing = new Tiles(width(), height());
         drawing.keep(pixels, all());
-        empty(all());
+        empty(all(), null);
         commit();
         return again.and(seen(all()));
     }
@@ -694,7 +916,7 @@ public final class Studio {
                 List.of(new BufferedImage(wide, high, BufferedImage.TYPE_INT_ARGB))));
         rebuild(now.withLayers(layers), layer + 1, null);
         selecting = true;
-        floating = new Floating(drawn, Area.NONE, new Tiles(wide, high),
+        floating = new Floating(drawn, Area.NONE, null, new Tiles(wide, high),
                 (int) Math.clamp(near(x) - drawn.getWidth() / 2.0, 0, Math.max(0, wide - drawn.getWidth())),
                 (int) Math.clamp(near(y) - drawn.getHeight() / 2.0, 0, Math.max(0, high - drawn.getHeight())));
         floating.step = null;
@@ -722,7 +944,7 @@ public final class Studio {
             return turnLayer(how);
         }
         if (!isSelection()) {
-            throw new PaintException("Select a part first: choose Select, and drag across the picture.");
+            throw new PaintException("Select a part first, with Select, Lasso or Wand.");
         }
         if (brush != null || drawing != null) {
             return Area.NONE;
@@ -732,6 +954,7 @@ public final class Studio {
         }
         nextStep();
         Area to = how.of(floating.area());
+        mask = mask == null ? null : mask.turned(how);
         Area again = put(how.of(floating.drawn), to.x(), to.y());
         keepMove();
         return again;
@@ -805,7 +1028,7 @@ public final class Studio {
         BufferedImage drawn = words.draw(colour);
         Area again = cancel();
         selecting = true;
-        floating = new Floating(drawn, Area.NONE, new Tiles(width(), height()), (int) Math.floor(near(x)), (int) Math.floor(near(y)));
+        floating = new Floating(drawn, Area.NONE, null, new Tiles(width(), height()), (int) Math.floor(near(x)), (int) Math.floor(near(y)));
         marked = floating.area();
         again = again.and(seen(putDown()));
         keepMove();
@@ -822,16 +1045,28 @@ public final class Studio {
         }
         Area area = marked().isEmpty() ? all() : marked();
         if (unfiltered == null) {
-            floating = null;   // it stays where it is, as part of the picture
-            marked = marked();
+            settle();
             unfiltered = new Tiles(width(), height());
             unfiltered.keep(pixels, area);
         } else {
             unfiltered.restore(pixels);
         }
         filters = now;
-        now.apply(pixels, width(), height(), area);
+        apply(now, pixels, area);
         return seen(area);
+    }
+
+    /** Filters this area, or only what's marked in it. */
+    private void apply(Filters what, int[] on, Area area) {
+        int[] was = mask == null ? null : copy(on, area);
+        what.apply(on, width(), height(), area);
+        for (int i = 0; was != null && i < was.length; i++) {
+            int x = area.x() + i % area.width();
+            int y = area.y() + i / area.width();
+            if (!isIn(x, y)) {
+                on[y * width() + x] = was[i];
+            }
+        }
     }
 
     /** Keeps what {@link #filter} shows, and does the same to the layer's other frames if asked. */
@@ -847,13 +1082,63 @@ public final class Studio {
                 if (other != pixels) {
                     Tiles before = new Tiles(width(), height());
                     before.keep(other, area);
-                    filters.apply(other, width(), height(), area);
+                    apply(filters, other, area);
                     parts.add(new Part(other, before));
                 }
             }
             did(new Change(layer, frame, List.copyOf(parts)));
         }
         unfiltered = null;
+    }
+
+    // ---- a gradient -------------------------------------------------------------------------
+
+    /** Fills the picture, the layer or the selected part with a blend of two colours. The selected part stays selected. */
+    public Area blend(Gradient how) throws PaintException {
+        if (brush != null || unfiltered != null) {
+            cancel();
+        }
+        if (how.where() == Gradient.Where.PICTURE) {
+            BufferedImage blended = new BufferedImage(width(), height(), BufferedImage.TYPE_INT_ARGB);
+            String name = "Gradient";
+            for (int number = 2; named(name); number++) {
+                name = "Gradient " + number;
+            }
+            checkRoom(1);
+            cancel();
+            blend(how, Picture.pixels(blended), all());
+            List<Layer> layers = new ArrayList<>(picture.layers());
+            layers.add(new Layer(name, true, 100, false, List.of(blended)));
+            return rebuild(picture.withLayers(layers), layers.size() - 1, null);
+        }
+        checkVisible();
+        Area again = Area.NONE;
+        if (how.where() == Gradient.Where.LAYER) {
+            again = cancel();
+        } else if (!isSelection()) {
+            throw new PaintException("Select a part first, with Select, Lasso or Wand.");
+        } else if (marked().isEmpty()) {
+            throw new PaintException("The selected part is outside the picture.");
+        } else {
+            settle();
+        }
+        Area area = marked.isEmpty() ? all() : marked;
+        drawing = new Tiles(width(), height());
+        drawing.keep(pixels, area);
+        blend(how, pixels, area);
+        commit();
+        return again.and(seen(area));
+    }
+
+    private void blend(Gradient how, int[] on, Area area) {
+        int[] steps = how.steps(how.down() ? area.height() : area.width());
+        for (int y = 0; y < area.height(); y++) {
+            for (int x = 0; x < area.width(); x++) {
+                if (isIn(area.x() + x, area.y() + y)) {
+                    on[(area.y() + y) * width() + area.x() + x] = steps[how.down() ? y : x];
+                }
+            }
+        }
     }
 
     // ---- layers -----------------------------------------------------------------------------

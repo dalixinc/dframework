@@ -6,6 +6,7 @@ import com.dframework.dpaint.Clip;
 import com.dframework.dpaint.Colours;
 import com.dframework.dpaint.Document;
 import com.dframework.dpaint.Filters;
+import com.dframework.dpaint.Gradient;
 import com.dframework.dpaint.NewSize;
 import com.dframework.dpaint.PaintException;
 import com.dframework.dpaint.PictureFile.Opened;
@@ -39,8 +40,10 @@ import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.IntConsumer;
 import java.util.function.Supplier;
 import javax.swing.AbstractAction;
+import javax.swing.AbstractButton;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -88,6 +91,11 @@ final class PaintView extends JPanel {
     final JSpinner thickness = new JSpinner(new SpinnerNumberModel(Brush.FIRST.thickness(), 1, Brush.THICKEST, 1));
     final JCheckBox filled = new JCheckBox("Filled in");
     final JCheckBox matching = new JCheckBox("Similar colours only", Brush.FIRST.matching());
+    final JSlider strength = new JSlider(Brush.FAINTEST, 100, Brush.FIRST.strength());
+    final JSlider tolerance = new JSlider(0, 100, Brush.FIRST.tolerance());
+    private final JLabel strengthIs = new JLabel();
+    private final JLabel toleranceIs = new JLabel();
+    final JButton gradient = new JButton("Gradient", new GlyphIcon(Gradient.GLYPH));
     final JLabel colour = new JLabel();
     final JButton undo = known("Undo", "undo", "Undo the last change (Ctrl+Z)", this::undo);
     final JButton redo = known("Redo", "redo", "Make it again (Ctrl+Y)", this::redo);
@@ -108,6 +116,7 @@ final class PaintView extends JPanel {
     /** Where words will go once the button is let go, or null. */
     private transient double[] wordsAt;
     private transient Words lastWords = Words.FIRST;
+    private transient Gradient lastGradient = new Gradient(0, Studio.PAPER, false, Gradient.Where.LAYER);
 
     PaintView(Document document, Dialogs dialogs, Clip clip) {
         super(new BorderLayout());
@@ -161,6 +170,7 @@ final class PaintView extends JPanel {
         acts.add(new Act("Redo", this::redo));
         acts.add(new Act("Scale the Picture", this::scale));
         acts.add(new Act("Filters", this::filters));
+        acts.add(new Act("Gradient", this::gradient));
         acts.add(new Act("Add a Layer", () -> attempt(NO_LAYER, studio::addLayer)));
         acts.add(new Act("Merge the Layer Down", () -> attempt(NO_LAYER, studio::mergeDown)));
         acts.add(new Act("Add a Frame", this::addFrame));
@@ -263,16 +273,18 @@ final class PaintView extends JPanel {
         ButtonGroup group = new ButtonGroup();
         JPanel choices = new JPanel(new GridLayout(0, 2, 2, 2));
         for (Tool tool : Tool.values()) {
-            JToggleButton button = new JToggleButton(tool.label(), new GlyphIcon(tool), tool == brush.tool());
+            JToggleButton button = new JToggleButton(tool.label(), new GlyphIcon(tool.glyph()), tool == brush.tool());
             button.setToolTipText(tool.hint());
-            button.setHorizontalAlignment(SwingConstants.LEADING);
-            button.setMargin(new java.awt.Insets(2, 4, 2, 2));
-            button.setIconTextGap(3);
+            compact(button);
             button.addActionListener(e -> choose(tool));
             group.add(button);
             choices.add(button);
             tools.put(tool, button);
         }
+        gradient.setToolTipText(Gradient.HINT);
+        gradient.addActionListener(e -> gradient());
+        compact(gradient);
+        choices.add(gradient);
         put(column, choices);
 
         slider.setPreferredSize(new Dimension(80, slider.getPreferredSize().height));
@@ -285,12 +297,16 @@ final class PaintView extends JPanel {
         thick.add(thickness, BorderLayout.EAST);
         put(column, new JLabel("Thickness"));
         put(column, thick);
-        filled.setToolTipText("Fill in rectangles and ellipses");
+        filled.setToolTipText("Fill in rectangles, rounded or not, and ellipses");
         filled.addActionListener(e -> brush = brush.withFilled(filled.isSelected()));
         put(column, filled);
         matching.setToolTipText("Recolour only what's like the colour where you start");
         matching.addActionListener(e -> brush = brush.withMatching(matching.isSelected()));
         put(column, matching);
+        put(column, amount(strengthIs, strength, "Strength", "How solid the paint is: less is more see-through",
+                now -> brush = brush.withStrength(now)));
+        put(column, amount(toleranceIs, tolerance, "Tolerance", "How different a colour can be and still be selected",
+                now -> brush = brush.withTolerance(now)));
 
         colour.setOpaque(true);
         colour.setPreferredSize(new Dimension(44, 24));
@@ -320,6 +336,27 @@ final class PaintView extends JPanel {
         left.setBorder(BorderFactory.createEmptyBorder());
         left.setPreferredSize(new Dimension(204, 200));
         return left;
+    }
+
+    private static void compact(AbstractButton button) {
+        button.setHorizontalAlignment(SwingConstants.LEADING);
+        button.setMargin(new java.awt.Insets(2, 4, 2, 2));
+        button.setIconTextGap(3);
+    }
+
+    /** A slider for a percentage, with its name and what it is now. */
+    private JPanel amount(JLabel label, JSlider slider, String name, String hint, IntConsumer changed) {
+        slider.setPreferredSize(new Dimension(80, slider.getPreferredSize().height));
+        slider.setToolTipText(hint);
+        slider.getAccessibleContext().setAccessibleName(name);
+        slider.addChangeListener(e -> {
+            changed.accept(slider.getValue());
+            refresh();
+        });
+        JPanel line = new JPanel(new BorderLayout(4, 0));
+        line.add(label, BorderLayout.WEST);
+        line.add(slider, BorderLayout.CENTER);
+        return line;
     }
 
     private static void put(JPanel column, JComponent part) {
@@ -477,6 +514,7 @@ final class PaintView extends JPanel {
                 if (drawing && SwingUtilities.isLeftMouseButton(e)) {
                     drawing = false;
                     studio.release();
+                    again(Area.NONE);
                     refresh();
                     if (wordsAt != null) {
                         write(wordsAt[0], wordsAt[1]);
@@ -557,6 +595,19 @@ final class PaintView extends JPanel {
         if (!setting) {
             brush = brush.withThickness(pixels);
             refresh();
+        }
+    }
+
+    /** Fills the picture, the layer or the selected part with a blend of two colours. */
+    void gradient() {
+        frames.stop();
+        boolean part = studio.isSelection();
+        Gradient.Where where = part ? Gradient.Where.PART
+                : lastGradient.where() == Gradient.Where.PART ? Gradient.Where.LAYER : lastGradient.where();
+        Gradient chosen = dialogs.gradient(new Gradient(brush.colour(), lastGradient.to(), lastGradient.down(), where), part);
+        if (chosen != null) {
+            lastGradient = chosen;
+            attempt("Can't Fill It", () -> studio.blend(chosen));
         }
     }
 
@@ -908,7 +959,11 @@ final class PaintView extends JPanel {
         slider.setEnabled(brush.tool().hasThickness());
         thickness.setEnabled(brush.tool().hasThickness());
         filled.setEnabled(brush.tool().canBeFilled());
-        filled.setVisible(!brush.tool().canMatch());
+        filled.setVisible(!brush.tool().canMatch() && !brush.tool().hasStrength() && !brush.tool().hasTolerance());
+        strength.getParent().setVisible(brush.tool().hasStrength());
+        strengthIs.setText("Strength " + brush.strength() + "%");
+        tolerance.getParent().setVisible(brush.tool().hasTolerance());
+        toleranceIs.setText("Tolerance " + brush.tolerance() + "%");
         matching.setVisible(brush.tool().canMatch());
         setting = false;
         colour.setBackground(new Color(brush.colour()));

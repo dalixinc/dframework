@@ -433,8 +433,9 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   DVisualiser › Open in browser** in either Master Studio. In Swing and JavaFX, a
   set of equations can be saved in a file and opened again.
   **DPaint** is a paint program. Open a PNG, JPEG, GIF or ORA, or start with a
-  blank picture. Draw on it with a pencil, an eraser, lines, rectangles and ellipses,
-  write on it, work in layers, select a part and move it, fill or recolour it, blur,
+  blank picture. Draw on it with a pencil, a soft brush, a spray can, an eraser, lines, arrows,
+  rectangles and ellipses, write on it, work in layers, select a part by a rectangle, a lasso or its
+  colour and move it, fill it with a colour or a gradient, recolour it, blur,
   sharpen or brighten it, turn it or flip it, crop it, scale it and undo any of it. Paste a
   screenshot as a new layer, copy a part into another program, or drop a file on the window to open it. An animated GIF plays, and
   stays animated when it's saved, and you can make your own, frame by frame. It's an App Deck that runs on its own, in Swing
