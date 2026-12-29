@@ -50,6 +50,11 @@ function server() {
       guide: [{ kind: 'heading', level: 3, anchor: 'drawing', text: [{ kind: 'text', text: 'Drawing' }] },
         { kind: 'table', header: [[{ kind: 'text', text: 'Choose' }]], rows: [[[{ kind: 'strong', children: [{ kind: 'text', text: 'Eraser' }] }]]] }],
     }),
+    exports: () => Promise.resolve({ title: 'Export DPaint', intro: 'Make DPaint into one zip.', kinds: [
+      { id: 'WEB', label: 'Condensed Web Zip', sentence: 'In the browser.', cannot: '', warning: '', file: 'dpaint-web.zip' },
+      { id: 'NATIVE', label: 'Self-Contained Native Zip', sentence: '', cannot: "It can't be made from the browser.", warning: '', file: 'x.zip' },
+    ] }),
+    export: vi.fn(() => Promise.resolve(new Blob(['zip']))),
     start: () => Promise.resolve(shown()),
     act: vi.fn((_id: string, route: string, what?: object) => {
       asked.push(what ? [route, what] : [route]);
@@ -536,6 +541,30 @@ describe('DPaint', () => {
     fireEvent.click(admin.getByRole('button', { name: 'About DPaint' }));
     expect(screen.getByRole('dialog', { name: 'About DPaint' })).toBeTruthy();
     expect(screen.getByText(/^Untitled/)).toBeTruthy();
+  });
+
+  it('exports DPaint as a download, and says which kinds it cannot make', async () => {
+    const { api } = await open();
+    const saved: string[] = [];
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      saved.push(this.download);
+    });
+    URL.createObjectURL = vi.fn(() => 'blob:zip');
+    fireEvent.click(screen.getByRole('button', { name: 'Admin' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Export DPaint' }));
+    expect((await screen.findByRole<HTMLInputElement>('radio', { name: /Condensed Web Zip/ })).checked).toBe(true);
+    const desktop = screen.getByRole<HTMLInputElement>('radio', { name: /Self-Contained Native Zip.*Not here: It can't be made from the browser/ });
+    expect(desktop.disabled).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Export' }));
+    expect(await screen.findByText(/^dpaint-web.zip is ready/)).toBeTruthy();
+    expect(api.export).toHaveBeenCalledWith('WEB');
+    expect(saved).toEqual(['dpaint-web.zip']);
+    vi.mocked(api.export).mockRejectedValueOnce(new Error('The disk is full.'));
+    fireEvent.click(screen.getByRole('button', { name: 'Export' }));
+    expect(await screen.findByText('The disk is full.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    click.mockRestore();
   });
 
   it('opens the help with F1 or its button, goes on to the User Guide, and leaves the picture to paint on', async () => {

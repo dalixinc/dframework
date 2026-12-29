@@ -1934,7 +1934,7 @@ zip is put where you chose.
 - **Condensed Desktop Zip:** unzip it, then double-click `run.bat` on
   Windows, or run `./run.sh` on Linux and macOS (`sh run.sh` if it won't
   start). Either one checks there's a Java 21 or newer, from `JAVA_HOME`
-  or the `PATH`, and says plainly if there isn't. `run.sh --check` says
+  or the `PATH`, and says plainly if there isn't, waiting until you've read it. `run.sh --check` says
   whether every Cartridge it needs is there, without opening a window.
 - **Self-Contained Native Zip:** unzip it, then start `Disk Doctor.exe`
   (Windows), `Disk Doctor.app` (macOS) or `Disk Doctor/bin/Disk Doctor`
@@ -1950,6 +1950,8 @@ zip is put where you chose.
 
 Each zip has a `README.txt` saying how to start it and a `CONTENTS.txt`
 listing its Cartridges and every jar.
+
+DPaint exports itself, from its own window: [Exporting DPaint](#exporting-dpaint).
 
 A Cartridge built in Cartridge Builder goes in with the file it was made
 from, beside the App Deck's own (chapter 31, *In App Decks*).
@@ -5439,8 +5441,37 @@ your browser. To run it from the repository instead, build the page first:
   by itself.
 - **Dark** is the switch at the top. The browser remembers it.
 
-**Help › About DPaint**, or **About DPaint** in a browser, says it's built by Image 7
+**Help › About DPaint**, or **About DPaint** in a browser or in the Outlook bar's **Admin** group, says it's built by Image 7
 Synthetics, with their logo.
+
+### Exporting DPaint
+
+DPaint can make a copy of itself for someone else: one zip that runs without Master
+Studio, Gradle or this repository. Choose **File › Export DPaint…**, or **Export DPaint** in the
+Outlook bar's **Admin** group.
+
+| Kind | What it is | The other computer needs |
+|---|---|---|
+| **Condensed Web Zip** | DPaint in the browser, with its small server | Java 21 or newer |
+| **Self-Contained Native Zip** | DPaint on the desktop, with Java 21 included | Nothing. It's for the kind of system it was made on only |
+| **Condensed Desktop Zip** | DPaint on the desktop | Java 21 or newer |
+
+1. **Choose the kind.** One that can't be made here is turned off, and says why. The native kind needs a
+   full JDK 21, and the web kind needs the browser version to be built.
+2. **Choose where to save it.** Type it, or press **Browse…**.
+3. **Press Export.** It shows each step, asks before it replaces a file, and offers **Open folder** at the end.
+
+- **DPaint for Swing exports the Swing version, and DPaint for JavaFX the JavaFX one.** Either JavaFX desktop zip
+  runs only on the kind of system it was made on. The Swing Condensed Desktop Zip runs on Windows, Linux and macOS.
+- **In a browser**, Export DPaint downloads the web zip. The desktop kinds are made by the desktop versions.
+- **None of your pictures, recent files, settings or keys go in a zip.**
+- **`README.txt`, in each zip, is a short how-to** in numbered steps, for someone who has never used Java: how to
+  get it, what to run on their system, how to stop it, and what to do if it doesn't start. `CONTENTS.txt` lists what went in.
+- **`run.sh` and `run.bat`** say plainly if Java is missing or too old, and wait so that it can be read.
+- **The web copy uses port 8500.** If DPaint is already running there, it opens that one. If another program has the
+  port, it uses a free one and says which. `run.sh --port 8600` chooses one.
+- **They aren't signed**, so Windows and macOS may warn the first time someone starts the native kind. Its
+  `README.txt` says what to do.
 
 ### What DPaint doesn't do yet
 

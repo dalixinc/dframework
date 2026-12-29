@@ -31,7 +31,8 @@ final class Desktop {
             Consumer<String> progress, List<String> warnings) throws ExportException, IOException {
         AppDeckExporter.Chosen chosen = AppDeckExporter.choose(request, deck, progress);
         Toolkit toolkit = request.toolkit();
-        String id = deck.config().id();
+        String id = request.id(deck);
+        String name = request.name(deck);
         String top = id + "-" + toolkit.suffix() + (toolkit == Toolkit.JAVAFX ? "-" + AppDeckExporter.javafxPlatform() : "");
         Path stage = work.resolve("stage");
         Path folder = stage.resolve(top);
@@ -43,11 +44,12 @@ final class Desktop {
         }
         AppDeckExporter.write(folder.resolve("applets").resolve(id + ".json"), deck.json());
         Map<String, String> madeFrom = AppDeckExporter.copySources(request, deck, folder.resolve("applets"), progress);
-        AppDeckExporter.write(folder.resolve("run.sh"), runSh(toolkit, deck.config().name(), id));
-        AppDeckExporter.writeWindows(folder.resolve("run.bat"), runBat(toolkit, deck.config().name(), id));
+        AppDeckExporter.write(folder.resolve("run.sh"), runSh(name, id, request));
+        AppDeckExporter.writeWindows(folder.resolve("run.bat"), runBat(name, id, request));
         String madeFor = madeFor(toolkit);
-        AppDeckExporter.write(folder.resolve("README.txt"), readme(toolkit, deck.config().name(), id, madeFor));
-        List<String> contents = AppDeckExporter.contents(deck, chosen, toolkit, lib, madeFor, madeFrom);
+        AppDeckExporter.write(folder.resolve("README.txt"), request.program()
+                .map(program -> OwnReadme.desktop(program, toolkit, madeFor)).orElseGet(() -> readme(toolkit, name, id, madeFor)));
+        List<String> contents = AppDeckExporter.contents(id, deck, chosen, toolkit, lib, madeFor, madeFrom);
         AppDeckExporter.write(folder.resolve("CONTENTS.txt"), String.join("\n", contents) + "\n");
         if (toolkit == Toolkit.JAVAFX) {
             warnings.add("It's for " + madeFor + " only, because JavaFX's own jars are made for one system.");
@@ -82,10 +84,17 @@ final class Desktop {
         };
     }
 
-    static String runSh(Toolkit toolkit, String name, String id) {
+    /**
+     * run.sh, which checks for Java 21 or newer first.
+     *
+     * @param what      what it starts, for the comment at its top
+     * @param name      what needs Java, in the message if there's none
+     * @param arguments what follows java, with {@code $here} for the folder
+     */
+    static String runSh(String what, String name, String arguments) {
         return """
                 #!/bin/sh
-                # Starts the App Deck "%s" with DFramework for %s. It needs Java 21 or newer:
+                # Starts %s. It needs Java 21 or newer:
                 # the java on the PATH, or the one in JAVA_HOME if that's set.
                 # If this file won't start, run it as: sh run.sh
 
@@ -100,19 +109,28 @@ final class Desktop {
                 spec=$("$java" -XshowSettings:properties -version 2>&1 | sed -n 's/^ *java.specification.version = //p')
                 major=${spec%%%%.*}
                 if [ -z "$major" ] || [ "$major" -lt 21 ] 2>/dev/null; then
-                    echo "This App Deck needs Java 21 or newer, and there isn't one here${spec:+ (this is Java $spec)}." >&2
-                    echo "Install one, from https://adoptium.net for example, then run this again." >&2
+                    message="%s needs Java 21 or newer, and there isn't one here${spec:+ (this is Java $spec)}.
+                README.txt, in this folder, says how to install it. Then run this again."
+                    echo "$message" >&2
+                    if [ -t 0 ]; then
+                        printf 'Press Enter to close this. ' >&2
+                        read -r answer
+                    elif [ -n "$DISPLAY$WAYLAND_DISPLAY" ]; then
+                        # Started with no terminal to read it in.
+                        zenity --error --text="$message" 2>/dev/null || kdialog --error "$message" 2>/dev/null || xmessage "$message" 2>/dev/null
+                    fi
                     exit 1
                 fi
 
                 exec "$java" %s
-                """.formatted(name, toolkit.label(), javaArguments(toolkit, id, "$here", '/'));
+                """.formatted(what, name, arguments);
     }
 
-    static String runBat(Toolkit toolkit, String name, String id) {
+    /** run.bat, the same, with {@code %HERE%} for the folder. */
+    static String runBat(String what, String name, String arguments) {
         return """
                 @echo off
-                rem Starts the App Deck "%s" with DFramework for %s. It needs Java 21 or newer:
+                rem Starts %s. It needs Java 21 or newer:
                 rem the java on the PATH, or the one in JAVA_HOME if that's set.
                 setlocal
                 set "HERE=%%~dp0"
@@ -123,15 +141,35 @@ final class Desktop {
                 rem Java 21 to 29, or 30 and later, says so among its settings.
                 "%%JAVA%%" -XshowSettings:properties -version 2>&1 | findstr /r /c:"java\\.specification\\.version = 2[1-9]" /c:"java\\.specification\\.version = [3-9][0-9]" >nul
                 if errorlevel 1 (
-                    echo This App Deck needs Java 21 or newer, and there isn't one here.
-                    echo Install one, from https://adoptium.net for example, then run this again.
+                    echo %s needs Java 21 or newer, and there isn't one here.
+                    echo README.txt, in this folder, says how to install it. Then run this again.
                     pause
                     exit /b 1
                 )
 
                 "%%JAVA%%" %s
                 if errorlevel 1 pause
-                """.formatted(name, toolkit.label(), javaArguments(toolkit, id, "%HERE%", '\\'));
+                """.formatted(what, name, arguments);
+    }
+
+    private static String runSh(String name, String id, ExportRequest request) throws ExportException {
+        return request.program().isPresent() ? runSh(name, name, own(request, "$here", '/') + " \"$@\"")
+                : runSh(runner(name, request), "This App Deck", javaArguments(request.toolkit(), id, "$here", '/'));
+    }
+
+    private static String runBat(String name, String id, ExportRequest request) throws ExportException {
+        return request.program().isPresent() ? runBat(name, name, own(request, "%HERE%", '\\') + " %*")
+                : runBat(runner(name, request), "This App Deck", javaArguments(request.toolkit(), id, "%HERE%", '\\'));
+    }
+
+    private static String runner(String name, ExportRequest request) {
+        return "the App Deck \"" + name + "\" with DFramework for " + request.toolkit().label();
+    }
+
+    /** For a program of its own: its own main class, on the class path, told where its App Deck file is. */
+    private static String own(ExportRequest request, String here, char slash) throws ExportException {
+        return "\"-D" + AppDeckFile.PROPERTY + "=" + here + slash + "applets" + slash + request.program().orElseThrow().id()
+                + ".json\" -cp \"" + here + slash + "lib" + slash + "*\" " + request.main();
     }
 
     static String readme(Toolkit toolkit, String name, String id, String madeFor) {

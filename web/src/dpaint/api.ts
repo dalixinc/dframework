@@ -113,11 +113,20 @@ export type Block =
 /** The help, and the User Guide's chapter on DPaint. */
 export interface HelpPages { title: string; guideTitle: string; topics: Block[]; guide: Block[] }
 
+/** A kind of export. If it can't be made here, cannot says why. */
+export interface ExportKind { id: string; label: string; sentence: string; cannot: string; warning: string; file: string }
+
+export interface Exports { title: string; intro: string; kinds: ExportKind[] }
+
 export interface PaintApi {
   logoUrl: string;
   info(): Promise<Info>;
   /** The help, which comes with DPaint. */
   help(): Promise<HelpPages>;
+  /** The kinds of export. */
+  exports(): Promise<Exports>;
+  /** DPaint itself, as a zip of this kind. The picture isn't in it. */
+  export(kind: string): Promise<Blob>;
   /** The fonts on this computer. */
   fonts(): Promise<string[]>;
   /** A new blank picture, for this page. */
@@ -166,6 +175,8 @@ export function serverApi(base = '../dpaint-api/'): PaintApi {
     logoUrl: `${base}logo.png`,
     info: async () => await (await ask('info')).json() as Info,
     help: async () => await (await ask('help')).json() as HelpPages,
+    exports: async () => await (await ask('export')).json() as Exports,
+    export: async (kind) => (await post(`export?kind=${kind}`, '{}')).blob(),
     fonts: async () => (await (await ask('fonts')).json() as { fonts: string[] }).fonts,
     start: () => shown(post('start', '{}')),
     act: (id, route, asked = {}) => shown(post(`${route}?id=${id}`, JSON.stringify(asked))),

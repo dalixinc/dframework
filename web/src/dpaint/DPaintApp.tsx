@@ -8,6 +8,7 @@ import { Switch } from '../shell/Switch';
 import type { BarGroup } from '../shell/bar';
 import type { PaintApi, Info } from './api';
 import { Dialog } from './Dialogs';
+import { ExportPanel } from './ExportPanel';
 import { HelpPanel } from './HelpPanel';
 import { Paint } from './Paint';
 
@@ -20,7 +21,11 @@ const BAR: BarGroup[] = [
   // These open a window over the picture, which stays.
   {
     title: 'Admin',
-    items: [{ id: 'help', title: 'DPaint Help', iconId: 'help' }, { id: 'about', title: 'About DPaint', iconId: 'about' }],
+    items: [
+      { id: 'help', title: 'DPaint Help', iconId: 'help' },
+      { id: 'export', title: 'Export DPaint', iconId: 'export' },
+      { id: 'about', title: 'About DPaint', iconId: 'about' },
+    ],
   },
 ];
 
@@ -32,6 +37,7 @@ export function DPaintApp({ api }: { api: PaintApi }) {
   const [group, setGroup] = useState('DPaint');
   const [about, setAbout] = useState(false);
   const [help, setHelp] = useState(false);
+  const [exporting, setExporting] = useState(false);
 
   useEffect(() => {
     document.documentElement.dataset.theme = prefs.theme;
@@ -75,6 +81,8 @@ export function DPaintApp({ api }: { api: PaintApi }) {
           onSelect={(item) => {
             if (item.id === 'help') {
               setHelp(true);
+            } else if (item.id === 'export') {
+              setExporting(true);
             } else if (item.id === 'about') {
               setAbout(true);
             }
@@ -85,6 +93,8 @@ export function DPaintApp({ api }: { api: PaintApi }) {
       </div>
 
       {help && <HelpPanel load={api.help} onClose={() => setHelp(false)} />}
+
+      {exporting && <ExportPanel api={api} onClose={() => setExporting(false)} />}
 
       {about && (
         <Dialog title="About DPaint" onCancel={() => setAbout(false)}>

@@ -80,6 +80,12 @@ public final class RuntimeJars {
             return Files.isDirectory(paths.get(0));
         }
 
+        /** Whether it's the tests of the Gradle module that's running them, which no export has. */
+        boolean isTests() {
+            return paths.get(0).endsWith(Path.of("build", "classes", "java", "test"))
+                    || paths.get(0).endsWith(Path.of("build", "resources", "test"));
+        }
+
         /** The packages its classes are in. */
         public Set<String> packages() {
             return packages;
@@ -234,6 +240,24 @@ public final class RuntimeJars {
     /** The unit with a class in {@code pkg}. */
     public Optional<Unit> holding(String pkg) {
         return byPackage.getOrDefault(pkg, List.of()).stream().findFirst();
+    }
+
+    /** The unit that has a class, by its full name. */
+    public Optional<Unit> withClass(String type) {
+        String file = type.replace('.', '/') + ".class";
+        return byPackage.getOrDefault(type.substring(0, type.lastIndexOf('.')), List.of()).stream()
+                .filter(unit -> unit.paths.stream().anyMatch(path -> has(path, file))).findFirst();
+    }
+
+    private static boolean has(Path path, String file) {
+        if (Files.isDirectory(path)) {
+            return Files.isRegularFile(path.resolve(file));
+        }
+        try (JarFile jar = new JarFile(path.toFile())) {
+            return jar.getJarEntry(file) != null;
+        } catch (IOException unreadable) {
+            return false;   // it was read a moment ago
+        }
     }
 
     /**

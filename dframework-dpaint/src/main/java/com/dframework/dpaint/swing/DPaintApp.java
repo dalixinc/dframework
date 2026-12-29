@@ -1,11 +1,17 @@
 package com.dframework.dpaint.swing;
 
+import com.dframework.core.applet.AppletConfig;
 import com.dframework.core.applet.AppletException;
+import com.dframework.core.export.OwnExport;
+import com.dframework.core.export.OwnSite;
+import com.dframework.core.export.Toolkit;
 import com.dframework.core.icon.DIcons;
 import com.dframework.dpaint.DPaintInfo;
 import com.dframework.dpaint.Help;
 import com.dframework.dpaint.Recent;
 import com.dframework.swing.applet.DApplet;
+import com.dframework.swing.plugin.DOwnExportDialog;
+import com.dframework.swing.plugin.DPluginHost;
 import com.dframework.swing.theme.DTheme;
 import com.dframework.swing.theme.ThemeManager;
 import java.awt.Container;
@@ -50,15 +56,17 @@ public final class DPaintApp {
     private static void start(Path deck) {
         ThemeManager.applyOrFallback(DTheme.FLAT_LIGHT, DTheme.METAL);
         try {
-            DApplet applet = DApplet.create(DPaintInfo.deck(deck));
+            AppletConfig config = DPaintInfo.deck(deck);
+            DApplet applet = DApplet.create(config);
+            OwnExport export = export(config);
             JFrame frame = applet.frame();
             frame.setIconImages(Stream.of(32, 64)
                     .flatMap(size -> DIcons.spectrum(DPaintInfo.PAINT_ICON, size, false).stream())
                     .map(url -> new ImageIcon(url).getImage()).toList());
             applet.setAbout(() -> Branding.showAbout(frame));
-            fillFileMenu(applet);
+            fillFileMenu(applet, export);
             fillHelpMenu(applet);
-            fillAdmin(applet);
+            fillAdmin(applet, export);
             // The screen takes what's dropped on it. This is for the rest of the window.
             frame.getRootPane().setTransferHandler(new FileDrop(files -> paint(applet, view -> view.openDropped(files))));
             // Closing the window ends the program.
@@ -107,8 +115,8 @@ public final class DPaintApp {
                 : each instanceof Container inside ? views(inside) : Stream.empty());
     }
 
-    /** New, Open, Save and Save As, which the toolbar has too, with the same keys. */
-    static void fillFileMenu(DApplet applet) {
+    /** New, Open, Save and Save As, which the toolbar has too, with the same keys, and the export. */
+    static void fillFileMenu(DApplet applet, OwnExport export) {
         int ctrl = PaintView.menuKey();
         applet.addFileCommand("New...", KeyStroke.getKeyStroke(KeyEvent.VK_N, ctrl), () -> paint(applet, PaintView::startNew));
         applet.addFileCommand("Open...", KeyStroke.getKeyStroke(KeyEvent.VK_O, ctrl), () -> paint(applet, PaintView::open));
@@ -116,6 +124,7 @@ public final class DPaintApp {
         applet.addFileCommand("Save", KeyStroke.getKeyStroke(KeyEvent.VK_S, ctrl), () -> paint(applet, PaintView::save));
         applet.addFileCommand("Save As...", KeyStroke.getKeyStroke(KeyEvent.VK_S, ctrl | InputEvent.SHIFT_DOWN_MASK),
                 () -> paint(applet, PaintView::saveAs));
+        applet.addFileCommand(export.title() + "…", null, () -> DOwnExportDialog.open(applet.frame(), export));
     }
 
     /** The help, with F1, above About DPaint. */
@@ -124,9 +133,16 @@ public final class DPaintApp {
     }
 
     /** The Outlook bar's Admin group. What it opens leaves the picture on screen. */
-    static void fillAdmin(DApplet applet) {
+    static void fillAdmin(DApplet applet, OwnExport export) {
         applet.addBarCommand(DPaintInfo.ADMIN, Help.TITLE, DPaintInfo.HELP_ICON, () -> HelpWindow.open(applet.frame()));
+        applet.addBarCommand(DPaintInfo.ADMIN, export.title(), DPaintInfo.EXPORT_ICON, () -> DOwnExportDialog.open(applet.frame(), export));
         applet.addBarCommand(DPaintInfo.ADMIN, DPaintInfo.ABOUT, DPaintInfo.ABOUT_ICON, () -> Branding.showAbout(applet.frame()));
+    }
+
+    /** Exports DPaint with the App Deck it's showing. */
+    static OwnExport export(AppletConfig deck) {
+        return OwnExport.onDesktop(DPaintInfo.PROGRAM, Toolkit.SWING, deck, DPluginHost.discover(),
+                OwnSite.find(DPaintInfo.PROGRAM, OwnSite.usualStarts(DPaintApp.class)));
     }
 
     private static void fillRecent(JMenu menu, PaintView view) {

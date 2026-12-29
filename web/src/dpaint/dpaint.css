@@ -190,3 +190,6 @@ button.paint-tool { font: inherit; color: inherit; cursor: pointer; }
 .paint-help-text table { width: 100%; margin-bottom: 10px; border-collapse: collapse; }
 .paint-help-text th, .paint-help-text td { padding: 4px 6px; text-align: left; vertical-align: top; border: 1px solid var(--border); overflow-wrap: break-word; }
 .paint-link { display: inline; padding: 0; font: inherit; color: var(--accent); text-align: left; text-decoration: underline; background: none; border: 0; cursor: pointer; }
+
+.paint-exports { display: grid; gap: 10px; max-width: 520px; margin-bottom: 10px; }
+.paint-exports label { display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: start; }

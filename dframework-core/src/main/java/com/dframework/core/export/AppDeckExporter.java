@@ -74,7 +74,9 @@ public final class AppDeckExporter {
      * @throws ExportException if it couldn't be made, saying why; nothing is left at the chosen place
      */
     public static Result export(ExportRequest request, Consumer<String> progress) throws ExportException {
-        Checked deck = check(request);
+        // A web version with its own page and server doesn't use the App Deck's file.
+        boolean ownWeb = request.program().isPresent() && request.kind() == ExportKind.WEB;
+        Checked deck = ownWeb ? null : check(request);
         if (Files.exists(request.zip()) && !request.replace()) {
             throw new ExportException("There's already a file called " + request.zip().getFileName() + ".");
         }
@@ -87,14 +89,15 @@ public final class AppDeckExporter {
         try {
             progress.accept(WORKING_IN + work);
             List<String> warnings = new ArrayList<>();
-            if (request.kind() == ExportKind.WEB) {
+            if (request.kind() == ExportKind.WEB && !ownWeb) {
                 warnings.addAll(madeFromFilesOnTheWeb(request, deck));
             }
             Path zip = work.resolve("export.zip");
             List<String> contents = switch (request.kind()) {
                 case DESKTOP -> Desktop.make(request, deck, work, zip, progress, warnings);
                 case NATIVE -> Native.make(request, deck, work, zip, progress, warnings);
-                case WEB -> Web.make(request, deck, work, zip, progress);
+                case WEB -> ownWeb ? OwnWeb.make(request, request.program().get(), work, zip, progress)
+                        : Web.make(request, deck, work, zip, progress);
             };
             progress.accept("Moving it to " + request.zip());
             Files.createDirectories(request.zip().toAbsolutePath().getParent());
@@ -161,13 +164,9 @@ public final class AppDeckExporter {
      * The Swing demo hasn't got JavaFX's jars, which are made for one system each.
      */
     public static Optional<String> cannotExport(Toolkit toolkit) {
-        try {
-            Class.forName(toolkit.runner(), false, AppDeckExporter.class.getClassLoader());
-            return Optional.empty();
-        } catch (ClassNotFoundException | LinkageError missing) {
-            return Optional.of("This program hasn't got DFramework for " + toolkit.label() + ", so it can't export for "
-                    + toolkit.label() + "." + (toolkit == Toolkit.JAVAFX ? " Export it from Master Studio for JavaFX." : ""));
-        }
+        return isHere(toolkit.runner()) ? Optional.empty() : Optional.of("This program hasn't got DFramework for "
+                + toolkit.label() + ", so it can't export for " + toolkit.label() + "."
+                + (toolkit == Toolkit.JAVAFX ? " Export it from Master Studio for JavaFX." : ""));
     }
 
     // ---- What the desktop kinds share
@@ -177,14 +176,32 @@ public final class AppDeckExporter {
     }
 
     static Chosen choose(ExportRequest request, Checked deck, Consumer<String> progress) throws ExportException {
-        RuntimeJars jars;
+        return choose(jarsHere(progress), request, deck, progress);
+    }
+
+    static RuntimeJars jarsHere(Consumer<String> progress) throws ExportException {
         try {
             progress.accept("Looking at the jars this program has…");
-            jars = RuntimeJars.ofThisProgram(DFramework.version());
+            return RuntimeJars.ofThisProgram(DFramework.version());
         } catch (IOException e) {
             throw new ExportException("This program's jars couldn't be read: " + e.getMessage(), e);
         }
-        return choose(jars, request, deck, progress);
+    }
+
+    /** What no export has: the demos, which the runner never opens, and a Gradle module's own tests. */
+    static List<RuntimeJars.Unit> leftOut(RuntimeJars jars) {
+        return jars.units().stream().filter(unit -> unit.isTests()
+                || unit.packages().stream().anyMatch(pkg -> DEMO_PACKAGES.stream().anyMatch(pkg::startsWith))).toList();
+    }
+
+    /** Whether this program has a class, without starting it. */
+    static boolean isHere(String type) {
+        try {
+            Class.forName(type, false, AppDeckExporter.class.getClassLoader());
+            return true;
+        } catch (ClassNotFoundException | LinkageError missing) {
+            return false;
+        }
     }
 
     static Chosen choose(RuntimeJars jars, ExportRequest request, Checked deck, Consumer<String> progress)
@@ -210,6 +227,10 @@ public final class AppDeckExporter {
 
         List<RuntimeJars.Unit> start = new ArrayList<>();
         start.add(base);
+        if (request.program().isPresent()) {
+            String main = request.main();
+            start.add(jars.withClass(main).orElseThrow(() -> new ExportException("This program hasn't got " + main + ".")));
+        }
         if (toolkit == Toolkit.SWING) {
             jars.holding(KUNSTSTOFF).ifPresent(start::add);
         }
@@ -229,12 +250,9 @@ public final class AppDeckExporter {
             start.add(assistant.orElseThrow(() -> new ExportException(
                     "This program hasn't got the assistant behind Explain (dframework-ai), so it can't be included.")));
         }
-        List<RuntimeJars.Unit> leaveOut = jars.units().stream()
-                .filter(unit -> unit.packages().stream().anyMatch(pkg -> DEMO_PACKAGES.stream().anyMatch(pkg::startsWith)))
-                .toList();
         progress.accept("Following what " + toolkit.label() + " and " + used.size()
                 + (used.size() == 1 ? " Cartridge use…" : " Cartridges use…"));
-        return new Chosen(jars.needs(start, leaveOut), used, assistant);
+        return new Chosen(jars.needs(start, leftOut(jars)), used, assistant);
     }
 
     /** JavaFX's jars are made for one system: linux, linux-aarch64, win, mac or mac-aarch64, from their names. */
@@ -305,15 +323,15 @@ public final class AppDeckExporter {
     }
 
     /** Lines for CONTENTS.txt: the App Deck, its Cartridges, and every jar, with its size. */
-    static List<String> contents(Checked deck, Chosen chosen, Toolkit toolkit, Path lib, String madeFor) throws IOException {
-        return contents(deck, chosen, toolkit, lib, madeFor, Map.of());
+    static List<String> contents(String id, Checked deck, Chosen chosen, Toolkit toolkit, Path lib, String madeFor) throws IOException {
+        return contents(id, deck, chosen, toolkit, lib, madeFor, Map.of());
     }
 
     /** The same, saying which file each Cartridge in {@code madeFrom} is made from. */
-    static List<String> contents(Checked deck, Chosen chosen, Toolkit toolkit, Path lib, String madeFor,
+    static List<String> contents(String id, Checked deck, Chosen chosen, Toolkit toolkit, Path lib, String madeFor,
             Map<String, String> madeFrom) throws IOException {
         List<String> lines = new ArrayList<>();
-        lines.add("App Deck: " + deck.config().name() + " (applets/" + deck.config().id() + ".json)");
+        lines.add("App Deck: " + deck.config().name() + " (applets/" + id + ".json)");
         lines.add("Toolkit: " + toolkit.label() + ", for " + madeFor);
         lines.add("Made with DFramework " + DFramework.version() + " on " + LocalDate.now() + ".");
         lines.add("");
@@ -325,7 +343,15 @@ public final class AppDeckExporter {
         lines.add("Assistant behind Explain: " + chosen.assistant().map(unit -> "included, in " + unit.name()
                 + " (it answers if ANTHROPIC_API_KEY is set)").orElse("not included"));
         lines.add("");
-        lines.add("Jars in lib/:");
+        lines.addAll(jarLines(lib));
+        lines.add("");
+        lines.add("Java modules it uses: " + String.join(", ", chosen.needs().jdkModules()));
+        return lines;
+    }
+
+    /** Every jar, with its size. */
+    static List<String> jarLines(Path lib) throws IOException {
+        List<String> lines = new ArrayList<>(List.of("Jars in lib/:"));
         List<Path> jars;
         try (Stream<Path> files = Files.list(lib)) {
             jars = files.filter(file -> file.getFileName().toString().endsWith(".jar"))
@@ -334,8 +360,6 @@ public final class AppDeckExporter {
         for (Path jar : jars) {
             lines.add(String.format(Locale.ROOT, "  %-48s %,10d bytes", jar.getFileName(), Files.size(jar)));
         }
-        lines.add("");
-        lines.add("Java modules it uses: " + String.join(", ", chosen.needs().jdkModules()));
         return lines;
     }
 

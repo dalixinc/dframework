@@ -3,7 +3,9 @@ package com.dframework.dpaint.web;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.dframework.core.export.OwnSite;
 import com.dframework.core.json.Json;
+import com.dframework.dpaint.DPaintInfo;
 import com.dframework.dpaint.Layer;
 import com.dframework.dpaint.Picture;
 import com.dframework.dpaint.PictureFile;
@@ -392,7 +394,8 @@ class DPaintWebTest {
         assertThat(DPaintWeb.Options.parse()).isEqualTo(new DPaintWeb.Options(8500, false, Optional.empty(), false));
         assertThat(DPaintWeb.Options.parse("--open", "--port", "9000").port()).isEqualTo(9000);
         assertThatThrownBy(() -> DPaintWeb.Options.parse("--colour")).hasMessageContaining("--colour");
-        assertThat(DPaintWeb.findSite(List.of(folder))).contains(folder.resolve("site"));
-        assertThat(DPaintWeb.findSite(List.of(folder.resolve("nowhere/very/deep")))).isEmpty();
+        assertThat(DPaintWeb.Options.parse("--open", "--no-open").open()).isFalse();
+        assertThat(OwnSite.find(DPaintInfo.PROGRAM, List.of(folder)).web()).contains(folder.resolve("site"));
+        assertThat(OwnSite.find(DPaintInfo.PROGRAM, List.of(folder.resolve("nowhere/very/deep"))).web()).isEmpty();
     }
 }

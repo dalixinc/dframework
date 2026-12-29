@@ -48,12 +48,13 @@ final class Native {
         }
         AppDeckExporter.Chosen chosen = AppDeckExporter.choose(request, deck, progress);
         Toolkit toolkit = request.toolkit();
-        String id = deck.config().id();
-        String appName = appName(deck.config().name(), id);
+        String id = request.id(deck);
+        String appName = appName(request.name(deck), id);
+        String main = request.main();
 
         Path lib = Files.createDirectories(work.resolve("input").resolve("lib"));
         Path runnerJar = null;
-        String runnerPackage = toolkit.runner().substring(0, toolkit.runner().lastIndexOf('.'));
+        String runnerPackage = main.substring(0, main.lastIndexOf('.'));
         for (RuntimeJars.Unit unit : chosen.needs().units()) {
             progress.accept((unit.isFolder() ? "Making " : "Adding ") + unit.name());
             Path jar = RuntimeJars.writeJar(unit, lib);
@@ -62,10 +63,10 @@ final class Native {
             }
         }
         if (runnerJar == null) {
-            throw new ExportException("The runner, " + toolkit.runner() + ", isn't in any of the jars.");
+            throw new ExportException("What starts it, " + main + ", isn't in any of the jars.");
         }
-        // The App Deck's file goes in through --input, beside the jars for Swing, on its own for JavaFX.
-        Path deckFolder = toolkit == Toolkit.SWING ? lib : Files.createDirectories(work.resolve("input").resolve("deck"));
+        // The App Deck's file goes in through --input, beside the jars on the class path, on its own for the module path.
+        Path deckFolder = !request.onModulePath() ? lib : Files.createDirectories(work.resolve("input").resolve("deck"));
         AppDeckExporter.write(deckFolder.resolve(id + ".json"), deck.json());
         Map<String, String> madeFrom = AppDeckExporter.copySources(request, deck, deckFolder, progress);
 
@@ -80,21 +81,26 @@ final class Native {
         List<String> jpackage = new ArrayList<>(List.of(NativeTools.tool("jpackage").toString(),
                 "--type", "app-image", "--name", appName, "--dest", folder.toString(), "--runtime-image", runtime.toString(),
                 "--app-version", appVersion(), "--vendor", "DFramework",
-                "--description", "The App Deck " + deck.config().name() + ", made with DFramework " + DFramework.version(),
+                "--description", (request.program().isPresent() ? "" : "The App Deck ") + request.name(deck) + ", made with DFramework " + DFramework.version(),
                 "--input", deckFolder.toString()));
-        if (toolkit == Toolkit.SWING) {
-            jpackage.addAll(List.of("--main-jar", runnerJar.getFileName().toString(), "--main-class", toolkit.runner()));
+        if (!request.onModulePath()) {
+            jpackage.addAll(List.of("--main-jar", runnerJar.getFileName().toString(), "--main-class", main));
         } else {
             jpackage.addAll(List.of("--module-path", lib.toString(), "--module", toolkit.runnerModule() + "/" + toolkit.runner(),
                     "--java-options", "--add-modules=ALL-MODULE-PATH"));
         }
         jpackage.addAll(List.of("--java-options", "-D" + AppDeckFile.PROPERTY + "=$APPDIR/" + id + ".json"));
+        if (request.program().isPresent()) {
+            jpackage.addAll(List.of("--icon", AppIcon.write(request.program().get().iconId(),
+                    NativeTools.systemName().split("-", 2)[0], work).toString()));
+        }
         progress.accept("Making the app image with jpackage…");
         run(jpackage, work, progress);
 
         String madeFor = NativeTools.systemLabel();
-        AppDeckExporter.write(folder.resolve("README.txt"), readme(deck.config().name(), appName, madeFor));
-        List<String> contents = new ArrayList<>(AppDeckExporter.contents(deck, chosen, toolkit, lib, madeFor + ", with its own Java", madeFrom));
+        AppDeckExporter.write(folder.resolve("README.txt"), request.program()
+                .map(program -> OwnReadme.included(program, appName, madeFor)).orElseGet(() -> readme(deck.config().name(), appName, madeFor)));
+        List<String> contents = new ArrayList<>(AppDeckExporter.contents(id, deck, chosen, toolkit, lib, madeFor + ", with its own Java", madeFrom));
         contents.add("Java modules in its own Java: " + String.join(", ", modules));
         AppDeckExporter.write(folder.resolve("CONTENTS.txt"), String.join("\n", contents) + "\n");
         warnings.add("It's for " + madeFor + " only: jpackage makes an app for the system it runs on.");

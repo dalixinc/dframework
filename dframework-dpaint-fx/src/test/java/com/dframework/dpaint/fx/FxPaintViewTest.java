@@ -74,6 +74,14 @@ class FxPaintViewTest {
     private FxPaintView view;
     private Scene scene;
 
+    private static com.dframework.core.export.OwnExport export() {
+        try {
+            return DPaintFxApp.export(DPaintInfo.deck(null));
+        } catch (AppletException e) {
+            throw new AssertionError(e);
+        }
+    }
+
     /** What a person would answer. */
     private static final class Answers implements Dialogs {
         Path file;
@@ -859,7 +867,7 @@ class FxPaintViewTest {
             scene.setRoot(new javafx.scene.layout.Pane());   // so that the App Deck can have the screen
             FxApplet applet = paintingDeck(settings);
             DPaintFxApp.fillHelpMenu(applet);
-            DPaintFxApp.fillAdmin(applet);
+            DPaintFxApp.fillAdmin(applet, export());
             applet.stage().show();
             List<MenuItem> menu = ((MenuBar) applet.stage().getScene().getRoot().lookup(".menu-bar")).getMenus().get(2).getItems();
             assertThat(menu).extracting(MenuItem::getText).containsExactly("DPaint Help", "About DPaint");
@@ -870,7 +878,7 @@ class FxPaintViewTest {
             assertThat(help[0].topics.isVisible()).isTrue();
             assertThat(applet.bar().getGroups()).extracting(DOutlookBar.Group::getTitle).containsExactly("DPaint", "Admin");
             List<DOutlookBar.Item> admin = applet.bar().getGroups().get(1).getItems();
-            assertThat(admin).extracting(DOutlookBar.Item::getText).containsExactly("DPaint Help", "About DPaint");
+            assertThat(admin).extracting(DOutlookBar.Item::getText).containsExactly("DPaint Help", "Export DPaint", "About DPaint");
             assertThat(admin).allSatisfy(item -> assertThat(item.getIcon()).isNotNull());
             help[0].hide();
             applet.bar().setSelectedItem(admin.get(0));
@@ -903,7 +911,7 @@ class FxPaintViewTest {
         onFx(() -> {
             scene.setRoot(new javafx.scene.layout.Pane());   // so that the App Deck can have the screen
             FxApplet applet = paintingDeck(settings);
-            DPaintFxApp.fillFileMenu(applet);
+            DPaintFxApp.fillFileMenu(applet, export());
             applet.stage().getScene().getRoot().lookupAll("*").stream().filter(FxPluginPane.class::isInstance)
                     .map(FxPluginPane.class::cast).toList().forEach(FxPluginPane::start);
             List<MenuItem> file = ((MenuBar) applet.stage().getScene().getRoot().lookup(".menu-bar")).getMenus().get(0).getItems();
