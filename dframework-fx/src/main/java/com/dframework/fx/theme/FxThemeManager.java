@@ -28,6 +28,11 @@ public final class FxThemeManager {
         if (!Platform.isFxApplicationThread()) {
             throw new IllegalStateException("Apply themes on the JavaFX application thread");
         }
+        // JavaFX looks for a theme with this thread's class loader, and on a Mac the thread can be without one.
+        Thread thread = Thread.currentThread();
+        if (thread.getContextClassLoader() == null) {
+            thread.setContextClassLoader(FxThemeManager.class.getClassLoader());
+        }
         Application.setUserAgentStylesheet(theme.stylesheet());
         current = theme;
         LISTENERS.forEach(listener -> listener.accept(theme));

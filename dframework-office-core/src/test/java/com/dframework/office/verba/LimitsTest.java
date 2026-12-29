@@ -50,6 +50,14 @@ class LimitsTest {
     }
 
     @Test
+    void aPictureThatsThereManyTimesIsInTheMemoryOnce() throws IOException {
+        Path file = folder.resolve("logos.rtf");
+        DocFile.save(with(picture(1), 3), file, TextForm.USUAL);
+        List<PictureData> read = DocFile.open(file).doc().paragraphs().stream().map(each -> ((Run.Picture) each.runs().get(0)).data()).toList();
+        assertThat(read).hasSize(3).allSatisfy(each -> assertThat(each).isSameAs(read.get(0)));
+    }
+
+    @Test
     void tooManyArentSavedAndTheOldFileStays() throws IOException {
         Path file = Files.writeString(folder.resolve("photos.rtf"), "{\\rtf1 as it was}");
         Doc doc = with(picture(24), 6);   // 290 MB

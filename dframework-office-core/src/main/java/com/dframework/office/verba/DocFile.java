@@ -82,6 +82,8 @@ public final class DocFile {
         try (InputStream in = Files.newInputStream(file)) {
             // Never more than the most, even if it's growing.
             return read(in.readNBytes(MOST_BYTES + 1), file.getFileName().toString());
+        } catch (OutOfMemoryError e) {   // what was read is let go of, so the open work can go on
+            throw new DocException("There isn't enough memory to open " + file.getFileName() + ".");
         }
     }
 

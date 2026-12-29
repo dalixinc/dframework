@@ -580,7 +580,7 @@ third-party dependencies, so the Kunststoff problem doesn't arise there.
   DScribbler and DVisualiser, and sets of equations in files, 4.4.43 DPaint's
   copying, pasting, turning, colour picker, dropped files and recent files, 4.4.44 making
   animated GIFs in DPaint, 4.4.45 its arrows, rounded shapes, soft brush, spray, gradients, wand
-  and lasso, 4.4.46 its pixelate, sepia, shadows and outlined text, 4.4.47 its online help, and 4.4.48 its Admin group and export. 4.4.49 is the online help in Tracker Three, DScribbler and DVisualiser, 4.4.50 the export inside them, 4.4.51 a fix to a test that failed on Windows, 4.4.52 the optional login, 4.4.53 hosted mode and its container, 4.4.54 the engine of Office's DVerba, 4.4.55 Tracker Three's first start on Windows, and 4.4.56 Office and DVerba in Swing and JavaFX. (Some were set together: 4.4.30 with 4.4.31,
+  and lasso, 4.4.46 its pixelate, sepia, shadows and outlined text, 4.4.47 its online help, and 4.4.48 its Admin group and export. 4.4.49 is the online help in Tracker Three, DScribbler and DVisualiser, 4.4.50 the export inside them, 4.4.51 a fix to a test that failed on Windows, 4.4.52 the optional login, 4.4.53 hosted mode and its container, 4.4.54 the engine of Office's DVerba, 4.4.55 Tracker Three's first start on Windows, 4.4.56 Office and DVerba in Swing and JavaFX, and 4.4.57 fixes for two tests that failed on a Mac. (Some were set together: 4.4.30 with 4.4.31,
   4.4.32 with 4.4.33, 4.4.35 and 4.4.36 with 4.4.37, 4.4.38 with 4.4.39, and 4.4.42 with 4.4.43. So
   no build says 4.4.30, 4.4.32, 4.4.35, 4.4.36, 4.4.38 or 4.4.42.)
   `-SNAPSHOT` isn't used while the library is only built from source.
@@ -4852,6 +4852,7 @@ LibreOffice 26.8 shows it all as it should. Microsoft Word hasn't been tried.
 - The most is 256 MB for a file, 10 million characters, 200,000 paragraphs, 25 MB and 50 million pixels
   for a picture, and 2,000 groups inside one another. A picture's size is read before it's drawn.
 - A file that starts with `%PDF-` is refused, whatever it's called, so a PDF is never opened as text and saved over.
+- A large picture is read once into the memory, and one that's there many times is kept once. If the memory still runs out, the file is refused and the open work goes on.
 - An embedded object's data is skipped unread. Only its picture is kept.
 - `CharFormat.allowed` is the only way in for a link: `http`, `https` and `mailto`, and nothing else. Nothing is ever fetched.
 - **What's saved can be opened.** `DocFile.save` stops as soon as a file would be larger than the most, before the old one is
@@ -4870,7 +4871,7 @@ its canvas on a thread of its own, which with no graphics card takes about 20 ms
 
 ## 7. Testing strategy
 
-**2083 tests**, all run by `./gradlew build`, at home and on GitHub.
+**2085 tests**, all run by `./gradlew build`, at home and on GitHub.
 DFramework Web has 349 more of its own, run by `npm test` in `web/` with
 Vitest and jsdom.
 
