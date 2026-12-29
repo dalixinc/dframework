@@ -13,6 +13,7 @@ import com.dframework.office.OfficeInfo;
 import com.dframework.office.verba.Clipped;
 import com.dframework.office.verba.Commands;
 import com.dframework.office.verba.Counts;
+import com.dframework.office.verba.Desk;
 import com.dframework.office.verba.Doc;
 import com.dframework.office.verba.DocException;
 import com.dframework.office.verba.DocFile;
@@ -316,7 +317,6 @@ final class VerbaApi implements HttpHandler {
                     }
                     face = faces.get(n);
                 }
-                exchange.getResponseHeaders().set("Cache-Control", "private, max-age=3600");
                 try (InputStream in = face.stream()) {
                     bytes(exchange, 200, "font/ttf", in.readAllBytes());
                 }
@@ -552,10 +552,44 @@ final class VerbaApi implements HttpHandler {
         info.put("spacings", Commands.SPACINGS);
         info.put("colours", Commands.COLOURS);
         info.put("highlights", Commands.HIGHLIGHTS);
+        Commands commands = new Commands(new Desk(null, null), new NoScreen());   // only for what they're called and look like
+        info.put("effects", commands.effects.stream().map(VerbaApi::command).toList());
+        info.put("aligns", commands.aligns.stream().map(VerbaApi::command).toList());
+        info.put("lists", commands.lists.stream().map(VerbaApi::command).toList());
         info.put("glyphs", Map.of("colour", Commands.COLOUR, "highlight", Commands.HIGHLIGHT, "spacing", Commands.SPACING));
         info.put("styles", Arrays.stream(Style.values()).map(style -> Map.of("id", style.name(), "label", style.label())).toList());
         info.put("papers", Arrays.stream(PageSetup.Paper.values()).map(paper -> Map.of("id", paper.name(), "label", paper.label())).toList());
         return info;
+    }
+
+    private static Map<String, Object> command(Commands.Command command) {
+        return Map.of("label", command.words(), "keys", command.keys(), "glyph", command.glyph());
+    }
+
+    private static final class NoScreen implements Commands.Screen {
+        @Override
+        public void cut() { }
+
+        @Override
+        public void copy() { }
+
+        @Override
+        public void paste() { }
+
+        @Override
+        public void pastePlain() { }
+
+        @Override
+        public void find() { }
+
+        @Override
+        public void findNext(boolean forward) { }
+
+        @Override
+        public void print() { }
+
+        @Override
+        public void zoom(int step) { }
     }
 
     /** The document as the browser shows it, with the pages that show and that it hasn't drawn already. */
