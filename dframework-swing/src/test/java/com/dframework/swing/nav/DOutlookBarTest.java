@@ -56,6 +56,22 @@ class DOutlookBarTest {
     }
 
     @Test
+    void aCommandRunsAndLeavesTheSelectedItemAsItIs() {
+        List<Object> changes = new ArrayList<>();
+        DOutlookBar.Item about = admin.addCommand("About", null, e -> selected.add("about"));
+        bar.setSelectedItem(logCall);
+        bar.addPropertyChangeListener(DOutlookBar.SELECTED_ITEM_PROPERTY, e -> changes.add(e.getNewValue()));
+
+        bar.setSelectedItem(about);   // as the command palette does
+
+        assertThat(selected).containsExactly("log", "about");
+        assertThat(bar.getSelectedItem()).contains(logCall);
+        assertThat(bar.getSelectedGroup()).contains(logging);
+        assertThat(changes).isEmpty();
+        assertThat(admin.getItems()).containsExactly(about);
+    }
+
+    @Test
     void selectingAnItemOpensItsGroupAndRunsItsAction() {
         List<Object> changes = new ArrayList<>();
         bar.addPropertyChangeListener(DOutlookBar.SELECTED_ITEM_PROPERTY, e -> changes.add(e.getNewValue()));

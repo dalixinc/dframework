@@ -5140,7 +5140,8 @@ bottom has the picture's name, whether it's saved, and its size.
 
 ### Help in DPaint
 
-Press <kbd>F1</kbd> or **Help**, or choose **Help › DPaint Help** in Swing and JavaFX. It says in a few lines what
+Press <kbd>F1</kbd> or **Help**, choose **DPaint Help** in the Outlook bar's **Admin** group, or choose
+**Help › DPaint Help** in Swing and JavaFX. It says in a few lines what
 each tool does and how to use it, and the rest of DPaint too. **More in the User Guide**, under each topic, goes to the
 same subject in this chapter, which comes with DPaint. It all works without the internet, and you can go on painting
 while it's open. <kbd>Esc</kbd> closes it.

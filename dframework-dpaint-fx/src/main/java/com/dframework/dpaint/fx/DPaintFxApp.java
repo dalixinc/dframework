@@ -63,6 +63,7 @@ public final class DPaintFxApp extends Application {
         applet.setAbout(() -> FxBranding.showAbout(stage));
         fillFileMenu(applet);
         fillHelpMenu(applet);
+        fillAdmin(applet);
         stage.setAlwaysOnTop(true);   // Windows can open a program started from another one behind it
         PauseTransition front = new PauseTransition(FRONT);
         front.setOnFinished(e -> stage.setAlwaysOnTop(false));
@@ -92,6 +93,12 @@ public final class DPaintFxApp extends Application {
     /** The help, with F1, above About DPaint. */
     static void fillHelpMenu(FxApplet applet) {
         applet.addHelpCommand(Help.TITLE, KeyCombination.valueOf("F1"), () -> FxHelpWindow.open(applet.stage()));
+    }
+
+    /** The Outlook bar's Admin group. What it opens leaves the picture on screen. */
+    static void fillAdmin(FxApplet applet) {
+        applet.addBarCommand(DPaintInfo.ADMIN, Help.TITLE, DPaintInfo.HELP_ICON, () -> FxHelpWindow.open(applet.stage()));
+        applet.addBarCommand(DPaintInfo.ADMIN, DPaintInfo.ABOUT, DPaintInfo.ABOUT_ICON, () -> FxBranding.showAbout(applet.stage()));
     }
 
     private static void fillRecent(Menu menu, FxPaintView view) {

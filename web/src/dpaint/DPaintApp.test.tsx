@@ -1,6 +1,6 @@
 // DPaint's screen, with a stand-in for its server that says what it was asked.
 
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PaintError, read, type Area, type Info, type PaintApi, type Shown, type State } from './api';
 import { DPaintApp } from './DPaintApp';
@@ -525,6 +525,17 @@ describe('DPaint', () => {
     fireEvent.click(await screen.findByRole('button', { name: "Don't Save" }));
     expect(await screen.findByText(/only cat.png was opened/)).toBeTruthy();
     expect(await screen.findByText(/^cat.png: 40/)).toBeTruthy();
+  });
+
+  it('has an Admin group that opens the help and About over the picture', async () => {
+    await open();
+    fireEvent.click(screen.getByRole('button', { name: 'Admin' }));
+    const admin = within(screen.getByRole('group', { name: 'Admin' }));
+    fireEvent.click(admin.getByRole('button', { name: 'DPaint Help' }));
+    fireEvent.keyDown(await screen.findByRole('dialog', { name: 'DPaint Help' }), { key: 'Escape' });
+    fireEvent.click(admin.getByRole('button', { name: 'About DPaint' }));
+    expect(screen.getByRole('dialog', { name: 'About DPaint' })).toBeTruthy();
+    expect(screen.getByText(/^Untitled/)).toBeTruthy();
   });
 
   it('opens the help with F1 or its button, goes on to the User Guide, and leaves the picture to paint on', async () => {

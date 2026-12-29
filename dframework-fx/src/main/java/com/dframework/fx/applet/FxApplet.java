@@ -292,6 +292,26 @@ public final class FxApplet {
     }
 
     /**
+     * Adds something to do to the Outlook bar, below the App Deck's own groups, in the order they're added. The screen that's
+     * open stays open. For an App Deck that runs as its own application, such as its help in an <b>Admin</b> group.
+     *
+     * @param group  the group's title. It's added if there isn't one
+     * @param iconId one of {@link DIcons}' ids
+     */
+    public FxApplet addBarCommand(String group, String text, String iconId, Runnable run) {
+        DOutlookBar.Item item = bar.getGroups().stream().filter(each -> each.getTitle().equals(group)).findFirst()
+                .orElseGet(() -> bar.addGroup(group)).addCommand(text, null, run);
+        Runnable icons = () -> {
+            int size = DIcons.barIconSize(DIcons.iconSet());
+            item.setIcon(FxIcons.large(iconId, size).or(() -> FxIcons.spectrum(iconId, size)).orElse(null));
+            item.setPaletteIcon(FxIcons.spectrum(iconId, 16).orElse(null));
+        };
+        icons.run();
+        FxIcons.onChange(icons);
+        return this;
+    }
+
+    /**
      * Shows this in place of the usual About box, for an App Deck that runs as its own application and has its own.
      * Help › About and the right-click menu both open it.
      */

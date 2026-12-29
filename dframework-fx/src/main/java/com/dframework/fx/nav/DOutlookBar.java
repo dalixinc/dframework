@@ -146,12 +146,16 @@ public class DOutlookBar extends BorderPane {
 
     /**
      * Selects {@code item} as if the user had clicked it: its group is opened
-     * and its action runs.
+     * and its action runs. A {@linkplain Group#addCommand command} only runs.
      */
     public void setSelectedItem(Item item) {
         requireOwn(item.group());
         if (!item.visible) {
             throw new IllegalArgumentException(item.text + " is hidden");
+        }
+        if (item.command) {
+            item.action.run();
+            return;
         }
         if (getSelectedGroup() != item.group()) {
             setSelectedGroup(item.group());
@@ -321,8 +325,20 @@ public class DOutlookBar extends BorderPane {
          * @param action what selecting the item does
          */
         public Item addItem(String text, Image icon, Runnable action) {
+            return add(text, icon, action, false);
+        }
+
+        /**
+         * Adds something to do rather than a screen to show, such as opening a window. Choosing it runs {@code action},
+         * and the item that was selected stays selected, with its screen.
+         */
+        public Item addCommand(String text, Image icon, Runnable action) {
+            return add(text, icon, action, true);
+        }
+
+        private Item add(String text, Image icon, Runnable action, boolean command) {
             Item item = new Item(this, Objects.requireNonNull(text, "text"), icon,
-                    Objects.requireNonNull(action, "action"));
+                    Objects.requireNonNull(action, "action"), command);
             items.add(item);
             list.getChildren().add(item.node);
             item.restyle();
@@ -344,20 +360,23 @@ public class DOutlookBar extends BorderPane {
         private Image paletteIcon;
         private boolean visible = true;
         private final Runnable action;
+        /** Whether it's something to do, rather than a screen. */
+        private final boolean command;
         private final VBox node = new VBox(4);
         private final ImageView view = new ImageView();
         private final Label caption;
 
-        private Item(Group group, String text, Image icon, Runnable action) {
+        private Item(Group group, String text, Image icon, Runnable action, boolean command) {
             this.group = group;
             this.text = text;
             this.icon = icon;
             this.action = action;
+            this.command = command;
             node.getStyleClass().add("d-outlook-item");
             node.setAlignment(Pos.TOP_CENTER);
             node.setMaxWidth(Double.MAX_VALUE);
             node.setFocusTraversable(true);
-            node.setAccessibleRole(AccessibleRole.TOGGLE_BUTTON);
+            node.setAccessibleRole(command ? AccessibleRole.BUTTON : AccessibleRole.TOGGLE_BUTTON);
             node.setAccessibleText(text.replace('\n', ' '));
             view.setPreserveRatio(true);
             view.setSmooth(true);

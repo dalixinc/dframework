@@ -31,6 +31,15 @@ public final class DPaintInfo {
     /** The Paint Cartridge's icon. */
     public static final String PAINT_ICON = "theme";
 
+    /** The Outlook bar's group for what's about DPaint itself. */
+    public static final String ADMIN = "Admin";
+    /** The Admin group's and the Help menu's About. */
+    public static final String ABOUT = "About " + NAME;
+    /** The icon for its help. */
+    public static final String HELP_ICON = "help";
+    /** The icon for About. */
+    public static final String ABOUT_ICON = "about";
+
     private DPaintInfo() {
     }
 

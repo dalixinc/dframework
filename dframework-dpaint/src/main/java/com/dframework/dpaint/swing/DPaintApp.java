@@ -58,6 +58,7 @@ public final class DPaintApp {
             applet.setAbout(() -> Branding.showAbout(frame));
             fillFileMenu(applet);
             fillHelpMenu(applet);
+            fillAdmin(applet);
             // The screen takes what's dropped on it. This is for the rest of the window.
             frame.getRootPane().setTransferHandler(new FileDrop(files -> paint(applet, view -> view.openDropped(files))));
             // Closing the window ends the program.
@@ -120,6 +121,12 @@ public final class DPaintApp {
     /** The help, with F1, above About DPaint. */
     static void fillHelpMenu(DApplet applet) {
         applet.addHelpCommand(Help.TITLE, KeyStroke.getKeyStroke(KeyEvent.VK_F1, 0), () -> HelpWindow.open(applet.frame()));
+    }
+
+    /** The Outlook bar's Admin group. What it opens leaves the picture on screen. */
+    static void fillAdmin(DApplet applet) {
+        applet.addBarCommand(DPaintInfo.ADMIN, Help.TITLE, DPaintInfo.HELP_ICON, () -> HelpWindow.open(applet.frame()));
+        applet.addBarCommand(DPaintInfo.ADMIN, DPaintInfo.ABOUT, DPaintInfo.ABOUT_ICON, () -> Branding.showAbout(applet.frame()));
     }
 
     private static void fillRecent(JMenu menu, PaintView view) {
