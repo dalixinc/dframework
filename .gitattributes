@@ -7,3 +7,4 @@ gradlew.bat text eol=crlf
 *.ico binary
 *.jar binary
 *.zip binary
+*.rtf -text

@@ -294,6 +294,7 @@ graph LR
     dpcore["dframework-dpaint-core<br/><i>DPaint's engine</i>"] --> core
     dp["dframework-dpaint<br/><i>DPaint for Swing, its own app</i>"] --> dpcore
     dpcore --> kbcore
+    offcore["dframework-office-core<br/><i>Office's engine: DVerba's documents</i>"] --> core
     dp --> kb
     dp --> swing
     dp -. runtime .-> kunst
@@ -387,6 +388,7 @@ graph LR
 | `dframework-dpaint` | DPaint for Swing (`com.dframework.dpaint.swing`, on the class path): `PaintCartridge`, `PaintView`, and `DPaintApp`, which starts it |
 | `dframework-dpaint-fx` | DPaint for JavaFX (`com.dframework.dpaint.fx`, on the class path): the same, started by `DPaintFx` |
 | `dframework-dpaint-web` | DPaint for the web (`com.dframework.dpaint.web`, on the class path): `DPaintWeb`, a server for this computer only, and `PaintApi`, which answers `/dpaint-api/`. Its browser side is `web/src/dpaint/` |
+| `dframework-office-core` | Office's engine, a JPMS module (`com.dframework.office`) with no Swing, JavaFX or browser code, requiring PDFBox (automatic modules). Its package `com.dframework.office.verba` is DVerba's: `Doc` (a document, which never changes), `Draft` (one that's being written, with undo), `Finder`, `Counts`, `DocFile` (opening and saving), `RtfReader`, `RtfWriter`, `TextForm` and `PdfFile`. See [§6.49](#649-office-dframework-office-core) |
 | `dframework-tracker-core` | Tracker Three's engine, a JPMS module (`com.dframework.tracker`) with no user interface, requiring `com.dframework.core`, `java.sql`, `java.prefs` and JasperReports (an automatic module) transitively: the screens as toolkit-neutral pages, the access flags and templates, the store and its SQLite connector, the sample data, password hashes, settings in Java Preferences, the App Deck file, and seven report designs compiled at build time |
 | `dframework-tracker` | Tracker Three for Swing (`com.dframework.tracker.swing`, on the class path): one renderer for every page, 19 Cartridges, JasperReports' viewer for reports, and `TrackerThreeApp`, the application |
 | `dframework-tracker-fx` | Tracker Three for JavaFX (`com.dframework.tracker.fx`, on the class path): the same, with the reports' pages drawn as pictures, and `TrackerThreeFx`, which starts the application |
@@ -571,7 +573,7 @@ third-party dependencies, so the Kunststoff problem doesn't arise there.
   DScribbler and DVisualiser, and sets of equations in files, 4.4.43 DPaint's
   copying, pasting, turning, colour picker, dropped files and recent files, 4.4.44 making
   animated GIFs in DPaint, 4.4.45 its arrows, rounded shapes, soft brush, spray, gradients, wand
-  and lasso, 4.4.46 its pixelate, sepia, shadows and outlined text, 4.4.47 its online help, and 4.4.48 its Admin group and export. 4.4.49 is the online help in Tracker Three, DScribbler and DVisualiser, 4.4.50 the export inside them, 4.4.51 a fix to a test that failed on Windows, 4.4.52 the optional login, and 4.4.53 hosted mode and its container. (Some were set together: 4.4.30 with 4.4.31,
+  and lasso, 4.4.46 its pixelate, sepia, shadows and outlined text, 4.4.47 its online help, and 4.4.48 its Admin group and export. 4.4.49 is the online help in Tracker Three, DScribbler and DVisualiser, 4.4.50 the export inside them, 4.4.51 a fix to a test that failed on Windows, 4.4.52 the optional login, 4.4.53 hosted mode and its container, and 4.4.54 the engine of Office's DVerba. (Some were set together: 4.4.30 with 4.4.31,
   4.4.32 with 4.4.33, 4.4.35 and 4.4.36 with 4.4.37, 4.4.38 with 4.4.39, and 4.4.42 with 4.4.43. So
   no build says 4.4.30, 4.4.32, 4.4.35, 4.4.36, 4.4.38 or 4.4.42.)
   `-SNAPSHOT` isn't used while the library is only built from source.
@@ -4766,11 +4768,75 @@ stroke comes out the same in all three versions.
   `localhost`, and every `POST` needs the header `X-DPaint`, which another site's page
   can't send.
 
+### 6.49 Office (`dframework-office-core`)
+
+Office will be an App Deck with a Cartridge for each program: **DVerba**, the word processor, and
+later **DNumeri**, the spreadsheet. In the code they're `verba` and `numeri`. So far there's only
+DVerba's engine. It has no screens, no `-web` or `-fx` module beside it, and so isn't an App Deck
+yet: nothing on [the standard's list](#the-standard-for-a-new-app-deck) applies until its first screen.
+
+**The document.** A `Doc` is a page size and margins, how each style looks, and a list of `Paragraph`s.
+
+- A `Paragraph` has a `Style` (normal text, or heading 1 to 3), a `ParaFormat` (alignment, line
+  spacing, indents, space above and below, its place in a list, whether it starts a page), and
+  `Run`s. A `Run` is some text that's all formatted alike, or a picture.
+- A `CharFormat` says only how text **differs from its style**; null means as the style has it.
+  `Styles.look` puts the two together, which is what a screen or a PDF draws. This is how Word
+  documents are made too, for when they come.
+- Runs that are formatted alike become one, so two documents that look the same are `equals`.
+- **A place is a number**, as in `Doc.text()`: one for each `char`, one for a picture, and one for
+  the end of each paragraph but the last.
+- It never changes. `replace`, `format`, `setOut`, `styled`, `listed` and `indented` each make
+  another, which shares every paragraph that's the same. So undo keeps whole documents, and costs little.
+
+`Draft` is a document that's being written: what's selected, undo and redo, and whether it's saved.
+A word that's typed a letter at a time is undone at once. Undo goes back a thousand steps, or as many as fit
+in 256 MB, or in an eighth of Java's memory if that's less. When it's full the oldest steps go. The document and
+the newest change never do. A screen shows a `Draft`'s document, and
+sends it each change. `Finder` looks for words, never a pattern, and `Counts` counts them.
+
+**Rich text** is our own reader and writer. Java's `RTFEditorKit` was tried first: it lost pictures,
+lists, links and highlights. `RtfWriter` writes everything that isn't ASCII as Unicode numbers.
+Pictures are PNG and JPEG as they were in their own files; a GIF or BMP becomes a PNG.
+`RtfReader` reads other programs' files as well as ours: code pages, style sheets, both kinds of list,
+fields and Word's doubled pictures. What it can't keep, such as tables, headers or footnotes, is in
+`Opened.lost()`, and `Lost.message` says it in words. **Ask before saving over a file that lost something.**
+
+**Plain text.** `TextForm` remembers a file's encoding, its byte order mark and how its lines end, even
+if they end differently from one another, and writes it back that way. A file that isn't Unicode doesn't
+say what it is, so it's taken to be Windows' Western European. `DocFile.loses` says what a formatted document would lose.
+
+**PDF.** `PdfFile` sets the document out on pages itself and draws them with **Apache PDFBox**, so that
+no screen is needed. Printing can use the same pages.
+
+- **Fonts** go inside the file, with only the characters that are used. `PdfFonts` finds this
+  computer's TrueType fonts, and leaves out any whose maker doesn't allow it. For one that isn't here
+  it uses another of the same widths, such as Liberation Sans for Arial, so lines end in the same places.
+  `Printed.replaced()` says which.
+- A character that a font doesn't have comes from another. If none has it there's a question mark, and it's in `Printed.missing()`.
+- A paragraph never leaves one line alone on a page, and a heading stays with what's under it.
+
+**Trying it in another program.** [`docs/office/dverba-sample.rtf`](office/dverba-sample.rtf) has everything DVerba can write, and says
+what each part should look like. A test checks that it's what DVerba writes now.
+LibreOffice 26.8 shows it all as it should. Microsoft Word hasn't been tried.
+
+**Files are untrusted.**
+
+- The most is 64 MB for a file, 10 million characters, 200,000 paragraphs, 25 MB and 50 million pixels
+  for a picture, and 2,000 groups inside one another. A picture's size is read before it's drawn.
+- An embedded object's data is skipped unread. Only its picture is kept.
+- `CharFormat.allowed` is the only way in for a link: `http`, `https` and `mailto`, and nothing else. Nothing is ever fetched.
+- `DocFile.save` writes a file beside the old one, makes sure it's on the disk, and swaps them.
+
+**How fast it is.** A 100-page document of 66,700 words, on Dale's computer: a typed letter 0.05 ms, finding 5 ms,
+opening 21 ms, saving 4 ms, and a PDF 1.4 seconds. The first PDF also looks for the fonts, which takes about a second.
+`ComfortTest` measures it, and prints the numbers. A screen's own drawing isn't in them.
+
 ---
 
 ## 7. Testing strategy
 
-**1976 tests**, all run by `./gradlew build`, at home and on GitHub.
+**2024 tests**, all run by `./gradlew build`, at home and on GitHub.
 DFramework Web has 349 more of its own, run by `npm test` in `web/` with
 Vitest and jsdom.
 
@@ -5356,6 +5422,9 @@ colour.
 
 - **Not on Maven Central.** Use `publishToMavenLocal` or the jar.
 - **No JPMS module descriptor.** See [§4](#why-theres-no-module-infojava-yet).
+- **DVerba's engine:** a PDF doesn't shape text that has to be, such as Arabic or Hindi, or set it from right to left. It can't use
+  OpenType fonts of the PostScript kind (many `.otf` files), and it isn't tagged for screen readers. Multi-level numbers such as 1.1.1,
+  tab stops of its own, superscript and tables aren't in the document model yet.
 - **Pure Wayland.** Under native Wayland (as opposed to XWayland),
   programs can't position their own windows, so `WindowMemory` restores
   sizes but positions may be ignored. Today's JDKs run Swing under

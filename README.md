@@ -103,6 +103,7 @@ build (`UserGuideExamplesTest`), so they can't drift from the API.
 | `dframework-dpaint` | **DPaint** for Swing, a paint program as a standalone App Deck (`./gradlew :dframework-dpaint:run`) |
 | `dframework-dpaint-fx` | **DPaint** for JavaFX: the same App Deck, painting with the same engine (`DPaintFx`) |
 | `dframework-dpaint-web` | **DPaint** for the web: a server for this computer only, on the JDK's own HTTP server, that paints with the same engine and serves the browser version built from `web/dpaint/index.html`. Both Master Studios start it with **Open in browser** |
+| `dframework-office-core` | The engine of Office, a small office suite that's being built, with no user interface. For now it's DVerba's, the word processor: one model of a document, undo, find and replace, plain text and rich text files, and saving as PDF. Nothing uses it yet |
 | `dframework-tracker-core` | Tracker Three's engine, with no user interface: Tracker Two's call tracker rebuilt from its Visual Basic 6 source. The 19 screens as pages either toolkit draws, the access levels, the SQLite database behind one connector, the sample data, password hashes, Java Preferences for settings, and seven JasperReports reports |
 | `dframework-tracker` | **Tracker Three** for Swing, a standalone App Deck: the splash, the login, then the Logging, Reports and Admin groups, each item a Cartridge, showing only what the user's access level allows (`TrackerThreeApp`) |
 | `dframework-tracker-fx` | **Tracker Three** for JavaFX: the same App Deck (`TrackerThreeFx`) |
@@ -512,7 +513,7 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   and plugins name theirs with `iconId()`. Both Master Studios have it under
   *Theme › Icon Set*.
 - **`DFramework.version()`**: the library's version, stamped by the build
-  from `gradle.properties` (now 4.4.53). Both Master Studios show it at the right of
+  from `gradle.properties` (now 4.4.54). Both Master Studios show it at the right of
   the status bar, and so does DFramework Web's and in *Help › About DFramework*.
 
 ## DFramework Web
