@@ -1,6 +1,7 @@
 plugins {
     id("dframework.java-conventions")
     `java-library`
+    `java-test-fixtures`   // answers in place of a person, for the tests of every version
 }
 
 description = "Office's engine. For now it's DVerba's: one model of a document, its undo, find and replace, reading and writing " +

@@ -80,6 +80,20 @@ class PlainTextTest {
         assertThrows(DocException.class, () -> DocFile.read("\n".repeat(Doc.MOST_PARAGRAPHS).getBytes(StandardCharsets.UTF_8), "x.txt"));
     }
 
+    /** A small one with no zeros in it looks like text, and could have been saved over. */
+    @Test
+    void aPdfIsRefusedWhateverItsNameIs() throws DocException {
+        byte[] pdf = "%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\n%%EOF\n".getBytes(StandardCharsets.US_ASCII);
+        for (String name : new String[] {"x.pdf", "x.txt", "x.rtf"}) {
+            assertTrue(assertThrows(DocException.class, () -> DocFile.read(pdf, name)).getMessage().contains("can't read PDFs yet"), name);
+        }
+        assertEquals("A %PDF- further on", DocFile.read("A %PDF- further on".getBytes(StandardCharsets.US_ASCII), "x.txt").doc().text());
+        // What's saved can always be opened, so text that starts that way is only saved as rich text.
+        Doc doc = Doc.of("%PDF- is how they start");
+        assertThrows(DocException.class, () -> DocFile.write(doc, DocFile.Kind.TEXT, TextForm.USUAL));
+        assertEquals(doc, DocFile.read(DocFile.write(doc, DocFile.Kind.RICH, TextForm.USUAL), "x.rtf").doc());
+    }
+
     @Test
     void richTextIsKnownWhateverItsNameIs() throws DocException {
         assertEquals(DocFile.Kind.RICH, DocFile.read("{\\rtf1 x}".getBytes(StandardCharsets.US_ASCII), "x.txt").kind());

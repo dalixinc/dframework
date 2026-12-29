@@ -1,0 +1,15 @@
+// Office: a small office suite, as an App Deck, with a Cartridge for each program.
+// Add more Cartridges here as Office grows: another item in this group, or another group.
+{
+  "format": 1,
+  "name": "Office",
+  "global": {
+    "theme": {"swing": "FlatLaf Light", "javafx": "Primer Light"},
+    "breadcrumbs": false
+  },
+  "bar": [
+    {"group": "Office", "items": [
+      {"plugin": "com.dframework.office.dverba"}
+    ]}
+  ]
+}

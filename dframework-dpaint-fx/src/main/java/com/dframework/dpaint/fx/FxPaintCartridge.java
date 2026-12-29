@@ -2,7 +2,7 @@ package com.dframework.dpaint.fx;
 
 import com.dframework.dpaint.DPaintInfo;
 import com.dframework.dpaint.Document;
-import com.dframework.dpaint.Recent;
+import com.dframework.core.applet.Recent;
 import com.dframework.fx.plugin.FxPlugin;
 import com.dframework.fx.plugin.FxPluginContext;
 import javafx.scene.Node;
@@ -42,7 +42,7 @@ public final class FxPaintCartridge implements FxPlugin {
 
     @Override
     public Node createView(FxPluginContext context) {
-        FxPaintView view = new FxPaintView(new Document(Recent.ofThisPerson()),
+        FxPaintView view = new FxPaintView(new Document(Document.recentFiles()),
                 new FxDialogs(() -> context.node().getScene().getWindow()), new FxClip());
         view.actions().forEach(action -> context.addCommand(DPaintInfo.NAME, action.name(), action.run()));
         return view;

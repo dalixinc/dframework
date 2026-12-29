@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.util.Arrays;
 import java.util.Iterator;
 import javax.imageio.ImageIO;
+import javax.imageio.ImageReadParam;
 import javax.imageio.ImageReader;
 import javax.imageio.stream.ImageInputStream;
 import javax.imageio.stream.MemoryCacheImageInputStream;
@@ -25,6 +26,8 @@ public final class PictureData {
     private final int width;
     private final int height;
     private final int hash;
+    /** Null until it's been read. */
+    private volatile Boolean damaged;
 
     private PictureData(byte[] bytes, Kind kind, int width, int height) {
         this.bytes = bytes;
@@ -87,6 +90,38 @@ public final class PictureData {
             throw new DocException("That picture can't be made into a PNG.", e);
         }
         return new PictureData(out.toByteArray(), Kind.PNG, image.getWidth(), image.getHeight());
+    }
+
+    /**
+     * The picture, about this large or larger, or null if it can't be read to its end. A large photo that's shown small is
+     * never whole in the memory.
+     */
+    BufferedImage read(int wide, int high) {
+        try (ImageInputStream in = new MemoryCacheImageInputStream(new ByteArrayInputStream(bytes))) {
+            ImageReader reader = ImageIO.getImageReaders(in).next();
+            try {
+                reader.setInput(in, true, true);
+                ImageReadParam how = reader.getDefaultReadParam();
+                int each = Math.max(1, Math.min(width / Math.max(1, wide), height / Math.max(1, high)) / 2);
+                how.setSourceSubsampling(each, each, 0, 0);
+                BufferedImage image = reader.read(0, how);
+                damaged = false;
+                return image;
+            } finally {
+                reader.dispose();
+            }
+        } catch (IOException | RuntimeException e) {
+            damaged = true;
+            return null;
+        }
+    }
+
+    /** Whether it only starts as a picture does. A file that was cut short can't be told until it's read to its end. */
+    public boolean damaged() {
+        if (damaged == null) {
+            read(1, 1);
+        }
+        return damaged;
     }
 
     /** Its file's contents. */

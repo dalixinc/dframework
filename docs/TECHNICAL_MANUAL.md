@@ -295,6 +295,11 @@ graph LR
     dp["dframework-dpaint<br/><i>DPaint for Swing, its own app</i>"] --> dpcore
     dpcore --> kbcore
     offcore["dframework-office-core<br/><i>Office's engine: DVerba's documents</i>"] --> core
+    off["dframework-office<br/><i>Office for Swing, its own app</i>"] --> offcore
+    off --> swing
+    off -. runtime .-> kunst
+    offfx["dframework-office-fx<br/><i>Office for JavaFX, its own app</i>"] --> offcore
+    offfx --> fx
     dp --> kb
     dp --> swing
     dp -. runtime .-> kunst
@@ -388,7 +393,9 @@ graph LR
 | `dframework-dpaint` | DPaint for Swing (`com.dframework.dpaint.swing`, on the class path): `PaintCartridge`, `PaintView`, and `DPaintApp`, which starts it |
 | `dframework-dpaint-fx` | DPaint for JavaFX (`com.dframework.dpaint.fx`, on the class path): the same, started by `DPaintFx` |
 | `dframework-dpaint-web` | DPaint for the web (`com.dframework.dpaint.web`, on the class path): `DPaintWeb`, a server for this computer only, and `PaintApi`, which answers `/dpaint-api/`. Its browser side is `web/src/dpaint/` |
-| `dframework-office-core` | Office's engine, a JPMS module (`com.dframework.office`) with no Swing, JavaFX or browser code, requiring PDFBox (automatic modules). Its package `com.dframework.office.verba` is DVerba's: `Doc` (a document, which never changes), `Draft` (one that's being written, with undo), `Finder`, `Counts`, `DocFile` (opening and saving), `RtfReader`, `RtfWriter`, `TextForm` and `PdfFile`. See [§6.49](#649-office-dframework-office-core) |
+| `dframework-office-core` | Office's engine, a JPMS module (`com.dframework.office`) with no Swing, JavaFX or browser code, requiring PDFBox (automatic modules). Its package `com.dframework.office.verba` is DVerba's: `Doc` (a document, which never changes), `Draft` (one that's being written, with undo), `Finder`, `Counts`, `DocFile` (opening and saving), `RtfReader`, `RtfWriter`, `TextForm`, `PdfFile`, and what every screen shares: `PageLayout`, `Editor`, `Desk` and `Commands`. See [§6.49](#649-office-dframework-office-core-dframework-office-dframework-office-fx) |
+| `dframework-office` | Office for Swing (`com.dframework.office.swing`, on the class path): the App Deck in its own window, `VerbaCartridge`, and DVerba's screen, `VerbaView` and `PageView` |
+| `dframework-office-fx` | Office for JavaFX (`com.dframework.office.fx`, on the class path): the same, started by `OfficeFx`, with `FxVerbaView` and `FxPageView` |
 | `dframework-tracker-core` | Tracker Three's engine, a JPMS module (`com.dframework.tracker`) with no user interface, requiring `com.dframework.core`, `java.sql`, `java.prefs` and JasperReports (an automatic module) transitively: the screens as toolkit-neutral pages, the access flags and templates, the store and its SQLite connector, the sample data, password hashes, settings in Java Preferences, the App Deck file, and seven report designs compiled at build time |
 | `dframework-tracker` | Tracker Three for Swing (`com.dframework.tracker.swing`, on the class path): one renderer for every page, 19 Cartridges, JasperReports' viewer for reports, and `TrackerThreeApp`, the application |
 | `dframework-tracker-fx` | Tracker Three for JavaFX (`com.dframework.tracker.fx`, on the class path): the same, with the reports' pages drawn as pictures, and `TrackerThreeFx`, which starts the application |
@@ -573,7 +580,7 @@ third-party dependencies, so the Kunststoff problem doesn't arise there.
   DScribbler and DVisualiser, and sets of equations in files, 4.4.43 DPaint's
   copying, pasting, turning, colour picker, dropped files and recent files, 4.4.44 making
   animated GIFs in DPaint, 4.4.45 its arrows, rounded shapes, soft brush, spray, gradients, wand
-  and lasso, 4.4.46 its pixelate, sepia, shadows and outlined text, 4.4.47 its online help, and 4.4.48 its Admin group and export. 4.4.49 is the online help in Tracker Three, DScribbler and DVisualiser, 4.4.50 the export inside them, 4.4.51 a fix to a test that failed on Windows, 4.4.52 the optional login, 4.4.53 hosted mode and its container, 4.4.54 the engine of Office's DVerba, and 4.4.55 a faster first start for Tracker Three. (Some were set together: 4.4.30 with 4.4.31,
+  and lasso, 4.4.46 its pixelate, sepia, shadows and outlined text, 4.4.47 its online help, and 4.4.48 its Admin group and export. 4.4.49 is the online help in Tracker Three, DScribbler and DVisualiser, 4.4.50 the export inside them, 4.4.51 a fix to a test that failed on Windows, 4.4.52 the optional login, 4.4.53 hosted mode and its container, 4.4.54 the engine of Office's DVerba, 4.4.55 Tracker Three's first start on Windows, and 4.4.56 Office and DVerba in Swing and JavaFX. (Some were set together: 4.4.30 with 4.4.31,
   4.4.32 with 4.4.33, 4.4.35 and 4.4.36 with 4.4.37, 4.4.38 with 4.4.39, and 4.4.42 with 4.4.43. So
   no build says 4.4.30, 4.4.32, 4.4.35, 4.4.36, 4.4.38 or 4.4.42.)
   `-SNAPSHOT` isn't used while the library is only built from source.
@@ -4772,12 +4779,12 @@ stroke comes out the same in all three versions.
   `localhost`, and every `POST` needs the header `X-DPaint`, which another site's page
   can't send.
 
-### 6.49 Office (`dframework-office-core`)
+### 6.49 Office (`dframework-office-core`, `dframework-office`, `dframework-office-fx`)
 
 Office will be an App Deck with a Cartridge for each program: **DVerba**, the word processor, and
-later **DNumeri**, the spreadsheet. In the code they're `verba` and `numeri`. So far there's only
-DVerba's engine. It has no screens, no `-web` or `-fx` module beside it, and so isn't an App Deck
-yet: nothing on [the standard's list](#the-standard-for-a-new-app-deck) applies until its first screen.
+later **DNumeri**, the spreadsheet. In the code they're `verba` and `numeri`. It has DVerba, in Swing (`OfficeApp`)
+and JavaFX (`OfficeFx`). The browser version, exports, login, hosted mode, help and Master Studio's entries are the next pull
+request, so it doesn't meet [the standard](#the-standard-for-a-new-app-deck) yet, and `DeckStandardTest` doesn't look at it until it has a `-web` module.
 
 **The document.** A `Doc` is a page size and margins, how each style looks, and a list of `Paragraph`s.
 
@@ -4811,14 +4818,30 @@ if they end differently from one another, and writes it back that way. A file th
 say what it is, so it's taken to be Windows' Western European. `DocFile.loses` says what a formatted document would lose.
 
 **PDF.** `PdfFile` sets the document out on pages itself and draws them with **Apache PDFBox**, so that
-no screen is needed. Printing can use the same pages.
+no screen is needed.
 
-- **Fonts** go inside the file, with only the characters that are used. `PdfFonts` finds this
+- **Fonts** go inside the file, with only the characters that are used. `Typefaces` finds this
   computer's TrueType fonts, and leaves out any whose maker doesn't allow it. For one that isn't here
   it uses another of the same widths, such as Liberation Sans for Arial, so lines end in the same places.
   `Printed.replaced()` says which.
 - A character that a font doesn't have comes from another. If none has it there's a question mark, and it's in `Printed.missing()`.
 - A paragraph never leaves one line alone on a page, and a heading stays with what's under it.
+
+**The screens.** RichTextFX, which DScribbler uses, has no indents for a first line, no list marks that wrap properly and no pages, and Swing's
+text pane has the same gaps, so both screens draw the page themselves. They're thin, as everything they have in common is in the engine:
+
+- `PageLayout` sets a document out once, for the screens, the printer and the PDF, so lines and pages end in the same places in
+  all of them. It only sets out the paragraphs that changed. It draws on a `Pen`: `SwingPen`, `CanvasPen`, `PaperPen` or a PDF.
+- `Editor` is what a person can do to one document, `Pointer` is the mouse, `PageStack` is the pages one under another, and
+  `Desk` is the open documents. `Desk` asks its questions through `Asks`, which the tests answer.
+- `Commands` has every button, menu item and key, so both versions have the same ones.
+- `Clipped` is what's on the clipboard. `HtmlReader` cleans a web page that's pasted: it keeps the words and the
+  formatting DVerba has, and never fetches anything.
+- `PictureCache` keeps only the pictures on the pages that show and the one each side, no larger than they're shown. A large one is
+  read in the background, one at a time, and never whole if it's shown much smaller.
+- A PNG that was cut short is only found out when it's read. `PageLayout` draws a "Damaged picture" box in
+  its place, on the screen, on paper and in a PDF. Its bytes are saved as they were.
+- JavaFX's own print dialog belongs to `java.awt`, which is headless beside JavaFX, and would print without asking. `FxPrinting` has one of its own.
 
 **Trying it in another program.** [`docs/office/dverba-sample.rtf`](office/dverba-sample.rtf) has everything DVerba can write, and says
 what each part should look like. A test checks that it's what DVerba writes now.
@@ -4826,21 +4849,28 @@ LibreOffice 26.8 shows it all as it should. Microsoft Word hasn't been tried.
 
 **Files are untrusted.**
 
-- The most is 64 MB for a file, 10 million characters, 200,000 paragraphs, 25 MB and 50 million pixels
+- The most is 256 MB for a file, 10 million characters, 200,000 paragraphs, 25 MB and 50 million pixels
   for a picture, and 2,000 groups inside one another. A picture's size is read before it's drawn.
+- A file that starts with `%PDF-` is refused, whatever it's called, so a PDF is never opened as text and saved over.
 - An embedded object's data is skipped unread. Only its picture is kept.
 - `CharFormat.allowed` is the only way in for a link: `http`, `https` and `mailto`, and nothing else. Nothing is ever fetched.
+- **What's saved can be opened.** `DocFile.save` stops as soon as a file would be larger than the most, before the old one is
+  replaced. `DocFile.check` does it earlier, when something is pasted or a picture is added. Characters and paragraphs are checked as they're typed, too.
 - `DocFile.save` writes a file beside the old one, makes sure it's on the disk, and swaps them.
 
-**How fast it is.** A 100-page document of 66,700 words, on Dale's computer: a typed letter 0.05 ms, finding 5 ms,
-opening 21 ms, saving 4 ms, and a PDF 1.4 seconds. The first PDF also looks for the fonts, which takes about a second.
-`ComfortTest` measures it, and prints the numbers. A screen's own drawing isn't in them.
+**How fast it is.** A 100-page document of 66,700 words, on Dale's computer: a typed letter 0.1 ms with its page set out again, finding 6 ms,
+opening 46 ms, saving 12 ms, and a PDF 0.2 seconds. Looking for the fonts takes about a second, once, in the background as Office starts.
+`ComfortTest` measures it, and prints the numbers.
+
+On the screen, in 102 pages with 23 photos of two million pixels, from a key to its letter being drawn: 3 ms in Swing, and one in twenty takes
+more than 6 ms; 3 to 7 ms in JavaFX, and one in twenty takes more than 9 to 19 ms. That was in a real window on a virtual screen, with no graphics card. JavaFX then paints
+its canvas on a thread of its own, which with no graphics card takes about 20 ms.
 
 ---
 
 ## 7. Testing strategy
 
-**2026 tests**, all run by `./gradlew build`, at home and on GitHub.
+**2083 tests**, all run by `./gradlew build`, at home and on GitHub.
 DFramework Web has 349 more of its own, run by `npm test` in `web/` with
 Vitest and jsdom.
 
@@ -5427,7 +5457,7 @@ colour.
 
 - **Not on Maven Central.** Use `publishToMavenLocal` or the jar.
 - **No JPMS module descriptor.** See [§4](#why-theres-no-module-infojava-yet).
-- **DVerba's engine:** a PDF doesn't shape text that has to be, such as Arabic or Hindi, or set it from right to left. It can't use
+- **DVerba:** neither a screen nor a PDF shapes text that has to be, such as Arabic or Hindi, or sets it from right to left. It can't use
   OpenType fonts of the PostScript kind (many `.otf` files), and it isn't tagged for screen readers. Multi-level numbers such as 1.1.1,
   tab stops of its own, superscript and tables aren't in the document model yet.
 - **Pure Wayland.** Under native Wayland (as opposed to XWayland),

@@ -2,6 +2,7 @@ package com.dframework.office.verba;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.UnaryOperator;
 
 /**
  * A paragraph: runs of text and pictures. Runs that are formatted alike become one, so two paragraphs that look the same
@@ -77,6 +78,14 @@ public record Paragraph(Style style, ParaFormat format, List<Run> runs, CharForm
             at += run.length();
         }
         return some;
+    }
+
+    /** With what's between two places in it formatted differently. */
+    Paragraph formatted(int from, int to, UnaryOperator<CharFormat> change) {
+        List<Run> now = new ArrayList<>(between(0, from));
+        between(from, to).forEach(run -> now.add(run.withFormat(change.apply(run.format()))));
+        now.addAll(between(to, length()));
+        return withRuns(now);
     }
 
     /** How text typed here would be formatted: as what's before it is, or after it at the start. A link isn't carried on past its end. */

@@ -6,7 +6,7 @@ import com.dframework.core.export.OwnExport;
 import com.dframework.core.icon.DIcons;
 import com.dframework.dpaint.DPaintInfo;
 import com.dframework.dpaint.Help;
-import com.dframework.dpaint.Recent;
+import com.dframework.core.applet.Recent;
 import com.dframework.fx.applet.FxApplet;
 import com.dframework.fx.plugin.FxLogin;
 import com.dframework.fx.plugin.FxOwnExportDialog;

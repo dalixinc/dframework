@@ -1,7 +1,10 @@
 package com.dframework.office.verba;
 
 import com.dframework.office.verba.ParaFormat.ListItem;
+import java.util.Arrays;
+import java.util.HashMap;
 import java.util.Locale;
+import java.util.Map;
 
 /** What's in front of an item in a list. */
 final class Marks {
@@ -11,6 +14,24 @@ final class Marks {
     private static final String[] ROMAN = {"m", "cm", "d", "cd", "c", "xc", "l", "xl", "x", "ix", "v", "iv", "i"};
 
     private Marks() {
+    }
+
+    /** Counts the items of every list, as they come. */
+    static final class Counter {
+        private final Map<Integer, int[]> counts = new HashMap<>();
+
+        /** The next item's number. One that's further out starts those inside it again. */
+        int next(ListItem item) {
+            int[] count = counts.computeIfAbsent(item.list(), list -> {
+                int[] none = new int[ListItem.DEEPEST + 1];
+                Arrays.fill(none, -1);
+                return none;
+            });
+            int level = item.level();
+            count[level] = count[level] < 0 ? item.mark().start() : count[level] + 1;
+            Arrays.fill(count, level + 1, count.length, -1);
+            return count[level];
+        }
     }
 
     static String bullet(int level) {

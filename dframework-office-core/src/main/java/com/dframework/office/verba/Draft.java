@@ -182,10 +182,12 @@ public final class Draft {
         }
     }
 
-    /** Puts another document in place of what's selected, such as what's being pasted. */
-    public void put(Doc other) {
+    /** Puts another document in place of what's selected, such as what's being pasted, or says why there isn't room for it. */
+    public void put(Doc other) throws DocException {
         int end = now.from() + other.length();
-        change(doc().replace(now.from(), now.to(), other), end, end);
+        Doc next = doc().replace(now.from(), now.to(), other);
+        DocFile.check(next);
+        change(next, end, end);
     }
 
     public void format(UnaryOperator<CharFormat> change) {

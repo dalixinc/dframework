@@ -3,7 +3,8 @@ package com.dframework.office.verba;
 import com.dframework.office.verba.ParaFormat.ListItem;
 import com.dframework.office.verba.ParaFormat.Rule;
 import com.dframework.office.verba.Styles.StyleLook;
-import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HexFormat;
@@ -27,18 +28,19 @@ final class RtfWriter {
     private final Map<Integer, Integer> colours = new LinkedHashMap<>();
     /** Each list's mark at each level it has. */
     private final Map<Integer, Map<Integer, ListItem>> lists = new TreeMap<>();
-    private final ByteArrayOutputStream out = new ByteArrayOutputStream(1 << 16);
+    private final OutputStream out;
     private final StringBuilder text = new StringBuilder(1 << 12);
 
-    private RtfWriter(Doc doc) {
+    private RtfWriter(Doc doc, OutputStream out) {
         this.doc = doc;
+        this.out = out;
     }
 
-    static byte[] write(Doc doc) {
-        return new RtfWriter(doc).all();
+    static void write(Doc doc, OutputStream out) throws IOException {
+        new RtfWriter(doc, out).all();
     }
 
-    private byte[] all() {
+    private void all() throws IOException {
         for (Style style : Style.values()) {
             font(doc.styles().look(style).font());
             colour(doc.styles().look(style).colour());
@@ -81,11 +83,10 @@ final class RtfWriter {
         }
         text.append("}\n");
         flush();
-        return out.toByteArray();
     }
 
-    private void flush() {
-        out.writeBytes(text.toString().getBytes(StandardCharsets.US_ASCII));
+    private void flush() throws IOException {
+        out.write(text.toString().getBytes(StandardCharsets.US_ASCII));
         text.setLength(0);
     }
 
@@ -150,7 +151,7 @@ final class RtfWriter {
         text.append("}\n");
     }
 
-    private void paragraph(Paragraph paragraph, String mark) {
+    private void paragraph(Paragraph paragraph, String mark) throws IOException {
         ParaFormat format = paragraph.format();
         text.append("\\pard\\plain\\s").append(paragraph.style().ordinal());
         if (paragraph.style().heading()) {
@@ -218,7 +219,7 @@ final class RtfWriter {
         }
     }
 
-    private void picture(Run.Picture picture) {
+    private void picture(Run.Picture picture) throws IOException {
         PictureData data = picture.data();
         text.append("{\\*\\shppict{\\pict").append(data.kind() == PictureData.Kind.PNG ? "\\pngblip" : "\\jpegblip").append("\\picw").append(data.width())
                 .append("\\pich").append(data.height()).append("\\picwgoal").append(twips(picture.width())).append("\\pichgoal").append(twips(picture.height()))
