@@ -46,7 +46,7 @@ class OwnExportTest {
         OwnExport server = OwnExport.onServer(SKETCH, WebBuild.built(site(), Optional.of("It's an old build.")));
         assertThat(server.cannot(ExportKind.WEB)).isEmpty();
         assertThat(server.warning(ExportKind.WEB)).contains("It's an old build.");
-        assertThat(server.cannot(ExportKind.DESKTOP)).get().asString().contains("In Sketch Pad for Swing or JavaFX, choose File › Export Sketch Pad…");
+        assertThat(server.cannot(ExportKind.DESKTOP)).get().asString().contains("In Sketch Pad for Swing or JavaFX, choose File › Export Sketch Pad.");
         assertThat(server.first()).contains(ExportKind.WEB);
         assertThatThrownBy(() -> server.export(ExportKind.NATIVE, temp.resolve("x.zip"), false, line -> { }))
                 .isInstanceOf(ExportException.class).hasMessageContaining("from the browser");

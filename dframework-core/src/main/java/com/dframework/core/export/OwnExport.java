@@ -89,7 +89,7 @@ public final class OwnExport {
         }
         if (toolkit.isEmpty()) {
             return Optional.of("A desktop zip can't be made from the browser. In " + program.name()
-                    + " for Swing or JavaFX, choose File › " + title() + "….");
+                    + " for Swing or JavaFX, choose File › " + title() + ".");
         }
         return kind == ExportKind.NATIVE ? NativeTools.missing() : Optional.empty();
     }
