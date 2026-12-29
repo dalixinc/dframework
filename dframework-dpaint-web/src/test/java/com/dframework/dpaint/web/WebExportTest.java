@@ -81,7 +81,7 @@ class WebExportTest {
             assertThat((List<?>) kinds.get("kinds")).extracting(kind -> ((Map<?, ?>) kind).get("cannot").toString().isEmpty())
                     .containsExactly(true, false, false);
         } finally {
-            Exported.stop(server);
+            Exported.stop(server, output);
         }
     }
 
