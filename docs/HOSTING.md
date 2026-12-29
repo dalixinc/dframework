@@ -40,6 +40,7 @@ Measured in the container on 29 December 2026, in MB, with the made-up sample da
 | DScribbler | 64 | 69 | 73 with 10 more windows | 512 MB | `256` |
 | DVisualiser | 89 | 105 | 126 with 10 more | 512 MB | `256` |
 | DPaint | 67 | 128 | 456 with 6 more, each painting on 4 layers of 1920 × 1080 | **1 GB** | `512` |
+| Office | 103 | 241 with a 116-page document | 320 with eight of them, each made into a PDF | **1 GB** | `512` |
 
 `DFRAMEWORK_MEMORY_MB` is the most that Java may use for people's work, and Java needs about 100 to 150 MB besides. So give the
 container about twice that setting. For larger pictures or more people in DPaint, use 2 GB and `1400`.

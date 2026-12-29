@@ -4897,8 +4897,8 @@ due.
 
 ## 7. Testing strategy
 
-**2085 tests**, all run by `./gradlew build`, at home and on GitHub.
-DFramework Web has 349 more of its own, run by `npm test` in `web/` with
+**2111 tests**, all run by `./gradlew build`, at home and on GitHub.
+DFramework Web has 364 more of its own, run by `npm test` in `web/` with
 Vitest and jsdom.
 
 ### Checks on GitHub
