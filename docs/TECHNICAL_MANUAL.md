@@ -580,7 +580,7 @@ third-party dependencies, so the Kunststoff problem doesn't arise there.
   DScribbler and DVisualiser, and sets of equations in files, 4.4.43 DPaint's
   copying, pasting, turning, colour picker, dropped files and recent files, 4.4.44 making
   animated GIFs in DPaint, 4.4.45 its arrows, rounded shapes, soft brush, spray, gradients, wand
-  and lasso, 4.4.46 its pixelate, sepia, shadows and outlined text, 4.4.47 its online help, and 4.4.48 its Admin group and export. 4.4.49 is the online help in Tracker Three, DScribbler and DVisualiser, 4.4.50 the export inside them, 4.4.51 a fix to a test that failed on Windows, 4.4.52 the optional login, 4.4.53 hosted mode and its container, 4.4.54 the engine of Office's DVerba, 4.4.55 Tracker Three's first start on Windows, and 4.4.56 Office and DVerba in Swing and JavaFX. (Some were set together: 4.4.30 with 4.4.31,
+  and lasso, 4.4.46 its pixelate, sepia, shadows and outlined text, 4.4.47 its online help, and 4.4.48 its Admin group and export. 4.4.49 is the online help in Tracker Three, DScribbler and DVisualiser, 4.4.50 the export inside them, 4.4.51 a fix to a test that failed on Windows, 4.4.52 the optional login, 4.4.53 hosted mode and its container, 4.4.54 the engine of Office's DVerba, 4.4.55 Tracker Three's first start on Windows, 4.4.56 Office and DVerba in Swing and JavaFX, and 4.4.57 their place in these manuals' overviews. (Some were set together: 4.4.30 with 4.4.31,
   4.4.32 with 4.4.33, 4.4.35 and 4.4.36 with 4.4.37, 4.4.38 with 4.4.39, and 4.4.42 with 4.4.43. So
   no build says 4.4.30, 4.4.32, 4.4.35, 4.4.36, 4.4.38 or 4.4.42.)
   `-SNAPSHOT` isn't used while the library is only built from source.
@@ -5115,6 +5115,8 @@ static void requireDisplay() {
 | App Manager's views | `AppsPluginTest` (Swing and JavaFX) mounts the plugin on an engine pointed at a throwaway home, answers its questions through hooks, and starts, quits and resets the test app, checking the command preview, the audit records and the status line |
 | calling Claude | a local fake Messages API serving server-sent events (`ClaudeAssistantTest`), and stand-in assistants (`DExplainPaneTest`, `FxExplainPaneTest`, which streams, stops and sends nothing without credentials) |
 | calling OpenRouter | a fake OpenRouter on this computer answering the Messages API and the model list (`OpenRouterAssistantTest`), with a made-up key; stand-in assistants with a choice of models drive the Model row (`DExplainPaneTest`, `FxExplainPaneTest`) |
+| DVerba's questions | `Answers`, from `dframework-office-core`'s test fixtures, in place of `Desk.Asks`: the files, choices, links and page setup a person would give, and what they were told |
+| DVerba's clipboard | Swing's view takes a `Clipboard` of the test's own. JavaFX's test reads what would be put on it, and leaves the computer's alone |
 | JavaFX toasts | `DToast.setAnimated(false)`, then checks where each toast sits on screen (`DToastTest`) |
 | JavaFX Git Browser | `GitPluginTest` mounts the plugin in a real `FxPluginHost`, builds a two-commit repository in a temporary folder, and waits until the view is idle (chained commands included) before checking the output, graph, trail and audit records |
 | JavaFX commit graph | `DCommitGraphTest` lays the graph out in a scene that is never shown and reads the `Path` and `Circle` shapes each row draws, and the badge labels |
@@ -5187,6 +5189,8 @@ they do.
 - Signature Manager missing from the Swing Cartridges the JavaFX Master Studio
   carries for exports, so a Swing export of it made there was refused (the
   JavaFX Master Studio's `exportsAnAppDeckHoldingEveryCartridgeAsASwingZipHere`)
+- DVerba saving a 72 MB file that it then wouldn't open (`LimitsTest`), and a small PDF that opened as plain text and could have been
+  saved over (`PlainTextTest`)
 - Connectors Demo's empty Swing results table, no width at all with no
   columns, so its "Run a query…" text never showed
 
@@ -5263,6 +5267,10 @@ space in its name, and started with its own `run.sh`, `run.bat` or launcher. On 
 (`SwingProbe`, `FxProbe`) opens a picture, changes and saves it, closes the window to see the question, and opens Help,
 About and Export. Its preferences are kept in memory, so the person's aren't touched. The probes are left out with no display,
 and the native kind without a full JDK.
+
+DVerba was used in both toolkits on a hidden 1000×640 screen: typing, the sample file, find, tabs and paging, and in Swing the
+dark and Kunststoff themes. Swing's printing went to a PostScript file. In JavaFX, clipping each page made drawing a letter three times
+as slow with no graphics card, so what goes past the paper is wiped instead.
 
 Connectors Demo was opened in both Master Studios on a hidden 1000×640 screen. In
 JavaFX, the results table and the Run button were squeezed out of sight
