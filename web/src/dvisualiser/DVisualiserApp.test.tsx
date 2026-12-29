@@ -2,6 +2,7 @@
 
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { sampleExport } from '../export/sample';
 import { sampleHelp } from '../help/sample';
 import type { Answer, Asked, AskedWaves, Axis, GraphApi, WavesAnswer } from './api';
 import { DVisualiserApp } from './DVisualiserApp';
@@ -41,6 +42,7 @@ async function open(fail = false) {
   const api: GraphApi = {
     logoUrl: 'logo.png',
     info: () => Promise.resolve({ name: 'DVisualiser', version: '1', about: 'DVisualiser 1\n\nBuilt by Image 7 Synthetics.' }),
+    ...sampleExport('DVisualiser', 'dvisualiser'),
     help: async () => sampleHelp('DVisualiser'),
     graph: vi.fn((what: Asked) => {
       asked.push(what);
@@ -53,7 +55,7 @@ async function open(fail = false) {
   };
   render(<DVisualiserApp api={api} />);
   await act(async () => { /* the first answer */ });
-  return { last: () => asked[asked.length - 1], lastWaves: () => waves[waves.length - 1] };
+  return { api, last: () => asked[asked.length - 1], lastWaves: () => waves[waves.length - 1] };
 }
 
 beforeAll(() => {   // jsdom has no canvas
@@ -226,5 +228,32 @@ describe('the help', () => {
     fireEvent.click(items.getByRole('button', { name: 'About DVisualiser' }));
     expect(screen.getByRole('dialog', { name: 'About DVisualiser' })).toBeTruthy();
     expect(screen.getAllByRole<HTMLInputElement>('textbox', { name: 'Equation' })[0].value).toBe('y = 7x');
+  });
+});
+
+describe('the export', () => {
+  it('downloads the App Deck from the Admin group, and leaves the screen', async () => {
+    const { api } = await open();
+    const saved: string[] = [];
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      saved.push(this.download);
+    });
+    URL.createObjectURL = vi.fn(() => 'blob:zip');
+    fireEvent.click(await screen.findByRole('button', { name: 'Admin' }));
+    const items = within(screen.getByRole('group', { name: 'Admin' }));
+    fireEvent.click(items.getByRole('button', { name: 'Export DVisualiser' }));
+    const box = await screen.findByRole('dialog', { name: 'Export DVisualiser' });
+    expect((await screen.findByRole<HTMLInputElement>('radio', { name: /Condensed Web Zip/ })).checked).toBe(true);
+    expect(screen.getByRole<HTMLInputElement>('radio', { name: /Native.*Not here/ }).disabled).toBe(true);
+    expect(box.contains(document.activeElement)).toBe(true);
+    fireEvent.click(within(box).getByRole('button', { name: 'Export' }));
+    expect(await screen.findByText(/^dvisualiser-web.zip is ready/)).toBeTruthy();
+    expect(api.export).toHaveBeenCalledWith('WEB');
+    expect(saved).toEqual(['dvisualiser-web.zip']);
+    await waitFor(() => expect(document.activeElement?.textContent).toBe('Close'));
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getAllByRole('textbox', { name: 'Equation' })).toBeTruthy();
+    click.mockRestore();
   });
 });

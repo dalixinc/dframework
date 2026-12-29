@@ -294,13 +294,16 @@ class EquationsViewTest {
             try {
                 DApplet applet = new DApplet(DVisualiserInfo.deck(null), DPluginHost::discover, AuditLog.inMemory(), settings);
                 DVisualiserApp.fillFileMenu(applet);
-                DVisualiserApp.fillHelp(applet);
+                DVisualiserApp.fillAdmin(applet, DVisualiserApp.export(DVisualiserInfo.deck(null)));
+                assertThat(java.util.Arrays.stream(applet.frame().getJMenuBar().getMenu(0).getMenuComponents())
+                        .filter(javax.swing.JMenuItem.class::isInstance).map(item -> ((javax.swing.JMenuItem) item).getText()))
+                        .contains("Export DVisualiser…");
                 JMenu menu = applet.frame().getJMenuBar().getMenu(applet.frame().getJMenuBar().getMenuCount() - 1);
                 assertThat(List.of(menu.getItem(0).getText(), menu.getItem(1).getText())).containsExactly("DVisualiser Help", "About DVisualiser");
                 assertThat(menu.getItem(0).getAccelerator()).isEqualTo(KeyStroke.getKeyStroke("F1"));
                 assertThat(applet.bar().getGroups()).extracting(DOutlookBar.Group::getTitle).containsExactly("DVisualiser", "Admin");
                 List<DOutlookBar.Item> admin = applet.bar().getGroups().get(1).getItems();
-                assertThat(admin).extracting(DOutlookBar.Item::getText).containsExactly("DVisualiser Help", "About DVisualiser");
+                assertThat(admin).extracting(DOutlookBar.Item::getText).containsExactly("DVisualiser Help", "Export DVisualiser", "About DVisualiser");
                 assertThat(admin).allSatisfy(item -> assertThat(item.getIcon()).isNotNull());
                 DOutlookBar.Item before = applet.bar().getSelectedItem().orElseThrow();
                 HelpWindow help = HelpWindow.of(applet.frame(), Help.DECK);

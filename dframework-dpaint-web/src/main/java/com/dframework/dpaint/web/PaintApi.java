@@ -2,7 +2,6 @@ package com.dframework.dpaint.web;
 
 import com.dframework.core.DFramework;
 import com.dframework.core.export.ExportException;
-import com.dframework.core.export.ExportKind;
 import com.dframework.core.export.OwnExport;
 import com.dframework.core.json.Json;
 import com.dframework.core.json.JsonException;
@@ -34,7 +33,6 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -126,7 +124,7 @@ final class PaintApi implements HttpHandler {
                 answer(exchange);
             } catch (Refused e) {
                 send(exchange, e.status, Map.of("error", e.getMessage()));
-            } catch (PaintException e) {
+            } catch (PaintException | ExportException e) {
                 send(exchange, 422, Map.of("error", e.getMessage()));
             } catch (OutOfMemoryError e) {
                 send(exchange, 507, Map.of("error", "There isn't enough memory for a picture this large."));
@@ -136,7 +134,7 @@ final class PaintApi implements HttpHandler {
         }
     }
 
-    private void answer(HttpExchange exchange) throws IOException, Refused, PaintException {
+    private void answer(HttpExchange exchange) throws IOException, Refused, PaintException, ExportException {
         String host = exchange.getRequestHeaders().getFirst("Host");
         if (host == null || !LOCAL.matcher(host).matches()) {
             throw new Refused(403, "DPaint answers only this computer, at localhost.");
@@ -146,7 +144,7 @@ final class PaintApi implements HttpHandler {
             switch (route) {
                 case "info" -> send(exchange, 200, info());
                 case "fonts" -> send(exchange, 200, Map.of("fonts", Words.fonts()));
-                case "export" -> send(exchange, 200, exports());
+                case "export" -> send(exchange, 200, export.describe());
                 case "help" -> send(exchange, 200, Help.DECK.pages());
                 case "logo.png" -> logo(exchange);
                 default -> throw new Refused(404, "There's nothing at " + route + ".");
@@ -164,7 +162,12 @@ final class PaintApi implements HttpHandler {
             return;
         }
         if (route.equals("export")) {
-            export(exchange);
+            body(exchange, MOST_TEXT);
+            export.send(exchange.getRequestURI().getQuery(), zip -> {
+                exchange.getResponseHeaders().set("Content-Type", "application/zip");
+                exchange.sendResponseHeaders(200, Files.size(zip));
+                Files.copy(zip, exchange.getResponseBody());
+            });
             return;
         }
         String query = exchange.getRequestURI().getQuery();
@@ -248,33 +251,6 @@ final class PaintApi implements HttpHandler {
             throw new Refused(409, question);
         }
         return studio.paste(image, x, y, grow);
-    }
-
-    private Map<String, Object> exports() {
-        return Map.of("title", export.title(), "intro", export.intro(), "kinds", OwnExport.KINDS.stream().map(kind -> Map.of(
-                "id", kind.name(), "label", kind.label(), "sentence", export.sentence(kind), "cannot", export.cannot(kind).orElse(""),
-                "warning", export.warning(kind).orElse(""), "file", export.fileName(kind))).toList());
-    }
-
-    /** One at a time, as each is put together on the disk. */
-    private synchronized void export(HttpExchange exchange) throws IOException, Refused {
-        String query = exchange.getRequestURI().getQuery();
-        ExportKind kind = OwnExport.KINDS.stream().filter(each -> ("kind=" + each.name()).equals(query)).findFirst()
-                .orElseThrow(() -> new Refused(422, "Say which kind of export."));
-        body(exchange, MOST_TEXT);
-        Path folder = Files.createTempDirectory("dpaint-export-");
-        Path zip = folder.resolve(export.fileName(kind));
-        try {
-            export.export(kind, zip, false, step -> { });
-            exchange.getResponseHeaders().set("Content-Type", "application/zip");
-            exchange.sendResponseHeaders(200, Files.size(zip));
-            Files.copy(zip, exchange.getResponseBody());
-        } catch (ExportException e) {
-            throw new Refused(422, e.getMessage());
-        } finally {
-            Files.deleteIfExists(zip);
-            Files.delete(folder);
-        }
     }
 
     private void start(HttpExchange exchange) throws IOException, Refused {

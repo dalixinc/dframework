@@ -3,6 +3,7 @@
 
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { sampleExport } from '../export/sample';
 import { sampleHelp } from '../help/sample';
 import type { NotesApi, PageText, Tree } from './api';
 import { DScribblerApp } from './DScribblerApp';
@@ -22,6 +23,7 @@ function server(over: Partial<NotesApi> = {}) {
   const api: NotesApi = {
     logoUrl: 'logo.png',
     info: async () => ({ name: 'DScribbler', version: '4.4.31', about: 'Built by Image 7 Synthetics.' }),
+    ...sampleExport('DScribbler', 'dscribbler'),
     help: async () => sampleHelp('DScribbler'),
     notes: async () => tree(),
     page: async (id) => ({ ...pages[id] }),
@@ -220,5 +222,34 @@ describe('the help', () => {
     expect(await screen.findByText('DScribbler is open already.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Help' }));
     expect(await screen.findByRole('dialog', { name: 'DScribbler Help' })).toBeTruthy();
+  });
+});
+
+describe('the export', () => {
+  it('downloads the App Deck from the Admin group, and leaves the screen', async () => {
+    const { api } = server();
+    render(<DScribblerApp api={api} />);
+    await waitFor(() => expect(text().textContent).toContain('a'));
+    const saved: string[] = [];
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      saved.push(this.download);
+    });
+    URL.createObjectURL = vi.fn(() => 'blob:zip');
+    fireEvent.click(await screen.findByRole('button', { name: 'Admin' }));
+    const items = within(screen.getByRole('group', { name: 'Admin' }));
+    fireEvent.click(items.getByRole('button', { name: 'Export DScribbler' }));
+    const box = await screen.findByRole('dialog', { name: 'Export DScribbler' });
+    expect((await screen.findByRole<HTMLInputElement>('radio', { name: /Condensed Web Zip/ })).checked).toBe(true);
+    expect(screen.getByRole<HTMLInputElement>('radio', { name: /Native.*Not here/ }).disabled).toBe(true);
+    expect(box.contains(document.activeElement)).toBe(true);
+    fireEvent.click(within(box).getByRole('button', { name: 'Export' }));
+    expect(await screen.findByText(/^dscribbler-web.zip is ready/)).toBeTruthy();
+    expect(api.export).toHaveBeenCalledWith('WEB');
+    expect(saved).toEqual(['dscribbler-web.zip']);
+    await waitFor(() => expect(document.activeElement?.textContent).toBe('Close'));
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(text().textContent).toContain('a');
+    click.mockRestore();
   });
 });

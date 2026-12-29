@@ -1,0 +1,8 @@
+/* An App Deck's export window, in DFramework Web's colours. */
+.deck-export-veil { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: var(--shadow); }
+.deck-export { max-width: min(560px, 94vw); max-height: 92vh; padding: 16px; box-sizing: border-box; overflow: auto; background: var(--bg); color: var(--fg); border: 1px solid var(--border); border-radius: 6px; box-shadow: 0 4px 18px var(--shadow); }
+.deck-export h2 { margin: 0 0 12px; font-size: 1.1em; }
+.deck-export p { overflow-wrap: anywhere; }
+.deck-export-kinds { display: grid; gap: 10px; margin-bottom: 10px; }
+.deck-export-kinds label { display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: start; }
+.deck-export-buttons { display: flex; justify-content: flex-end; gap: 6px; }

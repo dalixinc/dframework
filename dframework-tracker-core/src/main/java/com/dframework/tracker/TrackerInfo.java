@@ -1,6 +1,8 @@
 package com.dframework.tracker;
 
 import com.dframework.core.DFramework;
+import com.dframework.core.export.OwnProgram;
+import com.dframework.core.export.OwnPrograms;
 
 /** Tracker Three's names, and its Cartridges' ids, shared by the Swing and JavaFX Cartridges. */
 public final class TrackerInfo {
@@ -22,6 +24,12 @@ public final class TrackerInfo {
 
     /** Every Cartridge's id starts with this, then its screen's key, such as {@code com.dframework.tracker.log-call}. */
     public static final String ID_PREFIX = "com.dframework.tracker.";
+
+    /** The Outlook bar's group for its export, which needs {@link AccessFlag#ADMIN_BAR}, as the group's screens do. */
+    public static final String ADMIN = "Admin";
+
+    /** What an export starts, and where its web version is. */
+    public static final OwnProgram PROGRAM = OwnPrograms.TRACKER_THREE;
 
     private TrackerInfo() {
     }

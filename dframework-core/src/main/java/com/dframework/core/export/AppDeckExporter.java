@@ -246,6 +246,7 @@ public final class AppDeckExporter {
         if (request.program().isPresent()) {
             String main = request.main();
             start.add(jars.withClass(main).orElseThrow(() -> new ExportException("This program hasn't got " + main + ".")));
+            start.addAll(jars.jdkProviders());
         }
         if (toolkit == Toolkit.SWING) {
             jars.holding(KUNSTSTOFF).ifPresent(start::add);

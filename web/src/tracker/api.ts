@@ -4,6 +4,7 @@
 // The addresses are relative (./tracker-api/... from tracker/index.html is ../tracker-api/...), so the site works at
 // the top of a server or in a folder under it, behind a proxy.
 
+import { fetchZip, type ExportApi, type Exports } from '../export/export';
 import type { HelpPages } from '../help/help';
 
 export type Kind = 'text' | 'long-text' | 'password' | 'choice' | 'date' | 'time' | 'date-time' | 'check' | 'number'
@@ -84,6 +85,8 @@ export interface Info {
 
 export interface BarInfo {
   groups: { title: string; items: { id: string; title: string; iconId: string; description: string }[] }[];
+  /** Whether this person may export Tracker Three. */
+  mayExport?: boolean;
   /** Cartridges in the App Deck that only the desktop can show. */
   elsewhere?: number;
   error?: string;
@@ -92,7 +95,7 @@ export interface BarInfo {
 export type Verb = 'open' | 'change' | 'action' | 'request';
 
 /** What the screens need from the server; the tests give their own. */
-export interface TrackerApi {
+export interface TrackerApi extends ExportApi {
   info(): Promise<Info>;
   /** The help, which comes with Tracker Three. It needs no login. */
   help(): Promise<HelpPages>;
@@ -132,6 +135,8 @@ export function serverApi(base = '../tracker-api/'): TrackerApi {
   return {
     info: () => ask<Info>('info'),
     help: () => ask<HelpPages>('help'),
+    exports: () => ask<Exports>('export'),
+    export: (kind) => fetchZip('Tracker Three', base, { [HEADER]: '1' }, kind),
     bar: () => ask<BarInfo>('bar'),
     page: (key, verb, body) => post<PageInfo>(`page/${key}/${verb}`, body),
     logOut: async () => { await post('logout', {}); },

@@ -170,11 +170,19 @@ class DVisualiserWebTest {
     }
 
     @Test
-    void readsItsOptionsAndFindsTheSite() throws Exception {
+    void exportsItselfOnlyToItsOwnPage() throws Exception {
+        assertThat(send(at("dvisualiser-api/export")).body()).contains("Export DVisualiser");
+        assertThat(send(at("dvisualiser-api/export?kind=WEB").POST(HttpRequest.BodyPublishers.ofString("{}"))).statusCode()).isEqualTo(403);
+        HttpResponse<String> zip = post("export?kind=WEB", "{}");
+        assertThat(zip.statusCode()).isEqualTo(200);
+        assertThat(zip.body()).startsWith("PK").contains("dvisualiser-web/site/dvisualiser/index.html");
+        assertThat(post("export?kind=NATIVE", "{}").statusCode()).isEqualTo(422);
+    }
+
+    @Test
+    void readsItsOptions() throws Exception {
         assertThat(DVisualiserWeb.Options.parse()).isEqualTo(new DVisualiserWeb.Options(8400, false, Optional.empty(), false));
         assertThat(DVisualiserWeb.Options.parse("--open", "--port", "9000").port()).isEqualTo(9000);
         assertThatThrownBy(() -> DVisualiserWeb.Options.parse("--colour")).hasMessageContaining("--colour");
-        assertThat(DVisualiserWeb.findSite(List.of(folder))).contains(folder.resolve("site"));
-        assertThat(DVisualiserWeb.findSite(List.of(folder.resolve("nowhere/very/deep")))).isEmpty();
     }
 }

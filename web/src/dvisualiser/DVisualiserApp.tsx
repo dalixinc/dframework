@@ -4,6 +4,7 @@
 import { useEffect, useState } from 'react';
 import { flatUrl } from '../core/icons';
 import { loadPrefs, savePrefs, type Prefs } from '../core/prefs';
+import { ExportPanel } from '../export/ExportPanel';
 import { HelpPanel } from '../help/HelpPanel';
 import { HELP_HINT, useHelp } from '../help/help';
 import { OutlookBar } from '../shell/OutlookBar';
@@ -28,6 +29,7 @@ const BAR: BarGroup[] = [{
   title: 'Admin',
   items: [
     { id: 'help', title: 'DVisualiser Help', iconId: 'help' },
+    { id: 'export', title: 'Export DVisualiser', iconId: 'export' },
     { id: 'about', title: 'About DVisualiser', iconId: 'about' },
   ],
 }];
@@ -40,6 +42,7 @@ export function DVisualiserApp({ api }: { api: GraphApi }) {
   const [fourier, setFourier] = useState(false);
   const [info, setInfo] = useState<Info | null>(null);
   const [about, setAbout] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [group, setGroup] = useState('DVisualiser');
   const help = useHelp();
 
@@ -73,6 +76,8 @@ export function DVisualiserApp({ api }: { api: GraphApi }) {
           onSelect={({ id }) => {
             if (id === 'help') {
               help.show();
+            } else if (id === 'export') {
+              setExporting(true);
             } else if (id === 'about') {
               setAbout(true);
             } else {
@@ -91,6 +96,8 @@ export function DVisualiserApp({ api }: { api: GraphApi }) {
       </div>
 
       {help.open && <HelpPanel name="DVisualiser" load={api.help} onClose={help.close} />}
+
+      {exporting && <ExportPanel name="DVisualiser" api={api} onClose={() => setExporting(false)} />}
 
       {about && (
         <div className="graph-veil" onKeyDown={(e) => e.key === 'Escape' && setAbout(false)}>

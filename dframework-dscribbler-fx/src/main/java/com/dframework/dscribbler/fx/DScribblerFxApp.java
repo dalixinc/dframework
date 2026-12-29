@@ -1,11 +1,14 @@
 package com.dframework.dscribbler.fx;
 
+import com.dframework.core.applet.AppletConfig;
 import com.dframework.core.applet.AppletException;
+import com.dframework.core.export.OwnExport;
 import com.dframework.core.icon.DIcons;
 import com.dframework.dscribbler.DScribblerInfo;
 import com.dframework.dscribbler.Help;
 import com.dframework.dscribbler.Notes;
 import com.dframework.fx.applet.FxApplet;
+import com.dframework.fx.plugin.FxOwnExportDialog;
 import com.dframework.fx.theme.FxTheme;
 import com.dframework.fx.theme.FxThemeManager;
 import com.dframework.kb.DeckHelp;
@@ -31,8 +34,6 @@ public final class DScribblerFxApp extends Application {
 
     /** How long the window is kept in front of every other as it opens. */
     private static final Duration FRONT = Duration.seconds(1);
-    /** The Outlook bar's group for what isn't a screen. */
-    private static final String ADMIN = "Admin";
 
     private FxApplet applet;
 
@@ -44,9 +45,11 @@ public final class DScribblerFxApp extends Application {
     @Override
     public void start(Stage ignored) {
         FxThemeManager.apply(FxTheme.PRIMER_LIGHT);
+        AppletConfig config;
         try {
             Notes.get();
-            applet = FxApplet.create(DScribblerInfo.deck(DScribblerInfo.deckArgument(getParameters().getRaw())));
+            config = DScribblerInfo.deck(DScribblerInfo.deckArgument(getParameters().getRaw()));
+            applet = FxApplet.create(config);
         } catch (IOException | AppletException e) {
             String what = DScribblerInfo.NAME + " can't start";
             System.err.println(what + ": " + e.getMessage());
@@ -64,7 +67,7 @@ public final class DScribblerFxApp extends Application {
                 .ifPresent(url -> stage.getIcons().setAll(new Image(url.toExternalForm())));
         applet.setAbout(() -> FxBranding.showAbout(stage));
         fillFileMenu(applet);
-        fillHelp(applet);
+        fillAdmin(applet, export(config));
         stage.setAlwaysOnTop(true);   // Windows can open a program started from another one behind it
         PauseTransition front = new PauseTransition(FRONT);
         front.setOnFinished(e -> stage.setAlwaysOnTop(false));
@@ -76,11 +79,21 @@ public final class DScribblerFxApp extends Application {
         stage.show();
     }
 
-    /** The help, on the Help menu, with F1, and in the Outlook bar's Admin group with About. The screen stays as it is. */
-    static void fillHelp(FxApplet applet) {
+    /**
+     * The help, on the Help menu, with F1, and the export, on the File menu. Both are in the Outlook bar's Admin group too, with
+     * About. The screen stays as it is.
+     */
+    static void fillAdmin(FxApplet applet, OwnExport export) {
+        FxOwnExportDialog.addToMenu(applet, export);
         FxHelpWindow.addToMenu(applet, Help.DECK);
-        FxHelpWindow.addToBar(applet, ADMIN, Help.DECK);
-        applet.addBarCommand(ADMIN, Help.DECK.about(), DeckHelp.ABOUT_ICON, () -> FxBranding.showAbout(applet.stage()));
+        FxHelpWindow.addToBar(applet, DScribblerInfo.ADMIN, Help.DECK);
+        FxOwnExportDialog.addToBar(applet, DScribblerInfo.ADMIN, export);
+        applet.addBarCommand(DScribblerInfo.ADMIN, Help.DECK.about(), DeckHelp.ABOUT_ICON, () -> FxBranding.showAbout(applet.stage()));
+    }
+
+    /** Exports DScribbler with the App Deck it's showing. */
+    static OwnExport export(AppletConfig deck) {
+        return FxOwnExportDialog.of(DScribblerInfo.PROGRAM, DScribblerFxApp.class, deck);
     }
 
     /** The three things to add. There's no Save, because a page is saved as it's typed. */

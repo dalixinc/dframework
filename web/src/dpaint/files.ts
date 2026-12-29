@@ -90,11 +90,3 @@ export async function write(handle: Handle, data: Blob): Promise<void> {
   await out.write(data);
   await out.close();
 }
-
-export function download(name: string, data: Blob): void {
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(data);
-  link.download = name;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
-}

@@ -100,10 +100,10 @@ class DeckExportTest {
         return readme;
     }
 
-    private void used(OwnProgram program, Exported.Run run) throws Exception {
+    private void used(OwnProgram program, Exported.Run run, Path home) throws Exception {
         assertThat(run.exit()).as(run.output()).isZero();
         List<String> saw = Exported.saw(run);
-        assertThat(saw).as(run.output()).contains("icons true", "help F1, button, menu, bar").anyMatch(line -> line.startsWith("window ") && line.contains(program.name()))
+        assertThat(saw).as(run.output()).contains("icons true", "help F1, button, menu, bar", "export window from the menu and the Admin group").anyMatch(line -> line.startsWith("window ") && line.contains(program.name()))
                 .anyMatch(line -> line.startsWith("about ") && line.contains(program.name()) && line.contains("Image 7 Synthetics"));
         if (program == OwnPrograms.TRACKER_THREE) {
             assertThat(saw).contains("login, icons true", "login help F1, button", "bar Logging, Reports, Admin, Help").anyMatch(line -> line.startsWith("did Logged call"))
@@ -154,8 +154,18 @@ class DeckExportTest {
 
         needsADisplay();
         Path agent = Exported.agent(temp, DeckProbe.class);
-        used(program, Exported.run(Exported.script(folder), folder, Map.of("JAVA_TOOL_OPTIONS", "-Duser.home=" + home + " -javaagent:"
-                + agent + "=" + DeckProbe.class.getName() + "," + program.id())));
+        Path again = temp.resolve("again.zip");
+        used(program, Exported.run(Exported.script(folder), folder, Map.of("JAVA_TOOL_OPTIONS", "-Duser.home=" + home + " -Dprobe.export="
+                + again + " -javaagent:" + agent + "=" + DeckProbe.class.getName() + "," + program.id())), home);
+
+        // The copy's own Export button made that one. It works by itself too, for someone else, without what was done in the first.
+        Path second = Exported.unzipped(again, temp.resolve("unzipped again"));
+        assertThat(Exported.namesIn(second)).contains("applets", "lib", "README.txt", "run.sh");
+        assertThat(Exported.namesIn(second.resolve("lib"))).as("the server has no page to go with it").noneMatch(jar -> jar.contains(
+                program.webDeck().mainClass().contains(".tracker.") ? "tracker-web" : program.id() + "-web"));
+        Path someoneElse = Files.createDirectories(temp.resolve("someone-else"));
+        used(program, Exported.run(Exported.script(second), second, Map.of("JAVA_TOOL_OPTIONS", "-Duser.home=" + someoneElse + " -javaagent:"
+                + agent + "=" + DeckProbe.class.getName() + "," + program.id())), someoneElse);
     }
 
     @ParameterizedTest
@@ -171,6 +181,6 @@ class DeckExportTest {
         needsADisplay();
         String main = program.mains().get(Toolkit.JAVAFX);
         Exported.useNative(folder, name, main, DeckProbe.class, program.id(), List.of("-Dprobe.main=" + main, "-Duser.home=" + home), temp);
-        used(program, Exported.run(List.of(Exported.launcher(folder, name).toString()), folder, Map.of("JAVA_HOME", "")));
+        used(program, Exported.run(List.of(Exported.launcher(folder, name).toString()), folder, Map.of("JAVA_HOME", "")), home);
     }
 }

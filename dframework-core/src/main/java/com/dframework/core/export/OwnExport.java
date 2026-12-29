@@ -1,10 +1,12 @@
 package com.dframework.core.export;
 
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Consumer;
@@ -24,6 +26,9 @@ public final class OwnExport {
 
     /** The kinds, in the order they're offered. */
     public static final List<ExportKind> KINDS = List.of(ExportKind.WEB, ExportKind.NATIVE, ExportKind.DESKTOP);
+
+    /** The icon for an export. */
+    public static final String ICON = "export";
 
     private final OwnProgram program;
     private final Optional<Toolkit> toolkit;
@@ -168,6 +173,39 @@ public final class OwnExport {
             throw new ExportException("Say which folder to save it in too, or press Browse….");
         }
         return zip.toString().toLowerCase(java.util.Locale.ROOT).endsWith(".zip") ? zip : zip.resolveSibling(zip.getFileName() + ".zip");
+    }
+
+    /** What a web version's page shows: the title, the introduction, and each kind, with why it can't be made here if it can't. */
+    public Map<String, Object> describe() {
+        return Map.of("title", title(), "intro", intro(), "kinds", KINDS.stream().map(kind -> Map.of(
+                "id", kind.name(), "label", kind.label(), "sentence", sentence(kind), "cannot", cannot(kind).orElse(""),
+                "warning", warning(kind).orElse(""), "file", fileName(kind))).toList());
+    }
+
+    /** Sends a finished zip somewhere. */
+    @FunctionalInterface
+    public interface Sender {
+        void send(Path zip) throws IOException;
+    }
+
+    /**
+     * Makes a zip for a web version's page to download, and deletes it once it's sent. One at a time, as each is put together
+     * on the disk.
+     *
+     * @param query the address's query, such as kind=WEB
+     */
+    public synchronized void send(String query, Sender sender) throws ExportException, IOException {
+        ExportKind kind = KINDS.stream().filter(each -> ("kind=" + each.name()).equals(query)).findFirst()
+                .orElseThrow(() -> new ExportException("Say which kind of export."));
+        Path folder = Files.createTempDirectory(program.id() + "-export-");
+        Path zip = folder.resolve(fileName(kind));
+        try {
+            export(kind, zip, false, step -> { });
+            sender.send(zip);
+        } finally {
+            Files.deleteIfExists(zip);
+            Files.delete(folder);
+        }
     }
 
     /**

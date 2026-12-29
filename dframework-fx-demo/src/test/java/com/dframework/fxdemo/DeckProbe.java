@@ -1,6 +1,9 @@
 package com.dframework.fxdemo;
 
+import com.dframework.core.export.ExportKind;
+import com.dframework.core.export.ExportText;
 import com.dframework.core.export.OwnPrograms;
+import javafx.scene.control.RadioButton;
 import com.dframework.dpaint.exported.MemoryPreferences;
 import com.dframework.dpaint.exported.ProbeAgent;
 import com.dframework.fx.nav.DOutlookBar;
@@ -173,6 +176,7 @@ final class DeckProbe implements Runnable {
         helpOpens("help F1, button, menu, bar", id, stage, List.of(() -> key(stage, KeyCode.F1), () -> helpButton(stage), help::fire,
                 () -> bar.setSelectedItem(bar.getGroups().stream().flatMap(group -> group.getItems().stream())
                         .filter(item -> item.getText().equals(help.getText())).findFirst().orElseThrow())));
+        exports(id, menus, bar);
         MenuItem about = menus.getMenus().stream().flatMap(menu -> menu.getItems().stream())
                 .filter(item -> item.getText() != null && item.getText().startsWith("About ")).findFirst().orElseThrow();
         Platform.runLater(about::fire);
@@ -211,6 +215,37 @@ final class DeckProbe implements Runnable {
             }
         }
         saw(done);
+    }
+
+    /** Opens the export's window from the File menu and the Admin group. If it's asked to, makes a desktop zip there. */
+    private static void exports(String id, MenuBar menus, DOutlookBar bar) throws Exception {
+        String title = "Export " + OwnPrograms.all().stream().filter(program -> program.id().equals(id)).findFirst().orElseThrow().name();
+        MenuItem item = menus.getMenus().stream().flatMap(menu -> menu.getItems().stream())
+                .filter(each -> (title + "…").equals(each.getText())).findFirst().orElseThrow();
+        Platform.runLater(item::fire);
+        close(showing(title));
+        Platform.runLater(() -> bar.setSelectedItem(bar.getGroups().stream().filter(group -> group.getTitle().equals("Admin"))
+                .flatMap(group -> group.getItems().stream()).filter(each -> each.getText().equals(title)).findFirst().orElseThrow()));
+        Stage window = showing(title);
+        String zip = System.getProperty("probe.export");
+        if (zip != null) {
+            RadioButton kind = soon(() -> all(window.getScene().getRoot()).filter(RadioButton.class::isInstance).map(RadioButton.class::cast)
+                    .filter(each -> ExportKind.DESKTOP.label().equals(each.getText())).findFirst(), "desktop kind");
+            onFx(() -> {
+                kind.fire();
+                return null;
+            });
+            type(window, ExportText.WHERE, zip);
+            Platform.runLater(() -> button(window, ExportText.START).orElseThrow().fire());
+            soon(() -> button(window, ExportText.OPEN_FOLDER).filter(each -> !each.isDisabled()), "finished export");
+        }
+        close(window);
+        saw("export window from the menu and the Admin group");
+    }
+
+    private static Optional<Button> button(Stage stage, String text) {
+        return all(stage.getScene().getRoot()).filter(Button.class::isInstance).map(Button.class::cast)
+                .filter(each -> text.equals(each.getText())).findFirst();
     }
 
     private static void logACall(Stage stage, DOutlookBar bar) throws Exception {

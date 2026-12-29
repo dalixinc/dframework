@@ -37,8 +37,6 @@ public final class DPaintInfo {
 
     /** The Outlook bar's group for what's about DPaint itself. */
     public static final String ADMIN = "Admin";
-    /** The icon for its export. */
-    public static final String EXPORT_ICON = "export";
 
     /** What an export starts, and where its web version is. */
     public static final OwnProgram PROGRAM = OwnPrograms.DPAINT;

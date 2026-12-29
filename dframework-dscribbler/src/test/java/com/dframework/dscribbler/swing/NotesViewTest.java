@@ -326,13 +326,16 @@ class NotesViewTest {
             try {
                 DApplet applet = new DApplet(DScribblerInfo.deck(null), () -> List.of(new NotesCartridge(() -> notes)), AuditLog.inMemory(), settings);
                 DScribblerApp.fillFileMenu(applet);
-                DScribblerApp.fillHelp(applet);
+                DScribblerApp.fillAdmin(applet, DScribblerApp.export(DScribblerInfo.deck(null)));
+                assertThat(java.util.Arrays.stream(applet.frame().getJMenuBar().getMenu(0).getMenuComponents())
+                        .filter(javax.swing.JMenuItem.class::isInstance).map(item -> ((javax.swing.JMenuItem) item).getText()))
+                        .contains("Export DScribbler…");
                 JMenu menu = applet.frame().getJMenuBar().getMenu(applet.frame().getJMenuBar().getMenuCount() - 1);
                 assertThat(List.of(menu.getItem(0).getText(), menu.getItem(1).getText())).containsExactly("DScribbler Help", "About DScribbler");
                 assertThat(menu.getItem(0).getAccelerator()).isEqualTo(KeyStroke.getKeyStroke("F1"));
                 assertThat(applet.bar().getGroups()).extracting(DOutlookBar.Group::getTitle).containsExactly("DScribbler", "Admin");
                 List<DOutlookBar.Item> admin = applet.bar().getGroups().get(1).getItems();
-                assertThat(admin).extracting(DOutlookBar.Item::getText).containsExactly("DScribbler Help", "About DScribbler");
+                assertThat(admin).extracting(DOutlookBar.Item::getText).containsExactly("DScribbler Help", "Export DScribbler", "About DScribbler");
                 assertThat(admin).allSatisfy(item -> assertThat(item.getIcon()).isNotNull());
                 DOutlookBar.Item before = applet.bar().getSelectedItem().orElseThrow();
                 HelpWindow help = HelpWindow.of(applet.frame(), Help.DECK);

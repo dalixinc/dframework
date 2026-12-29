@@ -2,6 +2,7 @@
 // desktop's own engine. The picture is in that program's memory, on this computer, and goes nowhere else. The addresses
 // are relative to dpaint/index.html.
 
+import { fetchZip, type ExportApi, type Exports } from '../export/export';
 import type { HelpPages } from '../help/help';
 
 export interface Area { x: number; y: number; width: number; height: number }
@@ -96,20 +97,11 @@ export class PaintError extends Error {
   }
 }
 
-/** A kind of export. If it can't be made here, cannot says why. */
-export interface ExportKind { id: string; label: string; sentence: string; cannot: string; warning: string; file: string }
-
-export interface Exports { title: string; intro: string; kinds: ExportKind[] }
-
-export interface PaintApi {
+export interface PaintApi extends ExportApi {
   logoUrl: string;
   info(): Promise<Info>;
   /** The help, which comes with DPaint. */
   help(): Promise<HelpPages>;
-  /** The kinds of export. */
-  exports(): Promise<Exports>;
-  /** DPaint itself, as a zip of this kind. The picture isn't in it. */
-  export(kind: string): Promise<Blob>;
   /** The fonts on this computer. */
   fonts(): Promise<string[]>;
   /** A new blank picture, for this page. */
@@ -159,7 +151,7 @@ export function serverApi(base = '../dpaint-api/'): PaintApi {
     info: async () => await (await ask('info')).json() as Info,
     help: async () => await (await ask('help')).json() as HelpPages,
     exports: async () => await (await ask('export')).json() as Exports,
-    export: async (kind) => (await post(`export?kind=${kind}`, '{}')).blob(),
+    export: (kind) => fetchZip('DPaint', base, { 'X-DPaint': '1' }, kind),
     fonts: async () => (await (await ask('fonts')).json() as { fonts: string[] }).fonts,
     start: () => shown(post('start', '{}')),
     act: (id, route, asked = {}) => shown(post(`${route}?id=${id}`, JSON.stringify(asked))),

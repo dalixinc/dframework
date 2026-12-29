@@ -36,7 +36,9 @@ final class OwnWeb {
         RuntimeJars jars = others == null ? AppDeckExporter.jars(request, progress) : others;
         RuntimeJars.Unit start = jars.withClass(server.main()).orElseThrow(
                 () -> new ExportException("This copy of " + program.name() + " hasn't got its web server in it."));
-        RuntimeJars.Needs needs = others == null ? jars.needs(List.of(start), AppDeckExporter.leftOut(jars))
+        List<RuntimeJars.Unit> starts = new ArrayList<>(List.of(start));
+        starts.addAll(jars.jdkProviders());
+        RuntimeJars.Needs needs = others == null ? jars.needs(starts, AppDeckExporter.leftOut(jars))
                 : jars.needs(jars.units(), List.of());   // exactly what it runs with
 
         Path stage = work.resolve("stage");

@@ -79,3 +79,7 @@ It has the same screens and graphs, on this computer only. Type plain numbers in
 ### Light or dark
 
 In Swing and JavaFX, choose one from the **Theme** menu. In a browser, use the **Dark** switch at the top. [More in the User Guide](guide#dvisualiser-in-a-browser)
+
+### Exporting DVisualiser
+
+**Export DVisualiser**, in the Outlook bar's **Admin** group, makes DVisualiser into one zip for someone else. Choose the kind and where to save it, then press **Export**. In a browser, only the web zip can be made. None of your equations go in it. Its README.txt says how to start it. [More in the User Guide](guide#exporting-dvisualiser)

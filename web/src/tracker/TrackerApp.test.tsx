@@ -5,6 +5,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { ToastProvider } from '../shell/Toasts';
+import { sampleExport } from '../export/sample';
 import { sampleHelp } from '../help/sample';
 import type { BarInfo, Info, PageInfo, TrackerApi, Verb } from './api';
 import { LAST_NAME_KEY } from './api';
@@ -68,6 +69,7 @@ function fakeApi() {
   let chosen = 0;
   const api: TrackerApi = {
     info: async () => ({ ...INFO, loggedIn, ...(loggedIn ? { who: 'Alex Morgan (alex)', title: 'Tracker Three - Alex Morgan (alex) - on tracker-three.db' } : {}) }),
+    ...sampleExport('Tracker Three', 'tracker-three'),
     help: async () => sampleHelp('Tracker Three'),
     bar: async () => BAR,
     logOut: async () => { loggedIn = false; },
@@ -304,5 +306,43 @@ describe("Tracker Three's help", () => {
     fireEvent.click(screen.getByRole('button', { name: 'Log in' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Tracker Three Help' }));
     expect(await screen.findByRole('dialog', { name: 'Tracker Three Help' })).toBeTruthy();
+  });
+});
+
+describe('the export', () => {
+  it('downloads the App Deck from the Admin group, and leaves the screen', async () => {
+    const { api } = fakeApi();
+    api.bar = async () => ({ ...BAR, mayExport: true });
+    await start(api);
+    await logIn();
+    const saved: string[] = [];
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      saved.push(this.download);
+    });
+    URL.createObjectURL = vi.fn(() => 'blob:zip');
+    fireEvent.click(await screen.findByRole('button', { name: 'Admin' }));
+    const items = within(screen.getByRole('group', { name: 'Admin' }));
+    fireEvent.click(items.getByRole('button', { name: 'Export Tracker Three' }));
+    const box = await screen.findByRole('dialog', { name: 'Export Tracker Three' });
+    expect((await screen.findByRole<HTMLInputElement>('radio', { name: /Condensed Web Zip/ })).checked).toBe(true);
+    expect(screen.getByRole<HTMLInputElement>('radio', { name: /Native.*Not here/ }).disabled).toBe(true);
+    expect(box.contains(document.activeElement)).toBe(true);
+    fireEvent.click(within(box).getByRole('button', { name: 'Export' }));
+    expect(await screen.findByText(/^tracker-three-web.zip is ready/)).toBeTruthy();
+    expect(api.export).toHaveBeenCalledWith('WEB');
+    expect(saved).toEqual(['tracker-three-web.zip']);
+    await waitFor(() => expect(document.activeElement?.textContent).toBe('Close'));
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('heading', { name: 'My Calls' })).toBeTruthy();
+    click.mockRestore();
+  });
+
+  it('is not offered to someone whose access level has no Admin group', async () => {
+    const { api } = fakeApi();
+    await start(api);
+    await logIn();
+    expect(screen.queryByRole('button', { name: 'Export Tracker Three' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Admin' })).toBeNull();
   });
 });

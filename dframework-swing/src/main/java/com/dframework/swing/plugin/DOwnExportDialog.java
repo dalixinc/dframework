@@ -41,6 +41,11 @@ import com.dframework.core.export.ExportKind;
 import com.dframework.core.export.ExportText;
 import com.dframework.core.export.OpenFolder;
 import com.dframework.core.export.OwnExport;
+import com.dframework.core.applet.AppletConfig;
+import com.dframework.core.export.OwnProgram;
+import com.dframework.core.export.OwnSite;
+import com.dframework.core.export.Toolkit;
+import com.dframework.swing.applet.DApplet;
 import com.dframework.swing.util.WrappedText;
 
 /**
@@ -140,6 +145,26 @@ public final class DOwnExportDialog extends JDialog {
         root.setPreferredSize(new Dimension(680, 600));
         pack();
         setLocationRelativeTo(owner);
+    }
+
+    /**
+     * The export of an App Deck that's this program.
+     *
+     * @param main its main class
+     * @param deck the App Deck it's showing
+     */
+    public static OwnExport of(OwnProgram program, Class<?> main, AppletConfig deck) {
+        return OwnExport.onDesktop(program, Toolkit.SWING, deck, DPluginHost.discover(), OwnSite.find(program, OwnSite.usualStarts(main)));
+    }
+
+    /** Puts it on the File menu. */
+    public static void addToMenu(DApplet applet, OwnExport export) {
+        applet.addFileCommand(export.title() + "…", null, () -> open(applet.frame(), export));
+    }
+
+    /** Puts it in a group of the Outlook bar. It opens over the screen, which stays. */
+    public static void addToBar(DApplet applet, String group, OwnExport export) {
+        applet.addBarCommand(group, export.title(), OwnExport.ICON, () -> open(applet.frame(), export));
     }
 
     /** Opens it over {@code owner}, which waits for it. */

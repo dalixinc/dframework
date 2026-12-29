@@ -181,6 +181,28 @@ class FxTrackerCartridgeTest {
     }
 
     @Test
+    void theExportIsInTheAdminGroupForThoseWhoHaveIt() throws Exception {
+        Session worker = SampleTracker.login(tracker, "tom");
+        Session nothingElse = new Session(worker.accessControlId(), worker.employeeId(), "tom", "Tom", "Login only", Set.of(AccessFlag.LOGIN));
+        for (Session session : List.of(worker, nothingElse)) {
+            onFx(() -> {
+                FxApplet applet = new FxApplet(TrackerDeck.forSession(TrackerDeck.read(null), session), FxPluginHost::discover,
+                        AuditLog.inMemory(), settings);
+                TrackerThreeFxApp.fillExport(applet, session, TrackerThreeFxApp.export(TrackerDeck.read(null)));
+                TrackerThreeFxApp.fillHelp(applet);
+                List<String> exports = applet.bar().getGroups().stream().filter(group -> group.getTitle().equals("Admin"))
+                        .flatMap(group -> group.getItems().stream()).map(DOutlookBar.Item::getText)
+                        .filter(text -> text.startsWith("Export")).toList();
+                assertThat(exports).isEqualTo(session == worker ? List.of("Export Tracker Three") : List.of());
+                assertThat(applet.bar().getGroups().getLast().getTitle()).isEqualTo("Help");
+                applet.stage().hide();
+                applet.dispose();
+                return null;
+            });
+        }
+    }
+
+    @Test
     void everyoneHasTheHelpWhateverTheirAccessLevel() throws Exception {
         Session worker = SampleTracker.login(tracker, "tom");
         assertThat(worker.template()).isEqualTo("Worker");   // the lowest that can log in

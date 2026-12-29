@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { flatUrl } from '../core/icons';
 import { loadPrefs, savePrefs, type Prefs } from '../core/prefs';
+import { ExportPanel } from '../export/ExportPanel';
 import { HelpPanel } from '../help/HelpPanel';
 import { HELP_HINT, useHelp } from '../help/help';
 import { OutlookBar } from '../shell/OutlookBar';
@@ -28,6 +29,7 @@ const BAR: BarGroup[] = [
     title: 'Admin',
     items: [
       { id: 'help', title: 'DScribbler Help', iconId: 'help' },
+      { id: 'export', title: 'Export DScribbler', iconId: 'export' },
       { id: 'about', title: 'About DScribbler', iconId: 'about' },
     ],
   },
@@ -67,6 +69,7 @@ export function DScribblerApp({ api }: { api: NotesApi }) {
   const [hits, setHits] = useState<Hit[] | null>(null);
   const [asked, setAsked] = useState<Asked | null>(null);
   const [about, setAbout] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [group, setGroup] = useState('DScribbler');
   const help = useHelp();
   const editor = useRef<EditorHandle>(null);
@@ -319,6 +322,8 @@ export function DScribblerApp({ api }: { api: NotesApi }) {
           onSelect={({ id }) => {
             if (id === 'help') {
               help.show();
+            } else if (id === 'export') {
+              setExporting(true);
             } else if (id === 'about') {
               setAbout(true);
             }
@@ -376,6 +381,8 @@ export function DScribblerApp({ api }: { api: NotesApi }) {
       {helpPanel}
 
       {asked && <Question key={asked.question} asked={asked} />}
+      {exporting && <ExportPanel name="DScribbler" api={api} onClose={() => setExporting(false)} />}
+
       {about && (
         <Window label="About DScribbler" onClose={() => setAbout(false)}>
           <img src={api.logoUrl} width={300} alt="Image 7 Synthetics" />

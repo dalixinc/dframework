@@ -302,14 +302,20 @@ class FxEquationsViewTest {
                 throw new AssertionError(e);
             }
             DVisualiserFxApp.fillFileMenu(applet);
-            DVisualiserFxApp.fillHelp(applet);
+            try {
+                DVisualiserFxApp.fillAdmin(applet, DVisualiserFxApp.export(DVisualiserInfo.deck(null)));
+            } catch (AppletException e) {
+                throw new AssertionError(e);
+            }
+            assertThat(((MenuBar) applet.stage().getScene().getRoot().lookup(".menu-bar")).getMenus().getFirst().getItems())
+                    .extracting(MenuItem::getText).contains("Export DVisualiser…");
             applet.stage().show();
             List<MenuItem> menu = ((MenuBar) applet.stage().getScene().getRoot().lookup(".menu-bar")).getMenus().getLast().getItems();
             assertThat(menu).extracting(MenuItem::getText).containsExactly("DVisualiser Help", "About DVisualiser");
             assertThat(menu.get(0).getAccelerator()).isEqualTo(javafx.scene.input.KeyCombination.valueOf("F1"));
             assertThat(applet.bar().getGroups()).extracting(DOutlookBar.Group::getTitle).containsExactly("DVisualiser", "Admin");
             List<DOutlookBar.Item> admin = applet.bar().getGroups().get(1).getItems();
-            assertThat(admin).extracting(DOutlookBar.Item::getText).containsExactly("DVisualiser Help", "About DVisualiser");
+            assertThat(admin).extracting(DOutlookBar.Item::getText).containsExactly("DVisualiser Help", "Export DVisualiser", "About DVisualiser");
             assertThat(admin).allSatisfy(item -> assertThat(item.getIcon()).isNotNull());
             DOutlookBar.Item before = applet.bar().getSelectedItem();
             applet.bar().setSelectedItem(admin.get(0));

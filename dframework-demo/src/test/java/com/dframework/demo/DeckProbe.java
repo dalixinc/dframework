@@ -1,6 +1,9 @@
 package com.dframework.demo;
 
+import com.dframework.core.export.ExportKind;
+import com.dframework.core.export.ExportText;
 import com.dframework.core.export.OwnPrograms;
+import javax.swing.JRadioButton;
 import com.dframework.dpaint.exported.MemoryPreferences;
 import com.dframework.dpaint.exported.ProbeAgent;
 import com.dframework.swing.nav.DOutlookBar;
@@ -179,6 +182,7 @@ final class DeckProbe implements Runnable {
                 .findFirst().orElseThrow(), KeyEvent.VK_F1), () -> helpButton(frame), () -> help.doClick(0),
                 () -> bar.setSelectedItem(bar.getGroups().stream().flatMap(group -> group.getItems().stream())
                         .filter(item -> item.getText().equals(help.getText())).findFirst().orElseThrow())));
+        exports(id, frame, bar);
         JMenuItem about = items(frame.getJMenuBar()).filter(item -> item.getText() != null && item.getText().startsWith("About "))
                 .findFirst().orElseThrow();
         later(() -> about.doClick(0));
@@ -219,6 +223,31 @@ final class DeckProbe implements Runnable {
             }
         }
         saw(done);
+    }
+
+    /** Opens the export's window from the File menu and the Admin group. If it's asked to, makes a desktop zip there. */
+    private static void exports(String id, JFrame frame, DOutlookBar bar) throws Exception {
+        String title = "Export " + OwnPrograms.all().stream().filter(program -> program.id().equals(id)).findFirst().orElseThrow().name();
+        JMenuItem item = items(frame.getJMenuBar()).filter(each -> (title + "…").equals(each.getText())).findFirst().orElseThrow();
+        later(() -> item.doClick(0));
+        dispose(dialog(title));
+        later(() -> bar.setSelectedItem(bar.getGroups().stream().filter(group -> group.getTitle().equals("Admin"))
+                .flatMap(group -> group.getItems().stream()).filter(each -> each.getText().equals(title)).findFirst().orElseThrow()));
+        Window window = dialog(title);
+        String zip = System.getProperty("probe.export");
+        if (zip != null) {
+            JRadioButton kind = named(window, JRadioButton.class, ExportKind.DESKTOP.label());
+            onSwing(() -> {
+                kind.doClick(0);
+                return null;
+            });
+            type(window, ExportText.WHERE, zip);
+            press(window, ExportText.START);
+            soon(() -> all(window).filter(JButton.class::isInstance).filter(each -> ExportText.OPEN_FOLDER.equals(((JButton) each).getText()))
+                    .filter(Component::isEnabled).findFirst(), "finished export");
+        }
+        dispose(window);
+        saw("export window from the menu and the Admin group");
     }
 
     private static void logACall(JFrame frame, DOutlookBar bar) throws Exception {

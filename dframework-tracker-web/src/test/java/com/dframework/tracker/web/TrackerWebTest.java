@@ -216,18 +216,27 @@ class TrackerWebTest {
     }
 
     @Test
-    void theSiteIsFoundInTheDownloadOrTheRepository() throws Exception {
-        Path download = folder.resolve("download");
-        Files.createDirectories(download.resolve("lib"));
-        Files.createDirectories(download.resolve("site/tracker"));
-        Files.writeString(download.resolve("site/tracker/index.html"), "");
-        assertThat(TrackerWeb.findSite(List.of(download.resolve("lib/tracker.jar")))).contains(download.resolve("site"));
+    void saysWhyItRefuses() throws Exception {
+        HttpResponse<String> refused = browser.post("page/login/open", Map.of("text", "x".repeat(3_000_000)));
+        assertThat(refused.statusCode()).isEqualTo(400);
+        assertThat(refused.body()).contains("too much to send");
+    }
 
-        Path repo = folder.resolve("repo");
-        Files.createDirectories(repo.resolve("web/dist/tracker"));
-        Files.createDirectories(repo.resolve("dframework-demo"));
-        Files.writeString(repo.resolve("web/dist/tracker/index.html"), "");
-        assertThat(TrackerWeb.findSite(List.of(repo.resolve("dframework-demo")))).contains(repo.resolve("web/dist"));
+    @Test
+    void theExportNeedsTheAdminGroup() throws Exception {
+        assertThat(browser.get("tracker-api/export").statusCode()).isEqualTo(401);
+        assertThat(browser.post("export?kind=WEB", Map.of()).statusCode()).isEqualTo(401);
+        logIn(browser, "tom");
+        assertThat(browser.json("GET", "bar", null).get("mayExport")).isEqualTo(true);
+        assertThat(browser.json("GET", "export", null).get("title")).isEqualTo("Export Tracker Three");
+        HttpResponse<String> zip = browser.post("export?kind=WEB", Map.of());
+        assertThat(zip.statusCode()).isEqualTo(200);
+        assertThat(zip.headers().firstValue("Content-Type")).contains("application/zip");
+        assertThat(zip.body()).startsWith("PK").contains("tracker-three-web/site/tracker/index.html", "woodstox-core")
+                .doesNotContain("tracker.db");
+        HttpResponse<String> desktop = browser.post("export?kind=DESKTOP", Map.of());
+        assertThat(desktop.statusCode()).isEqualTo(422);
+        assertThat(desktop.body()).contains("can't be made from the browser");
     }
 
     @Test

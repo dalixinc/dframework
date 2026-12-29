@@ -4,6 +4,9 @@ import com.dframework.core.DFramework;
 import com.dframework.core.applet.AppletConfig;
 import com.dframework.core.applet.AppletException;
 import com.dframework.core.applet.AppletReader;
+import com.dframework.core.export.AppDeckFile;
+import com.dframework.core.export.OwnProgram;
+import com.dframework.core.export.OwnPrograms;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -41,6 +44,12 @@ public final class DVisualiserInfo {
     /** The Fourier Cartridge's icon. */
     public static final String FOURIER_ICON = "controls";
 
+    /** The Outlook bar's group for what isn't a screen. */
+    public static final String ADMIN = "Admin";
+
+    /** What an export starts, and where its web version is. */
+    public static final OwnProgram PROGRAM = OwnPrograms.DVISUALISER;
+
     private DVisualiserInfo() {
     }
 
@@ -71,9 +80,8 @@ public final class DVisualiserInfo {
         }
     }
 
-    /** The file named after {@code --applet}, or {@code null}. */
+    /** The file named after {@code --applet}, or the one an export has, or {@code null}. */
     public static Path deckArgument(java.util.List<String> args) {
-        int at = args.indexOf("--applet");
-        return at >= 0 && at + 1 < args.size() ? Path.of(args.get(at + 1)) : null;
+        return AppDeckFile.given(args).orElse(null);
     }
 }

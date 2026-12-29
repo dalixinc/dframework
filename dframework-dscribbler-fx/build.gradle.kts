@@ -11,6 +11,7 @@ dependencies {
     implementation(project(":dframework-fx"))
     api(project(":dframework-dscribbler-core"))
     implementation(project(":dframework-kb-fx"))   // shows the help
+    runtimeOnly(project(":dframework-dscribbler-web"))   // its server, for Export DScribbler to put in a zip
     implementation(libs.richtextfx)   // JavaFX 21's own text box can't show pictures
 }
 

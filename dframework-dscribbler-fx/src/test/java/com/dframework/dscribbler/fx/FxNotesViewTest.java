@@ -273,14 +273,20 @@ class FxNotesViewTest {
                 throw new AssertionError(e);
             }
             DScribblerFxApp.fillFileMenu(applet);
-            DScribblerFxApp.fillHelp(applet);
+            try {
+                DScribblerFxApp.fillAdmin(applet, DScribblerFxApp.export(DScribblerInfo.deck(null)));
+            } catch (AppletException e) {
+                throw new AssertionError(e);
+            }
+            assertThat(((MenuBar) applet.stage().getScene().getRoot().lookup(".menu-bar")).getMenus().getFirst().getItems())
+                    .extracting(MenuItem::getText).contains("Export DScribbler…");
             applet.stage().show();
             List<MenuItem> menu = ((MenuBar) applet.stage().getScene().getRoot().lookup(".menu-bar")).getMenus().getLast().getItems();
             assertThat(menu).extracting(MenuItem::getText).containsExactly("DScribbler Help", "About DScribbler");
             assertThat(menu.get(0).getAccelerator()).isEqualTo(javafx.scene.input.KeyCombination.valueOf("F1"));
             assertThat(applet.bar().getGroups()).extracting(DOutlookBar.Group::getTitle).containsExactly("DScribbler", "Admin");
             List<DOutlookBar.Item> admin = applet.bar().getGroups().get(1).getItems();
-            assertThat(admin).extracting(DOutlookBar.Item::getText).containsExactly("DScribbler Help", "About DScribbler");
+            assertThat(admin).extracting(DOutlookBar.Item::getText).containsExactly("DScribbler Help", "Export DScribbler", "About DScribbler");
             assertThat(admin).allSatisfy(item -> assertThat(item.getIcon()).isNotNull());
             DOutlookBar.Item before = applet.bar().getSelectedItem();
             applet.bar().setSelectedItem(admin.get(0));

@@ -1,6 +1,7 @@
 // DScribbler's API, served by the Java server in dframework-dscribbler-web (NotesApi.java). The addresses are relative
 // to dscribbler/index.html.
 
+import { fetchZip, type ExportApi, type Exports } from '../export/export';
 import type { HelpPages } from '../help/help';
 
 export interface PageName { id: string; name: string }
@@ -11,7 +12,7 @@ export interface PageText { id: string; title: string; text: string; version: st
 export interface Hit { id: string; title: string; where: string; extract: string }
 export interface Info { name: string; version: string; about: string }
 
-export interface NotesApi {
+export interface NotesApi extends ExportApi {
   logoUrl: string;
   info(): Promise<Info>;
   /** The help, which comes with DScribbler. */
@@ -57,6 +58,8 @@ export function serverApi(base = '../dscribbler-api/'): NotesApi {
     logoUrl: `${base}logo.png`,
     info: () => ask('info'),
     help: () => ask('help'),
+    exports: () => ask<Exports>('export'),
+    export: (kind) => fetchZip('DScribbler', base, headers, kind),
     notes: () => ask('notes'),
     page: (id) => ask(`page?id=${q(id)}`),
     save: (page) => post('page', page),

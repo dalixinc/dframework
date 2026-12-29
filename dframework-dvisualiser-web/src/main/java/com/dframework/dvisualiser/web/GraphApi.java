@@ -1,5 +1,7 @@
 package com.dframework.dvisualiser.web;
 
+import com.dframework.core.export.ExportException;
+import com.dframework.core.export.OwnExport;
 import com.dframework.core.DFramework;
 import com.dframework.core.json.Json;
 import com.dframework.core.json.JsonException;
@@ -19,6 +21,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -53,6 +56,12 @@ final class GraphApi implements HttpHandler {
     /** A letter that needs a value. */
     private static final Pattern LETTER = Pattern.compile("[a-z]");
 
+    private final OwnExport export;
+
+    GraphApi(OwnExport export) {
+        this.export = export;
+    }
+
     /** A request that can't be done, and why. */
     private static final class Refused extends Exception {
 
@@ -75,13 +84,15 @@ final class GraphApi implements HttpHandler {
                 answer(exchange);
             } catch (Refused e) {
                 send(exchange, e.status, Map.of("error", e.getMessage()));
+            } catch (ExportException e) {
+                send(exchange, 422, Map.of("error", e.getMessage()));
             } catch (IOException | RuntimeException e) {
                 send(exchange, 500, Map.of("error", e.getMessage() == null ? e.toString() : e.getMessage()));
             }
         }
     }
 
-    private static void answer(HttpExchange exchange) throws IOException, Refused {
+    private void answer(HttpExchange exchange) throws IOException, Refused, ExportException {
         String host = exchange.getRequestHeaders().getFirst("Host");
         if (host == null || !LOCAL.matcher(host).matches()) {
             throw new Refused(403, "DVisualiser answers only this computer, at localhost.");
@@ -91,11 +102,25 @@ final class GraphApi implements HttpHandler {
             case "GET info" -> send(exchange, 200, Map.of("name", DVisualiserInfo.NAME, "version", DFramework.version(),
                     "about", DVisualiserInfo.about()));
             case "GET help" -> send(exchange, 200, Help.DECK.pages());
+            case "GET export" -> send(exchange, 200, export.describe());
+            case "POST export" -> {
+                json(exchange);
+                sendExport(exchange);
+            }
             case "GET logo.png" -> logo(exchange);
             case "POST graph" -> send(exchange, 200, graph(json(exchange)));
             case "POST waves" -> send(exchange, 200, waves(json(exchange)));
             default -> throw new Refused(404, "There's nothing at " + route + ".");
         }
+    }
+
+    /** The zip, for the page to download. */
+    private void sendExport(HttpExchange exchange) throws IOException, ExportException {
+        export.send(exchange.getRequestURI().getQuery(), zip -> {
+            exchange.getResponseHeaders().set("Content-Type", "application/zip");
+            exchange.sendResponseHeaders(200, Files.size(zip));
+            Files.copy(zip, exchange.getResponseBody());
+        });
     }
 
     // ---- the graph --------------------------------------------------------------------------

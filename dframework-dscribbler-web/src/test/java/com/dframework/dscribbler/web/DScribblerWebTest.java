@@ -102,6 +102,17 @@ class DScribblerWebTest {
     }
 
     @Test
+    void exportsItselfWithoutTheNotes() throws Exception {
+        assertThat(get("export").body().get("title")).isEqualTo("Export DScribbler");
+        assertThat(send(at("export?kind=WEB").POST(HttpRequest.BodyPublishers.ofString("{}"))).status()).isEqualTo(403);
+        assertThat(post("export?kind=NATIVE", Map.of()).status()).isEqualTo(422);
+        HttpResponse<String> zip = client.send(at("export?kind=WEB").header(NotesApi.HEADER, "tab-1")
+                .POST(HttpRequest.BodyPublishers.ofString("{}")).build(), HttpResponse.BodyHandlers.ofString());
+        assertThat(zip.statusCode()).isEqualTo(200);
+        assertThat(zip.body()).startsWith("PK").contains("dscribbler-web/site/dscribbler/index.html").doesNotContain("notebooks");
+    }
+
+    @Test
     void theHelpOpensWithoutTheNotes() throws Exception {
         Map<?, ?> help = get("help").body();
         assertThat(help.get("title")).isEqualTo("DScribbler Help");

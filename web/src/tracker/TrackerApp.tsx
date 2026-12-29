@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { NO_ICONS, barIconSize, barIconUrl, flatUrl, loadCatalogue, type IconCatalogue } from '../core/icons';
 import { loadPrefs, savePrefs, type Prefs } from '../core/prefs';
+import { ExportPanel } from '../export/ExportPanel';
 import { HelpPanel } from '../help/HelpPanel';
 import { HELP_HINT, useHelp } from '../help/help';
 import { OutlookBar } from '../shell/OutlookBar';
@@ -31,6 +32,18 @@ const HELP: BarGroup = {
     { id: 'deck-about', title: 'About Tracker Three', iconId: 'about' },
   ],
 };
+
+/** In the Admin group, for those who may. It opens a window over the screen too. */
+const EXPORT = { id: 'deck-export', title: 'Export Tracker Three', iconId: 'export' };
+
+/** The bar with what isn't a screen: the export, for those who may, and the help, for everyone. */
+function withDeckItems(groups: BarGroup[], mayExport: boolean): BarGroup[] {
+  if (!mayExport) {
+    return [...groups, HELP];
+  }
+  const admin = groups.some((group) => group.title === 'Admin') ? groups : [...groups, { title: 'Admin', items: [] }];
+  return [...admin.map((group) => group.title === 'Admin' ? { ...group, items: [...group.items, EXPORT] } : group), HELP];
+}
 
 export interface TrackerAppProps {
   api: TrackerApi;
@@ -194,6 +207,7 @@ function Deck({ api, info, bar, prefs, setPrefs, dark, catalogue, onHelp, onLogg
   const [requests, setRequests] = useState<Record<string, Record<string, unknown> | null>>({});
   const [report, setReport] = useState<NonNullable<PageInfo['report']> | null>(null);
   const [about, setAbout] = useState(false);
+  const [exporting, setExporting] = useState(false);
 
   const go = useCallback((id: string) => {
     setSelected(id);
@@ -241,6 +255,7 @@ function Deck({ api, info, bar, prefs, setPrefs, dark, catalogue, onHelp, onLogg
   };
 
   const item = findItem(groups, selected);
+  const shownGroups = withDeckItems(groups, bar.mayExport ?? false);
 
   return (
     <div className="app tracker-app">
@@ -256,10 +271,12 @@ function Deck({ api, info, bar, prefs, setPrefs, dark, catalogue, onHelp, onLogg
       </header>
 
       <div className="app-body">
-        <OutlookBar groups={[...groups, HELP]} openGroup={openGroup} selected={selected} onOpenGroup={setOpenGroup}
+        <OutlookBar groups={shownGroups} openGroup={openGroup} selected={selected} onOpenGroup={setOpenGroup}
           onSelect={(chosen) => {
             if (chosen.id === 'deck-help') {
               onHelp();
+            } else if (chosen.id === EXPORT.id) {
+              setExporting(true);
             } else if (chosen.id === 'deck-about') {
               setAbout(true);
             } else {
@@ -284,6 +301,7 @@ function Deck({ api, info, bar, prefs, setPrefs, dark, catalogue, onHelp, onLogg
         <span>On {info.database} · Made with DFramework Web {info.version}</span>
       </footer>
 
+      {exporting && <ExportPanel name="Tracker Three" api={api} onClose={() => setExporting(false)} />}
       {about && <About api={api} info={info} onClose={() => setAbout(false)} />}
       {report && <ReportView api={api} report={report} onClose={() => setReport(null)} />}
     </div>

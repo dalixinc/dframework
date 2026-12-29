@@ -1,5 +1,7 @@
 package com.dframework.dscribbler.web;
 
+import com.dframework.core.export.ExportException;
+import com.dframework.core.export.OwnExport;
 import com.dframework.core.DFramework;
 import com.dframework.core.json.Json;
 import com.dframework.core.json.JsonException;
@@ -68,6 +70,7 @@ final class NotesApi implements HttpHandler {
 
     private final Path folder;
     private final Clock clock;
+    private final OwnExport export;
     private final Map<String, Instant> tabs = new HashMap<>();
     private Notes notes;
 
@@ -83,9 +86,10 @@ final class NotesApi implements HttpHandler {
         }
     }
 
-    NotesApi(Path folder, Clock clock) {
+    NotesApi(Path folder, Clock clock, OwnExport export) {
         this.folder = folder;
         this.clock = clock;
+        this.export = export;
     }
 
     @Override
@@ -98,13 +102,15 @@ final class NotesApi implements HttpHandler {
                 answer(exchange);
             } catch (Refused e) {
                 send(exchange, e.status, Map.of("error", e.getMessage()));
+            } catch (ExportException e) {
+                send(exchange, 422, Map.of("error", e.getMessage()));
             } catch (IOException | RuntimeException e) {
                 send(exchange, 500, Map.of("error", e.getMessage() == null ? e.toString() : e.getMessage()));
             }
         }
     }
 
-    private void answer(HttpExchange exchange) throws IOException, Refused {
+    private void answer(HttpExchange exchange) throws IOException, Refused, ExportException {
         String host = exchange.getRequestHeaders().getFirst("Host");
         if (host == null || !LOCAL.matcher(host).matches()) {
             throw new Refused(403, "DScribbler answers only this computer, at localhost.");
@@ -118,11 +124,16 @@ final class NotesApi implements HttpHandler {
         Map<String, String> query = query(exchange);
         byte[] picture = post && route.equals("picture") ? read(exchange, MOST_PICTURE) : null;
         Map<?, ?> body = post && picture == null ? json(exchange) : Map.of();
+        if (post && route.equals("export")) {   // not holding up the notes: a zip takes a while, and has none of them in it
+            sendExport(exchange);
+            return;
+        }
         synchronized (this) {
             switch ((post ? "POST " : "GET ") + route) {
                 case "GET info" -> send(exchange, 200, Map.of("name", DScribblerInfo.NAME, "version",
                         DFramework.version(), "about", DScribblerInfo.about()));
                 case "GET help" -> send(exchange, 200, Help.DECK.pages());
+                case "GET export" -> send(exchange, 200, export.describe());
                 case "GET logo.png" -> logo(exchange);
                 case "GET notes" -> send(exchange, 200, tree());
                 case "GET page" -> send(exchange, 200, describe(page(query.get("id"))));
@@ -171,6 +182,15 @@ final class NotesApi implements HttpHandler {
                 tabs.put(tab, clock.instant());
             }
         }
+    }
+
+    /** The zip, for the page to download. */
+    private void sendExport(HttpExchange exchange) throws IOException, ExportException {
+        export.send(exchange.getRequestURI().getQuery(), zip -> {
+            exchange.getResponseHeaders().set("Content-Type", "application/zip");
+            exchange.sendResponseHeaders(200, Files.size(zip));
+            Files.copy(zip, exchange.getResponseBody());
+        });
     }
 
     // ---- the notes --------------------------------------------------------------------------
