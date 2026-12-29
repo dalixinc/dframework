@@ -14,6 +14,7 @@ import java.nio.file.FileSystem;
 import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -93,8 +94,7 @@ public final class Exported {
     /** Starts it with this Java, from another folder. Nothing it's started from is in its class path. */
     public static Process start(List<String> command, Path folder, Map<String, String> more, Path output) throws IOException {
         ProcessBuilder builder = new ProcessBuilder(command).directory(folder.getParent().toFile()).redirectErrorStream(true)
-                .redirectOutput(output.toFile()).redirectInput(ProcessBuilder.Redirect.from(Files.writeString(
-                        output.resolveSibling(output.getFileName() + ".in"), "").toFile()));
+                .redirectOutput(output.toFile()).redirectInput(ProcessBuilder.Redirect.from(Files.writeString(given(output), "").toFile()));
         builder.environment().remove("CLASSPATH");
         builder.environment().put("JAVA_HOME", System.getProperty("java.home"));
         builder.environment().putAll(more);
@@ -121,6 +121,37 @@ public final class Exported {
                     each.destroyForcibly();
                     return each.onExit();
                 }).toList().forEach(ended -> ended.orTimeout(MOST_SECONDS, TimeUnit.SECONDS).join());
+    }
+
+    /**
+     * Stops a program that {@link #start} started, then deletes what it said and what it was given to read. On Windows something
+     * can go on holding those two for a moment after the program has ended, so this tries for a while. If they're still held,
+     * it says what has started since, as one of those has them.
+     */
+    public static void stop(Process process, Path output) throws IOException, InterruptedException {
+        Instant started = process.info().startInstant().orElse(Instant.now()).minusSeconds(1);
+        stop(process);
+        long end = System.nanoTime() + TimeUnit.SECONDS.toNanos(MOST_SECONDS);
+        for (Path file : List.of(output, given(output))) {
+            while (true) {
+                try {
+                    Files.deleteIfExists(file);
+                    break;
+                } catch (IOException held) {
+                    if (System.nanoTime() > end) {
+                        throw new IOException(file + " is still held. Started since: " + ProcessHandle.allProcesses()
+                                .filter(each -> each.info().startInstant().filter(started::isBefore).isPresent())
+                                .map(each -> each.pid() + " " + each.info()).toList(), held);
+                    }
+                    Thread.sleep(200);
+                }
+            }
+        }
+    }
+
+    /** The empty file a program is given to read, so that it never waits for a key. */
+    private static Path given(Path output) {
+        return output.resolveSibling(output.getFileName() + ".in");
     }
 
     /**

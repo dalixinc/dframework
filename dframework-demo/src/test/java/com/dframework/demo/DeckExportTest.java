@@ -240,7 +240,7 @@ class DeckExportTest {
                 default -> assertThat(get(api + "info").body()).contains(program.name());
             }
         } finally {
-            Exported.stop(process);
+            Exported.stop(process, output);
         }
     }
 }
