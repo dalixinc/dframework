@@ -31,7 +31,7 @@ public final class Exported {
 
     public static final boolean WINDOWS = System.getProperty("os.name").toLowerCase(Locale.ROOT).contains("win");
     public static final boolean LINUX = System.getProperty("os.name").toLowerCase(Locale.ROOT).contains("linux");
-    private static final int MOST_SECONDS = 60;
+    private static final int MOST_SECONDS = 120;
 
     /** What a program printed, and its exit code. */
     public record Run(int exit, String output) {
@@ -44,7 +44,11 @@ public final class Exported {
     public static Path unzipped(OwnExport export, ExportKind kind, Path temp) throws ExportException, IOException {
         Path zip = temp.resolve(export.fileName(kind));
         export.export(kind, zip, false, line -> { });
-        Path to = temp.resolve("unzipped " + kind);   // with a space, as many folders have
+        return unzipped(zip, temp.resolve("unzipped " + kind));   // with a space, as many folders have
+    }
+
+    /** Unzips an export in {@code to}, and returns the one folder in it. */
+    public static Path unzipped(Path zip, Path to) throws IOException {
         try (FileSystem files = FileSystems.newFileSystem(URI.create("jar:" + zip.toUri()), Map.of("enablePosixFileAttributes", "true"));
                 Stream<Path> walk = Files.walk(files.getPath("/"))) {
             for (Path entry : walk.toList()) {

@@ -1,5 +1,8 @@
 package com.dframework.dvisualiser.web;
 
+import com.dframework.core.export.OwnExport;
+import com.dframework.core.export.OwnSite;
+import com.dframework.core.export.WebBuild;
 import com.dframework.dvisualiser.DVisualiserInfo;
 import com.sun.net.httpserver.Filter;
 import com.sun.net.httpserver.HttpExchange;
@@ -11,15 +14,12 @@ import java.net.BindException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.URI;
-import java.net.URISyntaxException;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -119,7 +119,10 @@ public final class DVisualiserWeb implements AutoCloseable {
 
     /** Starts serving, on the options' port, or on any free one if that's taken and wasn't asked for. */
     static DVisualiserWeb start(Options options) throws IOException {
-        Optional<Path> site = options.site().map(Path::toAbsolutePath).or(() -> findSite(usualStarts()));
+        WebBuild found = OwnSite.find(DVisualiserInfo.PROGRAM, OwnSite.usualStarts(DVisualiserWeb.class));
+        Optional<Path> site = options.site().map(Path::toAbsolutePath).or(found::web);
+        OwnExport export = OwnExport.onServer(DVisualiserInfo.PROGRAM,
+                options.site().isPresent() ? WebBuild.built(site.orElseThrow(), Optional.empty()) : found);
         InetAddress here = InetAddress.getLoopbackAddress();
         HttpServer server;
         try {
@@ -130,7 +133,7 @@ public final class DVisualiserWeb implements AutoCloseable {
             }
             server = HttpServer.create(new InetSocketAddress(here, 0), 0);
         }
-        server.createContext(GraphApi.PATH, new GraphApi());
+        server.createContext(GraphApi.PATH, new GraphApi(export));
         var files = site.isPresent() ? server.createContext("/", SimpleFileServer.createFileHandler(site.get()))
                 : server.createContext("/", exchange -> {
                     try (exchange) {
@@ -179,43 +182,6 @@ public final class DVisualiserWeb implements AutoCloseable {
     @Override
     public void close() {
         server.stop(0);
-    }
-
-    /** Where to look for the site from: the folder it started in, and the folder its jar or classes are in. */
-    static List<Path> usualStarts() {
-        List<Path> starts = new ArrayList<>();
-        try {
-            var source = DVisualiserWeb.class.getProtectionDomain().getCodeSource();
-            if (source != null && "file".equals(source.getLocation().getProtocol())) {
-                starts.add(Path.of(source.getLocation().toURI()).toAbsolutePath());
-            }
-        } catch (URISyntaxException | SecurityException | IllegalArgumentException unusual) {
-            // Then the starting folder alone will have to do.
-        }
-        starts.add(Path.of(System.getProperty("user.dir")).toAbsolutePath());
-        return starts;
-    }
-
-    /**
-     * The built browser version: a {@code site} folder in or beside the jars' folder (the download's), or
-     * {@code web/dist} in or above any of {@code starts} (the repository's), whichever holds {@link #PAGE}.
-     */
-    static Optional<Path> findSite(List<Path> starts) {
-        for (Path start : starts) {
-            Path folder = Files.isDirectory(start) ? start : start.getParent();
-            for (Path near : folder.getParent() == null ? List.of(folder) : List.of(folder, folder.getParent())) {
-                if (Files.isRegularFile(near.resolve("site").resolve(PAGE))) {
-                    return Optional.of(near.resolve("site"));
-                }
-            }
-            for (Path above = folder; above != null; above = above.getParent()) {
-                Path dist = above.resolve("web").resolve("dist");
-                if (Files.isRegularFile(dist.resolve(PAGE))) {
-                    return Optional.of(dist);
-                }
-            }
-        }
-        return Optional.empty();
     }
 
     private static final String NOT_BUILT = "The browser version of DVisualiser hasn't been built. In the repository's "

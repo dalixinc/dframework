@@ -2,10 +2,13 @@ package com.dframework.tracker.swing;
 
 import com.dframework.core.applet.AppletConfig;
 import com.dframework.core.applet.AppletException;
+import com.dframework.core.export.AppDeckFile;
+import com.dframework.core.export.OwnExport;
 import com.dframework.kb.DeckHelp;
 import com.dframework.kb.swing.HelpWindow;
 import com.dframework.swing.applet.DApplet;
 import com.dframework.swing.plugin.DMetaCreator;
+import com.dframework.swing.plugin.DOwnExportDialog;
 import com.dframework.swing.theme.DTheme;
 import com.dframework.swing.theme.ThemeManager;
 import com.dframework.tracker.AccessFlag;
@@ -22,6 +25,7 @@ import java.awt.Window;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.concurrent.ExecutionException;
 import javax.swing.BorderFactory;
 import javax.swing.JDialog;
@@ -58,13 +62,7 @@ public final class TrackerThreeApp {
     }
 
     public static void main(String[] args) {
-        Path deck = null;
-        for (int i = 0; i < args.length - 1; i++) {
-            if (args[i].equals("--applet")) {
-                deck = Path.of(args[i + 1]);
-            }
-        }
-        Path file = deck;
+        Path file = AppDeckFile.given(List.of(args)).orElse(null);
         SwingUtilities.invokeLater(() -> start(file));
     }
 
@@ -152,11 +150,13 @@ public final class TrackerThreeApp {
     /** Shows the App Deck for someone logged in, and gives back its window. */
     static DApplet openDeck(Tracker tracker, Session session, Path deck) {
         try {
-            AppletConfig config = TrackerDeck.forSession(TrackerDeck.read(deck), session);
+            AppletConfig whole = TrackerDeck.read(deck);
+            AppletConfig config = TrackerDeck.forSession(whole, session);
             DApplet applet = DApplet.create(config);
             JFrame frame = applet.frame();
             frame.setIconImages(Branding.icons());
             applet.setAbout(() -> Branding.showAbout(frame));
+            fillExport(applet, session, export(whole));
             fillHelp(applet);
             frame.setTitle(TrackerDeck.title(tracker, session));
             if (session.may(AccessFlag.SET_SYSTEM_PARAMETERS)) {
@@ -180,6 +180,22 @@ public final class TrackerThreeApp {
             fail("Tracker Three can't start", e);
             return null;
         }
+    }
+
+    /**
+     * The export, on the File menu and in the Outlook bar's Admin group, for those whose access level has that group. The
+     * Outlook bar is as they may see it, but the export is of the whole App Deck.
+     */
+    static void fillExport(DApplet applet, Session session, OwnExport export) {
+        if (session.may(AccessFlag.ADMIN_BAR)) {
+            DOwnExportDialog.addToMenu(applet, export);
+            DOwnExportDialog.addToBar(applet, TrackerInfo.ADMIN, export);
+        }
+    }
+
+    /** Exports Tracker Three with this App Deck. None of its data goes in. */
+    static OwnExport export(AppletConfig deck) {
+        return DOwnExportDialog.of(TrackerInfo.PROGRAM, TrackerThreeApp.class, deck);
     }
 
     /**

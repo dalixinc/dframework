@@ -1,12 +1,15 @@
 package com.dframework.dvisualiser.swing;
 
+import com.dframework.core.applet.AppletConfig;
 import com.dframework.core.applet.AppletException;
+import com.dframework.core.export.OwnExport;
 import com.dframework.core.icon.DIcons;
 import com.dframework.dvisualiser.DVisualiserInfo;
 import com.dframework.dvisualiser.Help;
 import com.dframework.kb.DeckHelp;
 import com.dframework.kb.swing.HelpWindow;
 import com.dframework.swing.applet.DApplet;
+import com.dframework.swing.plugin.DOwnExportDialog;
 import com.dframework.swing.theme.DTheme;
 import com.dframework.swing.theme.ThemeManager;
 import java.awt.Toolkit;
@@ -35,8 +38,6 @@ public final class DVisualiserApp {
 
     /** How long the window is kept in front of every other as it opens. */
     private static final int FRONT_MILLIS = 1000;
-    /** The Outlook bar's group for what isn't a screen. */
-    private static final String ADMIN = "Admin";
 
     private DVisualiserApp() {
     }
@@ -49,14 +50,15 @@ public final class DVisualiserApp {
     private static void start(Path deck) {
         ThemeManager.applyOrFallback(DTheme.FLAT_LIGHT, DTheme.METAL);
         try {
-            DApplet applet = DApplet.create(DVisualiserInfo.deck(deck));
+            AppletConfig config = DVisualiserInfo.deck(deck);
+            DApplet applet = DApplet.create(config);
             JFrame frame = applet.frame();
             frame.setIconImages(java.util.stream.Stream.of(32, 64)
                     .flatMap(size -> DIcons.spectrum(DVisualiserInfo.EQUATIONS_ICON, size, false).stream())
                     .map(url -> new ImageIcon(url).getImage()).toList());
             applet.setAbout(() -> Branding.showAbout(frame));
             fillFileMenu(applet);
-            fillHelp(applet);
+            fillAdmin(applet, export(config));
             askBeforeClosing(applet);
             // Closing the window ends the program.
             Runtime.getRuntime().addShutdownHook(new Thread(applet::dispose, "dvisualiser-shutdown"));
@@ -68,11 +70,21 @@ public final class DVisualiserApp {
         }
     }
 
-    /** The help, on the Help menu, with F1, and in the Outlook bar's Admin group with About. The screen stays as it is. */
-    static void fillHelp(DApplet applet) {
+    /**
+     * The help, on the Help menu, with F1, and the export, on the File menu. Both are in the Outlook bar's Admin group too, with
+     * About. The screen stays as it is.
+     */
+    static void fillAdmin(DApplet applet, OwnExport export) {
+        DOwnExportDialog.addToMenu(applet, export);
         HelpWindow.addToMenu(applet, Help.DECK);
-        HelpWindow.addToBar(applet, ADMIN, Help.DECK);
-        applet.addBarCommand(ADMIN, Help.DECK.about(), DeckHelp.ABOUT_ICON, () -> Branding.showAbout(applet.frame()));
+        HelpWindow.addToBar(applet, DVisualiserInfo.ADMIN, Help.DECK);
+        DOwnExportDialog.addToBar(applet, DVisualiserInfo.ADMIN, export);
+        applet.addBarCommand(DVisualiserInfo.ADMIN, Help.DECK.about(), DeckHelp.ABOUT_ICON, () -> Branding.showAbout(applet.frame()));
+    }
+
+    /** Exports DVisualiser with the App Deck it's showing. */
+    static OwnExport export(AppletConfig deck) {
+        return DOwnExportDialog.of(DVisualiserInfo.PROGRAM, DVisualiserApp.class, deck);
     }
 
     /** Windows can open a program started from another one behind it, so the window starts in front of all others. */

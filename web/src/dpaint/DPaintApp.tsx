@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { flatUrl } from '../core/icons';
 import { loadPrefs, savePrefs, type Prefs } from '../core/prefs';
+import { ExportPanel } from '../export/ExportPanel';
 import { HelpPanel } from '../help/HelpPanel';
 import { useHelp } from '../help/help';
 import { OutlookBar } from '../shell/OutlookBar';
@@ -10,7 +11,6 @@ import { Switch } from '../shell/Switch';
 import type { BarGroup } from '../shell/bar';
 import type { PaintApi, Info } from './api';
 import { Dialog } from './Dialogs';
-import { ExportPanel } from './ExportPanel';
 import { Paint } from './Paint';
 
 const PREFS_KEY = 'dpaint';
@@ -83,7 +83,7 @@ export function DPaintApp({ api }: { api: PaintApi }) {
 
       {help.open && <HelpPanel name="DPaint" load={api.help} onClose={help.close} />}
 
-      {exporting && <ExportPanel api={api} onClose={() => setExporting(false)} />}
+      {exporting && <ExportPanel name="DPaint" api={api} onClose={() => setExporting(false)} />}
 
       {about && (
         <Dialog title="About DPaint" onCancel={() => setAbout(false)}>

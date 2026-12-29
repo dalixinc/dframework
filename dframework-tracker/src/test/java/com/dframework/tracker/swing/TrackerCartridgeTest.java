@@ -175,6 +175,28 @@ class TrackerCartridgeTest {
     }
 
     @Test
+    void theExportIsInTheAdminGroupForThoseWhoHaveIt() throws Exception {
+        Session worker = SampleTracker.login(tracker, "tom");
+        Session nothingElse = new Session(worker.accessControlId(), worker.employeeId(), "tom", "Tom", "Login only", Set.of(AccessFlag.LOGIN));
+        for (Session session : List.of(worker, nothingElse)) {
+            onEdt(() -> {
+                DApplet applet = new DApplet(TrackerDeck.forSession(TrackerDeck.read(null), session), DPluginHost::discover,
+                        AuditLog.inMemory(), settings);
+                TrackerThreeApp.fillExport(applet, session, TrackerThreeApp.export(TrackerDeck.read(null)));
+                TrackerThreeApp.fillHelp(applet);
+                List<String> exports = applet.bar().getGroups().stream().filter(group -> group.getTitle().equals("Admin"))
+                        .flatMap(group -> group.getItems().stream()).map(DOutlookBar.Item::getText)
+                        .filter(text -> text.startsWith("Export")).toList();
+                assertThat(exports).isEqualTo(session == worker ? List.of("Export Tracker Three") : List.of());
+                assertThat(applet.bar().getGroups().getLast().getTitle()).isEqualTo("Help");
+                applet.frame().dispose();
+                applet.dispose();
+                return null;
+            });
+        }
+    }
+
+    @Test
     void everyoneHasTheHelpWhateverTheirAccessLevel() throws Exception {
         Session worker = SampleTracker.login(tracker, "tom");
         assertThat(worker.template()).isEqualTo("Worker");   // the lowest that can log in

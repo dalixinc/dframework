@@ -2,8 +2,11 @@ package com.dframework.tracker.fx;
 
 import com.dframework.core.applet.AppletConfig;
 import com.dframework.core.applet.AppletException;
+import com.dframework.core.export.AppDeckFile;
+import com.dframework.core.export.OwnExport;
 import com.dframework.fx.applet.FxApplet;
 import com.dframework.fx.plugin.FxMetaCreator;
+import com.dframework.fx.plugin.FxOwnExportDialog;
 import com.dframework.fx.theme.FxTheme;
 import com.dframework.fx.theme.FxThemeManager;
 import com.dframework.kb.DeckHelp;
@@ -92,12 +95,7 @@ public final class TrackerThreeFxApp extends Application {
     }
 
     static Path deck(List<String> args) {
-        for (int i = 0; i < args.size() - 1; i++) {
-            if (args.get(i).equals("--applet")) {
-                return Path.of(args.get(i + 1));
-            }
-        }
-        return null;
+        return AppDeckFile.given(args).orElse(null);
     }
 
     private void logIn(Tracker tracker, Path deck) {
@@ -124,11 +122,13 @@ public final class TrackerThreeFxApp extends Application {
     /** Shows the App Deck for someone logged in, and gives it back. */
     static FxApplet openDeck(Tracker tracker, Session session, Path deck) {
         try {
-            AppletConfig config = TrackerDeck.forSession(TrackerDeck.read(deck), session);
+            AppletConfig whole = TrackerDeck.read(deck);
+            AppletConfig config = TrackerDeck.forSession(whole, session);
             FxApplet applet = FxApplet.create(config);
             Stage stage = applet.stage();
             stage.getIcons().setAll(FxBranding.icons());
             applet.setAbout(() -> FxBranding.showAbout(stage));
+            fillExport(applet, session, export(whole));
             fillHelp(applet);
             stage.setTitle(TrackerDeck.title(tracker, session));
             if (session.may(AccessFlag.SET_SYSTEM_PARAMETERS)
@@ -145,6 +145,22 @@ public final class TrackerThreeFxApp extends Application {
             fail("Tracker Three can't start", e);
             return null;
         }
+    }
+
+    /**
+     * The export, on the File menu and in the Outlook bar's Admin group, for those whose access level has that group. The
+     * Outlook bar is as they may see it, but the export is of the whole App Deck.
+     */
+    static void fillExport(FxApplet applet, Session session, OwnExport export) {
+        if (session.may(AccessFlag.ADMIN_BAR)) {
+            FxOwnExportDialog.addToMenu(applet, export);
+            FxOwnExportDialog.addToBar(applet, TrackerInfo.ADMIN, export);
+        }
+    }
+
+    /** Exports Tracker Three with this App Deck. None of its data goes in. */
+    static OwnExport export(AppletConfig deck) {
+        return FxOwnExportDialog.of(TrackerInfo.PROGRAM, TrackerThreeFxApp.class, deck);
     }
 
     /**

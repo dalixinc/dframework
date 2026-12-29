@@ -10,6 +10,7 @@ dependencies {
     implementation(project(":dframework-fx"))
     api(project(":dframework-dvisualiser-core"))
     implementation(project(":dframework-kb-fx"))   // shows the help
+    runtimeOnly(project(":dframework-dvisualiser-web"))   // its server, for Export DVisualiser to put in a zip
 }
 
 // DVisualiser runs on the class path, as Tracker Three does. DVisualiserFx starts JavaFX from there.

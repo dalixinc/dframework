@@ -5,7 +5,8 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type Pointer
 import { flatUrl } from '../core/icons';
 import { PaintError, type Brush, type Gradient, type Info, type PaintApi, type Shadow, type Shown, type State, type Timing, type Words } from './api';
 import { hasWords, NO_PICTURE, readPictures, writePicture } from './clipboard';
-import { best, canChoose, chooseToOpen, chooseWhereToSave, download, kindOf, named, write, type Handle } from './files';
+import { best, canChoose, chooseToOpen, chooseWhereToSave, kindOf, named, write, type Handle } from './files';
+import { download } from '../export/export';
 import { FiltersDialog, GradientDialog, hex, NameDialog, Question, ShadowDialog, SizeDialog, TimingDialog, WordsDialog } from './Dialogs';
 import { Frames, Layers } from './Layers';
 import { Menu } from './Menu';

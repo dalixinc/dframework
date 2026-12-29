@@ -3,8 +3,6 @@ package com.dframework.dpaint.swing;
 import com.dframework.core.applet.AppletConfig;
 import com.dframework.core.applet.AppletException;
 import com.dframework.core.export.OwnExport;
-import com.dframework.core.export.OwnSite;
-import com.dframework.core.export.Toolkit;
 import com.dframework.core.icon.DIcons;
 import com.dframework.dpaint.DPaintInfo;
 import com.dframework.dpaint.Help;
@@ -13,7 +11,6 @@ import com.dframework.kb.DeckHelp;
 import com.dframework.kb.swing.HelpWindow;
 import com.dframework.swing.applet.DApplet;
 import com.dframework.swing.plugin.DOwnExportDialog;
-import com.dframework.swing.plugin.DPluginHost;
 import com.dframework.swing.theme.DTheme;
 import com.dframework.swing.theme.ThemeManager;
 import java.awt.Container;
@@ -126,7 +123,7 @@ public final class DPaintApp {
         applet.addFileCommand("Save", KeyStroke.getKeyStroke(KeyEvent.VK_S, ctrl), () -> paint(applet, PaintView::save));
         applet.addFileCommand("Save As...", KeyStroke.getKeyStroke(KeyEvent.VK_S, ctrl | InputEvent.SHIFT_DOWN_MASK),
                 () -> paint(applet, PaintView::saveAs));
-        applet.addFileCommand(export.title() + "…", null, () -> DOwnExportDialog.open(applet.frame(), export));
+        DOwnExportDialog.addToMenu(applet, export);
     }
 
     /** The help, with F1, above About DPaint. */
@@ -137,14 +134,13 @@ public final class DPaintApp {
     /** The Outlook bar's Admin group. What it opens leaves the picture on screen. */
     static void fillAdmin(DApplet applet, OwnExport export) {
         HelpWindow.addToBar(applet, DPaintInfo.ADMIN, Help.DECK);
-        applet.addBarCommand(DPaintInfo.ADMIN, export.title(), DPaintInfo.EXPORT_ICON, () -> DOwnExportDialog.open(applet.frame(), export));
+        DOwnExportDialog.addToBar(applet, DPaintInfo.ADMIN, export);
         applet.addBarCommand(DPaintInfo.ADMIN, Help.DECK.about(), DeckHelp.ABOUT_ICON, () -> Branding.showAbout(applet.frame()));
     }
 
     /** Exports DPaint with the App Deck it's showing. */
     static OwnExport export(AppletConfig deck) {
-        return OwnExport.onDesktop(DPaintInfo.PROGRAM, Toolkit.SWING, deck, DPluginHost.discover(),
-                OwnSite.find(DPaintInfo.PROGRAM, OwnSite.usualStarts(DPaintApp.class)));
+        return DOwnExportDialog.of(DPaintInfo.PROGRAM, DPaintApp.class, deck);
     }
 
     private static void fillRecent(JMenu menu, PaintView view) {

@@ -67,3 +67,9 @@ It works on the same notes, on this computer only. Two tabs are fine: if a page 
 ### Light or dark
 
 In Swing and JavaFX, choose one from the **Theme** menu. In a browser, use the **Dark** switch at the top. [More in the User Guide](guide#in-a-browser)
+
+## Sharing DScribbler
+
+### Exporting DScribbler
+
+**Export DScribbler**, in the Outlook bar's **Admin** group, makes DScribbler into one zip for someone else. Choose the kind and where to save it, then press **Export**. In a browser, only the web zip can be made. None of your notes or pictures go in it: the copy starts with one blank page. Its README.txt says how to start it. [More in the User Guide](guide#exporting-dscribbler)

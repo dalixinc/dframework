@@ -59,6 +59,22 @@ class OwnExportTest {
     }
 
     @Test
+    void findsJarsThatOnlyJavasServicesName() throws Exception {
+        Path reader = temp.resolve("reader.jar");
+        Path other = temp.resolve("other.jar");
+        for (Path jar : java.util.List.of(reader, other)) {
+            try (var out = new java.util.jar.JarOutputStream(Files.newOutputStream(jar))) {
+                out.putNextEntry(new java.util.jar.JarEntry("META-INF/services/"
+                        + (jar == reader ? "javax.xml.stream.XMLInputFactory" : "com.example.Service")));
+                out.write("com.example.Provider".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                out.closeEntry();
+            }
+        }
+        assertThat(RuntimeJars.of(java.util.List.of(reader, other), "1").jdkProviders()).extracting(RuntimeJars.Unit::name)
+                .containsExactly("reader.jar");
+    }
+
+    @Test
     void findsTheSiteInEachLayout() throws Exception {
         Path beside = temp.resolve("master/sketch-web");
         Files.createDirectories(beside.resolve("site/sketch"));

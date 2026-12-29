@@ -384,6 +384,47 @@ public final class RuntimeJars {
         return jar;
     }
 
+    /**
+     * The units that provide one of the JDK's own services, such as an XML reader. A library asks Java for the service, so
+     * no class names the unit, and {@link #needs} follows only what's named.
+     */
+    List<Unit> jdkProviders() throws ExportException {
+        List<Unit> found = new ArrayList<>();
+        for (Unit unit : units) {
+            try {
+                if (services(unit).stream().anyMatch(service -> service.contains(".")
+                        && jdkPackages.containsKey(service.substring(0, service.lastIndexOf('.'))))) {
+                    found.add(unit);
+                }
+            } catch (IOException e) {
+                throw new ExportException(unit.name + " couldn't be read: " + e.getMessage(), e);
+            }
+        }
+        return found;
+    }
+
+    /** Every service a unit has a service file for, or provides in its module-info. */
+    private static Set<String> services(Unit unit) throws IOException {
+        Set<String> services = new HashSet<>();
+        unit.descriptor.ifPresent(d -> d.provides().forEach(p -> services.add(p.service())));
+        String folder = "META-INF/services/";
+        for (Path path : unit.paths) {
+            if (Files.isDirectory(path)) {
+                if (Files.isDirectory(path.resolve(folder))) {
+                    try (Stream<Path> files = Files.list(path.resolve(folder))) {
+                        files.forEach(file -> services.add(file.getFileName().toString()));
+                    }
+                }
+                continue;
+            }
+            try (JarFile jar = new JarFile(path.toFile())) {
+                jar.stream().map(JarEntry::getName).filter(name -> name.startsWith(folder) && !name.endsWith("/"))
+                        .forEach(name -> services.add(name.substring(folder.length())));
+            }
+        }
+        return services;
+    }
+
     /** The packages {@code unit}'s classes use, read once. */
     private static Set<String> used(Unit unit) throws ExportException {
         if (unit.used == null) {

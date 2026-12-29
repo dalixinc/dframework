@@ -112,6 +112,10 @@ The lists that other screens choose from, such as categories and areas. Choose a
 
 Settings: the file the database is in, the colours on My Calls, and what's allowed for everyone. A new database file is used the next time Tracker Three starts. It needs a Super User. [More in the User Guide](guide#admin-in-tracker-three)
 
+### Exporting Tracker Three
+
+**Export Tracker Three**, in the Outlook bar's **Admin** group, makes Tracker Three into one zip for someone else. Choose the kind and where to save it, then press **Export**. In a browser, only the web zip can be made. None of your calls, users, passwords or settings go in it: the copy starts with made-up sample calls. If your Outlook bar has no Admin group, your access level doesn't allow it. Its README.txt says how to start it. [More in the User Guide](guide#exporting-tracker-three)
+
 ## The rest
 
 ### Access levels

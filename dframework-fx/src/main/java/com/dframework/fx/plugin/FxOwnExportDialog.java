@@ -42,6 +42,11 @@ import com.dframework.core.export.ExportKind;
 import com.dframework.core.export.ExportText;
 import com.dframework.core.export.OpenFolder;
 import com.dframework.core.export.OwnExport;
+import com.dframework.core.applet.AppletConfig;
+import com.dframework.core.export.OwnProgram;
+import com.dframework.core.export.OwnSite;
+import com.dframework.core.export.Toolkit;
+import com.dframework.fx.applet.FxApplet;
 
 /**
  * Exports an App Deck that's a program of its own, from that program, the same as Swing's (DOwnExportDialog): one of three
@@ -127,6 +132,26 @@ public final class FxOwnExportDialog {
         export.first().ifPresent(kind -> kinds.get(kind).setSelected(true));
         refresh();
         group.selectedToggleProperty().addListener((seen, was, now) -> refresh());
+    }
+
+    /**
+     * The export of an App Deck that's this program.
+     *
+     * @param main its main class
+     * @param deck the App Deck it's showing
+     */
+    public static OwnExport of(OwnProgram program, Class<?> main, AppletConfig deck) {
+        return OwnExport.onDesktop(program, Toolkit.JAVAFX, deck, FxPluginHost.discover(), OwnSite.find(program, OwnSite.usualStarts(main)));
+    }
+
+    /** Puts it on the File menu. */
+    public static void addToMenu(FxApplet applet, OwnExport export) {
+        applet.addFileCommand(export.title() + "…", null, () -> open(applet.stage(), export));
+    }
+
+    /** Puts it in a group of the Outlook bar. It opens over the screen, which stays. */
+    public static void addToBar(FxApplet applet, String group, OwnExport export) {
+        applet.addBarCommand(group, export.title(), OwnExport.ICON, () -> open(applet.stage(), export));
     }
 
     /** Opens it over {@code owner}, which can't be used until it closes. */

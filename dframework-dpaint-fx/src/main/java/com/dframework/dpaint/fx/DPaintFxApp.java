@@ -3,15 +3,12 @@ package com.dframework.dpaint.fx;
 import com.dframework.core.applet.AppletConfig;
 import com.dframework.core.applet.AppletException;
 import com.dframework.core.export.OwnExport;
-import com.dframework.core.export.OwnSite;
-import com.dframework.core.export.Toolkit;
 import com.dframework.core.icon.DIcons;
 import com.dframework.dpaint.DPaintInfo;
 import com.dframework.dpaint.Help;
 import com.dframework.dpaint.Recent;
 import com.dframework.fx.applet.FxApplet;
 import com.dframework.fx.plugin.FxOwnExportDialog;
-import com.dframework.fx.plugin.FxPluginHost;
 import com.dframework.fx.theme.FxTheme;
 import com.dframework.fx.theme.FxThemeManager;
 import com.dframework.kb.DeckHelp;
@@ -99,7 +96,7 @@ public final class DPaintFxApp extends Application {
         applet.addFileList("Open Recent", menu -> paint(applet, view -> fillRecent(menu, view)));
         applet.addFileCommand("Save", KeyCombination.valueOf("Shortcut+S"), () -> paint(applet, FxPaintView::save));
         applet.addFileCommand("Save As...", KeyCombination.valueOf("Shortcut+Shift+S"), () -> paint(applet, FxPaintView::saveAs));
-        applet.addFileCommand(export.title() + "…", null, () -> FxOwnExportDialog.open(applet.stage(), export));
+        FxOwnExportDialog.addToMenu(applet, export);
     }
 
     /** The help, with F1, above About DPaint. */
@@ -110,14 +107,13 @@ public final class DPaintFxApp extends Application {
     /** The Outlook bar's Admin group. What it opens leaves the picture on screen. */
     static void fillAdmin(FxApplet applet, OwnExport export) {
         FxHelpWindow.addToBar(applet, DPaintInfo.ADMIN, Help.DECK);
-        applet.addBarCommand(DPaintInfo.ADMIN, export.title(), DPaintInfo.EXPORT_ICON, () -> FxOwnExportDialog.open(applet.stage(), export));
+        FxOwnExportDialog.addToBar(applet, DPaintInfo.ADMIN, export);
         applet.addBarCommand(DPaintInfo.ADMIN, Help.DECK.about(), DeckHelp.ABOUT_ICON, () -> FxBranding.showAbout(applet.stage()));
     }
 
     /** Exports DPaint with the App Deck it's showing. */
     static OwnExport export(AppletConfig deck) {
-        return OwnExport.onDesktop(DPaintInfo.PROGRAM, Toolkit.JAVAFX, deck, FxPluginHost.discover(),
-                OwnSite.find(DPaintInfo.PROGRAM, OwnSite.usualStarts(DPaintFxApp.class)));
+        return FxOwnExportDialog.of(DPaintInfo.PROGRAM, DPaintFxApp.class, deck);
     }
 
     private static void fillRecent(Menu menu, FxPaintView view) {

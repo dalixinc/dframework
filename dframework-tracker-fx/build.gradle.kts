@@ -11,6 +11,7 @@ dependencies {
     implementation(project(":dframework-fx"))
     api(project(":dframework-tracker-core"))
     implementation(project(":dframework-kb-fx"))   // shows the help
+    runtimeOnly(project(":dframework-tracker-web"))   // its server, for Export Tracker Three to put in a zip
 }
 
 // Tracker Three runs on the class path, as the Swing one does: JasperReports and the libraries it brings aren't

@@ -224,7 +224,8 @@ DPaint › Open DPaint**, or **Open in browser** ([§46](#46-dpaint)).
 
 Each of these App Decks has a third button on its screen in Master Studio, **Export…**. It makes the App Deck into one
 zip that someone else can run, without Master Studio, Gradle or this repository. You don't have to open the App Deck first.
-The window, and the three kinds of zip, are the ones [DPaint's own Export](#exporting-dpaint) has.
+The window, and the three kinds of zip, are the ones [DPaint's own Export](#exporting-dpaint) has. Each App Deck has the same thing
+inside it, in the Outlook bar's **Admin** group and on the desktop's **File** menu.
 
 - **Master Studio exports the Swing version, and Master Studio for JavaFX the JavaFX one.** The web zip is the same from both.
 - **Nothing of yours goes in**: no calls, users, passwords, notes, equations, pictures, recent files, settings or keys. Tracker
@@ -4399,6 +4400,18 @@ Sheet. Choose what to include, then **Show report**. Each report opens in its ow
 | **Edit** | The lists the other screens choose from, such as categories and areas |
 | **Edit Registry** | Settings: where the database is, the priority colours, and what everyone may do |
 
+### Exporting Tracker Three
+
+**Export Tracker Three**, in the Outlook bar's **Admin** group, makes a copy for someone else: one zip that runs
+without Master Studio, Gradle or this repository. In Swing and JavaFX it's **File › Export Tracker Three…** too.
+It has the same window, and the same three kinds of zip, as [DPaint's](#exporting-dpaint): a web zip, a
+desktop zip with Java included, and a smaller desktop zip that needs Java 21.
+
+- **None of your data goes in**: no calls, customers, users, passwords or settings. The copy starts with the made-up sample calls.
+- **You need the Admin group**, so a Worker or higher has it. In a browser the server checks that too.
+- **The copy is the whole of Tracker Three**, not only the screens your access level shows, with any Cartridges you've added.
+- **In a browser** it downloads the web zip. The desktop kinds are made by the desktop versions.
+
 ### Access levels in Tracker Three
 
 | | Peon | Worker | Team Leader | Administrator | Super User |
@@ -5038,6 +5051,16 @@ network can connect, and there's no option to let it.
 **Help › About DScribbler** says it's built by Image 7 Synthetics, with their
 logo.
 
+### Exporting DScribbler
+
+**Export DScribbler**, in the Outlook bar's **Admin** group, makes a copy for someone else: one zip that runs without
+Master Studio, Gradle or this repository. In Swing and JavaFX it's **File › Export DScribbler…** too.
+It has the same window, and the same three kinds of zip, as [DPaint's](#exporting-dpaint): a web zip, a
+desktop zip with Java included, and a smaller desktop zip that needs Java 21.
+
+None of your notes or pictures go in: the copy starts with one blank page. In a browser it downloads the web zip, and
+the desktop kinds are made by the desktop versions.
+
 ### What it doesn't do yet
 
 It has no drawings, no mail or calendar link, and keeps notes
@@ -5189,6 +5212,15 @@ the repository instead, build the page first:
 
 **Help › About DVisualiser**, or **About DVisualiser** in a browser, says it's built by Image 7 Synthetics, with their
 logo.
+
+### Exporting DVisualiser
+
+**Export DVisualiser**, in the Outlook bar's **Admin** group, makes a copy for someone else: one zip that runs without
+Master Studio, Gradle or this repository. In Swing and JavaFX it's **File › Export DVisualiser…** too.
+It has the same window, and the same three kinds of zip, as [DPaint's](#exporting-dpaint): a web zip, a
+desktop zip with Java included, and a smaller desktop zip that needs Java 21.
+
+None of your equations go in. In a browser it downloads the web zip, and the desktop kinds are made by the desktop versions.
 
 ### What it doesn't do yet
 

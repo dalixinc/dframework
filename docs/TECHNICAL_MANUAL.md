@@ -570,7 +570,7 @@ third-party dependencies, so the Kunststoff problem doesn't arise there.
   DScribbler and DVisualiser, and sets of equations in files, 4.4.43 DPaint's
   copying, pasting, turning, colour picker, dropped files and recent files, 4.4.44 making
   animated GIFs in DPaint, 4.4.45 its arrows, rounded shapes, soft brush, spray, gradients, wand
-  and lasso, 4.4.46 its pixelate, sepia, shadows and outlined text, 4.4.47 its online help, and 4.4.48 its Admin group and export. 4.4.49 is the online help in Tracker Three, DScribbler and DVisualiser. (Some were set together: 4.4.30 with 4.4.31,
+  and lasso, 4.4.46 its pixelate, sepia, shadows and outlined text, 4.4.47 its online help, and 4.4.48 its Admin group and export. 4.4.49 is the online help in Tracker Three, DScribbler and DVisualiser, and 4.4.50 the export inside them. (Some were set together: 4.4.30 with 4.4.31,
   4.4.32 with 4.4.33, 4.4.35 and 4.4.36 with 4.4.37, 4.4.38 with 4.4.39, and 4.4.42 with 4.4.43. So
   no build says 4.4.30, 4.4.32, 4.4.35, 4.4.36, 4.4.38 or 4.4.42.)
   `-SNAPSHOT` isn't used while the library is only built from source.
@@ -3043,6 +3043,7 @@ Master Studios' modules, check each one in the list, and need no change for a ne
 | **Help** | A `help.md` in the core module, a `deckHelp { chapter = "…" }` naming its User Guide chapter, and a `Help.DECK`, as below. It opens with <kbd>F1</kbd>, a Help button, the Help menu and the Outlook bar, and never loses what someone is doing | `DeckStandardTest` for the text, the chapter and the links, in the Swing and web versions; the JavaFX Master Studio's `DeckExportTest` for JavaFX's. Both `DeckExportTest`s open it in each copy |
 | **About** | Its version and the Image 7 Synthetics logo, on the Help menu and the Outlook bar | `DeckExportTest`, in the copies |
 | **All three kinds of export** | Nothing to write: the shared exporter makes them | `DeckExportTest`, which makes each and runs it |
+| **Export inside it** | One call to the shared export window on the File menu and in the Outlook bar's Admin group, and `export` in its server and page, as below | `DeckExportTest`: each copy opens it both ways, and makes another copy with it, which is run too. Its web test for the server |
 | **A how-to in each zip** | Nothing to write but its `data` text, and a `Topic` for anything unusual, such as a login | `DeckExportTest` |
 | **Nobody's own data, settings or keys in an export** | Keep them in the home folder or the preferences, never beside the jars or in them | `DeckExportTest`, which plants some and looks for them |
 | **A question before it closes on unsaved work** | If it has work that can be unsaved | A line in each `DeckProbe` |
@@ -3072,6 +3073,17 @@ All four App Decks, Tracker Three, DScribbler, DVisualiser and DPaint, meet it.
   anyone has logged in.
 - **Tracker Three's Outlook bar** has it in a Help group of its own, added after the bar is cut down to what someone's access level
   allows, so everyone has it.
+
+**The export inside each** is shared as well:
+
+- **On the desktop**, `DOwnExportDialog` and `FxOwnExportDialog` have `of(program, main, deck)`, `addToMenu` and `addToBar`. The
+  desktop versions have their `-web` module on their run time class path only so that it can go in a web zip.
+- **In a browser**, the server answers `GET export` with `OwnExport.describe()` and `POST export?kind=WEB` with
+  `OwnExport.send`, which makes the zip in a temporary folder, one at a time, and deletes it. `web/src/export` has the panel.
+- **Tracker Three's** needs `AccessFlag.ADMIN_BAR`, as the Admin group's screens do, and its server checks it: 401 or 403
+  otherwise. It exports the whole App Deck, not the bar cut down to the session.
+- **What goes in** is what the program's classes name, and any jar that provides one of the JDK's own services
+  (`RuntimeJars.jdkProviders`). Woodstox, the XML reader behind Tracker Three's reports, is found only that way.
 
 **The runners.** `DAppletRunner` (Swing, beside `DApplet`) and
 `FxAppletRunner` (JavaFX, beside `FxApplet`) read one App Deck file and open
@@ -4711,8 +4723,8 @@ stroke comes out the same in all three versions.
 
 ## 7. Testing strategy
 
-**1906 tests**, all run by `./gradlew build`, at home and on GitHub.
-DFramework Web has 338 more of its own, run by `npm test` in `web/` with
+**1912 tests**, all run by `./gradlew build`, at home and on GitHub.
+DFramework Web has 342 more of its own, run by `npm test` in `web/` with
 Vitest and jsdom.
 
 ### Checks on GitHub

@@ -12,6 +12,7 @@ dependencies {
     implementation(project(":dframework-swing"))
     api(project(":dframework-tracker-core"))
     implementation(project(":dframework-kb"))   // shows the help
+    runtimeOnly(project(":dframework-tracker-web"))   // its server, for Export Tracker Three to put in a zip
     // Kunststoff (2004) is not published to Maven Central, so it is vendored in libs/. It joins the Theme menu.
     runtimeOnly(files("$rootDir/libs/kunststoff.jar"))
 }

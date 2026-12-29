@@ -1,9 +1,12 @@
 package com.dframework.tracker.web;
 
+import com.dframework.core.export.ExportException;
+import com.dframework.core.export.OwnExport;
 import com.dframework.core.DFramework;
 import com.dframework.core.applet.AppletConfig;
 import com.dframework.core.json.Json;
 import com.dframework.core.json.JsonException;
+import com.dframework.tracker.AccessFlag;
 import com.dframework.tracker.Help;
 import com.dframework.tracker.Screen;
 import com.dframework.tracker.Session;
@@ -25,6 +28,7 @@ import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.HashMap;
@@ -49,6 +53,8 @@ import net.sf.jasperreports.engine.JasperPrint;
  *   <li>{@code POST page/<key>/open|change|action|request}: a screen, or {@code login}, as {@link PageState} says;</li>
  *   <li>{@code GET report/<n>/<page>.png} and {@code GET report/<n>/report.html}: a report's pages, and the whole of
  *       it as one web page;</li>
+ *   <li>{@code GET export}: the kinds of export, and why some can't be made here; {@code POST export?kind=WEB}: Tracker Three
+ *       as a zip ({@link OwnExport}), with none of its data. Both need {@link AccessFlag#ADMIN_BAR};</li>
  *   <li>{@code POST logout}.</li>
  * </ul>
  *
@@ -77,6 +83,7 @@ final class TrackerApi implements HttpHandler {
     private final Tracker tracker;
     private final Path deckFile;
     private final Clock clock;
+    private final OwnExport export;
     private final Object lock = new Object();
     private final SecureRandom random = new SecureRandom();
     private final Map<String, WebSession> sessions = new ConcurrentHashMap<>();
@@ -91,10 +98,11 @@ final class TrackerApi implements HttpHandler {
     /**
      * @param deckFile the App Deck to use, or {@code null} for the one that comes with Tracker Three
      */
-    TrackerApi(Tracker tracker, Path deckFile, Clock clock) throws IOException {
+    TrackerApi(Tracker tracker, Path deckFile, Clock clock, OwnExport export) throws IOException {
         this.tracker = tracker;
         this.deckFile = deckFile;
         this.clock = clock;
+        this.export = export;
         try (InputStream in = TrackerInfo.class.getResourceAsStream(TrackerInfo.LOGO)) {
             if (in == null) {
                 throw new IOException("The Image 7 Synthetics logo is missing from Tracker Three.");
@@ -110,56 +118,89 @@ final class TrackerApi implements HttpHandler {
 
     @Override
     public void handle(HttpExchange exchange) throws IOException {
-        try (exchange) {
-            String path = exchange.getRequestURI().getPath();
-            String route = path.startsWith(PATH) ? path.substring(PATH.length()) : "";
-            String method = exchange.getRequestMethod();
-            exchange.getResponseHeaders().set("Cache-Control", "no-store");
-            exchange.getResponseHeaders().set("X-Content-Type-Options", "nosniff");
-            if (method.equals("POST") && !exchange.getRequestHeaders().containsKey(HEADER)) {
-                send(exchange, 403, Map.of("error", "This needs the " + HEADER + " header."));
-                return;
-            }
-            WebSession web = session(exchange);
-            Matcher page = PAGE.matcher(route);
-            Matcher report = REPORT.matcher(route);
-            if (method.equals("GET") && route.equals("info")) {
-                send(exchange, 200, info(web));
-            } else if (method.equals("GET") && route.equals("help")) {   // for anyone, logged in or not
-                send(exchange, 200, Help.DECK.pages());
-            } else if (method.equals("GET") && route.equals("logo.png")) {
-                bytes(exchange, "image/png", logo);
-            } else if (method.equals("GET") && route.equals("bar")) {
-                synchronized (lock) {
-                    Optional<Session> who = web.session();
-                    if (who.isEmpty()) {
-                        send(exchange, 401, Map.of("error", "Log in first."));
-                    } else {
-                        send(exchange, 200, bar(who.get()));
+        try (exchange) {   // around the other try, as it closes before that one's catches would have answered
+            try {
+                String path = exchange.getRequestURI().getPath();
+                String route = path.startsWith(PATH) ? path.substring(PATH.length()) : "";
+                String method = exchange.getRequestMethod();
+                exchange.getResponseHeaders().set("Cache-Control", "no-store");
+                exchange.getResponseHeaders().set("X-Content-Type-Options", "nosniff");
+                if (method.equals("POST") && !exchange.getRequestHeaders().containsKey(HEADER)) {
+                    send(exchange, 403, Map.of("error", "This needs the " + HEADER + " header."));
+                    return;
+                }
+                WebSession web = session(exchange);
+                Matcher page = PAGE.matcher(route);
+                Matcher report = REPORT.matcher(route);
+                if (method.equals("GET") && route.equals("info")) {
+                    send(exchange, 200, info(web));
+                } else if (method.equals("GET") && route.equals("help")) {   // for anyone, logged in or not
+                    send(exchange, 200, Help.DECK.pages());
+                } else if (method.equals("GET") && route.equals("logo.png")) {
+                    bytes(exchange, "image/png", logo);
+                } else if (method.equals("GET") && route.equals("bar")) {
+                    synchronized (lock) {
+                        Optional<Session> who = web.session();
+                        if (who.isEmpty()) {
+                            send(exchange, 401, Map.of("error", "Log in first."));
+                        } else {
+                            send(exchange, 200, bar(who.get()));
+                        }
                     }
+                } else if (method.equals("POST") && page.matches()) {
+                    Map<String, Object> body = body(exchange);
+                    synchronized (lock) {
+                        page(exchange, web, page.group(1), page.group(2), body);
+                    }
+                } else if (route.equals("export") && (method.equals("GET") || method.equals("POST"))) {
+                    export(exchange, web, method.equals("POST"));
+                } else if (method.equals("POST") && route.equals("logout")) {
+                    synchronized (lock) {
+                        web.logOut();
+                    }
+                    send(exchange, 200, Map.of("loggedIn", false));
+                } else if (method.equals("GET") && report.matches()) {
+                    synchronized (lock) {
+                        report(exchange, web, Integer.parseInt(report.group(1)), report.group(2));
+                    }
+                } else {
+                    send(exchange, 404, Map.of("error", "There's nothing at " + path + "."));
                 }
-            } else if (method.equals("POST") && page.matches()) {
-                Map<String, Object> body = body(exchange);
-                synchronized (lock) {
-                    page(exchange, web, page.group(1), page.group(2), body);
-                }
-            } else if (method.equals("POST") && route.equals("logout")) {
-                synchronized (lock) {
-                    web.logOut();
-                }
-                send(exchange, 200, Map.of("loggedIn", false));
-            } else if (method.equals("GET") && report.matches()) {
-                synchronized (lock) {
-                    report(exchange, web, Integer.parseInt(report.group(1)), report.group(2));
-                }
-            } else {
-                send(exchange, 404, Map.of("error", "There's nothing at " + path + "."));
+            } catch (ExportException e) {
+                send(exchange, 422, Map.of("error", e.getMessage()));
+            } catch (BadRequest e) {
+                send(exchange, 400, Map.of("error", e.getMessage()));
+            } catch (RuntimeException e) {
+                send(exchange, 500, Map.of("error", "Something went wrong: " + PageState.why(e)));
             }
-        } catch (BadRequest e) {
-            send(exchange, 400, Map.of("error", e.getMessage()));
-        } catch (RuntimeException e) {
-            send(exchange, 500, Map.of("error", "Something went wrong: " + PageState.why(e)));
         }
+    }
+
+    /** Not under the lock: a zip takes a while, and has nothing of the database in it. */
+    private void export(HttpExchange exchange, WebSession web, boolean make) throws IOException, ExportException, BadRequest {
+        Optional<Session> who;
+        synchronized (lock) {
+            who = web.session();
+        }
+        if (who.isEmpty()) {
+            send(exchange, 401, Map.of("error", "Log in first."));
+        } else if (!who.get().may(AccessFlag.ADMIN_BAR)) {
+            send(exchange, 403, Map.of("error", "Your access level doesn't allow exporting."));
+        } else if (make) {
+            body(exchange);
+            sendExport(exchange);
+        } else {
+            send(exchange, 200, export.describe());
+        }
+    }
+
+    /** The zip, for the page to download. */
+    private void sendExport(HttpExchange exchange) throws IOException, ExportException {
+        export.send(exchange.getRequestURI().getQuery(), zip -> {
+            exchange.getResponseHeaders().set("Content-Type", "application/zip");
+            exchange.sendResponseHeaders(200, Files.size(zip));
+            Files.copy(zip, exchange.getResponseBody());
+        });
     }
 
     private Map<String, Object> info(WebSession web) {
@@ -205,7 +246,7 @@ final class TrackerApi implements HttpHandler {
         } catch (Exception e) {
             return Map.of("groups", List.of(), "error", "Tracker Three's App Deck can't be read: " + PageState.why(e));
         }
-        return Map.of("groups", groups, "elsewhere", elsewhere);
+        return Map.of("groups", groups, "elsewhere", elsewhere, "mayExport", session.may(AccessFlag.ADMIN_BAR));
     }
 
     private void page(HttpExchange exchange, WebSession web, String key, String verb, Map<String, Object> body)

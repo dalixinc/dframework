@@ -1,10 +1,13 @@
 package com.dframework.dvisualiser.fx;
 
+import com.dframework.core.applet.AppletConfig;
 import com.dframework.core.applet.AppletException;
+import com.dframework.core.export.OwnExport;
 import com.dframework.core.icon.DIcons;
 import com.dframework.dvisualiser.DVisualiserInfo;
 import com.dframework.dvisualiser.Help;
 import com.dframework.fx.applet.FxApplet;
+import com.dframework.fx.plugin.FxOwnExportDialog;
 import com.dframework.fx.theme.FxTheme;
 import com.dframework.fx.theme.FxThemeManager;
 import com.dframework.kb.DeckHelp;
@@ -30,8 +33,6 @@ public final class DVisualiserFxApp extends Application {
 
     /** How long the window is kept in front of every other as it opens. */
     private static final Duration FRONT = Duration.seconds(1);
-    /** The Outlook bar's group for what isn't a screen. */
-    private static final String ADMIN = "Admin";
 
     private FxApplet applet;
 
@@ -43,8 +44,10 @@ public final class DVisualiserFxApp extends Application {
     @Override
     public void start(Stage ignored) {
         FxThemeManager.apply(FxTheme.PRIMER_LIGHT);
+        AppletConfig config;
         try {
-            applet = FxApplet.create(DVisualiserInfo.deck(DVisualiserInfo.deckArgument(getParameters().getRaw())));
+            config = DVisualiserInfo.deck(DVisualiserInfo.deckArgument(getParameters().getRaw()));
+            applet = FxApplet.create(config);
         } catch (AppletException e) {
             String what = DVisualiserInfo.NAME + " can't start";
             System.err.println(what + ": " + e.getMessage());
@@ -61,7 +64,7 @@ public final class DVisualiserFxApp extends Application {
                 .ifPresent(url -> stage.getIcons().setAll(new Image(url.toExternalForm())));
         applet.setAbout(() -> FxBranding.showAbout(stage));
         fillFileMenu(applet);
-        fillHelp(applet);
+        fillAdmin(applet, export(config));
         // Equations that aren't saved are asked about first, and the window stays if that's cancelled.
         stage.addEventFilter(WindowEvent.WINDOW_CLOSE_REQUEST, e -> equations(applet, view -> {
             if (!view.mayLeave()) {
@@ -80,11 +83,21 @@ public final class DVisualiserFxApp extends Application {
         equations(applet, view -> view.onTitle(stage::setTitle));   // there's no view until it's shown
     }
 
-    /** The help, on the Help menu, with F1, and in the Outlook bar's Admin group with About. The screen stays as it is. */
-    static void fillHelp(FxApplet applet) {
+    /**
+     * The help, on the Help menu, with F1, and the export, on the File menu. Both are in the Outlook bar's Admin group too, with
+     * About. The screen stays as it is.
+     */
+    static void fillAdmin(FxApplet applet, OwnExport export) {
+        FxOwnExportDialog.addToMenu(applet, export);
         FxHelpWindow.addToMenu(applet, Help.DECK);
-        FxHelpWindow.addToBar(applet, ADMIN, Help.DECK);
-        applet.addBarCommand(ADMIN, Help.DECK.about(), DeckHelp.ABOUT_ICON, () -> FxBranding.showAbout(applet.stage()));
+        FxHelpWindow.addToBar(applet, DVisualiserInfo.ADMIN, Help.DECK);
+        FxOwnExportDialog.addToBar(applet, DVisualiserInfo.ADMIN, export);
+        applet.addBarCommand(DVisualiserInfo.ADMIN, Help.DECK.about(), DeckHelp.ABOUT_ICON, () -> FxBranding.showAbout(applet.stage()));
+    }
+
+    /** Exports DVisualiser with the App Deck it's showing. */
+    static OwnExport export(AppletConfig deck) {
+        return FxOwnExportDialog.of(DVisualiserInfo.PROGRAM, DVisualiserFxApp.class, deck);
     }
 
     /** New, Open, Save and Save As, for the equations. */
