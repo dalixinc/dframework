@@ -91,7 +91,14 @@ final class DeckProbe implements Runnable {
             }
             Thread.sleep(100);
         }
-        throw new AssertionError("There was no " + what);
+        String open;
+        try {
+            open = onFx(() -> Window.getWindows().stream().filter(Window::isShowing)
+                    .map(each -> each instanceof Stage stage ? stage.getTitle() : each.getClass().getSimpleName()).toList()).toString();
+        } catch (IllegalStateException notStarted) {
+            open = "none, as JavaFX hadn't started";
+        }
+        throw new AssertionError("There was no " + what + " after 45 seconds. These windows were open: " + open);
     }
 
     private static Stage showing(String title) throws Exception {

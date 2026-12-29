@@ -46,8 +46,7 @@ public final class Tracker {
     public static Tracker open(TrackerConnector connector, TrackerSettings settings, Clock clock) throws SQLException {
         TrackerStore store = new TrackerStore(connector);
         if (connector.isNew()) {
-            store.create();
-            SampleData.fill(store, clock);
+            store.create(making -> SampleData.fill(making, clock));
         }
         return new Tracker(settings, store, clock);
     }

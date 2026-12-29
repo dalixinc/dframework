@@ -5,16 +5,23 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.dframework.tracker.data.Call;
 import com.dframework.tracker.data.CallFilter;
+import com.dframework.tracker.data.Dialect;
 import com.dframework.tracker.data.LoginResult;
 import com.dframework.tracker.data.Lookup;
 import com.dframework.tracker.data.SampleData;
+import com.dframework.tracker.data.SqliteConnector;
 import com.dframework.tracker.data.TimeLine;
+import com.dframework.tracker.data.TrackerConnector;
 import com.dframework.tracker.data.TrackerStore;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.sql.Connection;
+import java.sql.SQLException;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -35,6 +42,55 @@ class TrackerStoreTest {
                 .containsExactly("Very Low", "Low", "Normal", "High", "Critical");
         assertThat(store.templates()).extracting("text")
                 .containsExactly("Super User", "Administrator", "Team Leader", "Worker", "Peon");
+    }
+
+    /** Each time it's opened to be written to, it waits for the disk, which can take a third of a second. */
+    @Test
+    void aNewDatabaseIsWrittenAllAtOnce() throws Exception {
+        AtomicInteger opened = new AtomicInteger();
+        TrackerStore store = new TrackerStore(counting(new SqliteConnector(folder.resolve("once.db")), opened));
+        store.create(making -> SampleData.fill(making, Clock.systemDefaultZone()));
+        assertThat(opened).hasValue(1);
+        assertThat(store.callRows(CallFilter.ALL)).hasSize(12);
+    }
+
+    /** One that's stopped part-way is started again, not left half full. */
+    @Test
+    void aNewDatabaseIsWholeOrNotThere() throws Exception {
+        SqliteConnector connector = new SqliteConnector(folder.resolve("half.db"));
+        assertThatThrownBy(() -> new TrackerStore(connector).create(making -> {
+            making.addLookup(Lookup.PROVINCE, "Gauteng");
+            throw new SQLException("The power went");
+        })).hasMessage("The power went");
+        assertThat(connector.isNew()).isTrue();
+        TrackerStore store = new TrackerStore(connector);
+        store.create(making -> SampleData.fill(making, Clock.systemDefaultZone()));
+        assertThat(store.people()).hasSize(5);
+    }
+
+    private static TrackerConnector counting(TrackerConnector of, AtomicInteger opened) {
+        return new TrackerConnector() {
+            @Override
+            public Connection connect() throws SQLException {
+                opened.incrementAndGet();
+                return of.connect();
+            }
+
+            @Override
+            public Dialect dialect() {
+                return of.dialect();
+            }
+
+            @Override
+            public String describe() {
+                return of.describe();
+            }
+
+            @Override
+            public boolean isNew() throws SQLException {
+                return of.isNew();
+            }
+        };
     }
 
     @Test
