@@ -331,7 +331,7 @@ public final class HostedCheck {
      */
     public static List<String> problems(OwnProgram program, String jars, Path data) throws Exception {
         String main = program.web().orElseThrow().main();
-        Process bare = java(jars, main, Map.of(Hosting.HOSTED, "yes"));
+        Process bare = java(jars, main, Map.of(Hosting.HOSTED, "yes"), ProcessBuilder.Redirect.PIPE);
         String said = new String(bare.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
         if (bare.waitFor() == 0 || !said.contains(OwnerSetting.PASSWORD)) {
             return List.of(program.name() + " has no hosted mode that needs an owner's password: " + said.strip());
@@ -340,7 +340,8 @@ public final class HostedCheck {
         HostedCheck check = new HostedCheck(program, "", "X", "", data, hosting -> null);
         Map<String, String> settings = check.settings();
         int port = Integer.parseInt(settings.get(Hosting.PORT));
-        Process hosted = java(jars, main, settings);
+        Path output = Files.createTempFile(data.toAbsolutePath().getParent(), "hosted", ".txt");
+        Process hosted = java(jars, main, settings, ProcessBuilder.Redirect.to(output.toFile()));
         try {
             for (int i = 0; ; i++) {
                 try {
@@ -351,7 +352,9 @@ public final class HostedCheck {
                     // Not listening yet.
                 }
                 if (i == 300 || !hosted.isAlive()) {
-                    return List.of(program.name() + " has no health check in hosted mode");
+                    return List.of(program.name() + " has no health check in hosted mode after " + i / 10 + " seconds, and "
+                            + (hosted.isAlive() ? "is still running" : "ended with " + hosted.exitValue()) + ". It said: "
+                            + new String(Files.readAllBytes(output), StandardCharsets.UTF_8).strip());
                 }
                 Thread.sleep(100);
             }
@@ -363,13 +366,10 @@ public final class HostedCheck {
         }
     }
 
-    private static Process java(String jars, String main, Map<String, String> settings) throws IOException {
+    private static Process java(String jars, String main, Map<String, String> settings, ProcessBuilder.Redirect output) throws IOException {
         ProcessBuilder java = new ProcessBuilder(Path.of(System.getProperty("java.home"), "bin", "java").toString(), "-Xmx128m",
-                "-Djava.awt.headless=true", "-cp", jars, main).redirectErrorStream(true);
+                "-Djava.awt.headless=true", "-cp", jars, main).redirectErrorStream(true).redirectOutput(output);
         java.environment().putAll(settings);
-        if (settings.size() > 1) {
-            java.redirectOutput(ProcessBuilder.Redirect.DISCARD);
-        }
         return java.start();
     }
 }

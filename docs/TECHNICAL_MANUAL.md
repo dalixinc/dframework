@@ -4442,6 +4442,10 @@ DVisualiser use it for New, Open, Save and Save As, and DScribbler for New Page,
 New Section and New Notebook. Its commands find their screen with
 `goTo(Class)`, which also brings it to the front. A screen is only made when it's
 first shown, so `goTo` finds nothing before the window opens.
+The first start makes the database and fills it with the sample company, in
+one transaction (`TrackerStore.create`), so it's either whole or not there.
+Until 4.4.55 each record was saved by itself, which waited for the disk each
+time and took over 45 seconds on GitHub's Windows computers on a busy day.
 Neither Master Studio shows its Cartridges. Both apps run on the class path:
 JasperReports and the libraries it brings aren't modules.
 
@@ -4847,6 +4851,7 @@ LibreOffice 26.8 shows it all as it should. Microsoft Word hasn't been tried.
 
 - The most is 256 MB for a file, 10 million characters, 200,000 paragraphs, 25 MB and 50 million pixels
   for a picture, and 2,000 groups inside one another. A picture's size is read before it's drawn.
+- A file that starts with `%PDF-` is refused, whatever it's called, so a PDF is never opened as text and saved over.
 - An embedded object's data is skipped unread. Only its picture is kept.
 - `CharFormat.allowed` is the only way in for a link: `http`, `https` and `mailto`, and nothing else. Nothing is ever fetched.
 - **What's saved can be opened.** `DocFile.save` stops as soon as a file would be larger than the most, before the old one is
@@ -4865,7 +4870,7 @@ its canvas on a thread of its own, which with no graphics card takes about 20 ms
 
 ## 7. Testing strategy
 
-**2080 tests**, all run by `./gradlew build`, at home and on GitHub.
+**2083 tests**, all run by `./gradlew build`, at home and on GitHub.
 DFramework Web has 349 more of its own, run by `npm test` in `web/` with
 Vitest and jsdom.
 
@@ -4917,7 +4922,8 @@ because someone has to agree to its terms first.
 2. For the whole story, scroll down to **Artifacts** and download
    `test-reports-windows` (or `-ubuntu`, `-macos`). Unzip it and open
    `index.html` in a module's `build/reports/tests/test` folder. They're
-   kept for 14 days, and only for failed runs.
+   kept for 14 days, and only for failed runs. The job's own log has each
+   failure in full as well, with what an exported copy said if one was started.
 3. If no test failed, the trouble is in the build itself: open the job and
    read the step with the red cross.
 4. If a job was cancelled without running any steps, GitHub had no computer

@@ -9,6 +9,8 @@ import com.dframework.core.login.Passwords;
 import com.dframework.tracker.Session;
 import java.io.IOException;
 import java.io.InputStream;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Proxy;
 import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -74,9 +76,66 @@ public final class TrackerStore {
 
     /**
      * Makes the tables, and fills the lookups, the access flags and templates, and the global settings. Nothing else:
-     * {@link SampleData} adds the sample customers, users and calls.
+     * {@link SampleData} adds the sample customers, users and calls, if that's what {@code more} is.
+     *
+     * <p>It's all one transaction. Saving each of the hundred or so records by itself made the first start wait for the disk
+     * as often, which took half a minute on a slow one, and stopping it part-way left a database that was never finished.
      */
-    public void create() throws SQLException {
+    public void create(Contents more) throws SQLException {
+        try (Connection connection = connector.connect()) {
+            connection.setAutoCommit(false);
+            try {
+                TrackerStore making = new TrackerStore(new OneConnection(connector, connection));
+                making.tables();
+                more.add(making);
+                connection.commit();
+            } catch (SQLException | RuntimeException e) {
+                connection.rollback();
+                throw e;
+            }
+        }
+    }
+
+    /** What a new database starts with. */
+    @FunctionalInterface
+    public interface Contents {
+        void add(TrackerStore store) throws SQLException;
+    }
+
+    /** Gives the same connection each time, and leaves it open for whoever made it. */
+    private record OneConnection(TrackerConnector of, Connection connection) implements TrackerConnector {
+
+        @Override
+        public Connection connect() {
+            return (Connection) Proxy.newProxyInstance(Connection.class.getClassLoader(), new Class<?>[] {Connection.class}, (proxy, method, args) -> {
+                if (method.getName().equals("close")) {
+                    return null;
+                }
+                try {
+                    return method.invoke(connection, args);
+                } catch (InvocationTargetException e) {
+                    throw e.getCause();
+                }
+            });
+        }
+
+        @Override
+        public Dialect dialect() {
+            return of.dialect();
+        }
+
+        @Override
+        public String describe() {
+            return of.describe();
+        }
+
+        @Override
+        public boolean isNew() throws SQLException {
+            return of.isNew();
+        }
+    }
+
+    private void tables() throws SQLException {
         String script;
         try (InputStream in = TrackerStore.class.getResourceAsStream(dialect.schemaResource())) {
             if (in == null) {
@@ -87,7 +146,6 @@ public final class TrackerStore {
             throw new SQLException("Can't read the schema: " + e.getMessage(), e);
         }
         try (Connection connection = connector.connect(); Statement statement = connection.createStatement()) {
-            connection.setAutoCommit(false);
             StringBuilder sql = new StringBuilder();
             for (String line : script.split("\n")) {
                 if (line.strip().startsWith("--")) {
@@ -99,7 +157,6 @@ public final class TrackerStore {
                     sql.setLength(0);
                 }
             }
-            connection.commit();
         }
         fill(Lookup.STATUS, "Active", "Blocked", "Deleted");
         fill(Lookup.CALL_STATUS, "Open", "Pending", "Deleted", "Urgent", "Closed");

@@ -96,7 +96,8 @@ final class DeckProbe implements Runnable {
             }
             Thread.sleep(100);
         }
-        throw new AssertionError("There was no " + what);
+        throw new AssertionError("There was no " + what + " after 45 seconds. These windows were open: " + onSwing(() -> Arrays.stream(Window.getWindows())
+                .filter(Window::isShowing).map(each -> each.getClass().getSimpleName() + " " + each.getAccessibleContext().getAccessibleName()).toList()));
     }
 
     private static Window showing(Predicate<Window> which, String what) throws Exception {
