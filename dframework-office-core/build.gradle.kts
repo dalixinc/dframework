@@ -1,5 +1,6 @@
 plugins {
     id("dframework.java-conventions")
+    id("dframework.deck-help")
     `java-library`
     `java-test-fixtures`   // answers in place of a person, for the tests of every version
 }
@@ -10,6 +11,10 @@ description = "Office's engine. For now it's DVerba's: one model of a document, 
 dependencies {
     api(project(":dframework-core"))
     implementation(libs.pdfbox)   // PDFs with their fonts inside. Its Bouncy Castle is only for encrypted ones, and is left out
+}
+
+deckHelp {
+    chapter = "Office"
 }
 
 tasks.test {

@@ -25,7 +25,7 @@ public final class Editor {
     public enum Effect {
         BOLD, ITALIC, UNDERLINE, STRIKE;
 
-        boolean on(Look look) {
+        public boolean on(Look look) {
             return switch (this) {
                 case BOLD -> look.bold();
                 case ITALIC -> look.italic();

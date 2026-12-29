@@ -5720,34 +5720,55 @@ turned only by quarter turns, and words can't be typed over once they're part of
 ## 47. Office
 
 **Office** is a small office suite, as a standalone App Deck. It's being built in stages. For now it has one
-program, **DVerba**, and it runs in Swing and in JavaFX:
+program, **DVerba**, a word processor. It runs in Swing, in JavaFX and in a browser, with the same pages in all three.
+
+Open it from Master Studio: **App Decks › Office › Open Office**, or **Open in browser**. Or start it by itself:
 
 ```bash
 # Linux and macOS
 ./gradlew :dframework-office:run       # Swing
 ./gradlew :dframework-office-fx:run    # JavaFX
+./gradlew :dframework-office-web:run --args="--open"   # in your browser
 
 # Windows
 gradlew.bat :dframework-office:run
 gradlew.bat :dframework-office-fx:run
+gradlew.bat :dframework-office-web:run --args="--open"
 ```
 
-A browser version, Export, online help and an entry in Master Studio come next.
+The browser version needs its page built once, in the `web` folder: `npm ci`, then `npm run build`. It's at
+http://localhost:8600, for this computer only. <kbd>F1</kbd> opens the help in all three.
 
 ### DVerba
 
-DVerba is a word processor. The page looks as it will print, and it stays white in a dark theme.
+Click on the page and type. The page looks as it will print, and it stays white in a dark theme.
 
-- **Files.** **New**, **Open**, **Save**, **Save As**, **Print** and **Open Recent** are in the File menu and along the top.
+#### Files
+
+- **New**, **Open**, **Save**, **Save As** and **Print** are along the top, and in the File menu on the desktop, which has **Open Recent** too.
   Drop a file on the window to open it. Each document has a tab, and a dot before its name means it isn't saved. DVerba asks before it closes one.
 - **Two kinds of file.** Rich text (`.rtf`) keeps everything here, and other word processors open it. Plain text
   (`.txt`) keeps only the words, so DVerba says what would be lost and asks first.
-- **Save as PDF** puts the fonts inside, so it looks the same everywhere.
-- **Formatting.** The second row has the style (normal text and headings 1 to 3), font, size, bold, italic,
-  underline, strikethrough, colours, alignment, line spacing, lists and indents. A size can be typed, such as 10.5.
+- **In a browser**, a document goes only to the server on this computer. **Save** writes over the file you opened if your browser
+  can, and downloads it if not. The server has your documents in its memory only, so save before you stop it.
+
+#### PDF, printing and the page
+
+- **Save as PDF** puts the fonts inside, so it looks the same everywhere. In a browser, **Print** opens that PDF to print.
+- **Page Setup…** has the paper and the margins.
+
+#### Formatting
+
+The second row has the style (normal text and headings 1 to 3), font, size, bold, italic, underline, strikethrough,
+colours, alignment, line spacing, lists and indents. A size can be typed, such as 10.5.
+
+#### Pictures, links and pasting
+
 - **Pictures.** Insert one, paste it, or drop it on the page. Click it and drag a corner to resize it. It keeps its shape.
+- **Links** go to a web page or an email address, and nowhere else.
 - **Pasting** keeps the formatting that DVerba has. <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd> pastes only the words.
-- **Page Setup…**, in the File menu, has the paper and the margins.
+
+#### Keys
 
 | Keys (<kbd>Cmd</kbd> on a Mac) | What they do |
 |---|---|
@@ -5760,13 +5781,26 @@ DVerba is a word processor. The page looks as it will print, and it stays white 
 | <kbd>Ctrl</kbd>+<kbd>Tab</kbd> | The next document |
 | <kbd>Shift</kbd>+<kbd>Enter</kbd> | A new line in the same paragraph |
 
-**If something isn't as you expect**
+A browser keeps a few keys for itself, such as <kbd>Ctrl</kbd>+<kbd>N</kbd> and <kbd>Ctrl</kbd>+<kbd>Tab</kbd>. Use the buttons and the tabs for those.
+
+#### If something isn't as you expect
 
 - **"There isn't room for that."** A file can be up to 256 MB, and pictures take twice their size in rich
   text: about 30 photos from a phone. Make some smaller, or take some out.
 - **"Damaged picture"** is in the place of a picture whose file was cut short. The rest of the document isn't affected.
 - **A file had something DVerba can't keep**, such as a table. It says so when it opens, and asks before it saves over that file.
 - Arabic, Hebrew and Hindi aren't set out properly yet, and Word documents (`.docx`) come in the next stage.
+
+### A login for Office
+
+Office opens without a login. To have it ask for one, choose **Login** in the Outlook bar's **Admin** group, choose a user name and a
+password, and press **Turn on**. Then each person has their own open documents and latest files. A login doesn't encrypt the files on the computer. When
+other computers can connect, there's always a login: see [Using it from other computers](HOSTING.md).
+
+### Exporting Office
+
+**Export Office…**, in the File menu and the **Admin** group, makes Office into one zip that someone else can run. It has the same window
+and the same three kinds as [DPaint's](#exporting-dpaint). None of your documents, latest files, settings or passwords go in it.
 
 ---
 
