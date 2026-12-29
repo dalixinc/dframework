@@ -82,4 +82,4 @@ Type your user name and password, and press **Log in**. After five wrong ones it
 
 ### Exporting DScribbler
 
-**Export DScribbler**, in the Outlook bar's **Admin** group, makes DScribbler into one zip for someone else. Choose the kind and where to save it, then press **Export**. In a browser, only the web zip can be made. None of your notes or pictures go in it: the copy starts with one blank page. Its README.txt says how to start it. [More in the User Guide](guide#exporting-dscribbler)
+**Export DScribbler**, in the Outlook bar's **Admin** group, makes DScribbler into one zip for someone else. Choose the kind and where to save it, then press **Export**. In a browser, only the web zip can be made, and on a cloud host none can. None of your notes or pictures go in it: the copy starts with one blank page. Its README.txt says how to start it. [More in the User Guide](guide#exporting-dscribbler)

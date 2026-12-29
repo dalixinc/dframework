@@ -1,6 +1,7 @@
 // Exporting an App Deck from its own page: what its server says about each kind (OwnExport.describe), and the download.
 
 import { loginEnded } from '../login/login';
+import type { BarGroup } from '../shell/bar';
 
 /** A kind of export. If it can't be made here, cannot says why. */
 export interface ExportKind { id: string; label: string; sentence: string; cannot: string; warning: string; file: string }
@@ -13,6 +14,11 @@ export interface ExportApi {
   exports(): Promise<Exports>;
   /** The App Deck itself, as a zip of this kind. Nothing anyone did in it is in the zip. */
   export(kind: string): Promise<Blob>;
+}
+
+/** An Outlook bar without its export, when the server says it isn't offered, as on a cloud host. */
+export function barFor(groups: BarGroup[], mayExport = true): BarGroup[] {
+  return mayExport ? groups : groups.map((group) => ({ ...group, items: group.items.filter((item) => item.id !== 'export') }));
 }
 
 /** Asks a server for the zip. The header is the one its changes need. */

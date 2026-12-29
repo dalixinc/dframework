@@ -331,6 +331,7 @@ graph LR
 | `dframework-apps-core` | App Manager's engine, a JPMS module (`com.dframework.apps`) with no user interface, for Linux and Windows. On Linux it reads the installed apps' desktop files, matches the user's processes (`ps`) to them and lists their systemd user services; on Windows one PowerShell listing gives the same (`WindowsApps`). It quits, restarts, resumes, launches, resets and restores, every command run without a shell and returned for showing and auditing. On Linux, Reset moves an app's data into a backup rather than deleting it |
 | `dframework-apps` | App Manager for Swing (`com.dframework.apps.swing`) |
 | `dframework-apps-fx` | App Manager for JavaFX (`com.dframework.apps.fx`), a JPMS module that `provides` an `FxPlugin`. Same engine, same plugin id |
+| `dframework-host` | Hosted mode's front door for the App Decks' web servers, a JPMS module (`com.dframework.host`) with no user interface: `HostedDoor`, `Callers` and `Room`. The settings and the storage are in `dframework-core`, `com.dframework.core.host`. See [The standard for a new App Deck](#the-standard-for-a-new-app-deck) |
 | `dframework-web-api` | DFramework Web's local API, a JPMS module (`com.dframework.webapi`) with no user interface: `WebApi` answers `/dframework-api/` for the Master Studios' `WebLauncher`: `DigEndpoint` runs Local dig, `CertsEndpoint` inspects a server and `SigEndpoint` lists the GPG keyring, each with its Cartridge's own engine. See [§6.31](#631-dframework-web-web) |
 | `dframework-serve-core` | The D Server's engine, a JPMS module (`com.dframework.serve`) with no user interface: serves a folder with the JDK's own file server (`jdk.httpserver`'s `SimpleFileServer`, the one behind `jwebserver`), reports each request, and gives the equivalent `jwebserver` command |
 | `dframework-serve` | The D Server for Swing (`com.dframework.serve.swing`) |
@@ -570,7 +571,7 @@ third-party dependencies, so the Kunststoff problem doesn't arise there.
   DScribbler and DVisualiser, and sets of equations in files, 4.4.43 DPaint's
   copying, pasting, turning, colour picker, dropped files and recent files, 4.4.44 making
   animated GIFs in DPaint, 4.4.45 its arrows, rounded shapes, soft brush, spray, gradients, wand
-  and lasso, 4.4.46 its pixelate, sepia, shadows and outlined text, 4.4.47 its online help, and 4.4.48 its Admin group and export. 4.4.49 is the online help in Tracker Three, DScribbler and DVisualiser, 4.4.50 the export inside them, 4.4.51 a fix to a test that failed on Windows, and 4.4.52 the optional login. (Some were set together: 4.4.30 with 4.4.31,
+  and lasso, 4.4.46 its pixelate, sepia, shadows and outlined text, 4.4.47 its online help, and 4.4.48 its Admin group and export. 4.4.49 is the online help in Tracker Three, DScribbler and DVisualiser, 4.4.50 the export inside them, 4.4.51 a fix to a test that failed on Windows, 4.4.52 the optional login, and 4.4.53 hosted mode and its container. (Some were set together: 4.4.30 with 4.4.31,
   4.4.32 with 4.4.33, 4.4.35 and 4.4.36 with 4.4.37, 4.4.38 with 4.4.39, and 4.4.42 with 4.4.43. So
   no build says 4.4.30, 4.4.32, 4.4.35, 4.4.36, 4.4.38 or 4.4.42.)
   `-SNAPSHOT` isn't used while the library is only built from source.
@@ -3042,6 +3043,7 @@ Master Studios' modules, check each one in the list, and need no change for a ne
 | **Its own port** | Not 8000 (the D Server), 8100 (DFramework Web), or another App Deck's: 8200, 8300, 8400 and 8500 are taken. The server knows `--port`, `--open` and `--no-open`, and answers only this computer unless told otherwise | `DeckStandardTest` |
 | **Help** | A `help.md` in the core module, a `deckHelp { chapter = "…" }` naming its User Guide chapter, and a `Help.DECK`, as below. It opens with <kbd>F1</kbd>, a Help button, the Help menu and the Outlook bar, and never loses what someone is doing | `DeckStandardTest` for the text, the chapter and the links, in the Swing and web versions; the JavaFX Master Studio's `DeckExportTest` for JavaFX's. Both `DeckExportTest`s open it in each copy |
 | **An optional login** | A `DeckLogin` in its `OwnProgram`, and the shared windows and gate, as below. It starts off when it runs locally, unless its own brief says it needs one. When other computers can connect, there's always a login. Say in its help and its chapter how to turn it on, and that it doesn't encrypt the files | `DeckStandardTest` for the choice and the help. Both `DeckExportTest`s open each copy without one, turn it on, log in, turn it off, and look for users and passwords in an export |
+| **Hosted mode** | `Hosting.read` in its server's `main`, `HostedDoor.on` round its pages and API, and its folder from `HostedFolder`, as below. In its `OwnProgram.Server`, what becomes of someone's work on a host, which the login page says. A line in `container/start.sh` and in the `Dockerfile`, a case in `container/check.sh`, and a column in `docs/HOSTING.md` | `DeckStandardTest`, which starts each server from its jars in hosted mode. `HostedCheck`, in its web tests. The `container` check on GitHub |
 | **About** | Its version and the Image 7 Synthetics logo, on the Help menu and the Outlook bar | `DeckExportTest`, in the copies |
 | **All three kinds of export** | Nothing to write: the shared exporter makes them | `DeckExportTest`, which makes each and runs it |
 | **Export inside it** | One call to the shared export window on the File menu and in the Outlook bar's Admin group, and `export` in its server and page, as below | `DeckExportTest`: each copy opens it both ways, and makes another copy with it, which is run too. Its web test for the server |
@@ -3097,6 +3099,25 @@ All four App Decks, Tracker Three, DScribbler, DVisualiser and DPaint, meet it.
   turning it on or off moves nothing. `LoginNow.folder` gives the desktop versions each person's folder. DPaint's server refuses a
   picture that's someone else's.
 - **An export** carries only the choice in the program. The people are in the home folder, which no export reads.
+
+**Hosted mode** is for a cloud host, or any computer with a proxy in front that does HTTPS. [HOSTING.md](HOSTING.md) is the guide to using it.
+
+- **`Hosting`** (`com.dframework.core.host`, in `dframework-core`) is its settings, from environment variables only. `read` gives nothing unless
+  `DFRAMEWORK_HOSTED` is `yes`, and otherwise lists every missing or wrong setting at once. Nothing in it, or in the App Decks, knows which host it's on.
+  When it's on, it takes the place of `--port`, `--network`, `--proxy` and `--open`, which still work as they did without it.
+- **`HostedFolder`** is the App Deck's own folder in the storage. It has to exist and take a trial write, and `hosted.lock` in it lets
+  only one copy use it. A second copy refuses to start.
+- **`HostedDoor`** (`dframework-host`) is a filter in front of everything. A `Host` that isn't in the settings gets 421. `X-Forwarded-Proto: http` is sent to HTTPS.
+  What's too large gets 413, and once 70% of the memory is in use, whatever needs more gets 507, while saving still works. The health check, `/health`, is beside it and answers any `Host`.
+- **`Callers`** makes a `WebLogin.Caller` of a request. In hosted mode the visitor's address is the **last** one in the host's header, over
+  all its lines, as that's the one the proxy added: anything before it, a visitor can make up. An IPv6 address counts by its first 64 bits, as one person has all of the rest.
+- **The login** is always on (`Reach.HOSTED`). The cookie is `Secure`, except for `localhost`, where the container is tried without HTTPS. An open
+  page's regular "I'm here" doesn't count as doing something, so someone away is logged out. The owner gets in even when it's full.
+- **Tracker Three's** preferences go in its folder too (`java.util.prefs.userRoot`), and in a new database the first who can add users takes the owner's name (`TrackerStore.readyForHosting`).
+- **Export** answers 403, and the pages leave it off the Outlook bar (`mayExport` in `info`). A host's copy has no sources or JDK to make one from, and it would let anyone with the owner's login take up its memory.
+- **The container** is `Dockerfile` and `container/start.sh`. It builds from a fresh copy, with the four in one image, and runs as user 10001. The script chooses
+  the main class, refuses a data folder that's part of the container itself, and, if the host starts it as root, hands the folder over and becomes 10001 before Java starts.
+- **`container/check.sh IMAGE`** runs all four as a host does: what they refuse, their main jobs, replacing the container, and storage that belongs to root.
 
 **The export inside each** is shared as well:
 
@@ -4749,8 +4770,8 @@ stroke comes out the same in all three versions.
 
 ## 7. Testing strategy
 
-**1943 tests**, all run by `./gradlew build`, at home and on GitHub.
-DFramework Web has 347 more of its own, run by `npm test` in `web/` with
+**1976 tests**, all run by `./gradlew build`, at home and on GitHub.
+DFramework Web has 349 more of its own, run by `npm test` in `web/` with
 Vitest and jsdom.
 
 ### Checks on GitHub
@@ -4764,6 +4785,7 @@ shows how `main` is doing.
 | `.github/workflows/build.yml` | Runs `./gradlew build` on all three systems, with Temurin Java 21. The checks are called `build (ubuntu)`, `build (windows)` and `build (macos)`. A failure on one doesn't stop the others. On Linux it then runs `./gradlew run --dry-run`, which checks every program's `run` task without opening a window |
 | `.github/scripts/TestSummary.java` | Counts the tests, and lists any that failed or were skipped, on the run's summary page |
 | `.github/workflows/web.yml` | Tests and builds DFramework Web (`npm ci`, `npm test`, `npm run build` in `web/`) on Linux, with each Node line `web/package.json` accepts: 22, 24 and 26. It runs only when `web/`, Erin's Spectrum icons, `applets/` or the workflow itself change, so most pull requests don't show it. The checks are called `web (node 22)`, `web (node 24)` and `web (node 26)` |
+| `.github/workflows/container.yml` | Builds the App Decks' container on Linux from a fresh copy, and runs `container/check.sh` on it: each of the four starts, refuses what it should, does its main job, and keeps its work when it's replaced. It publishes nothing |
 | `.github/workflows/release.yml` | Puts the jars and the Master Studios in a draft release when a version tag is pushed. See [Releases](#releases) below |
 | `.github/dependabot.yml` | Each week, looks for newer libraries, actions and DFramework Web's npm packages, and opens a pull request for each. The web's small updates come together in one. It waits until a release is two weeks old, except for security fixes, and stays on JavaFX 21 and AtlantaFX 2 |
 

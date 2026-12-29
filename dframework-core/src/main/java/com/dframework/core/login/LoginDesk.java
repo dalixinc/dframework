@@ -27,6 +27,7 @@ public final class LoginDesk {
     private final Logins logins;
     private final boolean local;
     private final String from;
+    private final String notice;
     private Optional<Who> who;
 
     /** How something is typed. */
@@ -75,6 +76,12 @@ public final class LoginDesk {
      * @param who   whoever is logged in, if anyone is
      */
     public LoginDesk(Logins logins, boolean local, String from, Optional<Who> who) {
+        this(logins, local, from, who, "");
+    }
+
+    /** @param notice what to tell someone before they log in, or nothing */
+    public LoginDesk(Logins logins, boolean local, String from, Optional<Who> who, String notice) {
+        this.notice = notice;
         this.logins = logins;
         this.local = local;
         this.from = from;
@@ -108,7 +115,7 @@ public final class LoginDesk {
         String program = logins.program();
         if (!in()) {
             return new Screen("Log in to " + program, false, List.of(!local || logins.hasOwner()
-                    ? new Section("", "", List.of(Field.text(NAME, "User name"), Field.password(PASSWORD, "Password")),
+                    ? new Section("", notice, List.of(Field.text(NAME, "User name"), Field.password(PASSWORD, "Password")),
                             List.of(new Option("in", "Log in")))
                     : new Section("", "Choose the owner's user name and password, at least " + Passwords.SHORTEST + " characters.",
                             firstOwner(), List.of(new Option("on", "Set up and log in")))));

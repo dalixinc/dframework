@@ -1,14 +1,19 @@
 package com.dframework.dscribbler.web;
 
+import com.dframework.core.DFramework;
 import com.dframework.core.export.OwnExport;
 import com.dframework.core.export.OwnSite;
 import com.dframework.core.export.WebBuild;
+import com.dframework.core.host.HostedFolder;
+import com.dframework.core.host.Hosting;
+import com.dframework.core.host.HostingException;
 import com.dframework.core.login.LoginException;
 import com.dframework.core.login.Logins;
 import com.dframework.core.login.OwnerSetting;
 import com.dframework.core.login.WebLogin;
 import com.dframework.dscribbler.DScribblerInfo;
 import com.dframework.dscribbler.Notes;
+import com.dframework.host.HostedDoor;
 import com.sun.net.httpserver.Filter;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
@@ -45,6 +50,9 @@ import java.util.concurrent.TimeUnit;
  * on. With either, other computers can, there's always a login, and it doesn't start until there's an owner with a password,
  * which {@link OwnerSetting} can give. {@code --proxy} is for a web server on this computer that has the HTTPS.
  *
+ * <p>On a cloud host it's started in hosted mode, which takes all its settings from environment variables, not options: see
+ * {@link Hosting}.
+ *
  * <p>If port 8300 is taken by another DScribbler, {@code --open} opens that one; if by something else, another free
  * port is used, unless the port was given.
  */
@@ -58,6 +66,8 @@ public final class DScribblerWeb implements AutoCloseable {
     private final HttpServer server;
     private final NotesApi api;
     private final Optional<Path> site;
+    /** Where the users and notes are, in hosted mode. */
+    private Optional<HostedFolder> kept = Optional.empty();
     private final ScheduledExecutorService sweeper = Executors.newSingleThreadScheduledExecutor(work -> {
         Thread thread = new Thread(work, "dscribbler-web-tabs");
         thread.setDaemon(true);
@@ -72,7 +82,16 @@ public final class DScribblerWeb implements AutoCloseable {
     }
 
     /** What it was started with. */
-    record Options(int port, boolean portGiven, WebLogin.Reach reach, Optional<Path> site, boolean open) {
+    record Options(int port, boolean portGiven, WebLogin.Reach reach, Optional<Path> site, boolean open, Optional<Hosting> hosting) {
+
+        Options(int port, boolean portGiven, WebLogin.Reach reach, Optional<Path> site, boolean open) {
+            this(port, portGiven, reach, site, open, Optional.empty());
+        }
+
+        /** The same, but in hosted mode, whose settings say the rest. */
+        Options hosted(Hosting hosting) {
+            return new Options(hosting.port(), true, WebLogin.Reach.HOSTED, site, false, Optional.of(hosting));
+        }
 
         static Options parse(String... args) {
             int port = PORT;
@@ -110,15 +129,17 @@ public final class DScribblerWeb implements AutoCloseable {
 
     public static void main(String[] args) {
         Options options;
+        Optional<Hosting> hosting;
         try {
             options = Options.parse(args);
-        } catch (IllegalArgumentException e) {
+            hosting = Hosting.read(DScribblerInfo.PROGRAM, System.getenv());
+        } catch (IllegalArgumentException | HostingException e) {
             System.err.println(e.getMessage());
             System.exit(2);
             return;
         }
         String url = "http://localhost:" + options.port() + "/";
-        if (!options.reach().others() && isDScribbler(url)) {
+        if (hosting.isEmpty() && !options.reach().others() && isDScribbler(url)) {
             System.out.println(DScribblerInfo.NAME + " is already running at " + url);
             if (options.open()) {
                 Browser.open(url);
@@ -126,9 +147,15 @@ public final class DScribblerWeb implements AutoCloseable {
             return;
         }
         try {
-            DScribblerWeb web = start(Notes.defaultFolder(), options, Clock.systemUTC(), Logins.of(DScribblerInfo.PROGRAM),
+            DScribblerWeb web = hosting.isPresent() ? host(options, hosting.get(), Clock.systemUTC())
+                    : start(Notes.defaultFolder(), options, Clock.systemUTC(), Logins.of(DScribblerInfo.PROGRAM),
                     OwnerSetting.read(System.getenv()));
             Runtime.getRuntime().addShutdownHook(new Thread(web::close, "dscribbler-web-shutdown"));
+            if (hosting.isPresent()) {
+                System.out.println(DScribblerInfo.NAME + " " + DFramework.version() + " is hosted on port " + web.port() + ", for "
+                        + String.join(", ", hosting.get().addresses()) + ". It keeps notes and users in " + web.kept.orElseThrow().folder() + ".");
+                return;
+            }
             System.out.println(web.site.map(folder -> "Serving " + folder).orElse(NOT_BUILT));
             System.out.println("Open " + web.url() + (options.reach() == WebLogin.Reach.NETWORK
                     ? " (or this computer's address, port " + web.port() + ")" : " (this computer only)") + ". Ctrl+C stops it.");
@@ -141,26 +168,43 @@ public final class DScribblerWeb implements AutoCloseable {
         }
     }
 
+    /** Starts in hosted mode, with its users and notes in the storage that the settings name. */
+    static DScribblerWeb host(Options options, Hosting hosting, Clock clock) throws IOException, LoginException {
+        HostedFolder kept = HostedFolder.open(hosting);
+        try {
+            DScribblerWeb web = start(kept.folder(), options.hosted(hosting), clock, Logins.of(DScribblerInfo.PROGRAM, kept.folder()), hosting.owner());
+            web.kept = Optional.of(kept);
+            return web;
+        } catch (IOException | LoginException | RuntimeException e) {
+            kept.close();
+            throw e;
+        }
+    }
+
     /** Starts serving, on the options' port, or on any free one if that's taken and wasn't asked for. */
     static DScribblerWeb start(Path notes, Options options, Clock clock, Logins logins, OwnerSetting owner)
             throws IOException, LoginException {
-        WebLogin login = new WebLogin(logins, options.reach(), owner, NotesApi.COOKIE, clock);
+        WebLogin login = options.hosting().isPresent() ? new WebLogin(logins, options.hosting().get(), NotesApi.COOKIE, clock)
+                : new WebLogin(logins, options.reach(), owner, NotesApi.COOKIE, clock);
         WebBuild found = OwnSite.find(DScribblerInfo.PROGRAM, OwnSite.usualStarts(DScribblerWeb.class));
         Optional<Path> site = options.site().map(Path::toAbsolutePath).or(found::web);
         OwnExport export = OwnExport.onServer(DScribblerInfo.PROGRAM,
                 options.site().isPresent() ? WebBuild.built(site.orElseThrow(), Optional.empty()) : found);
         NotesApi api = new NotesApi(notes, clock, login, export);
         InetAddress here = options.reach().listensHere() ? InetAddress.getLoopbackAddress() : null;   // null is every address
+        if (options.hosting().isPresent()) {
+            HostedDoor.prepare();
+        }
         HttpServer server;
         try {
             server = HttpServer.create(new InetSocketAddress(here, options.port()), 0);
         } catch (BindException taken) {
             if (options.portGiven()) {
-                throw new BindException("Port " + options.port() + " is in use. Choose another with --port.");
+                throw new BindException("Port " + options.port() + " is in use. Choose another with " + (options.hosting().isPresent() ? Hosting.PORT : "--port") + ".");
             }
             server = HttpServer.create(new InetSocketAddress(here, 0), 0);
         }
-        server.createContext(NotesApi.PATH, api);
+        var asked = server.createContext(NotesApi.PATH, api);
         var files = site.isPresent() ? server.createContext("/", SimpleFileServer.createFileHandler(site.get()))
                 : server.createContext("/", exchange -> {
                     try (exchange) {
@@ -193,6 +237,9 @@ public final class DScribblerWeb implements AutoCloseable {
                 return "Safety headers, and / goes to DScribbler";
             }
         });
+        if (options.hosting().isPresent()) {
+            HostedDoor.on(server, options.hosting().get(), NotesApi::needsRoom, asked, files);
+        }
         server.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
         server.start();
         return new DScribblerWeb(server, api, site);
@@ -215,6 +262,7 @@ public final class DScribblerWeb implements AutoCloseable {
         sweeper.shutdownNow();
         server.stop(0);
         api.close();
+        kept.ifPresent(HostedFolder::close);
     }
 
     private static final String NOT_BUILT = "The browser version of DScribbler hasn't been built. In the repository's "

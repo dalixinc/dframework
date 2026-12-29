@@ -27,7 +27,8 @@ public final class OwnPrograms {
             Map.of(Toolkit.SWING, "com.dframework.tracker.swing.TrackerThreeApp",
                     Toolkit.JAVAFX, "com.dframework.tracker.fx.TrackerThreeFx"),
             "Tracker Three's logo shows for about two seconds. Then a window asks you to log in.",
-            Optional.of(new OwnProgram.Server("com.dframework.tracker.web.TrackerWeb", "tracker", 8200, "keeps the calls")),
+            Optional.of(new OwnProgram.Server("com.dframework.tracker.web.TrackerWeb", "tracker", 8200, "keeps the calls",
+                    "It keeps the calls, customers and people there, for everyone whose access level lets them see them.")),
             """
                     Everything you do in Tracker Three is kept on this computer, in one file in your home folder:
                       Windows:          C:\\Users\\(your name)\\.dframework\\tracker-three\\tracker-three.db
@@ -61,7 +62,8 @@ public final class OwnPrograms {
             Map.of(Toolkit.SWING, "com.dframework.dscribbler.swing.DScribblerApp",
                     Toolkit.JAVAFX, "com.dframework.dscribbler.fx.DScribblerFx"),
             "DScribbler's window opens, with one blank page to write on. What you type is saved as you type it.",
-            Optional.of(new OwnProgram.Server("com.dframework.dscribbler.web.DScribblerWeb", "dscribbler", 8300, "keeps the notes")),
+            Optional.of(new OwnProgram.Server("com.dframework.dscribbler.web.DScribblerWeb", "dscribbler", 8300, "keeps the notes",
+                    "It keeps your notes and pictures there, as you type them.")),
             """
                     Your notes are kept on this computer, in a folder in your home folder:
                       Windows:          C:\\Users\\(your name)\\.dframework\\dscribbler
@@ -81,7 +83,8 @@ public final class OwnPrograms {
             Map.of(Toolkit.SWING, "com.dframework.dvisualiser.swing.DVisualiserApp",
                     Toolkit.JAVAFX, "com.dframework.dvisualiser.fx.DVisualiserFx"),
             "DVisualiser's window opens. Type an equation, such as y = x^2, to see its graph.",
-            Optional.of(new OwnProgram.Server("com.dframework.dvisualiser.web.DVisualiserWeb", "dvisualiser", 8400, "works out the graphs")),
+            Optional.of(new OwnProgram.Server("com.dframework.dvisualiser.web.DVisualiserWeb", "dvisualiser", 8400, "works out the graphs",
+                    "It works out the graphs and keeps none of your equations. Save them to a file on your own computer.")),
             """
                     Your equations are kept only in the files you save, where you choose to save them. The theme
                     and the icons you choose are remembered on this computer.""", DeckLogin.OFFERED, loginTopics("DVisualiser"));
@@ -94,7 +97,9 @@ public final class OwnPrograms {
                     + "version, which paints in the same way in your browser. Your pictures stay on this computer.",
             Map.of(Toolkit.SWING, "com.dframework.dpaint.swing.DPaintApp", Toolkit.JAVAFX, "com.dframework.dpaint.fx.DPaintFx"),
             "DPaint's window opens, with a blank picture to draw on. Press F1 for help.",
-            Optional.of(new OwnProgram.Server("com.dframework.dpaint.web.DPaintWeb", "dpaint", 8500, "does the painting")),
+            Optional.of(new OwnProgram.Server("com.dframework.dpaint.web.DPaintWeb", "dpaint", 8500, "does the painting",
+                    "It has your pictures only in its memory, so a restart, an update or a long time away loses any that you haven't "
+                            + "saved. Save them to your own computer often.")),
             """
                     Your pictures are kept only in the files you save, where you choose to save them. The theme
                     and icons you choose, and where your recent files are, are remembered on this computer.""", DeckLogin.OFFERED, loginTopics("DPaint"));

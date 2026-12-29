@@ -6,9 +6,11 @@ import com.dframework.core.DFramework;
 import com.dframework.core.applet.AppletConfig;
 import com.dframework.core.json.Json;
 import com.dframework.core.json.JsonException;
+import com.dframework.core.host.Hosting;
 import com.dframework.core.login.Waits;
 import com.dframework.core.login.WebLogin;
 import com.dframework.core.login.WebSessions;
+import com.dframework.host.Callers;
 import com.dframework.tracker.AccessFlag;
 import com.dframework.tracker.Help;
 import com.dframework.tracker.Screen;
@@ -77,6 +79,7 @@ final class TrackerApi implements HttpHandler {
     private final Tracker tracker;
     private final Path deckFile;
     private final WebLogin.Reach reach;
+    private final Optional<Hosting> hosting;
     private final OwnExport export;
     private final Object lock = new Object();
     private final WebSessions<WebSession> sessions;
@@ -87,11 +90,14 @@ final class TrackerApi implements HttpHandler {
     /**
      * @param deckFile the App Deck to use, or {@code null} for the one that comes with Tracker Three
      */
-    TrackerApi(Tracker tracker, Path deckFile, WebLogin.Reach reach, Clock clock, OwnExport export) throws IOException {
+    TrackerApi(Tracker tracker, Path deckFile, WebLogin.Reach reach, Optional<Hosting> hosting, Clock clock, OwnExport export)
+            throws IOException {
         this.tracker = tracker;
         this.deckFile = deckFile;
         this.reach = reach;
-        this.sessions = new WebSessions<>(COOKIE, clock);
+        this.hosting = hosting;
+        this.sessions = new WebSessions<>(COOKIE, clock, hosting.map(Hosting::idle).orElse(WebSessions.IDLE),
+                web -> web.session().isPresent());
         this.waits = new Waits(clock);
         this.export = export;
         try (InputStream in = TrackerInfo.class.getResourceAsStream(TrackerInfo.LOGO)) {
@@ -107,6 +113,11 @@ final class TrackerApi implements HttpHandler {
         return sessions.count();
     }
 
+    /** In hosted mode, what isn't begun when the server's memory is nearly full. */
+    static boolean needsRoom(String path) {
+        return path.startsWith(PATH + "page/report-") && path.endsWith("/action");
+    }
+
     @Override
     public void handle(HttpExchange exchange) throws IOException {
         try (exchange) {   // around the other try, as it closes before that one's catches would have answered
@@ -120,9 +131,7 @@ final class TrackerApi implements HttpHandler {
                     send(exchange, 403, Map.of("error", "This needs the " + HEADER + " header."));
                     return;
                 }
-                WebLogin.Caller caller = new WebLogin.Caller(exchange.getRequestHeaders()::getFirst,
-                        exchange.getRequestHeaders().getOrDefault("Cookie", List.of()),
-                        exchange.getRemoteAddress().getAddress().getHostAddress());
+                WebLogin.Caller caller = Callers.of(exchange);
                 WebSession web = session(exchange, caller);
                 checkStillAllowed(web);
                 Matcher page = PAGE.matcher(route);
@@ -165,6 +174,8 @@ final class TrackerApi implements HttpHandler {
                 send(exchange, 422, Map.of("error", e.getMessage()));
             } catch (BadRequest e) {
                 send(exchange, 400, Map.of("error", e.getMessage()));
+            } catch (OutOfMemoryError e) {
+                send(exchange, 507, Map.of("error", "There isn't enough memory for that."));
             } catch (RuntimeException e) {
                 send(exchange, 500, Map.of("error", "Something went wrong: " + PageState.why(e)));
             }
@@ -181,6 +192,8 @@ final class TrackerApi implements HttpHandler {
             send(exchange, 401, Map.of("error", "Log in first."));
         } else if (!who.get().may(AccessFlag.ADMIN_BAR)) {
             send(exchange, 403, Map.of("error", "Your access level doesn't allow exporting."));
+        } else if (hosting.isPresent()) {
+            send(exchange, 403, Map.of("error", OwnExport.NOT_HOSTED));
         } else if (make) {
             body(exchange);
             sendExport(exchange);
@@ -208,6 +221,7 @@ final class TrackerApi implements HttpHandler {
         info.put("database", tracker.store().connector().describe());
         Optional<Session> who = web.session();
         info.put("loggedIn", who.isPresent());
+        info.put("notice", hosting.map(Hosting::notice).orElse(""));
         who.ifPresent(session -> {
             info.put("who", session.who());
             info.put("loginName", session.loginName());
@@ -241,13 +255,13 @@ final class TrackerApi implements HttpHandler {
         } catch (Exception e) {
             return Map.of("groups", List.of(), "error", "Tracker Three's App Deck can't be read: " + PageState.why(e));
         }
-        return Map.of("groups", groups, "elsewhere", elsewhere, "mayExport", session.may(AccessFlag.ADMIN_BAR));
+        return Map.of("groups", groups, "elsewhere", elsewhere, "mayExport", hosting.isEmpty() && session.may(AccessFlag.ADMIN_BAR));
     }
 
     private void page(HttpExchange exchange, WebLogin.Caller caller, WebSession web, String key, String verb,
             Map<String, Object> body) throws IOException {
         boolean login = WebSession.LOGIN.equals(key);
-        String address = caller.from(reach);
+        String address = caller.from(reach, hosting);
         String lastName = body.get("lastName") instanceof String s ? s : "";
         boolean wasOpen = login || web.isOpen(key);
         Optional<Page> found = web.page(key, lastName);
@@ -288,7 +302,10 @@ final class TrackerApi implements HttpHandler {
                     } else {
                         outcome = action.get().run().run(page.values());
                         if (login) {
-                            if (web.session().isPresent()) {
+                            if (web.session().isPresent() && tooMany(web)) {
+                                web.logOut();
+                                outcome = Outcome.problem(hosting.orElseThrow().tooManyPeople());
+                            } else if (web.session().isPresent()) {
                                 waits.right(address);
                                 keep(exchange, caller, web);   // a new token, as this one was known before the login
                             } else if (outcome.tone() == Outcome.Tone.WARNING) {   // choosing a first password isn't a wrong guess
@@ -321,6 +338,12 @@ final class TrackerApi implements HttpHandler {
         }
         Outcome said = pressed || !outcome.message().isEmpty() ? outcome : Outcome.NOTHING;
         send(exchange, 200, PageState.describe(page, said, wrong, typed, extra));
+    }
+
+    /** Whether as many are logged in as the settings allow, besides this one. Whoever can add users can always log in. */
+    private boolean tooMany(WebSession web) {
+        return hosting.isPresent() && !web.session().orElseThrow().may(AccessFlag.SET_ACCESS_CONTROL)
+                && sessions.countLoggedIn() > hosting.get().people();
     }
 
     private void report(HttpExchange exchange, WebSession web, int number, String part) throws IOException {
@@ -363,7 +386,7 @@ final class TrackerApi implements HttpHandler {
     }
 
     private void keep(HttpExchange exchange, WebLogin.Caller caller, WebSession web) {
-        exchange.getResponseHeaders().set("Set-Cookie", sessions.keep(caller.cookies(), web, caller.https()));
+        exchange.getResponseHeaders().set("Set-Cookie", sessions.keep(caller.cookies(), web, caller.secure(hosting)));
     }
 
     /** Logs out someone who was turned off after they logged in. */
@@ -382,6 +405,7 @@ final class TrackerApi implements HttpHandler {
     private static Map<String, Object> body(HttpExchange exchange) throws IOException {
         byte[] bytes = exchange.getRequestBody().readNBytes(MOST_BYTES + 1);
         if (bytes.length > MOST_BYTES) {
+            exchange.getRequestBody().transferTo(OutputStream.nullOutputStream());   // so that the browser gets as far as hearing why
             throw new BadRequest("That's too much to send at once.");
         }
         if (bytes.length == 0) {

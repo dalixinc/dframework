@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { flatUrl } from '../core/icons';
 import { loadPrefs, savePrefs, type Prefs } from '../core/prefs';
+import { barFor } from '../export/export';
 import { ExportPanel } from '../export/ExportPanel';
 import { HelpPanel } from '../help/HelpPanel';
 import { HELP_HINT, useHelp } from '../help/help';
@@ -329,7 +330,7 @@ export function DScribblerApp({ api }: { api: NotesApi }) {
       </header>
 
       <div className="app-body">
-        <OutlookBar groups={BAR} openGroup={group} selected="notes" label="DScribbler" iconSize={32}
+        <OutlookBar groups={barFor(BAR, info?.mayExport)} openGroup={group} selected="notes" label="DScribbler" iconSize={32}
           iconUrl={(item) => UP + flatUrl(item.iconId, dark)} onOpenGroup={setGroup}
           onSelect={({ id }) => {
             if (id === 'help') {

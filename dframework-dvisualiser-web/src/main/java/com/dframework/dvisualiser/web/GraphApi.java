@@ -10,6 +10,7 @@ import com.dframework.core.login.WebLogin;
 import com.dframework.dvisualiser.Bounds;
 import com.dframework.dvisualiser.Curve;
 import com.dframework.dvisualiser.DVisualiserInfo;
+import com.dframework.host.Callers;
 import com.dframework.dvisualiser.Graph;
 import com.dframework.dvisualiser.Help;
 import com.dframework.dvisualiser.Palette;
@@ -82,6 +83,11 @@ final class GraphApi implements HttpHandler {
         }
     }
 
+    /** In hosted mode, what isn't begun when the server's memory is nearly full. */
+    static boolean needsRoom(String path) {
+        return List.of("graph", "waves").contains(path.substring(path.lastIndexOf('/') + 1));
+    }
+
     @Override
     public void handle(HttpExchange exchange) throws IOException {
         try (exchange) {
@@ -96,6 +102,8 @@ final class GraphApi implements HttpHandler {
                 send(exchange, e.status, Map.of("error", e.getMessage()));
             } catch (ExportException e) {
                 send(exchange, 422, Map.of("error", e.getMessage()));
+            } catch (OutOfMemoryError e) {
+                send(exchange, 507, Map.of("error", "There isn't enough memory for that."));
             } catch (IOException | RuntimeException e) {
                 send(exchange, 500, Map.of("error", e.getMessage() == null ? e.toString() : e.getMessage()));
             }
@@ -103,9 +111,7 @@ final class GraphApi implements HttpHandler {
     }
 
     private void answer(HttpExchange exchange) throws IOException, Refused, ExportException, LoginException {
-        WebLogin.Caller caller = new WebLogin.Caller(exchange.getRequestHeaders()::getFirst,
-                exchange.getRequestHeaders().getOrDefault("Cookie", List.of()),
-                exchange.getRemoteAddress().getAddress().getHostAddress());
+        WebLogin.Caller caller = Callers.of(exchange);
         Optional<String> refusal = login.refusal(caller);
         if (refusal.isPresent()) {
             throw new Refused(403, refusal.get());
@@ -114,11 +120,14 @@ final class GraphApi implements HttpHandler {
         if (!OPEN.contains(route) && !route.equals("login")) {
             login.enter(caller);
         }
+        if (route.equals("export") && login.hosting().isPresent()) {
+            throw new Refused(403, OwnExport.NOT_HOSTED);
+        }
         switch (exchange.getRequestMethod() + " " + route) {
             case "GET login" -> logIn(exchange, login.screen(caller));
             case "POST login" -> logIn(exchange, login.press(caller, json(exchange)));
             case "GET info" -> send(exchange, 200, Map.of("name", DVisualiserInfo.NAME, "version", DFramework.version(),
-                    "about", DVisualiserInfo.about()));
+                    "about", DVisualiserInfo.about(), "mayExport", login.hosting().isEmpty()));
             case "GET help" -> send(exchange, 200, Help.DECK.pages());
             case "GET export" -> send(exchange, 200, export.describe());
             case "POST export" -> {

@@ -73,13 +73,20 @@ public record OwnProgram(String id, String name, String iconId, String intro, Ma
      * @param page the page's folder in the site, such as dpaint, which has an index.html
      * @param port the port it uses at first
      * @param work what the server does, to follow "a small Java program", such as "does the painting"
+     * @param hosted what becomes of someone's work when the server is on a cloud host, in a sentence or two for its login page
      */
-    public record Server(String main, String page, int port, String work) {
+    public record Server(String main, String page, int port, String work, String hosted) {
 
         public Server {
             Objects.requireNonNull(main, "main");
             Objects.requireNonNull(page, "page");
             Objects.requireNonNull(work, "work");
+            Objects.requireNonNull(hosted, "hosted");
+        }
+
+        /** One that isn't for a cloud host. */
+        public Server(String main, String page, int port, String work) {
+            this(main, page, port, work, "");
         }
     }
 

@@ -232,7 +232,8 @@ inside it, in the Outlook bar's **Admin** group and on the desktop's **File** me
   Three's copy starts with its made-up sample calls, and DScribbler's with one blank page.
 - **`README.txt`** says how to start it, how to log in to Tracker Three the first time, and where the data is kept on that computer.
 - **Each web copy has its own port:** Tracker Three 8200, DScribbler 8300, DVisualiser 8400 and DPaint 8500. All four, Tracker
-  Three's too, answer only the computer they're on. `run.sh --network` opens Tracker Three's to the network.
+  Three's too, answer only the computer they're on. `run.sh --network` opens one to the network, and it then always asks for a login. To
+  give people a link instead, put it on [a cloud host](HOSTING.md): that isn't done from an export.
 - **A copy uses what's already there.** On a computer where Tracker Three or DScribbler has been used before, the copy
   opens the same calls or notes. Close one DScribbler before you open another.
 - **A kind that can't be made is turned off**, and says why. The web kind needs the browser version to be built (`npm run
@@ -4471,6 +4472,9 @@ unzip it and run `bin/tracker-three-web --network`. If nobody who can add users 
 [docs/tracker-three/WEB.md](tracker-three/WEB.md) first: it says how, and
 what to do before anyone else can reach it.
 
+**On a cloud host**, people open a link and log in, with nothing to install. [docs/HOSTING.md](HOSTING.md) says how, with
+Railway and AWS step by step. The database is kept in the host's storage, so back it up. Export isn't offered there.
+
 The map of the old program, its screens, tables and reports, and what's left
 for later, is in [docs/tracker-three/MAP.md](tracker-three/MAP.md).
 
@@ -5053,6 +5057,10 @@ It works as the desktop does, pictures included, with these differences:
 **It's for this computer only**, unless you start its server for other computers. Then there's always
 [a login](#a-login-for-dscribbler).
 
+**On a cloud host**, you open a link and log in, with nothing to install. [docs/HOSTING.md](HOSTING.md) says how, with
+Railway and AWS step by step. Your notes are then kept on the server, not on your computer, so back them up there. Only
+the owner can log in, and Export isn't offered.
+
 **Help › About DScribbler** says it's built by Image 7 Synthetics, with their
 logo.
 
@@ -5246,6 +5254,9 @@ the repository instead, build the page first:
 - **The range boxes take plain numbers**, such as `-6.28`. Words such as `2pi`
   are for the desktop versions, and for the *Values* boxes in all three.
 - **Dark** is the switch at the top. The browser remembers it.
+- **It can go on a cloud host**, where people open a link and log in. [docs/HOSTING.md](HOSTING.md) says how, with
+  Railway and AWS step by step. The server keeps nothing but the users: equations and graphs are in the page, and in the
+  files you save to your own computer. Export isn't offered there.
 
 **Help › About DVisualiser**, or **About DVisualiser** in a browser, says it's built by Image 7 Synthetics, with their
 logo.
@@ -5619,6 +5630,10 @@ your browser. To run it from the repository instead, build the page first:
 - **There's no Open Recent.** A web page isn't told where your files are, so it can't open one again
   by itself.
 - **Dark** is the switch at the top. The browser remembers it.
+- **It can go on a cloud host**, where people open a link and log in. [docs/HOSTING.md](HOSTING.md) says how, with
+  Railway and AWS step by step. Your picture is then sent to that server, which has it only in memory. **A restart, an
+  update or a long time away loses what isn't saved**, so save often: Save puts it on your own computer. Export isn't
+  offered there.
 
 **Help › About DPaint**, or **About DPaint** in a browser or in the Outlook bar's **Admin** group, says it's built by Image 7
 Synthetics, with their logo.

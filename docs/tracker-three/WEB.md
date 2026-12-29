@@ -30,6 +30,9 @@ For changing the browser version: start the server as above, then `npm run dev` 
 
 ## Put it on a server
 
+For a cloud host, such as Railway or AWS, use the container instead: [docs/HOSTING.md](../HOSTING.md). It's the same server with
+its hosted mode on, which has its own settings and limits. What follows is for a server of your own, and works as before.
+
 Its download, `tracker-three-web-VERSION.zip`, is everything a server needs besides **Java 21**: `bin/` (start
 scripts for Linux, macOS and Windows), `lib/` (the jars) and `site/` (the browser version, built). Make it with
 `npm run build` in `web`, then `./gradlew :dframework-tracker-web:distZip`; it's in

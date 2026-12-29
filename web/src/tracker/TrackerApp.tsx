@@ -139,6 +139,7 @@ export function TrackerApp({ api, splashMillis = SPLASH_MILLIS, fetchText = fetc
         </div>
         <div className="tracker-login-box">
           <img className="tracker-logo" src={api.logoUrl} alt="Image 7 Synthetics" width={260} />
+          {info.notice && <p className="tracker-notice">{info.notice}</p>}
           <PageView api={api} screen="login" extra={{ lastName: lastName() }} onAnswer={(page) => {
             if (page.loggedIn) {
               const name = page.values.name;

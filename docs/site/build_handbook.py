@@ -200,7 +200,8 @@ def render(src):
     for md_name, page in LINKS.items():
         body = body.replace(f'href="{md_name}', f'href="{page}')
     # Other documents aren't part of the handbook, so link to them on GitHub.
-    body = body.replace('href="design/', 'href="https://github.com/dalixinc/dframework/blob/main/docs/design/')
+    for other in ("design/", "tracker-three/", "HOSTING.md"):
+        body = body.replace(f'href="{other}', f'href="https://github.com/dalixinc/dframework/blob/main/docs/{other}')
     body = re.sub(r'<a href="(https?://[^"]+)"', r'<a href="\1" target="_blank" rel="noopener"', body)
     h2s = [(t["id"], t["name"]) for t in md.toc_tokens[0]["children"]] if md.toc_tokens else []
     return body, h2s

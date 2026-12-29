@@ -3,6 +3,7 @@ package com.dframework.dpaint.web;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.dframework.core.host.Hosting;
 import com.dframework.core.export.OwnSite;
 import com.dframework.core.json.Json;
 import com.dframework.core.login.WebLogin.Reach;
@@ -10,6 +11,7 @@ import com.dframework.dpaint.DPaintInfo;
 import com.dframework.dpaint.Layer;
 import com.dframework.dpaint.Picture;
 import com.dframework.dpaint.PictureFile;
+import com.dframework.dpaint.exported.HostedCheck;
 import com.dframework.dpaint.exported.WebLoginCheck;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
@@ -23,6 +25,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
@@ -467,5 +470,68 @@ class DPaintWebTest {
         // With the login off again, nothing is hidden.
         owner.press("off");
         assertThat(shown("here?id=" + sams, Map.of()).id()).isEqualTo(sams);
+    }
+
+    private HostedCheck hosted() {
+        return new HostedCheck(DPaintInfo.PROGRAM, "dpaint-api/", PaintApi.HEADER, "fonts", folder.resolve("data"), hosting ->
+                started(DPaintWeb.host(new DPaintWeb.Options(0, false, Reach.LOCAL, Optional.of(folder.resolve("site")), false), hosting, clock)));
+    }
+
+    private static AutoCloseable started(DPaintWeb web) {
+        return web::close;
+    }
+
+    @Test
+    void hostedItNeedsAnOwnerAnAddressAndLastingStorage() throws Exception {
+        hosted().refusesToStart();
+    }
+
+    @Test
+    void hostedItAnswersOnlyThoseItShould() throws Exception {
+        hosted().answersOnlyThoseItShould();
+    }
+
+    @Test
+    void hostedItWaitsForEachVisitor() throws Exception {
+        hosted().waitsForEachVisitor();
+    }
+
+    @Test
+    void hostedItSaysWhenALimitIsReached() throws Exception {
+        hosted().saysWhenALimitIsReached(Optional.of(HostedCheck.SAM));
+    }
+
+    @Test
+    void hostedItKeepsItsUsers() throws Exception {
+        hosted().keepsItsUsers();
+    }
+
+    /** An open page says it's there each minute. That alone doesn't keep someone logged in, or a picture for ever. */
+    @Test
+    void hostedAPictureLeftTooLongIsLetGo() throws Exception {
+        HostedCheck check = hosted();
+        Files.createDirectories(folder.resolve("data"));
+        Map<String, String> settings = check.settings();
+        settings.put(Hosting.IDLE, "30");
+        Hosting hosting = check.hosting(settings);
+        try (AutoCloseable server = started(DPaintWeb.host(DPaintWeb.Options.parse("--site", folder.resolve("site").toString()), hosting, clock))) {
+            assertThat(server).isNotNull();
+            HostedCheck.Visitor owner = check.visitor(hosting).in();
+            String id = owner.post("start", Map.of()).text().replaceAll("(?s).*?\"id\":\\s*\"([0-9a-f-]{36})\".*", "$1");
+            String here = "here?id=" + id;
+            for (int i = 0; i < 29; i++) {
+                now = now.plus(Duration.ofMinutes(1));
+                assertThat(owner.post(here, Map.of()).status()).isEqualTo(200);
+            }
+            now = now.plus(Duration.ofMinutes(2));
+            assertThat(owner.post(here, Map.of()).status()).as("left for half an hour").isEqualTo(401);
+            owner.in();
+            assertThat(owner.post(here, Map.of()).status()).as("the picture is still there").isEqualTo(200);
+            now = now.plus(Duration.ofMinutes(31));
+            owner.in();
+            HostedCheck.Answer gone = owner.post(here, Map.of());
+            assertThat(gone.status()).isEqualTo(410);
+            assertThat(gone.text()).contains("left too long");
+        }
     }
 }

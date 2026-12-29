@@ -8,6 +8,7 @@ import com.dframework.core.json.JsonException;
 import com.dframework.core.login.LoginException;
 import com.dframework.core.login.WebLogin;
 import com.dframework.dscribbler.DScribblerInfo;
+import com.dframework.host.Callers;
 import com.dframework.dscribbler.Entry;
 import com.dframework.dscribbler.Help;
 import com.dframework.dscribbler.Notebook;
@@ -100,6 +101,11 @@ final class NotesApi implements HttpHandler {
         this.export = export;
     }
 
+    /** In hosted mode, what isn't begun when the server's memory is nearly full. */
+    static boolean needsRoom(String path) {
+        return List.of("picture").contains(path.substring(path.lastIndexOf('/') + 1));
+    }
+
     @Override
     public void handle(HttpExchange exchange) throws IOException {
         try (exchange) {
@@ -114,6 +120,8 @@ final class NotesApi implements HttpHandler {
                 send(exchange, e.status, Map.of("error", e.getMessage()));
             } catch (ExportException e) {
                 send(exchange, 422, Map.of("error", e.getMessage()));
+            } catch (OutOfMemoryError e) {
+                send(exchange, 507, Map.of("error", "There isn't enough memory for that."));
             } catch (IOException | RuntimeException e) {
                 send(exchange, 500, Map.of("error", e.getMessage() == null ? e.toString() : e.getMessage()));
             }
@@ -121,9 +129,7 @@ final class NotesApi implements HttpHandler {
     }
 
     private void answer(HttpExchange exchange) throws IOException, Refused, ExportException, LoginException {
-        WebLogin.Caller caller = new WebLogin.Caller(exchange.getRequestHeaders()::getFirst,
-                exchange.getRequestHeaders().getOrDefault("Cookie", List.of()),
-                exchange.getRemoteAddress().getAddress().getHostAddress());
+        WebLogin.Caller caller = Callers.of(exchange);
         Optional<String> refusal = login.refusal(caller);
         if (refusal.isPresent()) {
             throw new Refused(403, refusal.get());
@@ -139,7 +145,10 @@ final class NotesApi implements HttpHandler {
             return;
         }
         if (!OPEN.contains(route)) {
-            login.enter(caller);
+            login.enter(caller, !route.equals("here"));
+        }
+        if (route.equals("export") && login.hosting().isPresent()) {
+            throw new Refused(403, OwnExport.NOT_HOSTED);
         }
         Map<String, String> query = query(exchange);
         byte[] picture = post && route.equals("picture") ? read(exchange, MOST_PICTURE) : null;
@@ -151,7 +160,7 @@ final class NotesApi implements HttpHandler {
         synchronized (this) {
             switch ((post ? "POST " : "GET ") + route) {
                 case "GET info" -> send(exchange, 200, Map.of("name", DScribblerInfo.NAME, "version",
-                        DFramework.version(), "about", DScribblerInfo.about()));
+                        DFramework.version(), "about", DScribblerInfo.about(), "mayExport", login.hosting().isEmpty()));
                 case "GET help" -> send(exchange, 200, Help.DECK.pages());
                 case "GET export" -> send(exchange, 200, export.describe());
                 case "GET logo.png" -> logo(exchange);

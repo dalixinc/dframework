@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.dframework.core.json.Json;
 import com.dframework.core.login.WebLogin.Reach;
 import com.dframework.dvisualiser.DVisualiserInfo;
+import com.dframework.dpaint.exported.HostedCheck;
 import com.dframework.dpaint.exported.WebLoginCheck;
 import java.io.IOException;
 import java.net.Socket;
@@ -223,5 +224,39 @@ class DVisualiserWebTest {
     @Test
     void otherComputersAlwaysNeedALogin() throws Exception {
         login().alwaysOnForOthers();
+    }
+
+    private HostedCheck hosted() {
+        return new HostedCheck(DVisualiserInfo.PROGRAM, "dvisualiser-api/", GraphApi.HEADER, "graph", folder.resolve("data"), hosting ->
+                started(DVisualiserWeb.host(new DVisualiserWeb.Options(0, false, Reach.LOCAL, Optional.of(folder.resolve("site")), false), hosting, Clock.systemUTC())));
+    }
+
+    private static AutoCloseable started(DVisualiserWeb web) {
+        return web::close;
+    }
+
+    @Test
+    void hostedItNeedsAnOwnerAnAddressAndLastingStorage() throws Exception {
+        hosted().refusesToStart();
+    }
+
+    @Test
+    void hostedItAnswersOnlyThoseItShould() throws Exception {
+        hosted().answersOnlyThoseItShould();
+    }
+
+    @Test
+    void hostedItWaitsForEachVisitor() throws Exception {
+        hosted().waitsForEachVisitor();
+    }
+
+    @Test
+    void hostedItSaysWhenALimitIsReached() throws Exception {
+        hosted().saysWhenALimitIsReached(Optional.of(HostedCheck.SAM));
+    }
+
+    @Test
+    void hostedItKeepsItsUsers() throws Exception {
+        hosted().keepsItsUsers();
     }
 }

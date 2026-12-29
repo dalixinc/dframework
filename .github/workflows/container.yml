@@ -1,0 +1,25 @@
+# Builds the App Decks' container from a fresh copy, and checks it as a cloud host would run it. It publishes nothing.
+# See docs/HOSTING.md, and "Checks on GitHub" in docs/TECHNICAL_MANUAL.md, section 7.
+name: container
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v7
+
+      - name: Build it
+        run: docker build --tag image7-app-decks .
+
+      - name: Check all four App Decks
+        run: ./container/check.sh image7-app-decks

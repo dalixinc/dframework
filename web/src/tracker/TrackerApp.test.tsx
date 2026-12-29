@@ -129,6 +129,13 @@ async function logIn() {
 }
 
 describe('Tracker Three in the browser', () => {
+  it('says on the login page where the work goes, on a cloud host', async () => {
+    const { api } = fakeApi();
+    api.info = async () => ({ ...INFO, notice: 'What you do here is sent to the server.' });
+    await start(api);
+    expect(screen.getByText('What you do here is sent to the server.')).toBeTruthy();
+  });
+
   it('shows the splash with the Image 7 Synthetics logo first', async () => {
     const { api } = fakeApi();
     render(<ToastProvider><TrackerApp api={api} splashMillis={60_000} fetchText={noIcons} /></ToastProvider>);
