@@ -1,0 +1,16 @@
+# What the container's build doesn't need, or must never have: what's built here, and anyone's own files.
+.git
+.gradle
+.idea
+.vscode
+**/build
+**/bin
+**/out
+**/node_modules
+web/dist
+web/public/icons
+web/public/applets
+*.zip
+**/*.log
+**/.env*
+**/*.db

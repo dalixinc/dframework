@@ -11,7 +11,7 @@ export interface NotebookInfo { id: string; name: string; sections: SectionInfo[
 export interface Tree { notebooks: NotebookInfo[]; page?: string }
 export interface PageText { id: string; title: string; text: string; version: string }
 export interface Hit { id: string; title: string; where: string; extract: string }
-export interface Info { name: string; version: string; about: string }
+export interface Info { name: string; version: string; about: string; mayExport?: boolean }
 
 export interface NotesApi extends ExportApi, LoginApi {
   logoUrl: string;

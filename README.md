@@ -93,6 +93,7 @@ build (`UserGuideExamplesTest`), so they can't drift from the API.
 | `dframework-dscribbler-core` | DScribbler's engine, with no user interface: notebooks, sections and pages kept as plain text files, search, and the desk that Swing and JavaFX both draw |
 | `dframework-dscribbler` | **DScribbler** for Swing, a note program as a standalone App Deck (`./gradlew :dframework-dscribbler:run`) |
 | `dframework-dscribbler-fx` | **DScribbler** for JavaFX: the same App Deck, on the same notes (`DScribblerFx`) |
+| `dframework-host` | What every App Deck's web version goes through on a cloud host, with no user interface: its web addresses, HTTPS, health check and limits |
 | `dframework-dscribbler-web` | **DScribbler** for the web: a server for this computer only, on the JDK's own HTTP server, that opens the same notes and serves the browser version built from `web/dscribbler/index.html`. Both Master Studios start it with **Open in browser** |
 | `dframework-dvisualiser-core` | DVisualiser's engine, with no user interface: reads equations, works out their values and the points to plot, chooses the ranges, and draws the graph with a pen each toolkit provides. Every version uses it |
 | `dframework-dvisualiser` | **DVisualiser** for Swing, graphs of equations as a standalone App Deck (`./gradlew :dframework-dvisualiser:run`) |
@@ -454,6 +455,8 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   DScribbler, DVisualiser and DPaint can ask for a login, on a computer you share: **Login**, in the
   Outlook bar's **Admin** group. It's off until you turn it on. DPaint then gives each person their own pictures. Tracker
   Three always asks. A web version that other computers can reach always asks too.
+  Any of the four can go **on a cloud host**, where people open a link, log in and use it with only a browser. One
+  `Dockerfile` makes a container for all of them, and [docs/HOSTING.md](docs/HOSTING.md) takes you through Railway and AWS.
   **The Plugin Manager** (`DPluginManager`, `FxPluginManager`) lists what's
   installed, with versions, turns plugins on and off while the application
   runs, and changes the settings of those that describe them.
@@ -509,7 +512,7 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   and plugins name theirs with `iconId()`. Both Master Studios have it under
   *Theme › Icon Set*.
 - **`DFramework.version()`**: the library's version, stamped by the build
-  from `gradle.properties` (now 4.4.52). Both Master Studios show it at the right of
+  from `gradle.properties` (now 4.4.53). Both Master Studios show it at the right of
   the status bar, and so does DFramework Web's and in *Help › About DFramework*.
 
 ## DFramework Web

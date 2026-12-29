@@ -9,6 +9,7 @@ description = "DPaint for the web: a small server for this computer only, on the
 
 dependencies {
     implementation(project(":dframework-dpaint-core"))
+    implementation(project(":dframework-host"))
     testImplementation(testFixtures(project(":dframework-dpaint-core")))   // runs an exported copy
 }
 

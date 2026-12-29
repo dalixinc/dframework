@@ -105,8 +105,12 @@ public final class Logins {
 
     /** This App Deck's, for the person using this computer. */
     public static Logins of(OwnProgram program) {
-        return new Logins(program.name(), program.login(), Path.of(System.getProperty("user.home"), ".dframework", program.id()),
-                Clock.systemUTC());
+        return of(program, Path.of(System.getProperty("user.home"), ".dframework", program.id()));
+    }
+
+    /** An App Deck's, kept in this folder instead. */
+    public static Logins of(OwnProgram program, Path folder) {
+        return new Logins(program.name(), program.login(), folder, Clock.systemUTC());
     }
 
     public String program() {

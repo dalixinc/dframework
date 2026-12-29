@@ -77,6 +77,8 @@ export interface Info {
   rebuilds: string;
   about: string;
   database: string;
+  /** What to tell someone before they log in, on a cloud host. */
+  notice?: string;
   loggedIn: boolean;
   who?: string;
   loginName?: string;

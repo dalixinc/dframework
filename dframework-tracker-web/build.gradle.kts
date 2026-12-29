@@ -10,6 +10,9 @@ description = "Tracker Three for the web: a small server, on the JDK's own HTTP 
 
 dependencies {
     implementation(project(":dframework-tracker-core"))
+    implementation(project(":dframework-host"))
+    // The checks of hosted mode that every App Deck's web version has.
+    testImplementation((testFixtures(project(":dframework-dpaint-core")) as ModuleDependency).apply { isTransitive = false })
 }
 
 application {

@@ -30,6 +30,9 @@ public final class OwnExport {
     /** The icon for an export. */
     public static final String ICON = "export";
 
+    /** Why a web version on a cloud host doesn't offer it. Whoever set that up has the program already. */
+    public static final String NOT_HOSTED = "Exporting isn't offered here. Export it from a copy on your own computer.";
+
     private final OwnProgram program;
     private final Optional<Toolkit> toolkit;
     private final AppletDraft deck;

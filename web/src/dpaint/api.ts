@@ -59,6 +59,8 @@ export interface Info {
   name: string;
   version: string;
   about: string;
+  /** Not on a cloud host. */
+  mayExport?: boolean;
   tools: Tool[];
   gradient: { glyph: string; hint: string; wheres: Choice[] };
   /** The most see-through paint, as a percentage. */

@@ -4,6 +4,7 @@
 import { useEffect, useState } from 'react';
 import { flatUrl } from '../core/icons';
 import { loadPrefs, savePrefs, type Prefs } from '../core/prefs';
+import { barFor } from '../export/export';
 import { ExportPanel } from '../export/ExportPanel';
 import { HelpPanel } from '../help/HelpPanel';
 import { HELP_HINT, useHelp } from '../help/help';
@@ -75,7 +76,7 @@ export function DVisualiserApp({ api }: { api: GraphApi }) {
       </header>
 
       <div className="app-body">
-        <OutlookBar groups={BAR} openGroup={group} selected={screen} label="DVisualiser" iconSize={32}
+        <OutlookBar groups={barFor(BAR, info?.mayExport)} openGroup={group} selected={screen} label="DVisualiser" iconSize={32}
           iconUrl={(item) => UP + flatUrl(item.iconId, dark)} onOpenGroup={setGroup}
           onSelect={({ id }) => {
             if (id === 'help') {

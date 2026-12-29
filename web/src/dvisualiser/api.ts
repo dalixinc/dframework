@@ -41,7 +41,7 @@ export interface WavesAnswer extends Drawing {
   note: string;
 }
 
-export interface Info { name: string; version: string; about: string }
+export interface Info { name: string; version: string; about: string; mayExport?: boolean }
 
 export interface GraphApi extends ExportApi, LoginApi {
   logoUrl: string;

@@ -12,11 +12,13 @@ import com.dframework.core.export.OwnPrograms;
 import com.dframework.core.export.Toolkit;
 import com.dframework.core.icon.DIcons;
 import com.dframework.dpaint.exported.Exported;
+import com.dframework.dpaint.exported.HostedCheck;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -65,6 +67,39 @@ class DeckStandardTest {
         }
     }
 
+    /** What it hasn't got for a cloud host. */
+    private static List<String> hosted(OwnProgram program, OwnProgram.Server server) {
+        List<String> missing = new ArrayList<>();
+        if (server.hosted().isBlank()) {
+            missing.add(program.name() + " doesn't say what becomes of someone's work on a cloud host");
+        }
+        try {
+            String start = Files.readString(Path.of("..", "container", "start.sh"));
+            if (!start.contains(program.id() + ")") || !start.contains("main=" + server.main() + " ")
+                    || !Files.readString(Path.of("..", "Dockerfile")).contains(" /app/" + program.id() + " ")) {
+                missing.add(program.name() + " isn't in the container");
+            }
+            String jars = System.getProperty(program.webDeck().property());
+            if (jars == null) {
+                missing.add(program.name() + " has no hosted mode");
+            } else {
+                Path data = Files.createTempDirectory("hosted");
+                try {
+                    missing.addAll(HostedCheck.problems(program, jars, data));
+                } finally {
+                    try (var all = Files.walk(data)) {
+                        all.sorted(Comparator.reverseOrder()).forEach(each -> each.toFile().delete());
+                    }
+                }
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
+        return missing;
+    }
+
     /** What the App Decks haven't got. */
     private static List<String> missing(List<OwnProgram> programs) {
         List<String> missing = new ArrayList<>();
@@ -98,6 +133,7 @@ class DeckStandardTest {
                 }
                 giveJars(program.webDeck());
                 missing.addAll(help(program, program.webDeck(), null));
+                missing.addAll(hosted(program, server));
             }
             if (program.mains().containsKey(Toolkit.SWING)) {
                 giveJars(program.deck(Toolkit.SWING));
@@ -141,7 +177,8 @@ class DeckStandardTest {
         programs.addAll(List.of(bare, copy));
         Set<String> missing = Set.copyOf(missing(programs));
         assertThat(missing).contains("Bare has no JavaFX version", "Bare has no web version", "Bare doesn't say where it keeps its data", "Bare can't ask for a login",
-                "Bare has no icon called not-an-icon", "Copy has no port of its own: 8200 is Tracker Three's", "Copy has no page in web/copy", "Bare has no help text", "Copy has no help text");
+                "Bare has no icon called not-an-icon", "Copy has no port of its own: 8200 is Tracker Three's", "Copy has no page in web/copy", "Bare has no help text", "Copy has no help text",
+                "Copy doesn't say what becomes of someone's work on a cloud host", "Copy isn't in the container", "Copy has no hosted mode");
         // Another App Deck's jars don't pass for its own.
         assertThat(help(copy, OwnPrograms.TRACKER_THREE.deck(Toolkit.SWING), "com.dframework.kb.swing.HelpWindow")).containsExactly("Copy has no help text");
         assertThat(help(OwnPrograms.TRACKER_THREE, OwnPrograms.TRACKER_THREE.deck(Toolkit.SWING), "com.example.NoWindow"))

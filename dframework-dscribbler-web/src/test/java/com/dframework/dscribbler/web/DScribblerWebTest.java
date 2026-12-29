@@ -3,9 +3,11 @@ package com.dframework.dscribbler.web;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.dframework.core.host.Hosting;
 import com.dframework.core.json.Json;
 import com.dframework.core.login.WebLogin.Reach;
 import com.dframework.dscribbler.DScribblerInfo;
+import com.dframework.dpaint.exported.HostedCheck;
 import com.dframework.dpaint.exported.WebLoginCheck;
 import com.dframework.dscribbler.Notes;
 import java.io.IOException;
@@ -267,5 +269,57 @@ class DScribblerWebTest {
     @Test
     void otherComputersAlwaysNeedALogin() throws Exception {
         login().alwaysOnForOthers();
+    }
+
+    private HostedCheck hosted() {
+        return new HostedCheck(DScribblerInfo.PROGRAM, "dscribbler-api/", NotesApi.HEADER, "notes", folder.resolve("data"), hosting ->
+                started(DScribblerWeb.host(new DScribblerWeb.Options(0, false, Reach.LOCAL, Optional.of(folder.resolve("site")), false), hosting, clock)));
+    }
+
+    private static AutoCloseable started(DScribblerWeb web) {
+        return web::close;
+    }
+
+    @Test
+    void hostedItNeedsAnOwnerAnAddressAndLastingStorage() throws Exception {
+        hosted().refusesToStart();
+    }
+
+    @Test
+    void hostedItAnswersOnlyThoseItShould() throws Exception {
+        hosted().answersOnlyThoseItShould();
+    }
+
+    @Test
+    void hostedItWaitsForEachVisitor() throws Exception {
+        hosted().waitsForEachVisitor();
+    }
+
+    @Test
+    void hostedItSaysWhenALimitIsReached() throws Exception {
+        hosted().saysWhenALimitIsReached(Optional.empty());
+    }
+
+    @Test
+    void hostedItKeepsItsUsers() throws Exception {
+        hosted().keepsItsUsers();
+    }
+
+    @Test
+    void hostedItKeepsItsNotes() throws Exception {
+        Files.createDirectories(folder.resolve("data"));
+        HostedCheck check = hosted();
+        for (int time = 0; time < 2; time++) {
+            Hosting hosting = check.hosting(check.settings());
+            try (AutoCloseable server = started(DScribblerWeb.host(DScribblerWeb.Options.parse(), hosting, clock))) {
+                assertThat(server).isNotNull();
+                HostedCheck.Visitor owner = check.visitor(hosting).in();
+                if (time == 0) {
+                    assertThat(owner.get("notes").text()).doesNotContain("Minutes of the meeting");
+                    assertThat(owner.post("add", Map.of("kind", "notebook", "parent", "", "name", "Minutes of the meeting")).status()).isEqualTo(200);
+                }
+                assertThat(owner.get("notes").text()).contains("Minutes of the meeting");
+            }
+        }
     }
 }

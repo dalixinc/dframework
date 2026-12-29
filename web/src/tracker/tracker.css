@@ -84,6 +84,7 @@
 .tracker-logo { background: #fff; padding: 8px; border-radius: 4px; max-width: 100%; height: auto; }
 .tracker-login-theme { position: absolute; top: 12px; right: 16px; display: flex; align-items: center; gap: 12px; }
 .tracker-login-box { width: min(640px, 100%); background: var(--card); border: 1px solid var(--border); border-radius: 6px; }
+.tracker-notice { margin: 12px 16px 0; }
 .tracker-login-box .tracker-logo { display: block; margin: 12px auto 0; }
 
 .tracker-dialog-back {

@@ -14,6 +14,7 @@ import com.dframework.dpaint.Brush;
 import com.dframework.dpaint.Clip;
 import com.dframework.dpaint.Colours;
 import com.dframework.dpaint.DPaintInfo;
+import com.dframework.host.Callers;
 import com.dframework.dpaint.Filters;
 import com.dframework.dpaint.Gradient;
 import com.dframework.dpaint.Help;
@@ -127,6 +128,11 @@ final class PaintApi implements HttpHandler {
         }
     }
 
+    /** In hosted mode, what isn't begun when the server's memory is nearly full. */
+    static boolean needsRoom(String path) {
+        return List.of("start", "new", "open", "paste", "add", "copy", "addFrame", "copyFrame", "scale").contains(path.substring(path.lastIndexOf('/') + 1));
+    }
+
     @Override
     public void handle(HttpExchange exchange) throws IOException {
         try (exchange) {
@@ -150,9 +156,7 @@ final class PaintApi implements HttpHandler {
     }
 
     private void answer(HttpExchange exchange) throws IOException, Refused, PaintException, ExportException, LoginException {
-        WebLogin.Caller caller = new WebLogin.Caller(exchange.getRequestHeaders()::getFirst,
-                exchange.getRequestHeaders().getOrDefault("Cookie", List.of()),
-                exchange.getRemoteAddress().getAddress().getHostAddress());
+        WebLogin.Caller caller = Callers.of(exchange);
         Optional<String> refusal = login.refusal(caller);
         if (refusal.isPresent()) {
             throw new Refused(403, refusal.get());
@@ -167,9 +171,16 @@ final class PaintApi implements HttpHandler {
                 login.enter(caller);
             }
             switch (route) {
-                case "info" -> send(exchange, 200, info());
+                case "info" -> {
+                    Map<String, Object> info = info();
+                    info.put("mayExport", login.hosting().isEmpty());
+                    send(exchange, 200, info);
+                }
                 case "fonts" -> send(exchange, 200, Map.of("fonts", Words.fonts()));
-                case "export" -> send(exchange, 200, export.describe());
+                case "export" -> {
+                    offered();
+                    send(exchange, 200, export.describe());
+                }
                 case "help" -> send(exchange, 200, Help.DECK.pages());
                 case "logo.png" -> logo(exchange);
                 default -> throw new Refused(404, "There's nothing at " + route + ".");
@@ -187,7 +198,8 @@ final class PaintApi implements HttpHandler {
             return;
         }
         // Whose pictures they may have. With no login, anyone at this computer may have any, by its id.
-        Optional<Who> who = login.enter(caller);
+        Optional<Who> who = login.enter(caller, !route.equals("here"));
+        letGo();
         String place = who.map(Who::place).orElse("");
         boolean any = who.isEmpty();
         if (route.equals("start")) {
@@ -195,6 +207,7 @@ final class PaintApi implements HttpHandler {
             return;
         }
         if (route.equals("export")) {
+            offered();
             body(exchange, MOST_TEXT);
             export.send(exchange.getRequestURI().getQuery(), zip -> {
                 exchange.getResponseHeaders().set("Content-Type", "application/zip");
@@ -216,7 +229,9 @@ final class PaintApi implements HttpHandler {
         }
         Studio studio = mine(which, place, any);
         if (studio == null) {
-            throw new Refused(410, "DPaint's server was started again, so it no longer has this picture. Reload the page to go on.");
+            throw new Refused(410, login.hosting().isPresent()
+                    ? "DPaint no longer has this picture: its server was started again, or the picture was left too long. Reload the page to go on."
+                    : "DPaint's server was started again, so it no longer has this picture. Reload the page to go on.");
         }
         heard.put(which, clock.instant());
         // Read before the picture is held, so that a slow request can't hold up the others.
@@ -298,6 +313,13 @@ final class PaintApi implements HttpHandler {
         return open.values().stream().filter(each -> each.place().equals(place)).count();
     }
 
+    /** An export is made in a folder of the server's own, and is for whoever has a computer to run it on. */
+    private void offered() throws Refused {
+        if (login.hosting().isPresent()) {
+            throw new Refused(403, OwnExport.NOT_HOSTED);
+        }
+    }
+
     private void logIn(HttpExchange exchange, WebLogin.Reply reply) throws IOException {
         if (!reply.cookie().isEmpty()) {
             exchange.getResponseHeaders().add("Set-Cookie", reply.cookie());
@@ -308,9 +330,7 @@ final class PaintApi implements HttpHandler {
     private void start(HttpExchange exchange, String place) throws IOException, Refused {
         body(exchange, MOST_TEXT);
         if (count(place) >= MOST_OPEN) {
-            // A page that crashed never said it was closing.
-            Instant gone = clock.instant().minus(GONE);
-            heard.entrySet().removeIf(each -> each.getValue().isBefore(gone) && open.remove(each.getKey()) != null);
+            letGo(GONE);
         }
         if (count(place) >= MOST_OPEN) {
             throw new Refused(409, "DPaint has " + MOST_OPEN + " pictures open already. Close one of its other pages first.");
@@ -320,6 +340,17 @@ final class PaintApi implements HttpHandler {
         heard.put(id, clock.instant());
         open.put(id, new Opened(studio, place));
         picture(exchange, state(studio, id, studio.all(), ""), studio.pixels(studio.all()));
+    }
+
+    /** Lets go of pictures whose pages haven't been heard from for this long: one that crashed never said it was closing. */
+    private void letGo(Duration after) {
+        Instant gone = clock.instant().minus(after);
+        heard.entrySet().removeIf(each -> each.getValue().isBefore(gone) && open.remove(each.getKey()) != null);
+    }
+
+    /** On a cloud host, a picture is let go once its page has been shut out, for being left, for as long again. */
+    private void letGo() {
+        login.hosting().ifPresent(hosting -> letGo(hosting.idle()));
     }
 
     private static PictureFile.Kind kind(Object name) throws Refused {

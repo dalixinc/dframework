@@ -15,6 +15,7 @@ module com.dframework.core {
     exports com.dframework.core.exec;
     exports com.dframework.core.field;
     exports com.dframework.core.graph;
+    exports com.dframework.core.host;
     exports com.dframework.core.icon;
     exports com.dframework.core.json;
     exports com.dframework.core.login;

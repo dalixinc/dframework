@@ -10,6 +10,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Predicate;
 
 /**
  * The browsers a web version knows, each by a random 256-bit token in a cookie that no page's script can read and that no other
@@ -28,6 +29,8 @@ public final class WebSessions<T> {
 
     private final String cookie;
     private final Clock clock;
+    private final Duration idle;
+    private final Predicate<T> loggedIn;
     private final Map<String, Kept<T>> kept = new HashMap<>();
 
     private record Kept<T>(T what, Instant used) {
@@ -35,19 +38,41 @@ public final class WebSessions<T> {
 
     /** @param cookie the cookie's name. Every port of a computer shares its cookies, so each App Deck needs its own */
     public WebSessions(String cookie, Clock clock) {
+        this(cookie, clock, IDLE, what -> true);
+    }
+
+    /**
+     * @param idle     how long a browser can be left before it's forgotten
+     * @param loggedIn whether someone is logged in there. Browsers where nobody is are forgotten first, so that strangers can't
+     *                 crowd out those who are
+     */
+    public WebSessions(String cookie, Clock clock, Duration idle, Predicate<T> loggedIn) {
         this.cookie = cookie;
         this.clock = clock;
+        this.idle = idle;
+        this.loggedIn = loggedIn;
     }
 
     /** What's kept for the browser that sent these Cookie headers, if it's known. */
-    public synchronized Optional<T> find(List<String> cookies) {
-        Instant now = clock.instant();
-        kept.values().removeIf(each -> each.used().plus(IDLE).isBefore(now));
+    public Optional<T> find(List<String> cookies) {
+        return find(cookies, true);
+    }
+
+    /** @param used whether someone did something, rather than their page saying by itself that it's still open */
+    public synchronized Optional<T> find(List<String> cookies, boolean used) {
+        forgetIdle();
         return token(cookies).filter(kept::containsKey).map(token -> {
             T what = kept.get(token).what();
-            kept.put(token, new Kept<>(what, now));
+            if (used) {
+                kept.put(token, new Kept<>(what, clock.instant()));
+            }
             return what;
         });
+    }
+
+    private void forgetIdle() {
+        Instant now = clock.instant();
+        kept.values().removeIf(each -> each.used().plus(idle).isBefore(now));
     }
 
     /**
@@ -58,7 +83,8 @@ public final class WebSessions<T> {
         forget(cookies);
         kept.values().removeIf(each -> each.what() == what);
         if (kept.size() >= MOST) {
-            kept.entrySet().stream().min(Comparator.comparing(each -> each.getValue().used())).map(Map.Entry::getKey)
+            kept.entrySet().stream().min(Comparator.comparing((Map.Entry<String, Kept<T>> each) -> loggedIn.test(each.getValue().what()))
+                            .thenComparing(each -> each.getValue().used())).map(Map.Entry::getKey)
                     .ifPresent(kept::remove);
         }
         byte[] bytes = new byte[32];
@@ -75,6 +101,12 @@ public final class WebSessions<T> {
 
     public synchronized int count() {
         return kept.size();
+    }
+
+    /** How many have someone logged in, who hasn't left it too long. */
+    public synchronized int countLoggedIn() {
+        forgetIdle();
+        return (int) kept.values().stream().filter(each -> loggedIn.test(each.what())).count();
     }
 
     private Optional<String> token(List<String> cookies) {

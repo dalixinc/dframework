@@ -90,4 +90,4 @@ Type your user name and password, and press **Log in**. After five wrong ones it
 
 ### Exporting DVisualiser
 
-**Export DVisualiser**, in the Outlook bar's **Admin** group, makes DVisualiser into one zip for someone else. Choose the kind and where to save it, then press **Export**. In a browser, only the web zip can be made. None of your equations go in it. Its README.txt says how to start it. [More in the User Guide](guide#exporting-dvisualiser)
+**Export DVisualiser**, in the Outlook bar's **Admin** group, makes DVisualiser into one zip for someone else. Choose the kind and where to save it, then press **Export**. In a browser, only the web zip can be made, and on a cloud host none can. None of your equations go in it. Its README.txt says how to start it. [More in the User Guide](guide#exporting-dvisualiser)

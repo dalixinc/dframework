@@ -545,6 +545,14 @@ describe('DPaint', () => {
     expect(screen.getByText(/^Untitled/)).toBeTruthy();
   });
 
+  it('offers no export when the server says so, as on a cloud host', async () => {
+    const { api } = server();
+    api.info = () => Promise.resolve({ ...INFO, mayExport: false });
+    render(<DPaintApp api={api} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Admin' }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Export DPaint' })).toBeNull());
+  });
+
   it('exports DPaint as a download, and says which kinds it cannot make', async () => {
     const { api } = await open();
     const saved: string[] = [];

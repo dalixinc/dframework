@@ -3,6 +3,11 @@ package com.dframework.tracker.web;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.dframework.tracker.TrackerInfo;
+import com.dframework.tracker.data.TrackerStore;
+import com.dframework.dpaint.exported.HostedCheck;
+import com.dframework.core.login.WebSessions;
+import com.dframework.core.host.Hosting;
 import com.dframework.core.login.LoginException;
 import java.sql.Connection;
 import java.sql.DriverManager;
@@ -361,6 +366,92 @@ class TrackerWebTest {
         private HttpResponse<String> remember(HttpResponse<String> response) {
             response.headers().firstValue("Set-Cookie").ifPresent(set -> cookie = set.split(";", 2)[0]);
             return response;
+        }
+    }
+
+    private HostedCheck hosted() {
+        return new HostedCheck(TrackerInfo.PROGRAM, "tracker-api/", TrackerApi.HEADER, "bar", folder.resolve("data"), this::host,
+                (visitor, name, password) -> visitor.post("page/login/action", Map.of("key", "login", "values",
+                        Map.of("name", name, "password", password))));
+    }
+
+    private AutoCloseable host(Hosting hosting) throws Exception {
+        TrackerWeb hosted = TrackerWeb.host(TrackerWeb.Options.parse("--site", folder.resolve("site").toString()), hosting,
+                () -> new TrackerSettings(Preferences.userRoot().node(node)), CLOCK);
+        return hosted::close;
+    }
+
+    @Test
+    void hostedItNeedsAnOwnerAnAddressAndLastingStorage() throws Exception {
+        hosted().refusesToStart();
+    }
+
+    @Test
+    void hostedItAnswersOnlyThoseItShould() throws Exception {
+        hosted().answersOnlyThoseItShould();
+    }
+
+    @Test
+    void hostedItWaitsForEachVisitor() throws Exception {
+        hosted().waitsForEachVisitor();
+    }
+
+    @Test
+    void hostedItSaysWhenALimitIsReached() throws Exception {
+        hosted().saysWhenALimitIsReached(Optional.of(owner -> {
+            new TrackerStore(new SqliteConnector(database())).setPassword(4, HostedCheck.PASSWORD.toCharArray());
+            return "tom";
+        }));
+    }
+
+    @Test
+    void hostedItKeepsItsUsers() throws Exception {
+        hosted().keepsItsUsers();
+    }
+
+    private Path database() {
+        return folder.resolve("data").resolve("tracker-three").resolve(TrackerWeb.DATABASE);
+    }
+
+    /** The first who can add users takes the owner's name from the settings, and what they do is there after a restart. */
+    @Test
+    void hostedItKeepsItsDatabase() throws Exception {
+        Files.createDirectories(folder.resolve("data"));
+        HostedCheck check = hosted();
+        Hosting hosting = check.hosting(check.settings());
+        try (AutoCloseable server = host(hosting)) {
+            assertThat(server).isNotNull();
+            HostedCheck.Visitor owner = check.visitor(hosting).in();
+            assertThat(owner.get("info").text()).contains("\"loginName\":\"" + HostedCheck.OWNER + "\"");
+            assertThat(check.visitor(hosting).get("info").text()).contains("is sent to the server");
+            for (String name : List.of("alex", "tom")) {
+                assertThat(check.visitor(hosting).logIn(name, "").text()).as("no first password from elsewhere").contains("\"loggedIn\":false")
+                        .doesNotContain("Choose a password");
+            }
+        }
+        assertThat(database()).isRegularFile();
+        try (var connection = new SqliteConnector(database()).connect(); var change = connection.createStatement()) {
+            change.executeUpdate("UPDATE Employee SET FirstName = 'Kept' WHERE EmployeeAID = 1");
+        }
+        Hosting again = check.hosting(check.settings());
+        try (AutoCloseable server = host(again)) {
+            assertThat(server).isNotNull();
+            assertThat(check.visitor(again).in().get("info").text()).contains("Kept");
+        }
+    }
+
+    @Test
+    void hostedAStrangersVisitsDontLogAnyoneOut() throws Exception {
+        Files.createDirectories(folder.resolve("data"));
+        HostedCheck check = hosted();
+        Hosting hosting = check.hosting(check.settings());
+        try (AutoCloseable server = host(hosting)) {
+            assertThat(server).isNotNull();
+            HostedCheck.Visitor owner = check.visitor(hosting).in();
+            for (int i = 0; i < WebSessions.MOST + 5; i++) {
+                check.visitor(hosting).get("info");
+            }
+            assertThat(owner.mayWork()).isTrue();
         }
     }
 }

@@ -114,7 +114,7 @@ Settings: the file the database is in, the colours on My Calls, and what's allow
 
 ### Exporting Tracker Three
 
-**Export Tracker Three**, in the Outlook bar's **Admin** group, makes Tracker Three into one zip for someone else. Choose the kind and where to save it, then press **Export**. In a browser, only the web zip can be made. None of your calls, users, passwords or settings go in it: the copy starts with made-up sample calls. If your Outlook bar has no Admin group, your access level doesn't allow it. Its README.txt says how to start it. [More in the User Guide](guide#exporting-tracker-three)
+**Export Tracker Three**, in the Outlook bar's **Admin** group, makes Tracker Three into one zip for someone else. Choose the kind and where to save it, then press **Export**. In a browser, only the web zip can be made, and on a cloud host none can. None of your calls, users, passwords or settings go in it: the copy starts with made-up sample calls. If your Outlook bar has no Admin group, your access level doesn't allow it. Its README.txt says how to start it. [More in the User Guide](guide#exporting-tracker-three)
 
 ## The rest
 

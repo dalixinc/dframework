@@ -3,9 +3,13 @@ package com.dframework.tracker.web;
 import com.dframework.core.export.OwnExport;
 import com.dframework.core.export.OwnSite;
 import com.dframework.core.export.WebBuild;
+import com.dframework.core.host.HostedFolder;
+import com.dframework.core.host.Hosting;
+import com.dframework.core.host.HostingException;
 import com.dframework.core.login.LoginException;
 import com.dframework.core.login.OwnerSetting;
 import com.dframework.core.login.WebLogin;
+import com.dframework.host.HostedDoor;
 import com.dframework.tracker.Tracker;
 import com.dframework.tracker.TrackerInfo;
 import com.dframework.tracker.TrackerSettings;
@@ -31,6 +35,7 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.function.Supplier;
 import java.util.concurrent.Executors;
 
 /**
@@ -41,6 +46,9 @@ import java.util.concurrent.Executors;
  * <pre>
  * tracker-three-web [--port 8200] [--network | --proxy] [--site folder] [--database file] [--applet deck.json] [--open] [--no-open]
  * </pre>
+ *
+ * <p>On a cloud host it's started in hosted mode, which takes all its settings from environment variables, not options: see
+ * {@link Hosting}.
  *
  * <ul>
  *   <li>{@code --port}: the port, 8200 at first. If it's taken by another Tracker Three, {@code --open} opens that
@@ -66,6 +74,8 @@ public final class TrackerWeb implements AutoCloseable {
     private final HttpServer server;
     private final TrackerApi api;
     private final Optional<Path> site;
+    /** Where the database and settings are, in hosted mode. */
+    private Optional<HostedFolder> kept = Optional.empty();
 
     private TrackerWeb(HttpServer server, TrackerApi api, Optional<Path> site) {
         this.server = server;
@@ -75,7 +85,17 @@ public final class TrackerWeb implements AutoCloseable {
 
     /** What it was started with. */
     record Options(int port, boolean portGiven, WebLogin.Reach reach, Optional<Path> site, Optional<Path> database,
-            Optional<Path> deck, boolean open) {
+            Optional<Path> deck, boolean open, Optional<Hosting> hosting) {
+
+        Options(int port, boolean portGiven, WebLogin.Reach reach, Optional<Path> site, Optional<Path> database,
+                Optional<Path> deck, boolean open) {
+            this(port, portGiven, reach, site, database, deck, open, Optional.empty());
+        }
+
+        /** The same, but in hosted mode, whose settings say the rest. */
+        Options hosted(Hosting hosting) {
+            return new Options(hosting.port(), true, WebLogin.Reach.HOSTED, site, Optional.empty(), deck, false, Optional.of(hosting));
+        }
 
         static Options parse(String... args) {
             int port = PORT;
@@ -124,15 +144,17 @@ public final class TrackerWeb implements AutoCloseable {
 
     public static void main(String[] args) {
         Options options;
+        Optional<Hosting> hosting;
         try {
             options = Options.parse(args);
-        } catch (IllegalArgumentException e) {
+            hosting = Hosting.read(TrackerInfo.PROGRAM, System.getenv());
+        } catch (IllegalArgumentException | HostingException e) {
             System.err.println(e.getMessage());
             System.exit(2);
             return;
         }
         String url = "http://localhost:" + options.port() + "/";
-        if (!options.reach().others() && isTracker(url)) {
+        if (hosting.isEmpty() && !options.reach().others() && isTracker(url)) {
             System.out.println(TrackerInfo.NAME + " is already running at " + url);
             if (options.open()) {
                 Browser.open(url);
@@ -140,6 +162,15 @@ public final class TrackerWeb implements AutoCloseable {
             return;
         }
         try {
+            if (hosting.isPresent()) {
+                Reports.warmUp();
+                TrackerWeb web = host(options, hosting.get(), TrackerSettings::forThisUser, Clock.systemDefaultZone());
+                Runtime.getRuntime().addShutdownHook(new Thread(web::close, "tracker-three-web-shutdown"));
+                System.out.println(TrackerInfo.nameAndVersion() + " is hosted on port " + web.port() + ", for "
+                        + String.join(", ", hosting.get().addresses()) + ". It keeps its database in "
+                        + web.kept.orElseThrow().folder() + ".");
+                return;
+            }
             Tracker tracker = options.database().isPresent()
                     ? Tracker.open(new SqliteConnector(options.database().get()), TrackerSettings.forThisUser(),
                             Clock.systemDefaultZone())
@@ -163,28 +194,53 @@ public final class TrackerWeb implements AutoCloseable {
         }
     }
 
+    /** The database's name, in the storage of a cloud host. It's the same as in the home folder. */
+    static final String DATABASE = "tracker-three.db";
+
+    /** Starts in hosted mode, with its database and settings in the storage that the settings name. */
+    static TrackerWeb host(Options options, Hosting hosting, Supplier<TrackerSettings> settings, Clock clock)
+            throws IOException, SQLException, LoginException {
+        HostedFolder kept = HostedFolder.open(hosting);
+        try {
+            // Tracker Three's settings, such as its colours, are Java Preferences, which are in the home folder at first.
+            System.setProperty("java.util.prefs.userRoot", kept.folder().toString());
+            Tracker tracker = Tracker.open(new SqliteConnector(kept.folder().resolve(DATABASE)), settings.get(), clock);
+            TrackerWeb web = start(tracker, options.hosted(hosting), clock, hosting.owner());
+            web.kept = Optional.of(kept);
+            return web;
+        } catch (IOException | SQLException | LoginException | RuntimeException e) {
+            kept.close();
+            throw e;
+        }
+    }
+
     /** Starts serving, on the options' port, or on any free one if that's taken and wasn't asked for. */
     static TrackerWeb start(Tracker tracker, Options options, Clock clock, OwnerSetting owner)
             throws IOException, SQLException, LoginException {
-        if (options.reach().others()) {
+        if (options.hosting().isPresent()) {
+            tracker.store().readyForHosting(owner);
+        } else if (options.reach().others()) {
             tracker.store().readyForOthers(owner);
         }
         WebBuild found = OwnSite.find(TrackerInfo.PROGRAM, OwnSite.usualStarts(TrackerWeb.class));
         Optional<Path> site = options.site().map(Path::toAbsolutePath).or(found::web);
         OwnExport export = OwnExport.onServer(TrackerInfo.PROGRAM,
                 options.site().isPresent() ? WebBuild.built(site.orElseThrow(), Optional.empty()) : found);
-        TrackerApi api = new TrackerApi(tracker, options.deck().orElse(null), options.reach(), clock, export);
+        TrackerApi api = new TrackerApi(tracker, options.deck().orElse(null), options.reach(), options.hosting(), clock, export);
         InetAddress address = options.reach().listensHere() ? InetAddress.getLoopbackAddress() : null;
+        if (options.hosting().isPresent()) {
+            HostedDoor.prepare();
+        }
         HttpServer server;
         try {
             server = HttpServer.create(socket(address, options.port()), 0);
         } catch (BindException taken) {
             if (options.portGiven()) {
-                throw new BindException("Port " + options.port() + " is in use. Choose another with --port.");
+                throw new BindException("Port " + options.port() + " is in use. Choose another with " + (options.hosting().isPresent() ? Hosting.PORT : "--port") + ".");
             }
             server = HttpServer.create(socket(address, 0), 0);
         }
-        server.createContext(TrackerApi.PATH, api);
+        var asked = server.createContext(TrackerApi.PATH, api);
         var files = site.isPresent() ? server.createContext("/", SimpleFileServer.createFileHandler(site.get()))
                 : server.createContext("/", exchange -> {
                     try (exchange) {
@@ -218,6 +274,9 @@ public final class TrackerWeb implements AutoCloseable {
                 return "Safety headers, and / goes to Tracker Three";
             }
         });
+        if (options.hosting().isPresent()) {
+            HostedDoor.on(server, options.hosting().get(), TrackerApi::needsRoom, asked, files);
+        }
         server.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
         server.start();
         return new TrackerWeb(server, api, site);
@@ -242,6 +301,7 @@ public final class TrackerWeb implements AutoCloseable {
     @Override
     public void close() {
         server.stop(0);
+        kept.ifPresent(HostedFolder::close);
     }
 
     private static String notBuilt() {

@@ -9,6 +9,7 @@ description = "DVisualiser for the web: a small server for this computer only, o
 
 dependencies {
     implementation(project(":dframework-dvisualiser-core"))
+    implementation(project(":dframework-host"))
     // The checks of the login that every App Deck's web version has.
     testImplementation((testFixtures(project(":dframework-dpaint-core")) as ModuleDependency).apply { isTransitive = false })
 }

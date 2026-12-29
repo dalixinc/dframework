@@ -278,6 +278,21 @@ public final class TrackerStore {
         setPassword(owner.id(), first);
     }
 
+    /**
+     * The same on a cloud host, where the settings always have the owner's name. While nobody who can add users has a password,
+     * as in the sample, the first of them takes that name if no login has it.
+     */
+    public void readyForHosting(OwnerSetting setting) throws SQLException, LoginException {
+        List<Allowed> all = allowed("1 = 1");
+        List<Allowed> owners = all.stream().filter(Allowed::runsIt).toList();
+        String name = setting.name().orElseThrow();
+        if (!owners.isEmpty() && owners.stream().noneMatch(Allowed::hasPassword)
+                && all.stream().noneMatch(each -> each.name().equalsIgnoreCase(name))) {
+            update("UPDATE AccessControl SET LoginName = ? WHERE AccessControlAID = ?", name, owners.get(0).id());
+        }
+        readyForOthers(setting);
+    }
+
     /** Sets a login's password, keeping only its hash. */
     public void setPassword(int accessControlId, char[] password) throws SQLException {
         update("UPDATE AccessControl SET PasswordHash = ? WHERE AccessControlAID = ?", Passwords.hash(password),
