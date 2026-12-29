@@ -570,7 +570,7 @@ third-party dependencies, so the Kunststoff problem doesn't arise there.
   DScribbler and DVisualiser, and sets of equations in files, 4.4.43 DPaint's
   copying, pasting, turning, colour picker, dropped files and recent files, 4.4.44 making
   animated GIFs in DPaint, 4.4.45 its arrows, rounded shapes, soft brush, spray, gradients, wand
-  and lasso, 4.4.46 its pixelate, sepia, shadows and outlined text, 4.4.47 its online help, and 4.4.48 its Admin group and export. (Some were set together: 4.4.30 with 4.4.31,
+  and lasso, 4.4.46 its pixelate, sepia, shadows and outlined text, 4.4.47 its online help, and 4.4.48 its Admin group and export. 4.4.49 is the online help in Tracker Three, DScribbler and DVisualiser. (Some were set together: 4.4.30 with 4.4.31,
   4.4.32 with 4.4.33, 4.4.35 and 4.4.36 with 4.4.37, 4.4.38 with 4.4.39, and 4.4.42 with 4.4.43. So
   no build says 4.4.30, 4.4.32, 4.4.35, 4.4.36, 4.4.38 or 4.4.42.)
   `-SNAPSHOT` isn't used while the library is only built from source.
@@ -3040,7 +3040,8 @@ Master Studios' modules, check each one in the list, and need no change for a ne
 | **Swing, JavaFX and browser versions** | Modules `dframework-x`, `dframework-x-fx` and `dframework-x-web`, over `dframework-x-core`, and a page in `web/x` | `DeckStandardTest` |
 | **A place in the list** | An `OwnProgram` in `OwnPrograms.all()`: id, name, icon, a line about it, main classes, server, page, port, and where it keeps its data. Both Master Studios then have its screen, with Open, Open in browser and Export… | `DeckStandardTest`, which compares the list with the modules |
 | **Its own port** | Not 8000 (the D Server), 8100 (DFramework Web), or another App Deck's: 8200, 8300, 8400 and 8500 are taken. The server knows `--port`, `--open` and `--no-open`, and answers only this computer unless told otherwise | `DeckStandardTest` |
-| **Help and About** | Help on <kbd>F1</kbd>, as DPaint has, and an About with its version and the Image 7 Synthetics logo | By eye; the copies' About by `DeckExportTest` |
+| **Help** | A `help.md` in the core module, a `deckHelp { chapter = "…" }` naming its User Guide chapter, and a `Help.DECK`, as below. It opens with <kbd>F1</kbd>, a Help button, the Help menu and the Outlook bar, and never loses what someone is doing | `DeckStandardTest` for the text, the chapter and the links, in the Swing and web versions; the JavaFX Master Studio's `DeckExportTest` for JavaFX's. Both `DeckExportTest`s open it in each copy |
+| **About** | Its version and the Image 7 Synthetics logo, on the Help menu and the Outlook bar | `DeckExportTest`, in the copies |
 | **All three kinds of export** | Nothing to write: the shared exporter makes them | `DeckExportTest`, which makes each and runs it |
 | **A how-to in each zip** | Nothing to write but its `data` text, and a `Topic` for anything unusual, such as a login | `DeckExportTest` |
 | **Nobody's own data, settings or keys in an export** | Keep them in the home folder or the preferences, never beside the jars or in them | `DeckExportTest`, which plants some and looks for them |
@@ -3053,7 +3054,24 @@ The build finds App Decks by their modules' names (`dframework.app-decks` in `bu
 jars, their folders in the downloads and their tests' paths. `settings.gradle.kts` has to name the modules, and `web/vite.config.ts`
 the page, with its server for `npm run dev`; nothing else in the build does.
 
-Tracker Three, DScribbler and DVisualiser came before this standard, and don't have Help yet. DPaint does.
+All four App Decks, Tracker Three, DScribbler, DVisualiser and DPaint, meet it.
+
+**The online help** is shared. An App Deck brings its words, and nothing else:
+
+- **The words** are `help.md` in its core module, beside a `Help` class whose `DECK` is a `DeckHelp` (`dframework-kb-core`). Each
+  level 3 heading is a topic, and each topic links to a heading in the User Guide's chapter (`guide#the-heading`).
+- **The chapter** is cut from `docs/USER_GUIDE.md` by the build. The core module applies `dframework.deck-help` (in `buildSrc`) and
+  names the chapter, so there's no second copy to keep up. Links out of the chapter become plain words.
+- **`DeckHelp.problems()`** lists what's wrong: a missing title or chapter, a topic with no link to the guide, or a link to a heading
+  that isn't there. Each App Deck's `HelpTest` and the standard's tests ask it.
+- **`HelpWindow`** (`dframework-kb`) and **`FxHelpWindow`** (`dframework-kb-fx`) show it, with `addToMenu`, `addToBar`, `button` and,
+  for a login, `openWithF1`. The window doesn't hold up the App Deck, and belongs to the window it was opened from, so it works over
+  a login that does.
+- **In a browser**, the server answers `help` with `DeckHelp.pages()`, and `web/src/help` has the panel (`HelpPanel`) and `useHelp`,
+  which opens it with F1 and puts the keyboard back where it was when it closes. Tracker Three's server answers `help` before
+  anyone has logged in.
+- **Tracker Three's Outlook bar** has it in a Help group of its own, added after the bar is cut down to what someone's access level
+  allows, so everyone has it.
 
 **The runners.** `DAppletRunner` (Swing, beside `DApplet`) and
 `FxAppletRunner` (JavaFX, beside `FxApplet`) read one App Deck file and open
@@ -4435,6 +4453,8 @@ its Outlook bar and look. `StandaloneDeck` can now start an App Deck with
 arguments, and both Master Studios' **Open in browser** starts this one with
 `--open`. How to run it and put it on a server:
 [docs/tracker-three/WEB.md](tracker-three/WEB.md).
+- **`Help`** is the online help, shown by the parts every App Deck shares (see
+  [The standard for a new App Deck](#the-standard-for-a-new-app-deck)). `HelpTest` checks that every screen has a topic, and the guide's table of access levels against `AccessTemplate`.
 
 ### 6.46 DScribbler (`dframework-dscribbler-core`, `dframework-dscribbler`, `dframework-dscribbler-fx`, `dframework-dscribbler-web`)
 
@@ -4512,6 +4532,8 @@ notes, through the same `Notes`. `web/src/dscribbler/` is the browser's side.
   before a picture goes and keeps formatting out.
 - **Closing a tab** sends what isn't saved with a `keepalive` request. Browsers
   limit that to 64 KB, so for a longer page the browser asks first.
+- **`Help`** is the online help, shown by the parts every App Deck shares (see
+  [The standard for a new App Deck](#the-standard-for-a-new-app-deck)). `HelpTest` checks its topics.
 
 ### 6.47 DVisualiser (`dframework-dvisualiser-core`, `dframework-dvisualiser`, `dframework-dvisualiser-fx`, `dframework-dvisualiser-web`)
 
@@ -4582,6 +4604,8 @@ on the class path) is `DVisualiserWeb`, a server on the JDK's `HttpServer`, port
 - **Safety.** It listens on the loopback address, answers only requests that
   name `localhost`, and `graph` and `waves` need the header `X-DVisualiser`, which another
   site's page can't send. A request can have 100 equations and 1 MB.
+- **`Help`** is the online help, shown by the parts every App Deck shares (see
+  [The standard for a new App Deck](#the-standard-for-a-new-app-deck)). `HelpTest` draws every example equation in it, so none can stop working unnoticed.
 
 ### 6.48 DPaint (`dframework-dpaint-core`, `dframework-dpaint`, `dframework-dpaint-fx`, `dframework-dpaint-web`)
 
@@ -4649,10 +4673,8 @@ stroke comes out the same in all three versions.
   own image, and only the part in sight. JavaFX copies the changed pixels into its
   own images, in squares of 1024, as a graphics card can't always hold a large
   picture in one. What they ask goes through `Dialogs`, which tests answer.
-- **`Help`** is the online help, the same in all three: `help.md`, and the User Guide's chapter on DPaint, which the
-  build cuts from `docs/USER_GUIDE.md` (`helpGuide`), so there's no second copy to keep up. `MarkdownReader` from
-  `dframework-kb-core` reads both. The Knowledge Base's `ArticleView` shows them in Swing and JavaFX, and the page draws
-  what `HelpPages` sends it. A tool with no topic, or a link to a heading that isn't in the chapter, fails `HelpTest`.
+- **`Help`** is the online help, the same in all three, shown by the parts every App Deck shares (see
+  [The standard for a new App Deck](#the-standard-for-a-new-app-deck)). A tool with no topic fails `HelpTest`.
 - **`DPaintInfo.PROGRAM`** describes DPaint to Export App Deck (6.32), for **Export DPaint**. The desktop versions have
   `dframework-dpaint-web` on their run time class path only so that it can go in a zip.
 - **Closing.** `DPaintApp` and `DPaintFxApp` find the view in the window and ask it
@@ -4689,8 +4711,8 @@ stroke comes out the same in all three versions.
 
 ## 7. Testing strategy
 
-**1882 tests**, all run by `./gradlew build`, at home and on GitHub.
-DFramework Web has 331 more of its own, run by `npm test` in `web/` with
+**1906 tests**, all run by `./gradlew build`, at home and on GitHub.
+DFramework Web has 338 more of its own, run by `npm test` in `web/` with
 Vitest and jsdom.
 
 ### Checks on GitHub

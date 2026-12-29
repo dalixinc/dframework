@@ -10,6 +10,7 @@ description = "DScribbler for JavaFX: the same note program as the Swing one, wi
 dependencies {
     implementation(project(":dframework-fx"))
     api(project(":dframework-dscribbler-core"))
+    implementation(project(":dframework-kb-fx"))   // shows the help
     implementation(libs.richtextfx)   // JavaFX 21's own text box can't show pictures
 }
 

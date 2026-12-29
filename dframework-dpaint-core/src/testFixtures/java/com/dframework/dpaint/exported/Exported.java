@@ -3,9 +3,11 @@ package com.dframework.dpaint.exported;
 import com.dframework.core.export.ExportException;
 import com.dframework.core.export.ExportKind;
 import com.dframework.core.export.OwnExport;
+import com.dframework.kb.DeckHelp;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.FileSystem;
@@ -19,6 +21,7 @@ import java.util.Map;
 import java.util.concurrent.TimeUnit;
 import java.util.jar.Attributes;
 import java.util.jar.JarEntry;
+import java.util.jar.JarFile;
 import java.util.jar.JarOutputStream;
 import java.util.jar.Manifest;
 import java.util.stream.Stream;
@@ -98,11 +101,68 @@ public final class Exported {
         Path output = Files.createTempFile(folder.getParent(), "output", ".txt");
         Process process = start(command, folder, more, output);
         if (!process.waitFor(MOST_SECONDS, TimeUnit.SECONDS)) {
-            process.descendants().forEach(ProcessHandle::destroyForcibly);
-            process.destroyForcibly().waitFor();
+            stop(process);
             return new Run(-1, "It didn't finish. It said:\n" + lenient(output));
         }
         return new Run(process.exitValue(), lenient(output));
+    }
+
+    /**
+     * Stops a program, and waits for it to have ended. A script may have started Java as another process, and until that ends
+     * Windows won't let its files be deleted.
+     */
+    public static void stop(Process process) {
+        Stream.concat(process.descendants(), Stream.of(process.toHandle())).toList().stream()
+                .map(each -> {
+                    each.destroyForcibly();
+                    return each.onExit();
+                }).toList().forEach(ended -> ended.orTimeout(MOST_SECONDS, TimeUnit.SECONDS).join());
+    }
+
+    /**
+     * What's wrong with the online help of one version of an App Deck, or empty.
+     *
+     * @param name      the App Deck's
+     * @param classPath the version's jars. One has its help.md, with the User Guide's chapter beside it
+     * @param window    the class that shows it, or null for a web version, whose page does
+     */
+    public static List<String> helpProblems(String name, String classPath, String window) throws IOException {
+        List<String> problems = new ArrayList<>();
+        boolean shown = window == null;
+        boolean found = false;
+        for (String path : classPath.split(File.pathSeparator)) {
+            try (JarFile jar = new JarFile(path)) {
+                shown |= window != null && jar.getEntry(window.replace('.', '/') + ".class") != null;
+                for (JarEntry entry : jar.stream().filter(each -> each.getName().endsWith("/help.md")).toList()) {
+                    String folder = entry.getName().substring(0, entry.getName().lastIndexOf('/') + 1);
+                    DeckHelp help = new DeckHelp(name, file -> open(jar, folder + file));
+                    if (help.topics().title().equals(help.title())) {
+                        found = true;
+                        if (jar.getEntry(folder + "guide.md") == null) {
+                            problems.add(name + " has no chapter of the User Guide");
+                        } else {
+                            help.problems().forEach(problem -> problems.add(name + "'s help: " + problem));
+                        }
+                    }
+                }
+            }
+        }
+        if (!found) {
+            problems.add(name + " has no help text");
+        }
+        if (!shown) {
+            problems.add(name + " has no window for its help");
+        }
+        return problems;
+    }
+
+    private static InputStream open(JarFile jar, String file) {
+        try {
+            JarEntry entry = jar.getJarEntry(file);
+            return entry == null ? null : jar.getInputStream(entry);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     /** A script's own words may be in Windows' encoding, which mustn't stop the rest from being read. */

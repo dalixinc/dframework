@@ -6,6 +6,7 @@
  */
 module com.dframework.tracker {
     requires transitive com.dframework.core;
+    requires transitive com.dframework.kb;   // reads the help
     requires transitive java.sql;
     requires transitive java.prefs;
     requires java.desktop;   // report pages as pictures, for JavaFX

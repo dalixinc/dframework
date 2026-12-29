@@ -2,6 +2,8 @@
 // desktop's own engine. The picture is in that program's memory, on this computer, and goes nowhere else. The addresses
 // are relative to dpaint/index.html.
 
+import type { HelpPages } from '../help/help';
+
 export interface Area { x: number; y: number; width: number; height: number }
 
 export interface Layer { name: string; visible: boolean; opacity: number; animated: boolean }
@@ -93,25 +95,6 @@ export class PaintError extends Error {
     super(why);
   }
 }
-
-/** A piece of the help's text. */
-export type Inline =
-  | { kind: 'text' | 'code'; text: string }
-  | { kind: 'strong' | 'emphasis'; children: Inline[] }
-  | { kind: 'link'; to: string; children: Inline[] }
-  | { kind: 'break' };
-
-/** A block of the help. See HelpPages.java. */
-export type Block =
-  | { kind: 'heading'; level: number; anchor: string; text: Inline[] }
-  | { kind: 'paragraph'; text: Inline[] }
-  | { kind: 'list'; ordered: boolean; items: { text: Inline[]; lists: Block[] }[] }
-  | { kind: 'code'; text: string }
-  | { kind: 'table'; header: Inline[][]; rows: Inline[][][] }
-  | { kind: 'rule' };
-
-/** The help, and the User Guide's chapter on DPaint. */
-export interface HelpPages { title: string; guideTitle: string; topics: Block[]; guide: Block[] }
 
 /** A kind of export. If it can't be made here, cannot says why. */
 export interface ExportKind { id: string; label: string; sentence: string; cannot: string; warning: string; file: string }

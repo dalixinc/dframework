@@ -2,15 +2,18 @@ package com.dframework.dvisualiser.swing;
 
 import com.dframework.dvisualiser.Bounds;
 import com.dframework.dvisualiser.Graph;
+import com.dframework.dvisualiser.Help;
 import com.dframework.dvisualiser.Palette;
 import com.dframework.dvisualiser.Range;
 import com.dframework.dvisualiser.Sheet;
 import com.dframework.dvisualiser.SheetDesk;
+import com.dframework.kb.swing.HelpWindow;
 import com.dframework.swing.util.SwingIcons;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
+import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.GridBagConstraints;
@@ -293,7 +296,10 @@ final class EquationsView extends JPanel {
 
         JPanel head = new JPanel(new BorderLayout());
         head.add(heading("Equations"), BorderLayout.CENTER);
-        head.add(add, BorderLayout.EAST);
+        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.TRAILING, 6, 0));
+        buttons.add(add);
+        buttons.add(HelpWindow.button(Help.DECK));
+        head.add(buttons, BorderLayout.EAST);
 
         x = new RangeRow(sheet.x(), "x", () -> graph.x());
         y = new RangeRow(sheet.y(), "y", () -> graph.y());

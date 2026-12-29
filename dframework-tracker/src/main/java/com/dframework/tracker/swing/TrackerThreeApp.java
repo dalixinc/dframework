@@ -2,11 +2,14 @@ package com.dframework.tracker.swing;
 
 import com.dframework.core.applet.AppletConfig;
 import com.dframework.core.applet.AppletException;
+import com.dframework.kb.DeckHelp;
+import com.dframework.kb.swing.HelpWindow;
 import com.dframework.swing.applet.DApplet;
 import com.dframework.swing.plugin.DMetaCreator;
 import com.dframework.swing.theme.DTheme;
 import com.dframework.swing.theme.ThemeManager;
 import com.dframework.tracker.AccessFlag;
+import com.dframework.tracker.Help;
 import com.dframework.tracker.Session;
 import com.dframework.tracker.Tracker;
 import com.dframework.tracker.TrackerDeck;
@@ -47,6 +50,9 @@ public final class TrackerThreeApp {
 
     /** How long the login is kept in front of every other window as it opens. */
     static final int FRONT_MILLIS = 1000;
+
+    /** The Outlook bar's group for the help and About. */
+    static final String HELP = "Help";
 
     private TrackerThreeApp() {
     }
@@ -105,6 +111,7 @@ public final class TrackerThreeApp {
         panel.add(view, BorderLayout.CENTER);
         dialog.setContentPane(panel);
         dialog.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
+        HelpWindow.openWithF1(dialog, Help.DECK);
         view.start();
         dialog.pack();
         // Room for the longer messages, such as choosing a first password, without a scroll bar.
@@ -150,6 +157,7 @@ public final class TrackerThreeApp {
             JFrame frame = applet.frame();
             frame.setIconImages(Branding.icons());
             applet.setAbout(() -> Branding.showAbout(frame));
+            fillHelp(applet);
             frame.setTitle(TrackerDeck.title(tracker, session));
             if (session.may(AccessFlag.SET_SYSTEM_PARAMETERS)) {
                 JMenu tools = new JMenu("Tools");
@@ -172,6 +180,16 @@ public final class TrackerThreeApp {
             fail("Tracker Three can't start", e);
             return null;
         }
+    }
+
+    /**
+     * The help, on the Help menu, with F1, and in an Outlook bar group with About. It's a group of its own, as Admin is only
+     * for those whose access level has it, and the help is for everyone.
+     */
+    static void fillHelp(DApplet applet) {
+        HelpWindow.addToMenu(applet, Help.DECK);
+        HelpWindow.addToBar(applet, HELP, Help.DECK);
+        applet.addBarCommand(HELP, Help.DECK.about(), DeckHelp.ABOUT_ICON, () -> Branding.showAbout(applet.frame()));
     }
 
     private static void metaCreator(DApplet applet) {

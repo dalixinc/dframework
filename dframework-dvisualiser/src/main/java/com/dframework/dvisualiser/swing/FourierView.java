@@ -1,7 +1,9 @@
 package com.dframework.dvisualiser.swing;
 
 import com.dframework.dvisualiser.Graph;
+import com.dframework.dvisualiser.Help;
 import com.dframework.dvisualiser.Waves;
+import com.dframework.kb.swing.HelpWindow;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
 import java.awt.event.HierarchyEvent;
@@ -76,7 +78,10 @@ final class FourierView extends JPanel {
         many.add(count, BorderLayout.EAST);
         JPanel player = new JPanel(new FlowLayout(FlowLayout.LEADING, 0, 0));
         player.add(play);
-        add(EquationsView.besideGraph(new EquationsView.Column(EquationsView.heading("Shape"), shape,
+        JPanel head = new JPanel(new BorderLayout());
+        head.add(EquationsView.heading("Shape"), BorderLayout.CENTER);
+        head.add(HelpWindow.button(Help.DECK), BorderLayout.EAST);
+        add(EquationsView.besideGraph(new EquationsView.Column(head, shape,
                 EquationsView.heading("How many sine waves"), many, player, each, target, EquationsView.heading("The sum"),
                 formula, EquationsView.heading("What to notice"), note), picture), BorderLayout.CENTER);
         refresh();

@@ -5,6 +5,7 @@ import com.dframework.core.json.Json;
 import com.dframework.core.json.JsonException;
 import com.dframework.dscribbler.DScribblerInfo;
 import com.dframework.dscribbler.Entry;
+import com.dframework.dscribbler.Help;
 import com.dframework.dscribbler.Notebook;
 import com.dframework.dscribbler.Notes;
 import com.dframework.dscribbler.NotesDesk;
@@ -121,6 +122,7 @@ final class NotesApi implements HttpHandler {
             switch ((post ? "POST " : "GET ") + route) {
                 case "GET info" -> send(exchange, 200, Map.of("name", DScribblerInfo.NAME, "version",
                         DFramework.version(), "about", DScribblerInfo.about()));
+                case "GET help" -> send(exchange, 200, Help.DECK.pages());
                 case "GET logo.png" -> logo(exchange);
                 case "GET notes" -> send(exchange, 200, tree());
                 case "GET page" -> send(exchange, 200, describe(page(query.get("id"))));

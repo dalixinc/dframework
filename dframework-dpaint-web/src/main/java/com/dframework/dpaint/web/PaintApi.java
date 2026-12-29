@@ -14,6 +14,7 @@ import com.dframework.dpaint.Colours;
 import com.dframework.dpaint.DPaintInfo;
 import com.dframework.dpaint.Filters;
 import com.dframework.dpaint.Gradient;
+import com.dframework.dpaint.Help;
 import com.dframework.dpaint.PaintException;
 import com.dframework.dpaint.PictureFile;
 import com.dframework.dpaint.Shadow;
@@ -146,7 +147,7 @@ final class PaintApi implements HttpHandler {
                 case "info" -> send(exchange, 200, info());
                 case "fonts" -> send(exchange, 200, Map.of("fonts", Words.fonts()));
                 case "export" -> send(exchange, 200, exports());
-                case "help" -> send(exchange, 200, HelpPages.pages());
+                case "help" -> send(exchange, 200, Help.DECK.pages());
                 case "logo.png" -> logo(exchange);
                 default -> throw new Refused(404, "There's nothing at " + route + ".");
             }

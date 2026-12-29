@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.dframework.kb.Article;
 import com.dframework.kb.Block;
+import com.dframework.kb.DeckHelp;
 import com.dframework.kb.Inline;
 import java.util.Arrays;
 import java.util.List;
@@ -23,7 +24,7 @@ class HelpTest {
 
     @Test
     void coversEveryToolAndTheRest() {
-        List<String> headings = headings(Help.topics());
+        List<String> headings = headings(Help.DECK.topics());
         assertThat(headings).containsAll(Arrays.stream(Tool.values()).map(Tool::label).toList());
         assertThat(headings).contains("Gradient", "Opening and saving", "Undo and redo", "Scale", "Zoom", "Copy, cut and paste",
                 "Rotate and flip", "Layers", "Animated GIFs", "Effects", "Filters", "Blur and pixelate", "Sepia", "Drop shadow",
@@ -33,23 +34,23 @@ class HelpTest {
 
     @Test
     void everyTopicLinksToAHeadingInTheGuide() {
-        Article guide = Help.guide();
-        List<Inline.Link> links = Help.topics().blocks().stream().flatMap(HelpTest::words)
+        Article guide = Help.DECK.guide();
+        List<Inline.Link> links = Help.DECK.topics().blocks().stream().flatMap(HelpTest::words)
                 .filter(Inline.Link.class::isInstance).map(Inline.Link.class::cast).toList();
-        long topics = Help.topics().contents().stream().filter(heading -> heading.level() == 3).count();
+        long topics = Help.DECK.topics().contents().stream().filter(heading -> heading.level() == 3).count();
         assertThat(links).hasSize((int) topics).allSatisfy(link -> {
-            assertThat(link.target()).startsWith(Help.GUIDE_LINK);
-            assertThat(guide.heading(link.target().substring(Help.GUIDE_LINK.length()))).as(link.target()).isPresent();
+            assertThat(link.target()).startsWith(DeckHelp.GUIDE_LINK);
+            assertThat(guide.heading(link.target().substring(DeckHelp.GUIDE_LINK.length()))).as(link.target()).isPresent();
         });
     }
 
     @Test
     void theGuideIsTheWholeChapterAndNoMore() {
-        Article guide = Help.guide();
+        Article guide = Help.DECK.guide();
         assertThat(headings(guide).getFirst()).endsWith(". DPaint");
         assertThat(headings(guide)).contains("Opening and saving pictures", "What DPaint doesn't do yet");
         assertThat(guide.contents().stream().filter(heading -> heading.level() == 2)).hasSize(1);
-        String all = guide.blocks().toString() + Help.topics().blocks();
+        String all = guide.blocks().toString() + Help.DECK.topics().blocks();
         assertThat(all).contains("Ctrl+Shift+S").doesNotContain("kbd>", "<http");
     }
 }

@@ -102,6 +102,14 @@ class DScribblerWebTest {
     }
 
     @Test
+    void theHelpOpensWithoutTheNotes() throws Exception {
+        Map<?, ?> help = get("help").body();
+        assertThat(help.get("title")).isEqualTo("DScribbler Help");
+        assertThat(help.get("topics").toString()).contains("Pasting a picture");
+        assertThat(help.get("guide").toString()).contains("44. DScribbler");
+    }
+
+    @Test
     void aPageIsSavedInTheSameFilesAsTheDesktops() throws Exception {
         String id = firstPage();
         Map<?, ?> page = get("page?id=" + encoded(id)).body();

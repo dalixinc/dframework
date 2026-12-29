@@ -7,6 +7,7 @@ import com.dframework.dvisualiser.Bounds;
 import com.dframework.dvisualiser.Curve;
 import com.dframework.dvisualiser.DVisualiserInfo;
 import com.dframework.dvisualiser.Graph;
+import com.dframework.dvisualiser.Help;
 import com.dframework.dvisualiser.Palette;
 import com.dframework.dvisualiser.Range;
 import com.dframework.dvisualiser.Sheet;
@@ -89,6 +90,7 @@ final class GraphApi implements HttpHandler {
         switch (exchange.getRequestMethod() + " " + route) {
             case "GET info" -> send(exchange, 200, Map.of("name", DVisualiserInfo.NAME, "version", DFramework.version(),
                     "about", DVisualiserInfo.about()));
+            case "GET help" -> send(exchange, 200, Help.DECK.pages());
             case "GET logo.png" -> logo(exchange);
             case "POST graph" -> send(exchange, 200, graph(json(exchange)));
             case "POST waves" -> send(exchange, 200, waves(json(exchange)));

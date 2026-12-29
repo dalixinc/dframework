@@ -1,8 +1,10 @@
 package com.dframework.fxdemo;
 
+import com.dframework.core.export.OwnPrograms;
 import com.dframework.dpaint.exported.MemoryPreferences;
 import com.dframework.dpaint.exported.ProbeAgent;
 import com.dframework.fx.nav.DOutlookBar;
+import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.Callable;
 import java.util.concurrent.FutureTask;
@@ -22,8 +24,11 @@ import javafx.scene.control.MenuBar;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.TextInputControl;
 import javafx.scene.image.WritableImage;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.text.Text;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 import javafx.stage.WindowEvent;
@@ -139,6 +144,7 @@ final class DeckProbe implements Runnable {
         if (id.equals("tracker-three")) {
             Stage login = showing("Log in to Tracker Three");
             saw("login, icons " + !login.getIcons().isEmpty());
+            helpOpens("login help F1, button", id, login, List.of(() -> key(login, KeyCode.F1), () -> helpButton(login)));
             type(login, "name", "alex");
             press(login, "login");
             soon(() -> Optional.ofNullable((Button) login.getScene().lookup("#login"))
@@ -162,6 +168,11 @@ final class DeckProbe implements Runnable {
             case "dpaint" -> paint(stage);
             default -> saw("no job is known for " + id);
         }
+        MenuItem help = menus.getMenus().stream().flatMap(menu -> menu.getItems().stream())
+                .filter(item -> item.getText() != null && item.getText().endsWith(" Help")).findFirst().orElseThrow();
+        helpOpens("help F1, button, menu, bar", id, stage, List.of(() -> key(stage, KeyCode.F1), () -> helpButton(stage), help::fire,
+                () -> bar.setSelectedItem(bar.getGroups().stream().flatMap(group -> group.getItems().stream())
+                        .filter(item -> item.getText().equals(help.getText())).findFirst().orElseThrow())));
         MenuItem about = menus.getMenus().stream().flatMap(menu -> menu.getItems().stream())
                 .filter(item -> item.getText() != null && item.getText().startsWith("About ")).findFirst().orElseThrow();
         Platform.runLater(about::fire);
@@ -169,6 +180,37 @@ final class DeckProbe implements Runnable {
         saw("about " + onFx(() -> all(box.getScene().getRoot()).filter(Label.class::isInstance).map(label -> ((Label) label).getText())
                 .filter(text -> text != null && text.contains("Built by")).findFirst().orElse("").replace('\n', ' ')));
         close(box);
+    }
+
+    private static void key(Stage stage, KeyCode code) {
+        Event.fireEvent(stage.getScene().getRoot(), new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, false, false, false, false));
+    }
+
+    private static void helpButton(Stage stage) {
+        all(stage.getScene().getRoot()).filter(DeckProbe::seen).filter(Button.class::isInstance).map(Button.class::cast)
+                .filter(button -> "Help".equals(button.getText())).findFirst().orElseThrow().fire();
+    }
+
+    /** Opens the help each way, and closes it with Esc. The window it's for stays. */
+    private static void helpOpens(String done, String id, Stage owner, List<Runnable> ways) throws Exception {
+        String title = OwnPrograms.all().stream().filter(program -> program.id().equals(id)).findFirst().orElseThrow().name() + " Help";
+        for (Runnable way : ways) {
+            Platform.runLater(way);
+            Stage help = showing(title);
+            boolean words = onFx(() -> all(help.getScene().getRoot()).filter(Text.class::isInstance)
+                    .anyMatch(text -> ((Text) text).getText().contains("User Guide")));
+            if (!words || !owner.isShowing()) {
+                throw new AssertionError("The help has nothing in it, or closed the window it's for");
+            }
+            onFx(() -> {
+                key(help, KeyCode.ESCAPE);
+                return null;
+            });
+            if (help.isShowing()) {
+                throw new AssertionError("Esc doesn't close the help");
+            }
+        }
+        saw(done);
     }
 
     private static void logACall(Stage stage, DOutlookBar bar) throws Exception {

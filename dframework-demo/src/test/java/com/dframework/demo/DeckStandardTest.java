@@ -10,6 +10,9 @@ import com.dframework.core.export.OwnProgram;
 import com.dframework.core.export.OwnPrograms;
 import com.dframework.core.export.Toolkit;
 import com.dframework.core.icon.DIcons;
+import com.dframework.dpaint.exported.Exported;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -48,6 +51,19 @@ class DeckStandardTest {
         }
     }
 
+    /** What's wrong with one version's help. DeckExportTest in Master Studio for JavaFX has the JavaFX version's jars. */
+    private static List<String> help(OwnProgram program, StandaloneDeck deck, String window) {
+        String jars = System.getProperty(deck.property());
+        if (jars == null) {
+            return List.of(program.name() + " has no help text");
+        }
+        try {
+            return Exported.helpProblems(program.name(), jars, window);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
     /** What the App Decks haven't got. */
     private static List<String> missing(List<OwnProgram> programs) {
         List<String> missing = new ArrayList<>();
@@ -77,9 +93,11 @@ class DeckStandardTest {
                     missing.add(name + " has no page in web/" + server.page());
                 }
                 giveJars(program.webDeck());
+                missing.addAll(help(program, program.webDeck(), null));
             }
             if (program.mains().containsKey(Toolkit.SWING)) {
                 giveJars(program.deck(Toolkit.SWING));
+                missing.addAll(help(program, program.deck(Toolkit.SWING), "com.dframework.kb.swing.HelpWindow"));
                 OwnExport export = OwnExport.beside(program, Toolkit.SWING, DemoApp.class);
                 for (ExportKind kind : OwnExport.KINDS) {
                     // The page is only built in web/, and the tools are only in a full JDK. Neither is the App Deck's fault.
@@ -113,7 +131,11 @@ class DeckStandardTest {
         programs.addAll(List.of(bare, copy));
         Set<String> missing = Set.copyOf(missing(programs));
         assertThat(missing).contains("Bare has no JavaFX version", "Bare has no web version", "Bare doesn't say where it keeps its data",
-                "Bare has no icon called not-an-icon", "Copy has no port of its own: 8200 is Tracker Three's", "Copy has no page in web/copy");
+                "Bare has no icon called not-an-icon", "Copy has no port of its own: 8200 is Tracker Three's", "Copy has no page in web/copy", "Bare has no help text", "Copy has no help text");
+        // Another App Deck's jars don't pass for its own.
+        assertThat(help(copy, OwnPrograms.TRACKER_THREE.deck(Toolkit.SWING), "com.dframework.kb.swing.HelpWindow")).containsExactly("Copy has no help text");
+        assertThat(help(OwnPrograms.TRACKER_THREE, OwnPrograms.TRACKER_THREE.deck(Toolkit.SWING), "com.example.NoWindow"))
+                .containsExactly("Tracker Three has no window for its help");
         for (ExportKind kind : List.of(ExportKind.DESKTOP, ExportKind.WEB)) {
             assertThat(missing).anyMatch(line -> line.startsWith("Copy can't be exported as a " + kind.label()));
         }

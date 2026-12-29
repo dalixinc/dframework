@@ -85,6 +85,15 @@ class TrackerWebTest {
     }
 
     @Test
+    void theHelpNeedsNoLogin() throws Exception {
+        assertThat(browser.json("GET", "info", null).get("loggedIn")).isEqualTo(false);
+        Map<?, ?> help = browser.json("GET", "help", null);
+        assertThat(help.get("title")).isEqualTo("Tracker Three Help");
+        assertThat(help.get("topics").toString()).contains("Logging in the first time");
+        assertThat(help.get("guide").toString()).contains("38. Tracker Three");
+    }
+
+    @Test
     void screensAndTheBarNeedALogin() throws Exception {
         assertThat(browser.post("page/my-calls/open", Map.of()).statusCode()).isEqualTo(401);
         assertThat(browser.get("tracker-api/bar").statusCode()).isEqualTo(401);

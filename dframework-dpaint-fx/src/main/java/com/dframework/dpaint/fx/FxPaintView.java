@@ -21,6 +21,7 @@ import com.dframework.dpaint.Words;
 import com.dframework.dpaint.Zoom;
 import com.dframework.fx.FxIcons;
 import com.dframework.fx.menu.DContextMenu;
+import com.dframework.kb.fx.FxHelpWindow;
 import java.io.File;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -183,7 +184,7 @@ final class FxPaintView extends BorderPane {
 
         List<Act> all = new ArrayList<>(List.of(new Act("New Picture", this::startNew), new Act("Open a Picture", this::open),
                 new Act("Save the Picture", this::save), new Act("Save the Picture As", this::saveAs),
-                new Act(Help.TITLE, this::help),
+                new Act(Help.DECK.title(), this::help),
                 new Act("Undo", this::undo), new Act("Redo", this::redo), new Act("Scale the Picture", this::scale),
                 new Act("Filters", this::filters), new Act("Drop Shadow", this::shadow),
                 new Act("Gradient", this::gradient),
@@ -404,7 +405,7 @@ final class FxPaintView extends BorderPane {
     }
 
     private void help() {
-        FxHelpWindow.open(getScene().getWindow());
+        FxHelpWindow.open(getScene().getWindow(), Help.DECK);
     }
 
     private Node bottom() {

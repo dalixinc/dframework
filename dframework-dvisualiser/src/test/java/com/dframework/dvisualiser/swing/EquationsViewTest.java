@@ -5,12 +5,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.dframework.core.audit.AuditLog;
 import com.dframework.dvisualiser.Curve;
 import com.dframework.dvisualiser.DVisualiserInfo;
+import com.dframework.dvisualiser.Help;
 import com.dframework.dvisualiser.Palette;
 import com.dframework.dvisualiser.Range;
 import com.dframework.dvisualiser.Sheet;
 import com.dframework.dvisualiser.SheetDesk;
 import com.dframework.dvisualiser.Waves;
+import com.dframework.kb.swing.HelpWindow;
 import com.dframework.swing.applet.DApplet;
+import com.dframework.swing.nav.DOutlookBar;
 import com.dframework.swing.plugin.DPluginHost;
 import com.dframework.swing.plugin.DPluginPane;
 import com.dframework.swing.theme.DTheme;
@@ -23,6 +26,7 @@ import java.util.UUID;
 import java.util.prefs.Preferences;
 import javax.swing.JMenu;
 import javax.swing.JTextArea;
+import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -277,6 +281,35 @@ class EquationsViewTest {
                 file.getItem(0).doClick(0);
                 assertThat(applet.bar().getSelectedItem().orElseThrow().getText()).isEqualTo(DVisualiserInfo.EQUATIONS_NAME);
                 assertThat(applet.goTo(EquationsView.class).orElseThrow().rows.get(0).text.getText()).isEmpty();
+                applet.dispose();
+            } catch (Exception e) {
+                throw new AssertionError(e);
+            }
+        });
+    }
+
+    @Test
+    void theHelpIsOnTheMenuAndTheBarAndTheScreenStays() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            try {
+                DApplet applet = new DApplet(DVisualiserInfo.deck(null), DPluginHost::discover, AuditLog.inMemory(), settings);
+                DVisualiserApp.fillFileMenu(applet);
+                DVisualiserApp.fillHelp(applet);
+                JMenu menu = applet.frame().getJMenuBar().getMenu(applet.frame().getJMenuBar().getMenuCount() - 1);
+                assertThat(List.of(menu.getItem(0).getText(), menu.getItem(1).getText())).containsExactly("DVisualiser Help", "About DVisualiser");
+                assertThat(menu.getItem(0).getAccelerator()).isEqualTo(KeyStroke.getKeyStroke("F1"));
+                assertThat(applet.bar().getGroups()).extracting(DOutlookBar.Group::getTitle).containsExactly("DVisualiser", "Admin");
+                List<DOutlookBar.Item> admin = applet.bar().getGroups().get(1).getItems();
+                assertThat(admin).extracting(DOutlookBar.Item::getText).containsExactly("DVisualiser Help", "About DVisualiser");
+                assertThat(admin).allSatisfy(item -> assertThat(item.getIcon()).isNotNull());
+                DOutlookBar.Item before = applet.bar().getSelectedItem().orElseThrow();
+                HelpWindow help = HelpWindow.of(applet.frame(), Help.DECK);
+                help.setFocusableWindowState(false);   // other modules' tests, at the same time, may need the keyboard
+                applet.bar().setSelectedItem(admin.get(0));
+                assertThat(help.isVisible()).isTrue();
+                assertThat(help.getModalityType()).isEqualTo(java.awt.Dialog.ModalityType.MODELESS);
+                assertThat(applet.bar().getSelectedItem()).contains(before);
+                applet.frame().dispose();
                 applet.dispose();
             } catch (Exception e) {
                 throw new AssertionError(e);

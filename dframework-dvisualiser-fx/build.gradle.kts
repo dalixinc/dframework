@@ -9,6 +9,7 @@ description = "DVisualiser for JavaFX: the same graphs and the same screen as th
 dependencies {
     implementation(project(":dframework-fx"))
     api(project(":dframework-dvisualiser-core"))
+    implementation(project(":dframework-kb-fx"))   // shows the help
 }
 
 // DVisualiser runs on the class path, as Tracker Three does. DVisualiserFx starts JavaFX from there.

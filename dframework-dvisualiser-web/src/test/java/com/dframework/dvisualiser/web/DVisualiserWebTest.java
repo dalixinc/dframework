@@ -164,6 +164,7 @@ class DVisualiserWebTest {
         assertThat(top.headers().firstValue("Location")).contains("/dvisualiser/");
         assertThat(send(at("dvisualiser/")).body()).isEqualTo("the page");
         assertThat(send(at("dvisualiser-api/info")).body()).contains("Built by Image 7 Synthetics");
+        assertThat(send(at("dvisualiser-api/help")).body()).contains("DVisualiser Help", "Examples to try", "45. DVisualiser");
         assertThat(send(at("dvisualiser-api/logo.png")).headers().firstValue("Content-Type")).contains("image/png");
         assertThat(DVisualiserWeb.isDVisualiser(web.url())).isTrue();
     }

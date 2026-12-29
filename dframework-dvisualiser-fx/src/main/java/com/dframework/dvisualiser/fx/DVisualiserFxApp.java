@@ -3,9 +3,12 @@ package com.dframework.dvisualiser.fx;
 import com.dframework.core.applet.AppletException;
 import com.dframework.core.icon.DIcons;
 import com.dframework.dvisualiser.DVisualiserInfo;
+import com.dframework.dvisualiser.Help;
 import com.dframework.fx.applet.FxApplet;
 import com.dframework.fx.theme.FxTheme;
 import com.dframework.fx.theme.FxThemeManager;
+import com.dframework.kb.DeckHelp;
+import com.dframework.kb.fx.FxHelpWindow;
 import java.util.function.Consumer;
 import javafx.animation.PauseTransition;
 import javafx.application.Application;
@@ -27,6 +30,8 @@ public final class DVisualiserFxApp extends Application {
 
     /** How long the window is kept in front of every other as it opens. */
     private static final Duration FRONT = Duration.seconds(1);
+    /** The Outlook bar's group for what isn't a screen. */
+    private static final String ADMIN = "Admin";
 
     private FxApplet applet;
 
@@ -56,6 +61,7 @@ public final class DVisualiserFxApp extends Application {
                 .ifPresent(url -> stage.getIcons().setAll(new Image(url.toExternalForm())));
         applet.setAbout(() -> FxBranding.showAbout(stage));
         fillFileMenu(applet);
+        fillHelp(applet);
         // Equations that aren't saved are asked about first, and the window stays if that's cancelled.
         stage.addEventFilter(WindowEvent.WINDOW_CLOSE_REQUEST, e -> equations(applet, view -> {
             if (!view.mayLeave()) {
@@ -72,6 +78,13 @@ public final class DVisualiserFxApp extends Application {
         stage.setOnHidden(e -> Platform.exit());
         stage.show();
         equations(applet, view -> view.onTitle(stage::setTitle));   // there's no view until it's shown
+    }
+
+    /** The help, on the Help menu, with F1, and in the Outlook bar's Admin group with About. The screen stays as it is. */
+    static void fillHelp(FxApplet applet) {
+        FxHelpWindow.addToMenu(applet, Help.DECK);
+        FxHelpWindow.addToBar(applet, ADMIN, Help.DECK);
+        applet.addBarCommand(ADMIN, Help.DECK.about(), DeckHelp.ABOUT_ICON, () -> FxBranding.showAbout(applet.stage()));
     }
 
     /** New, Open, Save and Save As, for the equations. */

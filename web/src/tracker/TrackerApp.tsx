@@ -6,6 +6,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { NO_ICONS, barIconSize, barIconUrl, flatUrl, loadCatalogue, type IconCatalogue } from '../core/icons';
 import { loadPrefs, savePrefs, type Prefs } from '../core/prefs';
+import { HelpPanel } from '../help/HelpPanel';
+import { HELP_HINT, useHelp } from '../help/help';
 import { OutlookBar } from '../shell/OutlookBar';
 import { Switch } from '../shell/Switch';
 import { useToast } from '../shell/Toasts';
@@ -20,6 +22,15 @@ export const SPLASH_MILLIS = 2000;
 const UP = '../';
 
 const PREFS_KEY = 'tracker-three.prefs';
+
+/** The Outlook bar's last group, whatever someone's access level allows. These open a window over the screen. */
+const HELP: BarGroup = {
+  title: 'Help',
+  items: [
+    { id: 'deck-help', title: 'Tracker Three Help', iconId: 'help' },
+    { id: 'deck-about', title: 'About Tracker Three', iconId: 'about' },
+  ],
+};
 
 export interface TrackerAppProps {
   api: TrackerApi;
@@ -51,6 +62,8 @@ export function TrackerApp({ api, splashMillis = SPLASH_MILLIS, fetchText = fetc
   const [prefs, setPrefsState] = useState<Prefs>(() => loadPrefs(undefined, PREFS_KEY, { iconSet: 'spectrum' }));
   const [catalogue, setCatalogue] = useState<IconCatalogue>(NO_ICONS);
   const dark = prefs.theme === 'dark';
+  const help = useHelp();
+  const helpPanel = help.open && <HelpPanel name="Tracker Three" load={api.help} onClose={help.close} />;
 
   useEffect(() => {
     document.documentElement.dataset.theme = prefs.theme;
@@ -109,6 +122,7 @@ export function TrackerApp({ api, splashMillis = SPLASH_MILLIS, fetchText = fetc
       <div className="tracker-login">
         <div className="tracker-login-theme">
           <Switch label="Dark" on={dark} onChange={(on) => setPrefs({ theme: on ? 'dark' : 'light' })} />
+          <button type="button" title={HELP_HINT} onClick={help.show}>Help</button>
         </div>
         <div className="tracker-login-box">
           <img className="tracker-logo" src={api.logoUrl} alt="Image 7 Synthetics" width={260} />
@@ -123,6 +137,7 @@ export function TrackerApp({ api, splashMillis = SPLASH_MILLIS, fetchText = fetc
             }
           }} />
         </div>
+        {helpPanel}
       </div>
     );
   }
@@ -130,11 +145,14 @@ export function TrackerApp({ api, splashMillis = SPLASH_MILLIS, fetchText = fetc
     return <Splash api={api} info={info} />;
   }
   return (
-    <Deck api={api} info={info} bar={bar} prefs={prefs} setPrefs={setPrefs} dark={dark} catalogue={catalogue}
-      onLoggedOut={() => {
-        setBar(null);
-        setInfo({ ...info, loggedIn: false, who: undefined, title: undefined });
-      }} />
+    <>
+      <Deck api={api} info={info} bar={bar} prefs={prefs} setPrefs={setPrefs} dark={dark} catalogue={catalogue}
+        onHelp={help.show} onLoggedOut={() => {
+          setBar(null);
+          setInfo({ ...info, loggedIn: false, who: undefined, title: undefined });
+        }} />
+      {helpPanel}
+    </>
   );
 }
 
@@ -156,10 +174,11 @@ interface DeckProps {
   setPrefs: (change: Partial<Prefs>) => void;
   dark: boolean;
   catalogue: IconCatalogue;
+  onHelp: () => void;
   onLoggedOut: () => void;
 }
 
-function Deck({ api, info, bar, prefs, setPrefs, dark, catalogue, onLoggedOut }: DeckProps) {
+function Deck({ api, info, bar, prefs, setPrefs, dark, catalogue, onHelp, onLoggedOut }: DeckProps) {
   const toast = useToast();
   const groups = useMemo<BarGroup[]>(() => bar.groups.map((g) => ({
     title: g.title, items: g.items.map((i) => ({ id: i.id, title: i.title, iconId: i.iconId })),
@@ -170,7 +189,7 @@ function Deck({ api, info, bar, prefs, setPrefs, dark, catalogue, onLoggedOut }:
     return findItem(groups, id) ? id : home;
   }, [groups, home]);
   const [selected, setSelected] = useState(() => fromHash(window.location.hash));
-  const [openGroup, setOpenGroup] = useState(() => groupOf(groups, selected)?.title ?? groups[0]?.title ?? '');
+  const [openGroup, setOpenGroup] = useState(() => groupOf(groups, selected)?.title ?? groups[0]?.title ?? HELP.title);
   const [opened, setOpened] = useState<string[]>(() => selected ? [selected] : []);
   const [requests, setRequests] = useState<Record<string, Record<string, unknown> | null>>({});
   const [report, setReport] = useState<NonNullable<PageInfo['report']> | null>(null);
@@ -230,18 +249,25 @@ function Deck({ api, info, bar, prefs, setPrefs, dark, catalogue, onLoggedOut }:
         <span className="app-name">{info.title ?? 'Tracker Three'}</span>
         <div className="header-choices">
           <Switch label="Dark" on={dark} onChange={(on) => setPrefs({ theme: on ? 'dark' : 'light' })} />
+          <button type="button" title={HELP_HINT} onClick={onHelp}>Help</button>
           <button type="button" onClick={() => setAbout(true)}>About Tracker Three</button>
           <button type="button" onClick={() => void logOut()}>Log out</button>
         </div>
       </header>
 
       <div className="app-body">
-        {groups.length > 0 && (
-          <OutlookBar groups={groups} openGroup={openGroup} selected={selected} onOpenGroup={setOpenGroup}
-            onSelect={(chosen) => go(chosen.id)}
-            iconUrl={(i) => UP + barIconUrl(catalogue, prefs.iconSet, i.iconId, dark, i.colour)}
-            iconSize={barIconSize(prefs.iconSet)} label="Tracker Three" />
-        )}
+        <OutlookBar groups={[...groups, HELP]} openGroup={openGroup} selected={selected} onOpenGroup={setOpenGroup}
+          onSelect={(chosen) => {
+            if (chosen.id === 'deck-help') {
+              onHelp();
+            } else if (chosen.id === 'deck-about') {
+              setAbout(true);
+            } else {
+              go(chosen.id);
+            }
+          }}
+          iconUrl={(i) => UP + barIconUrl(catalogue, prefs.iconSet, i.iconId, dark, i.colour)}
+          iconSize={barIconSize(prefs.iconSet)} label="Tracker Three" />
         <main className="app-content">
           {groups.length === 0 && <p className="screen muted">Your access level has no screens on this bar.</p>}
           {opened.map((id) => (

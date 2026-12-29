@@ -4,14 +4,19 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import com.dframework.core.audit.AuditLog;
+import com.dframework.fx.applet.FxApplet;
 import com.dframework.fx.nav.DOutlookBar;
 import com.dframework.fx.plugin.FxPlugin;
 import com.dframework.fx.plugin.FxPluginHost;
 import com.dframework.fx.plugin.FxPluginPane;
+import com.dframework.kb.fx.FxHelpWindow;
+import com.dframework.tracker.AccessFlag;
+import com.dframework.tracker.Help;
 import com.dframework.tracker.Pages;
 import com.dframework.tracker.Screen;
 import com.dframework.tracker.Session;
 import com.dframework.tracker.Tracker;
+import com.dframework.tracker.TrackerDeck;
 import com.dframework.tracker.data.Choice;
 import com.dframework.tracker.page.CallPage;
 import com.dframework.tracker.page.LoginPage;
@@ -20,6 +25,7 @@ import com.dframework.tracker.page.Row;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.FutureTask;
@@ -172,6 +178,29 @@ class FxTrackerCartridgeTest {
         });
         assertThat(made.get()).isNotNull();
         assertThat(made.get().report().getPages()).isNotEmpty();
+    }
+
+    @Test
+    void everyoneHasTheHelpWhateverTheirAccessLevel() throws Exception {
+        Session worker = SampleTracker.login(tracker, "tom");
+        assertThat(worker.template()).isEqualTo("Worker");   // the lowest that can log in
+        Session nothingElse = new Session(worker.accessControlId(), worker.employeeId(), "tom", "Tom", "Login only", Set.of(AccessFlag.LOGIN));
+        for (Session session : List.of(worker, nothingElse)) {
+            onFx(() -> {
+                FxApplet applet = new FxApplet(TrackerDeck.forSession(TrackerDeck.read(null), session), FxPluginHost::discover,
+                        AuditLog.inMemory(), settings);
+                TrackerThreeFxApp.fillHelp(applet);
+                applet.stage().show();
+                DOutlookBar.Group help = applet.bar().getGroups().getLast();
+                assertThat(help.getTitle()).isEqualTo("Help");
+                assertThat(help.getItems()).extracting(DOutlookBar.Item::getText).containsExactly("Tracker Three Help", "About Tracker Three");
+                applet.bar().setSelectedItem(help.getItems().get(0));
+                assertThat(FxHelpWindow.of(applet.stage(), Help.DECK).isShowing()).isTrue();
+                applet.stage().hide();
+                applet.dispose();
+                return null;
+            });
+        }
     }
 
     @Test

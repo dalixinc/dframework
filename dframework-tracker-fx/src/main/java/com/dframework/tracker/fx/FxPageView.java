@@ -2,6 +2,8 @@ package com.dframework.tracker.fx;
 
 import com.dframework.fx.table.DTablePane;
 import com.dframework.fx.table.DTableView;
+import com.dframework.kb.fx.FxHelpWindow;
+import com.dframework.tracker.Help;
 import com.dframework.tracker.data.Choice;
 import com.dframework.tracker.page.Action;
 import com.dframework.tracker.page.Column;
@@ -52,6 +54,7 @@ import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.util.StringConverter;
 
@@ -81,7 +84,11 @@ public final class FxPageView extends BorderPane {
         Label title = new Label(page.title());
         title.setStyle("-fx-font-size: 1.45em; -fx-font-weight: bold;");
         intro.setWrapText(true);
-        VBox top = new VBox(3, title, intro);
+        Region space = new Region();
+        HBox.setHgrow(space, Priority.ALWAYS);
+        HBox head = new HBox(6, title, space, FxHelpWindow.button(Help.DECK));
+        head.setAlignment(Pos.CENTER_LEFT);
+        VBox top = new VBox(3, head, intro);
         for (Section section : page.header()) {
             top.getChildren().add(section(section));
         }

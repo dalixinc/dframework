@@ -1,6 +1,8 @@
 // DVisualiser's API, served by the Java server in dframework-dvisualiser-web (GraphApi.java), which reads the equations
 // and works everything out with the desktop's own engine. The addresses are relative to dvisualiser/index.html.
 
+import type { HelpPages } from '../help/help';
+
 /** What's typed for the two ends of an axis. Both empty means the server chooses. */
 export interface Ends { from: string; to: string }
 
@@ -42,6 +44,8 @@ export interface Info { name: string; version: string; about: string }
 export interface GraphApi {
   logoUrl: string;
   info(): Promise<Info>;
+  /** The help, which comes with DVisualiser. */
+  help(): Promise<HelpPages>;
   graph(asked: Asked, signal: AbortSignal): Promise<Answer>;
   waves(asked: AskedWaves, signal: AbortSignal): Promise<WavesAnswer>;
 }
@@ -68,6 +72,7 @@ export function serverApi(base = '../dvisualiser-api/'): GraphApi {
   return {
     logoUrl: `${base}logo.png`,
     info: () => ask('info'),
+    help: () => ask('help'),
     graph: (asked, signal) => post('graph', asked, signal),
     waves: (asked, signal) => post('waves', asked, signal),
   };

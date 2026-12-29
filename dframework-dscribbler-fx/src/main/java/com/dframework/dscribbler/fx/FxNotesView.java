@@ -1,6 +1,7 @@
 package com.dframework.dscribbler.fx;
 
 import com.dframework.dscribbler.Entry;
+import com.dframework.dscribbler.Help;
 import com.dframework.dscribbler.Hit;
 import com.dframework.dscribbler.NotesDesk;
 import com.dframework.dscribbler.Page;
@@ -8,6 +9,7 @@ import com.dframework.dscribbler.Pictures;
 import com.dframework.fx.FxIcons;
 import com.dframework.fx.theme.FxTheme;
 import com.dframework.fx.theme.FxThemeManager;
+import com.dframework.kb.fx.FxHelpWindow;
 import java.io.IOException;
 import java.util.List;
 import java.util.Locale;
@@ -94,7 +96,7 @@ final class FxNotesView extends BorderPane {
         Label searchLabel = new Label("Search");
         searchLabel.setMinWidth(Region.USE_PREF_SIZE);
         withIcon(() -> searchLabel.setGraphic(FxIcons.view(FxIcons.small("search", 16), 16)));
-        HBox top = new HBox(8, searchLabel, search);
+        HBox top = new HBox(8, searchLabel, search, FxHelpWindow.button(Help.DECK));
         top.setAlignment(Pos.CENTER_LEFT);
         top.setPadding(new Insets(0, 0, 8, 0));
         HBox.setHgrow(search, Priority.ALWAYS);

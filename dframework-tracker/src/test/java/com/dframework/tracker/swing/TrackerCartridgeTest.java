@@ -4,13 +4,19 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assumptions.assumeFalse;
 
 import com.dframework.core.audit.AuditLog;
+import com.dframework.kb.swing.HelpWindow;
+import com.dframework.swing.applet.DApplet;
+import com.dframework.swing.nav.DOutlookBar;
 import com.dframework.swing.plugin.DPlugin;
 import com.dframework.swing.plugin.DPluginHost;
 import com.dframework.swing.plugin.DPluginPane;
+import com.dframework.tracker.AccessFlag;
+import com.dframework.tracker.Help;
 import com.dframework.tracker.Pages;
 import com.dframework.tracker.Screen;
 import com.dframework.tracker.Session;
 import com.dframework.tracker.Tracker;
+import com.dframework.tracker.TrackerDeck;
 import com.dframework.tracker.page.CallPage;
 import com.dframework.tracker.page.LoginPage;
 import com.dframework.tracker.page.Outcome;
@@ -20,6 +26,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.atomic.AtomicReference;
@@ -165,6 +172,53 @@ class TrackerCartridgeTest {
         });
         assertThat(made.get()).isNotNull();
         assertThat(made.get().report().getPages()).isNotEmpty();
+    }
+
+    @Test
+    void everyoneHasTheHelpWhateverTheirAccessLevel() throws Exception {
+        Session worker = SampleTracker.login(tracker, "tom");
+        assertThat(worker.template()).isEqualTo("Worker");   // the lowest that can log in
+        Session nothingElse = new Session(worker.accessControlId(), worker.employeeId(), "tom", "Tom", "Login only", Set.of(AccessFlag.LOGIN));
+        for (Session session : List.of(worker, nothingElse)) {
+            onEdt(() -> {
+                DApplet applet = new DApplet(TrackerDeck.forSession(TrackerDeck.read(null), session), DPluginHost::discover,
+                        AuditLog.inMemory(), settings);
+                TrackerThreeApp.fillHelp(applet);
+                DOutlookBar.Group help = applet.bar().getGroups().getLast();
+                assertThat(help.getTitle()).isEqualTo("Help");
+                assertThat(help.getItems()).extracting(DOutlookBar.Item::getText).containsExactly("Tracker Three Help", "About Tracker Three");
+                HelpWindow window = HelpWindow.of(applet.frame(), Help.DECK);
+                window.setFocusableWindowState(false);   // other modules' tests, at the same time, may need the keyboard
+                applet.bar().setSelectedItem(help.getItems().get(0));
+                assertThat(window.isVisible()).isTrue();
+                applet.frame().dispose();
+                applet.dispose();
+                return null;
+            });
+        }
+    }
+
+    @Test
+    void theHelpOpensFromTheLoginWithoutLosingWhatsTyped() throws Exception {
+        onEdt(() -> {
+            JDialog login = TrackerThreeApp.loginWindow();
+            PageView view = new PageView(new LoginPage(tracker, session -> { }), outcome -> { });
+            login.setContentPane(view);
+            HelpWindow.openWithF1(login, Help.DECK);
+            view.start();
+            ((javax.swing.text.JTextComponent) view.field("name")).setText("prudence");
+            HelpWindow help = HelpWindow.of(login, Help.DECK);
+            help.setFocusableWindowState(false);
+            // A window that isn't shown gets no keys. DeckExportTest presses F1 on a login that is.
+            login.getRootPane().getActionForKeyStroke(javax.swing.KeyStroke.getKeyStroke("F1")).actionPerformed(null);
+            assertThat(help.isVisible()).isTrue();
+            assertThat(help.getOwner()).isSameAs(login);
+            assertThat(tracker.session()).isEmpty();
+            help.setVisible(false);
+            assertThat(((javax.swing.text.JTextComponent) view.field("name")).getText()).isEqualTo("prudence");
+            login.dispose();
+            return null;
+        });
     }
 
     @Test

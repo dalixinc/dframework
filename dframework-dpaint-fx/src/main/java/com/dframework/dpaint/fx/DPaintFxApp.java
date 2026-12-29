@@ -14,6 +14,8 @@ import com.dframework.fx.plugin.FxOwnExportDialog;
 import com.dframework.fx.plugin.FxPluginHost;
 import com.dframework.fx.theme.FxTheme;
 import com.dframework.fx.theme.FxThemeManager;
+import com.dframework.kb.DeckHelp;
+import com.dframework.kb.fx.FxHelpWindow;
 import java.nio.file.Path;
 import java.util.function.Consumer;
 import javafx.animation.PauseTransition;
@@ -102,14 +104,14 @@ public final class DPaintFxApp extends Application {
 
     /** The help, with F1, above About DPaint. */
     static void fillHelpMenu(FxApplet applet) {
-        applet.addHelpCommand(Help.TITLE, KeyCombination.valueOf("F1"), () -> FxHelpWindow.open(applet.stage()));
+        FxHelpWindow.addToMenu(applet, Help.DECK);
     }
 
     /** The Outlook bar's Admin group. What it opens leaves the picture on screen. */
     static void fillAdmin(FxApplet applet, OwnExport export) {
-        applet.addBarCommand(DPaintInfo.ADMIN, Help.TITLE, DPaintInfo.HELP_ICON, () -> FxHelpWindow.open(applet.stage()));
+        FxHelpWindow.addToBar(applet, DPaintInfo.ADMIN, Help.DECK);
         applet.addBarCommand(DPaintInfo.ADMIN, export.title(), DPaintInfo.EXPORT_ICON, () -> FxOwnExportDialog.open(applet.stage(), export));
-        applet.addBarCommand(DPaintInfo.ADMIN, DPaintInfo.ABOUT, DPaintInfo.ABOUT_ICON, () -> FxBranding.showAbout(applet.stage()));
+        applet.addBarCommand(DPaintInfo.ADMIN, Help.DECK.about(), DeckHelp.ABOUT_ICON, () -> FxBranding.showAbout(applet.stage()));
     }
 
     /** Exports DPaint with the App Deck it's showing. */

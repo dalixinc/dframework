@@ -2,9 +2,10 @@
 // buttons, going to another screen, a report, About and logging out. The real server's own tests are in
 // dframework-tracker-web.
 
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { ToastProvider } from '../shell/Toasts';
+import { sampleHelp } from '../help/sample';
 import type { BarInfo, Info, PageInfo, TrackerApi, Verb } from './api';
 import { LAST_NAME_KEY } from './api';
 import { TrackerApp } from './TrackerApp';
@@ -67,6 +68,7 @@ function fakeApi() {
   let chosen = 0;
   const api: TrackerApi = {
     info: async () => ({ ...INFO, loggedIn, ...(loggedIn ? { who: 'Alex Morgan (alex)', title: 'Tracker Three - Alex Morgan (alex) - on tracker-three.db' } : {}) }),
+    help: async () => sampleHelp('Tracker Three'),
     bar: async () => BAR,
     logOut: async () => { loggedIn = false; },
     logoUrl: 'logo.png',
@@ -253,5 +255,54 @@ describe('Tracker Three in the browser', () => {
     await waitFor(() => expect(confirm).toHaveBeenCalledWith('Delete it?'));
     expect(asked.some((a) => a.key === 'my-calls' && a.verb === 'action')).toBe(false);
     confirm.mockRestore();
+  });
+});
+
+describe("Tracker Three's help", () => {
+  it('opens on the login, before anyone logs in, and leaves what was typed', async () => {
+    const { api } = fakeApi();
+    await start(api);
+    fireEvent.change(screen.getByLabelText(/^User name/), { target: { value: 'prudence' } });
+    expect(fireEvent.keyDown(window, { key: 'F1' })).toBe(false);   // so the browser's own help stays shut
+    const help = await screen.findByRole('dialog', { name: 'Tracker Three Help' });
+    fireEvent.click(await screen.findByRole('button', { name: 'More in the User Guide' }));
+    expect(screen.getByRole('heading', { name: 'More about starting' })).toBeTruthy();
+    fireEvent.keyDown(help, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Help' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Close' }));
+    expect(screen.getByLabelText<HTMLInputElement>(/^User name/).value).toBe('prudence');
+  });
+
+  it('opens with F1, its button and a bar group of its own', async () => {
+    const { api } = fakeApi();
+    await start(api);
+    await logIn();
+    expect(fireEvent.keyDown(window, { key: 'F1' })).toBe(false);   // so the browser's own help stays shut
+    const help = await screen.findByRole('dialog', { name: 'Tracker Three Help' });
+    fireEvent.click(await screen.findByRole('button', { name: 'More in the User Guide' }));
+    expect(screen.getByRole('heading', { name: 'More about starting' })).toBeTruthy();
+    fireEvent.keyDown(help, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    fireEvent.click(within(screen.getByRole('banner')).getByRole('button', { name: 'Help' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Close' }));
+    fireEvent.click(within(screen.getByRole('navigation', { name: 'Tracker Three' })).getByRole('button', { name: 'Help' }));
+    fireEvent.click(within(screen.getByRole('navigation', { name: 'Tracker Three' })).getByRole('button', { name: 'Help' }));
+    const items = within(screen.getByRole('group', { name: 'Help' }));
+    fireEvent.click(items.getByRole('button', { name: 'Tracker Three Help' }));
+    fireEvent.keyDown(await screen.findByRole('dialog', { name: 'Tracker Three Help' }), { key: 'Escape' });
+    fireEvent.click(items.getByRole('button', { name: 'About Tracker Three' }));
+    expect(screen.getByRole('dialog', { name: 'About Tracker Three' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'My Calls' })).toBeTruthy();
+  });
+
+  it('is on the bar of someone with no screens', async () => {
+    const { api } = fakeApi();
+    api.bar = async () => ({ groups: [] });
+    await start(api);
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'right one' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Log in' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Tracker Three Help' }));
+    expect(await screen.findByRole('dialog', { name: 'Tracker Three Help' })).toBeTruthy();
   });
 });

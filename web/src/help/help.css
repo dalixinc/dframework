@@ -1,0 +1,17 @@
+/* An App Deck's online help, beside its screen, in DFramework Web's colours. */
+.deck-help { position: fixed; top: 48px; right: 8px; bottom: 8px; z-index: 9; display: flex; flex-direction: column; gap: 8px; width: min(460px, calc(100vw - 16px)); padding: 10px; box-sizing: border-box; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; box-shadow: 0 4px 18px var(--shadow); }
+.deck-help-top { display: flex; gap: 4px; }
+.deck-help-top button[aria-pressed='true'] { color: #fff; background: var(--selection); border-color: var(--selection); }
+.deck-help-close { margin-left: auto; }
+.deck-help-go { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.deck-help-go select { flex: 1; min-width: 0; }
+.deck-help-text { flex: 1; min-height: 0; padding-right: 6px; overflow: auto; line-height: 1.45; overflow-wrap: anywhere; }
+.deck-help-text h2 { margin: 0 0 8px; font-size: 1.35em; }
+.deck-help-text h3 { margin: 18px 0 6px; font-size: 1.2em; }
+.deck-help-text h4 { margin: 14px 0 4px; font-size: 1.05em; }
+.deck-help-text p, .deck-help-text ul, .deck-help-text ol { margin: 0 0 8px; }
+.deck-help-text ul, .deck-help-text ol { padding-left: 22px; }
+.deck-help-text pre { padding: 8px; overflow-x: auto; background: var(--bar); }
+.deck-help-text table { width: 100%; margin-bottom: 10px; border-collapse: collapse; }
+.deck-help-text th, .deck-help-text td { padding: 4px 6px; text-align: left; vertical-align: top; border: 1px solid var(--border); overflow-wrap: break-word; }
+.deck-link { display: inline; padding: 0; font: inherit; color: var(--accent); text-align: left; text-decoration: underline; background: none; border: 0; cursor: pointer; }

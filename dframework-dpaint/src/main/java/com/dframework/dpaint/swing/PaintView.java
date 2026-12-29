@@ -19,6 +19,7 @@ import com.dframework.dpaint.Timing;
 import com.dframework.dpaint.Turn;
 import com.dframework.dpaint.Words;
 import com.dframework.dpaint.Zoom;
+import com.dframework.kb.swing.HelpWindow;
 import com.dframework.swing.menu.DContextMenu;
 import com.dframework.swing.util.SwingIcons;
 import java.awt.BorderLayout;
@@ -171,7 +172,7 @@ final class PaintView extends JPanel {
         acts.add(new Act("Open a Picture", this::open));
         acts.add(new Act("Save the Picture", this::save));
         acts.add(new Act("Save the Picture As", this::saveAs));
-        acts.add(new Act(Help.TITLE, this::help));
+        acts.add(new Act(Help.DECK.title(), this::help));
         acts.add(new Act("Undo", this::undo));
         acts.add(new Act("Redo", this::redo));
         acts.add(new Act("Scale the Picture", this::scale));
@@ -405,7 +406,7 @@ final class PaintView extends JPanel {
     }
 
     private void help() {
-        HelpWindow.open(SwingUtilities.getWindowAncestor(this));
+        HelpWindow.open(SwingUtilities.getWindowAncestor(this), Help.DECK);
     }
 
     private JComponent bottom() {

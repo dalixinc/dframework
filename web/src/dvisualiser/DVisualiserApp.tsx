@@ -4,6 +4,8 @@
 import { useEffect, useState } from 'react';
 import { flatUrl } from '../core/icons';
 import { loadPrefs, savePrefs, type Prefs } from '../core/prefs';
+import { HelpPanel } from '../help/HelpPanel';
+import { HELP_HINT, useHelp } from '../help/help';
 import { OutlookBar } from '../shell/OutlookBar';
 import { Switch } from '../shell/Switch';
 import type { BarGroup } from '../shell/bar';
@@ -21,6 +23,13 @@ const BAR: BarGroup[] = [{
     { id: 'equations', title: 'Equations', iconId: 'processes' },
     { id: 'fourier', title: 'Fourier', iconId: 'controls' },
   ],
+}, {
+  // These open a window over the screen, which stays.
+  title: 'Admin',
+  items: [
+    { id: 'help', title: 'DVisualiser Help', iconId: 'help' },
+    { id: 'about', title: 'About DVisualiser', iconId: 'about' },
+  ],
 }];
 
 export function DVisualiserApp({ api }: { api: GraphApi }) {
@@ -31,6 +40,8 @@ export function DVisualiserApp({ api }: { api: GraphApi }) {
   const [fourier, setFourier] = useState(false);
   const [info, setInfo] = useState<Info | null>(null);
   const [about, setAbout] = useState(false);
+  const [group, setGroup] = useState('DVisualiser');
+  const help = useHelp();
 
   useEffect(() => {
     document.documentElement.dataset.theme = prefs.theme;
@@ -51,16 +62,23 @@ export function DVisualiserApp({ api }: { api: GraphApi }) {
             setPrefs(now);
             savePrefs(now, undefined, PREFS_KEY);
           }} />
+          <button type="button" title={HELP_HINT} onClick={help.show}>Help</button>
           <button type="button" onClick={() => setAbout(true)}>About DVisualiser</button>
         </div>
       </header>
 
       <div className="app-body">
-        <OutlookBar groups={BAR} openGroup="DVisualiser" selected={screen} label="DVisualiser" iconSize={32}
-          iconUrl={(item) => UP + flatUrl(item.iconId, dark)} onOpenGroup={() => { /* there's only one */ }}
+        <OutlookBar groups={BAR} openGroup={group} selected={screen} label="DVisualiser" iconSize={32}
+          iconUrl={(item) => UP + flatUrl(item.iconId, dark)} onOpenGroup={setGroup}
           onSelect={({ id }) => {
-            setScreen(id);
-            setFourier((was) => was || id === 'fourier');
+            if (id === 'help') {
+              help.show();
+            } else if (id === 'about') {
+              setAbout(true);
+            } else {
+              setScreen(id);
+              setFourier((was) => was || id === 'fourier');
+            }
           }} />
         <main className="app-content">
           <div className="graph-screen" hidden={screen !== 'equations'}><Equations api={api} dark={dark} /></div>
@@ -71,6 +89,8 @@ export function DVisualiserApp({ api }: { api: GraphApi }) {
           )}
         </main>
       </div>
+
+      {help.open && <HelpPanel name="DVisualiser" load={api.help} onClose={help.close} />}
 
       {about && (
         <div className="graph-veil" onKeyDown={(e) => e.key === 'Escape' && setAbout(false)}>

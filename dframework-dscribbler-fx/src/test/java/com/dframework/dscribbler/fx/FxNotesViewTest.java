@@ -6,10 +6,13 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 import com.dframework.core.applet.AppletException;
 import com.dframework.core.audit.AuditLog;
 import com.dframework.dscribbler.DScribblerInfo;
+import com.dframework.dscribbler.Help;
 import com.dframework.dscribbler.Notes;
 import com.dframework.fx.applet.FxApplet;
+import com.dframework.fx.nav.DOutlookBar;
 import com.dframework.fx.plugin.FxPluginHost;
 import com.dframework.fx.plugin.FxPluginPane;
+import com.dframework.kb.fx.FxHelpWindow;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -256,6 +259,36 @@ class FxNotesViewTest {
             assertThat(shown.sections.getSelectionModel().getSelectedItem().name()).isEqualTo("A section");
             file.get(2).fire();
             assertThat(shown.notebooks.getSelectionModel().getSelectedItem().name()).isEqualTo("A notebook");
+            applet.dispose();
+        });
+    }
+
+    @Test
+    void theHelpIsOnTheMenuAndTheBarAndTheScreenStays() throws Exception {
+        onFx(() -> {
+            FxApplet applet;
+            try {
+                applet = new FxApplet(DScribblerInfo.deck(null), () -> List.of(new FxNotesCartridge(() -> notes)), AuditLog.inMemory(), settings);
+            } catch (AppletException e) {
+                throw new AssertionError(e);
+            }
+            DScribblerFxApp.fillFileMenu(applet);
+            DScribblerFxApp.fillHelp(applet);
+            applet.stage().show();
+            List<MenuItem> menu = ((MenuBar) applet.stage().getScene().getRoot().lookup(".menu-bar")).getMenus().getLast().getItems();
+            assertThat(menu).extracting(MenuItem::getText).containsExactly("DScribbler Help", "About DScribbler");
+            assertThat(menu.get(0).getAccelerator()).isEqualTo(javafx.scene.input.KeyCombination.valueOf("F1"));
+            assertThat(applet.bar().getGroups()).extracting(DOutlookBar.Group::getTitle).containsExactly("DScribbler", "Admin");
+            List<DOutlookBar.Item> admin = applet.bar().getGroups().get(1).getItems();
+            assertThat(admin).extracting(DOutlookBar.Item::getText).containsExactly("DScribbler Help", "About DScribbler");
+            assertThat(admin).allSatisfy(item -> assertThat(item.getIcon()).isNotNull());
+            DOutlookBar.Item before = applet.bar().getSelectedItem();
+            applet.bar().setSelectedItem(admin.get(0));
+            FxHelpWindow help = FxHelpWindow.of(applet.stage(), Help.DECK);
+            assertThat(help.isShowing()).isTrue();
+            assertThat(help.getModality()).isEqualTo(javafx.stage.Modality.NONE);
+            assertThat(applet.bar().getSelectedItem()).isSameAs(before);
+            applet.stage().hide();
             applet.dispose();
         });
     }

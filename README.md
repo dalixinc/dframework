@@ -438,7 +438,7 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   colour and move it, fill it with a colour or a gradient, recolour it, blur or
   pixelate it to hide a name or a face, sharpen or brighten it, give it a shadow, outline words, turn it or flip it, crop it, scale it and undo any of it. Paste a
   screenshot as a new layer, copy a part into another program, or drop a file on the window to open it. An animated GIF plays, and
-  stays animated when it's saved, and you can make your own, frame by frame. <kbd>F1</kbd> opens its help. **Export DPaint…** makes it into one zip that
+  stays animated when it's saved, and you can make your own, frame by frame. **Export DPaint…** makes it into one zip that
   someone else can run, in a browser or on the desktop, with Java included if you like. It's an App Deck that runs on its own, in Swing
   (`./gradlew :dframework-dpaint:run`), in JavaFX
   (`./gradlew :dframework-dpaint-fx:run`) and in a browser: **App Decks ›
@@ -446,6 +446,10 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   **Export…**, beside Open and Open in browser on each of the four's screens in
   Master Studio, makes it into one zip for someone else, in the same three kinds,
   with a how-to inside and none of your own data.
+  All four have online help inside them: <kbd>F1</kbd>, a **Help** button, the
+  Help menu, or **Help** on the Outlook bar. It's a few plain lines on each thing
+  you can do, with links to the same subject in the User Guide, and needs no
+  internet. Tracker Three's opens before you log in, too.
   **The Plugin Manager** (`DPluginManager`, `FxPluginManager`) lists what's
   installed, with versions, turns plugins on and off while the application
   runs, and changes the settings of those that describe them.
@@ -501,7 +505,7 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   and plugins name theirs with `iconId()`. Both Master Studios have it under
   *Theme › Icon Set*.
 - **`DFramework.version()`**: the library's version, stamped by the build
-  from `gradle.properties` (now 4.4.48). Both Master Studios show it at the right of
+  from `gradle.properties` (now 4.4.49). Both Master Studios show it at the right of
   the status bar, and so does DFramework Web's and in *Help › About DFramework*.
 
 ## DFramework Web
