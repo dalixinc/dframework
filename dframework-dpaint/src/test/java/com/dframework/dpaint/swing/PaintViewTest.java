@@ -17,6 +17,7 @@ import com.dframework.dpaint.Tool;
 import com.dframework.dpaint.Turn;
 import com.dframework.dpaint.Words;
 import com.dframework.swing.applet.DApplet;
+import com.dframework.swing.nav.DOutlookBar;
 import com.dframework.swing.plugin.DPlugin;
 import com.dframework.swing.plugin.DPluginHost;
 import com.dframework.swing.plugin.DPluginPane;
@@ -827,6 +828,7 @@ class PaintViewTest {
             try {
                 DApplet applet = new DApplet(DPaintInfo.deck(null), () -> List.of(new Painting()), AuditLog.inMemory(), settings);
                 DPaintApp.fillHelpMenu(applet);
+                DPaintApp.fillAdmin(applet, DPaintApp.export(DPaintInfo.deck(null)));
                 JMenu menu = applet.frame().getJMenuBar().getMenu(2);
                 assertThat(List.of(menu.getItem(0).getText(), menu.getItem(1).getText())).containsExactly("DPaint Help", "About DPaint");
                 assertThat(menu.getItem(0).getAccelerator()).isEqualTo(javax.swing.KeyStroke.getKeyStroke("F1"));
@@ -837,6 +839,15 @@ class PaintViewTest {
                 assertThat(help[0].topics.isShowing()).isTrue();
                 help[0].follow("guide#layers");
                 assertThat(help[0].guide.isShowing()).isTrue();
+
+                assertThat(applet.bar().getGroups()).extracting(DOutlookBar.Group::getTitle).containsExactly("DPaint", "Admin");
+                List<DOutlookBar.Item> admin = applet.bar().getGroups().get(1).getItems();
+                assertThat(admin).extracting(DOutlookBar.Item::getText).containsExactly("DPaint Help", "Export DPaint", "About DPaint");
+                assertThat(admin).allSatisfy(item -> assertThat(item.getIcon()).isNotNull());
+                help[0].setVisible(false);
+                applet.bar().setSelectedItem(admin.get(0));
+                assertThat(help[0].isVisible()).as("the same window as the menu's").isTrue();
+                assertThat(applet.bar().getSelectedItem().orElseThrow().getText()).as("the picture stays").isEqualTo("Paint");
             } catch (Exception e) {
                 throw new AssertionError(e);
             }
@@ -858,7 +869,7 @@ class PaintViewTest {
         SwingUtilities.invokeAndWait(() -> {
             try {
                 DApplet applet = new DApplet(DPaintInfo.deck(null), () -> List.of(new Painting()), AuditLog.inMemory(), settings);
-                DPaintApp.fillFileMenu(applet);
+                DPaintApp.fillFileMenu(applet, DPaintApp.export(DPaintInfo.deck(null)));
                 start(applet.frame().getContentPane());
                 JMenu file = applet.frame().getJMenuBar().getMenu(0);
                 assertThat(List.of(file.getItem(0).getText(), file.getItem(1).getText(), file.getItem(2).getText(),

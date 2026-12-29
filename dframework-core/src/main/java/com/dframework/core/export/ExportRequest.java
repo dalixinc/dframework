@@ -19,12 +19,48 @@ import java.util.Set;
  * @param web       for the web kind, the DFramework Web folder (with its dist folder built)
  * @param zip       where to put the zip
  * @param replace   whether a file already at {@code zip} may be replaced: the screens ask first
+ * @param program   for an App Deck that's a program of its own, what to start, in place of the runner. Then {@code web} is
+ *                  the site with its page ({@link OwnSite}), and {@code admin} is ignored
  */
 public record ExportRequest(AppletDraft draft, List<? extends Plugin> installed, ExportKind kind, Toolkit toolkit,
-        boolean assistant, Set<AdminItem> admin, Optional<Path> web, Path zip, boolean replace) {
+        boolean assistant, Set<AdminItem> admin, Optional<Path> web, Path zip, boolean replace,
+        Optional<OwnProgram> program) {
 
     public ExportRequest {
         installed = List.copyOf(installed);
         admin = Set.copyOf(admin);
+    }
+
+    /** For an App Deck that the runner opens. */
+    public ExportRequest(AppletDraft draft, List<? extends Plugin> installed, ExportKind kind, Toolkit toolkit,
+            boolean assistant, Set<AdminItem> admin, Optional<Path> web, Path zip, boolean replace) {
+        this(draft, installed, kind, toolkit, assistant, admin, web, zip, replace, Optional.empty());
+    }
+
+    /** The name its files have: the program's, or else the App Deck's. */
+    String id(AppDeckExporter.Checked deck) {
+        return program.map(OwnProgram::id).orElse(deck.config().id());
+    }
+
+    /** What it's called. */
+    String name(AppDeckExporter.Checked deck) {
+        return program.map(OwnProgram::name).orElse(deck.config().name());
+    }
+
+    /** The class that starts it on the desktop. */
+    String main() throws ExportException {
+        if (program.isEmpty()) {
+            return toolkit.runner();
+        }
+        String main = program.get().mains().get(toolkit);
+        if (main == null) {
+            throw new ExportException(program.get().name() + " hasn't got a " + toolkit.label() + " version.");
+        }
+        return main;
+    }
+
+    /** Whether it runs on the module path, as JavaFX's runner does. A program of its own runs on the class path. */
+    boolean onModulePath() {
+        return program.isEmpty() && toolkit == Toolkit.JAVAFX;
     }
 }

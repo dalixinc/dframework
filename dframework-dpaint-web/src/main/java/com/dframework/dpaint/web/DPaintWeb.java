@@ -1,5 +1,8 @@
 package com.dframework.dpaint.web;
 
+import com.dframework.core.export.OwnExport;
+import com.dframework.core.export.OwnSite;
+import com.dframework.core.export.WebBuild;
 import com.dframework.dpaint.DPaintInfo;
 import com.sun.net.httpserver.Filter;
 import com.sun.net.httpserver.HttpExchange;
@@ -11,16 +14,13 @@ import java.net.BindException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.URI;
-import java.net.URISyntaxException;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Clock;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -32,7 +32,7 @@ import java.util.concurrent.Executors;
  * starts it in its own process with {@code --open}.
  *
  * <pre>
- * dpaint-web [--port 8500] [--site folder] [--open]
+ * dpaint-web [--port 8500] [--site folder] [--open | --no-open]
  * </pre>
  *
  * <p>If port 8500 is taken by another DPaint, {@code --open} opens that one; if by something else, another free
@@ -64,11 +64,11 @@ public final class DPaintWeb implements AutoCloseable {
             Path site = null;
             for (int i = 0; i < args.length; i++) {
                 String arg = args[i];
-                if (arg.equals("--open")) {
-                    open = true;
+                if (arg.equals("--open") || arg.equals("--no-open")) {
+                    open = arg.equals("--open");   // an export's run.sh says --open, and what it's given comes after
                 } else if (!arg.equals("--port") && !arg.equals("--site")) {
                     throw new IllegalArgumentException("DPaint for the web doesn't know " + arg
-                            + ". It takes --port, --site and --open.");
+                            + ". It takes --port, --site, --open and --no-open.");
                 } else if (i + 1 >= args.length) {
                     throw new IllegalArgumentException(arg + " needs a value after it.");
                 } else if (arg.equals("--site")) {
@@ -123,7 +123,8 @@ public final class DPaintWeb implements AutoCloseable {
     }
 
     static DPaintWeb start(Options options, Clock clock) throws IOException {
-        Optional<Path> site = options.site().map(Path::toAbsolutePath).or(() -> findSite(usualStarts()));
+        WebBuild found = OwnSite.find(DPaintInfo.PROGRAM, OwnSite.usualStarts(DPaintWeb.class));
+        Optional<Path> site = options.site().map(Path::toAbsolutePath).or(() -> found.web());
         InetAddress here = InetAddress.getLoopbackAddress();
         HttpServer server;
         try {
@@ -134,7 +135,8 @@ public final class DPaintWeb implements AutoCloseable {
             }
             server = HttpServer.create(new InetSocketAddress(here, 0), 0);
         }
-        server.createContext(PaintApi.PATH, new PaintApi(clock));
+        server.createContext(PaintApi.PATH, new PaintApi(clock,
+                OwnExport.onServer(DPaintInfo.PROGRAM, options.site().isPresent() ? WebBuild.built(site.get(), Optional.empty()) : found)));
         var files = site.isPresent() ? server.createContext("/", SimpleFileServer.createFileHandler(site.get()))
                 : server.createContext("/", exchange -> {
                     try (exchange) {
@@ -183,43 +185,6 @@ public final class DPaintWeb implements AutoCloseable {
     @Override
     public void close() {
         server.stop(0);
-    }
-
-    /** Where to look for the site from: the folder it started in, and the folder its jar or classes are in. */
-    static List<Path> usualStarts() {
-        List<Path> starts = new ArrayList<>();
-        try {
-            var source = DPaintWeb.class.getProtectionDomain().getCodeSource();
-            if (source != null && "file".equals(source.getLocation().getProtocol())) {
-                starts.add(Path.of(source.getLocation().toURI()).toAbsolutePath());
-            }
-        } catch (URISyntaxException | SecurityException | IllegalArgumentException unusual) {
-            // Then the starting folder alone will have to do.
-        }
-        starts.add(Path.of(System.getProperty("user.dir")).toAbsolutePath());
-        return starts;
-    }
-
-    /**
-     * The built browser version: a {@code site} folder in or beside the jars' folder (the download's), or
-     * {@code web/dist} in or above any of {@code starts} (the repository's), whichever holds {@link #PAGE}.
-     */
-    static Optional<Path> findSite(List<Path> starts) {
-        for (Path start : starts) {
-            Path folder = Files.isDirectory(start) ? start : start.getParent();
-            for (Path near : folder.getParent() == null ? List.of(folder) : List.of(folder, folder.getParent())) {
-                if (Files.isRegularFile(near.resolve("site").resolve(PAGE))) {
-                    return Optional.of(near.resolve("site"));
-                }
-            }
-            for (Path above = folder; above != null; above = above.getParent()) {
-                Path dist = above.resolve("web").resolve("dist");
-                if (Files.isRegularFile(dist.resolve(PAGE))) {
-                    return Optional.of(dist);
-                }
-            }
-        }
-        return Optional.empty();
     }
 
     private static final String NOT_BUILT = "The browser version of DPaint hasn't been built. In the repository's "

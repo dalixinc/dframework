@@ -8,6 +8,7 @@ import { Switch } from '../shell/Switch';
 import type { BarGroup } from '../shell/bar';
 import type { PaintApi, Info } from './api';
 import { Dialog } from './Dialogs';
+import { ExportPanel } from './ExportPanel';
 import { HelpPanel } from './HelpPanel';
 import { Paint } from './Paint';
 
@@ -15,15 +16,28 @@ const PREFS_KEY = 'dpaint';
 /** The icons are at the top of the site, a folder up from this page. */
 const UP = '../';
 /** More screens go here, as they do in the desktop's dpaint.json. */
-const BAR: BarGroup[] = [{ title: 'DPaint', items: [{ id: 'paint', title: 'Paint', iconId: 'theme' }] }];
+const BAR: BarGroup[] = [
+  { title: 'DPaint', items: [{ id: 'paint', title: 'Paint', iconId: 'theme' }] },
+  // These open a window over the picture, which stays.
+  {
+    title: 'Admin',
+    items: [
+      { id: 'help', title: 'DPaint Help', iconId: 'help' },
+      { id: 'export', title: 'Export DPaint', iconId: 'export' },
+      { id: 'about', title: 'About DPaint', iconId: 'about' },
+    ],
+  },
+];
 
 export function DPaintApp({ api }: { api: PaintApi }) {
   const [prefs, setPrefs] = useState<Prefs>(() => loadPrefs(undefined, PREFS_KEY));
   const dark = prefs.theme === 'dark';
   const [info, setInfo] = useState<Info | null>(null);
   const [problem, setProblem] = useState('');
+  const [group, setGroup] = useState('DPaint');
   const [about, setAbout] = useState(false);
   const [help, setHelp] = useState(false);
+  const [exporting, setExporting] = useState(false);
 
   useEffect(() => {
     document.documentElement.dataset.theme = prefs.theme;
@@ -62,15 +76,25 @@ export function DPaintApp({ api }: { api: PaintApi }) {
       </header>
 
       <div className="app-body">
-        <OutlookBar groups={BAR} openGroup="DPaint" selected="paint" label="DPaint" iconSize={32}
-          iconUrl={(item) => UP + flatUrl(item.iconId, dark)} onOpenGroup={() => { /* there's only one */ }}
-          onSelect={() => { /* nor another screen */ }} />
+        <OutlookBar groups={BAR} openGroup={group} selected="paint" label="DPaint" iconSize={32}
+          iconUrl={(item) => UP + flatUrl(item.iconId, dark)} onOpenGroup={setGroup}
+          onSelect={(item) => {
+            if (item.id === 'help') {
+              setHelp(true);
+            } else if (item.id === 'export') {
+              setExporting(true);
+            } else if (item.id === 'about') {
+              setAbout(true);
+            }
+          }} />
         <main className="app-content">
           {info ? <Paint api={api} info={info} dark={dark} /> : <p className="paint-wait" role="status">{problem || 'Starting…'}</p>}
         </main>
       </div>
 
       {help && <HelpPanel load={api.help} onClose={() => setHelp(false)} />}
+
+      {exporting && <ExportPanel api={api} onClose={() => setExporting(false)} />}
 
       {about && (
         <Dialog title="About DPaint" onCancel={() => setAbout(false)}>

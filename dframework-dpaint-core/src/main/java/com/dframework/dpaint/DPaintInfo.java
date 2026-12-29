@@ -4,10 +4,16 @@ import com.dframework.core.DFramework;
 import com.dframework.core.applet.AppletConfig;
 import com.dframework.core.applet.AppletException;
 import com.dframework.core.applet.AppletReader;
+import com.dframework.core.export.AppDeckFile;
+import com.dframework.core.export.OwnProgram;
+import com.dframework.core.export.Toolkit;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 
 /** DPaint's names and its App Deck, shared by the Swing and JavaFX applications. */
 public final class DPaintInfo {
@@ -30,6 +36,23 @@ public final class DPaintInfo {
             "Draw on a picture, crop it and scale it. Part of " + NAME + ".";
     /** The Paint Cartridge's icon. */
     public static final String PAINT_ICON = "theme";
+
+    /** The Outlook bar's group for what's about DPaint itself. */
+    public static final String ADMIN = "Admin";
+    /** The Admin group's and the Help menu's About. */
+    public static final String ABOUT = "About " + NAME;
+    /** The icon for its help. */
+    public static final String HELP_ICON = "help";
+    /** The icon for its export. */
+    public static final String EXPORT_ICON = "export";
+    /** The icon for About. */
+    public static final String ABOUT_ICON = "about";
+
+    /** What an export starts, and where its web version is. */
+    public static final OwnProgram PROGRAM = new OwnProgram("dpaint", NAME, PAINT_ICON,
+            Map.of(Toolkit.SWING, "com.dframework.dpaint.swing.DPaintApp", Toolkit.JAVAFX, "com.dframework.dpaint.fx.DPaintFx"),
+            NAME + "'s window opens, with a blank picture to draw on. Press F1 for help.",
+            Optional.of(new OwnProgram.Server("com.dframework.dpaint.web.DPaintWeb", "dpaint", 8500, "does the painting")));
 
     private DPaintInfo() {
     }
@@ -62,9 +85,8 @@ public final class DPaintInfo {
         }
     }
 
-    /** The file named after {@code --applet}, or {@code null}. */
-    public static Path deckArgument(java.util.List<String> args) {
-        int at = args.indexOf("--applet");
-        return at >= 0 && at + 1 < args.size() ? Path.of(args.get(at + 1)) : null;
+    /** The file named after {@code --applet}, or the one an export has, or {@code null}. */
+    public static Path deckArgument(List<String> args) {
+        return AppDeckFile.given(args).orElse(null);
     }
 }

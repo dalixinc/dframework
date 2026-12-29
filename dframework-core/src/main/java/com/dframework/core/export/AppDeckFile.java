@@ -12,6 +12,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Stream;
 
 /**
@@ -87,6 +88,24 @@ public final class AppDeckFile {
             }
         }
         throw new IOException("No App Deck file was given, and there isn't one in an applets folder beside this program.");
+    }
+
+    /**
+     * The App Deck file an App Deck that's a program of its own ({@link OwnProgram}) was given: after {@code --applet} on
+     * its command line, or in {@value #PROPERTY}, as an export starts it. Any built Cartridges beside it are used.
+     *
+     * @return the file, or empty for the one that comes with the program
+     */
+    public static Optional<Path> given(List<String> args) {
+        int at = args.indexOf("--applet");
+        String property = System.getProperty(PROPERTY, "");
+        String file = at >= 0 && at + 1 < args.size() ? args.get(at + 1) : property;
+        if (file.isBlank()) {
+            return Optional.empty();
+        }
+        Path deck = Path.of(file);
+        useCartridgesBeside(deck);
+        return Optional.of(deck);
     }
 
     /**

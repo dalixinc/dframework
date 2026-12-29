@@ -2942,6 +2942,9 @@ and the tests call the same `AppDeckExporter.export(request, progress)`.
 | `ClassReferences` | The packages a class file uses, read from its constant pool |
 | `Cartridges` | Which jar each Cartridge's screens are in, for one toolkit |
 | `Desktop`, `Native`, `Web` | The three kinds |
+| `OwnProgram`, `OwnExport` | An App Deck that's a program of its own, such as DPaint, and what its export window and web server ask: which kinds can be made, why not, and the export |
+| `OwnWeb`, `OwnSite` | The web kind of one with its own page and server, and where its built page is |
+| `OwnReadme`, `AppIcon` | Its `README.txt`, as numbered steps, and its icon as a .png, .ico or .icns for jpackage |
 | `ExportZip` | Writes the zip: safe entry names, and the executable flag kept |
 | `AppDeckFile` | Where a runner finds its App Deck, its `--check`, and the `cartridges` folder beside it (`prepare`), where built Cartridges' designs go |
 | `NativeTools` | jlink and jpackage in the running Java, and this system's name |
@@ -3003,6 +3006,21 @@ FlatLaf, Kunststoff, `dframework-os` with `dframework-os-core`, and `dframework-
 `dframework-apps-core`. Its JavaFX zip has `dframework-fx`, AtlantaFX,
 JavaFX's three jars for this system, and the `-fx` Cartridges with the
 same two engines.
+
+**App Decks that are programs of their own.** An `ExportRequest` can have an `OwnProgram`: an id, a name, an icon, a
+main class for each toolkit, and, if it has a web version, its server's main class, page and port. The same
+`AppDeckExporter` then starts from the jar with that class (`RuntimeJars.withClass`) in place of the runner, so the
+copy has its own menus, About and questions.
+
+- **On the desktop**, both toolkits' run on the class path, with the export's App Deck in the `dframework.appdeck`
+  property. The program asks `AppDeckFile.given` for it. A native image gets the program's icon.
+- **On the web**, the zip is `<id>-web/`, with `lib/` for the server and what it needs, `site/` for its page, and `run.sh`
+  and `run.bat`, which start the server with `--open`. `OwnSite.copy` takes the page's folder, the icons, and only
+  the files in `assets/` that the page names, or that those name.
+- **`OwnExport`** is what the program holds. `DOwnExportDialog` and `FxOwnExportDialog` show it, and a web server
+  answers with it. A kind whose parts aren't on the class path says so, as in an exported copy with no web server in it.
+- **To add it to another App Deck:** describe it as an `OwnProgram`, ask `AppDeckFile.given` for its file, put its web
+  server on the desktop versions' run time class path, and open the dialog from its menu. Only DPaint does so far.
 
 **The runners.** `DAppletRunner` (Swing, beside `DApplet`) and
 `FxAppletRunner` (JavaFX, beside `FxApplet`) read one App Deck file and open
@@ -4602,6 +4620,8 @@ stroke comes out the same in all three versions.
   build cuts from `docs/USER_GUIDE.md` (`helpGuide`), so there's no second copy to keep up. `MarkdownReader` from
   `dframework-kb-core` reads both. The Knowledge Base's `ArticleView` shows them in Swing and JavaFX, and the page draws
   what `HelpPages` sends it. A tool with no topic, or a link to a heading that isn't in the chapter, fails `HelpTest`.
+- **`DPaintInfo.PROGRAM`** describes DPaint to Export App Deck (6.32), for **Export DPaint**. The desktop versions have
+  `dframework-dpaint-web` on their run time class path only so that it can go in a zip.
 - **Closing.** `DPaintApp` and `DPaintFxApp` find the view in the window and ask it
   `mayLeave()` first.
 - **The App Deck** is `dpaint.json`, with one Cartridge, `com.dframework.dpaint.paint`.
@@ -4626,6 +4646,8 @@ stroke comes out the same in all three versions.
 - **Files** are the browser's: `files.ts` uses its open and save windows where it has them,
   and a file input and a download where it doesn't. `SizeDialog` has `NewSize`'s
   arithmetic, so a change to one belongs in the other.
+- **`export`** says which kinds of zip can be made, and sends the web one. It's put together in a temporary folder,
+  one at a time, and deleted once it's sent. No page's picture is in it.
 - **Safety.** It listens on the loopback address, answers only requests that name
   `localhost`, and every `POST` needs the header `X-DPaint`, which another site's page
   can't send.
@@ -4634,8 +4656,8 @@ stroke comes out the same in all three versions.
 
 ## 7. Testing strategy
 
-**1842 tests**, all run by `./gradlew build`, at home and on GitHub.
-DFramework Web has 329 more of its own, run by `npm test` in `web/` with
+**1859 tests**, all run by `./gradlew build`, at home and on GitHub.
+DFramework Web has 331 more of its own, run by `npm test` in `web/` with
 Vitest and jsdom.
 
 ### Checks on GitHub
@@ -5019,6 +5041,12 @@ headless browser, at a server's top and in a folder, and plain `web/dist`
 was still the usual page. A Swing desktop zip's `run.sh`, started from a
 folder with a space in its name, and Swing and JavaFX app images, each
 started from its own files, all showed Disk Doctor's real window.
+
+DPaint's exports are used, not only started, by its tests. Each kind is exported, unzipped in a temporary folder with a
+space in its name, and started with its own `run.sh`, `run.bat` or launcher. On the desktop, a probe inside it
+(`SwingProbe`, `FxProbe`) opens a picture, changes and saves it, closes the window to see the question, and opens Help,
+About and Export. Its preferences are kept in memory, so the person's aren't touched. The probes are left out with no display,
+and the native kind without a full JDK.
 
 Connectors Demo was opened in both Master Studios on a hidden 1000×640 screen. In
 JavaFX, the results table and the Run button were squeezed out of sight

@@ -86,6 +86,24 @@ class DOutlookBarTest {
     }
 
     @Test
+    void aCommandRunsAndLeavesTheSelectedItemAsItIs() throws Exception {
+        onFx(() -> {
+            DOutlookBar bar = bar();
+            DOutlookBar.Item calls = bar.getGroups().get(0).getItems().get(1);
+            bar.setSelectedItem(calls);
+            DOutlookBar.Item about = bar.getGroups().get(2).addCommand("About", null, () -> ran.add("about"));
+
+            bar.setSelectedItem(about);   // as a click does
+
+            assertThat(ran).containsExactly("calls", "about");
+            assertThat(bar.getSelectedItem()).isSameAs(calls);
+            assertThat(selected(calls.node())).isTrue();
+            assertThat(selected(about.node())).isFalse();
+            assertThat(bar.getSelectedGroup().getTitle()).isEqualTo("Showcase");
+        });
+    }
+
+    @Test
     void selectingAnItemOpensItsGroupRunsItsActionAndMarksIt() throws Exception {
         onFx(() -> {
             DOutlookBar bar = bar();

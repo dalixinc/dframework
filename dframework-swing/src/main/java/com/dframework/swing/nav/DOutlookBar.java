@@ -132,12 +132,17 @@ public class DOutlookBar extends JPanel {
 
     /**
      * Selects {@code item} as if the user had clicked it: its group is opened
-     * and its action runs.
+     * and its action runs. A {@linkplain Group#addCommand command} only runs.
      */
     public void setSelectedItem(Item item) {
         requireOwn(item.group());
         if (!item.visible) {
             throw new IllegalArgumentException(item.text + " is hidden");
+        }
+        if (item.command) {
+            item.button.setSelected(false);
+            item.listener.actionPerformed(new ActionEvent(item, ActionEvent.ACTION_PERFORMED, item.text));
+            return;
         }
         if (selectedGroup != item.group()) {
             setSelectedGroup(item.group());
@@ -322,9 +327,21 @@ public class DOutlookBar extends JPanel {
          * @param listener called when the item is selected; its source is the {@link Item}
          */
         public Item addItem(String text, Icon icon, ActionListener listener) {
-            Item item = new Item(this, text, icon, listener);
-            items.add(item);
+            Item item = new Item(this, text, icon, listener, false);
             itemSelection.add(item.button);
+            return add(item);
+        }
+
+        /**
+         * Adds something to do rather than a screen to show, such as opening a window. Choosing it runs {@code listener},
+         * and the item that was selected stays selected, with its screen.
+         */
+        public Item addCommand(String text, Icon icon, ActionListener listener) {
+            return add(new Item(this, text, icon, listener, true));
+        }
+
+        private Item add(Item item) {
+            items.add(item);
             list.add(item.button);
             list.add(item.gap);
             DOutlookBar.this.revalidate();
@@ -350,15 +367,18 @@ public class DOutlookBar extends JPanel {
         private final Group group;
         private final String text;
         private final ActionListener listener;
+        /** Whether it's something to do, rather than a screen. */
+        private final boolean command;
         private final ItemButton button;
         private Icon paletteIcon;
         private final Component gap = Box.createVerticalStrut(4);
         private boolean visible = true;
 
-        private Item(Group group, String text, Icon icon, ActionListener listener) {
+        private Item(Group group, String text, Icon icon, ActionListener listener, boolean command) {
             this.group = group;
             this.text = Objects.requireNonNull(text, "text");
             this.listener = Objects.requireNonNull(listener, "listener");
+            this.command = command;
             button = new ItemButton(text, icon);
             button.addActionListener(e -> setSelectedItem(this));
         }

@@ -1,7 +1,13 @@
 package com.dframework.core.export;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.FileTime;
+import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 /**
  * Where DFramework Web's build is, for the Condensed Web Zip, as the demos' WebLauncher finds it. The demos pass it
@@ -19,5 +25,58 @@ public record WebBuild(Optional<Path> web, String problem, Optional<String> outO
 
     public static WebBuild notThere(String problem) {
         return new WebBuild(Optional.empty(), problem, Optional.empty());
+    }
+
+    /**
+     * What the build is made from, in {@code web}: the pages and what they share, the version beside it, and the tutorials'
+     * files, which the build reads from the desktop's engines: Special Relativity's and Escape Velocity's
+     * backgrounds, Spring and Spring Boot's tour and background, and Orbits', General Relativity's and How a
+     * Processor Works' backgrounds.
+     */
+    private static final List<String> SOURCES = List.of(
+            "src", "scripts", "index.html", "tracker", "dscribbler", "dvisualiser", "dpaint", "package.json", "package-lock.json", "vite.config.ts", "tsconfig.json",
+            "../gradle.properties",
+            "../dframework-relativity-core/src/main/resources/com/dframework/relativity/background.txt",
+            "../dframework-escape-core/src/main/resources/com/dframework/escape/background.txt",
+            "../dframework-spring-core/src/main/resources/com/dframework/spring/tour.txt",
+            "../dframework-spring-core/src/main/resources/com/dframework/spring/background.txt",
+            "../dframework-orbits-core/src/main/resources/com/dframework/orbits/background.txt",
+            "../dframework-gravity-core/src/main/resources/com/dframework/gravity/background.txt",
+            "../dframework-processor-core/src/main/resources/com/dframework/processor/background.txt");
+
+    /**
+     * A source of the build in {@code web} that changed after {@code web/dist/index.html} was written, or empty.
+     * A {@code git pull} that brings new web code gives the files it changes the time of the pull, so they're
+     * newer than an earlier build. Unreadable files are passed over: this is a hint, not a check.
+     */
+    public static Optional<Path> changedSinceBuilt(Path web) {
+        try {
+            FileTime built = Files.getLastModifiedTime(web.resolve("dist").resolve("index.html"));
+            for (String name : SOURCES) {
+                Path source = web.resolve(name).normalize();
+                if (!Files.exists(source)) {
+                    continue;
+                }
+                try (Stream<Path> files = Files.walk(source)) {
+                    Optional<Path> newer = files.filter(Files::isRegularFile)
+                            .filter(file -> modified(file).compareTo(built) > 0)
+                            .findFirst();
+                    if (newer.isPresent()) {
+                        return newer;
+                    }
+                }
+            }
+        } catch (IOException | UncheckedIOException unreadable) {
+            // Then say nothing about it.
+        }
+        return Optional.empty();
+    }
+
+    private static FileTime modified(Path file) {
+        try {
+            return Files.getLastModifiedTime(file);
+        } catch (IOException e) {
+            return FileTime.fromMillis(0);
+        }
     }
 }

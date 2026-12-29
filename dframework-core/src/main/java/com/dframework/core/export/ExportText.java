@@ -17,6 +17,11 @@ public final class ExportText {
     public static final String ADMIN_TIP = "Settings, About DFramework and the Plugin Manager are always there.";
     public static final String UNSAVED = "It has changes that aren't saved. What's on screen is exported.";
     public static final String EXPORT = "Export…";
+    /** For the window that asks where to save it itself. */
+    public static final String START = "Export";
+    public static final String WHERE = "Where to save it";
+    public static final String BROWSE = "Browse…";
+    public static final String PROGRESS = "Progress";
     public static final String OPEN_FOLDER = "Open folder";
     public static final String NOT_EXPORTED = "It wasn't exported, because of the problems on the Problems tab.";
     public static final String OLD_WEB = "Export it anyway?";

@@ -137,3 +137,9 @@ Move **Sepia**, among the filters, to make it brown, like an old photo. [More in
 ### Outlined text
 
 When you type words with **Text**, set **Outline** to more than 0 for a line round each letter, and choose its colour. [More in the User Guide](guide#text)
+
+## Sharing DPaint
+
+### Exporting DPaint
+
+**Export DPaint**, in the Outlook bar's **Admin** group, makes DPaint into one zip for someone else. Choose the kind and where to save it, then press **Export**. In a browser, only the web zip can be made. None of your pictures or settings go in it, and its README.txt says how to start it. [More in the User Guide](guide#exporting-dpaint)
