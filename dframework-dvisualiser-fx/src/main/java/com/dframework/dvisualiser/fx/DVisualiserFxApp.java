@@ -7,11 +7,13 @@ import com.dframework.core.icon.DIcons;
 import com.dframework.dvisualiser.DVisualiserInfo;
 import com.dframework.dvisualiser.Help;
 import com.dframework.fx.applet.FxApplet;
+import com.dframework.fx.plugin.FxLogin;
 import com.dframework.fx.plugin.FxOwnExportDialog;
 import com.dframework.fx.theme.FxTheme;
 import com.dframework.fx.theme.FxThemeManager;
 import com.dframework.kb.DeckHelp;
 import com.dframework.kb.fx.FxHelpWindow;
+import java.util.List;
 import java.util.function.Consumer;
 import javafx.animation.PauseTransition;
 import javafx.application.Application;
@@ -44,6 +46,23 @@ public final class DVisualiserFxApp extends Application {
     @Override
     public void start(Stage ignored) {
         FxThemeManager.apply(FxTheme.PRIMER_LIGHT);
+        Platform.setImplicitExit(false);   // the login closes before the window opens
+        enter(FxLogin.of(DVisualiserInfo.PROGRAM, icons(), scene -> {
+            FxHelpWindow.openWithF1(scene, Help.DECK);
+            return FxHelpWindow.button(Help.DECK);
+        }));
+    }
+
+    private static List<Image> icons() {
+        return DIcons.spectrum(DVisualiserInfo.EQUATIONS_ICON, 64, false).stream().map(url -> new Image(url.toExternalForm())).toList();
+    }
+
+    /** Opens the window, once whoever it is has logged in, if they have to. */
+    private void enter(FxLogin login) {
+        if (!login.enter()) {
+            Platform.exit();
+            return;
+        }
         AppletConfig config;
         try {
             config = DVisualiserInfo.deck(DVisualiserInfo.deckArgument(getParameters().getRaw()));
@@ -60,11 +79,12 @@ public final class DVisualiserFxApp extends Application {
         }
         Runtime.getRuntime().addShutdownHook(new Thread(applet::dispose, "dvisualiser-shutdown"));
         Stage stage = applet.stage();
-        DIcons.spectrum(DVisualiserInfo.EQUATIONS_ICON, 64, false)
-                .ifPresent(url -> stage.getIcons().setAll(new Image(url.toExternalForm())));
+        stage.getIcons().setAll(icons());
         applet.setAbout(() -> FxBranding.showAbout(stage));
         fillFileMenu(applet);
         fillAdmin(applet, export(config));
+        login.addTo(applet, DVisualiserInfo.ADMIN, () -> applet.goTo(FxEquationsView.class).map(FxEquationsView::mayLeave).orElse(true),
+                () -> enter(login));
         // Equations that aren't saved are asked about first, and the window stays if that's cancelled.
         stage.addEventFilter(WindowEvent.WINDOW_CLOSE_REQUEST, e -> equations(applet, view -> {
             if (!view.mayLeave()) {

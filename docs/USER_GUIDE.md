@@ -4361,6 +4361,10 @@ Type a user name and press **Enter**: Tracker Three asks you to choose a
 password, at least 8 characters, typed twice. It keeps only a hash of it. To
 change it later, type the old one and the new one twice.
 
+Tracker Three always asks for a login, as what each person may do depends on it. A login doesn't encrypt the files on
+the computer: someone who can read the database's file can read what's in it. A first password can be chosen only on the computer that runs
+Tracker Three. If [other computers can connect](#tracker-three-in-a-browser), an administrator gives each person theirs.
+
 The window's title says who's logged in and which database it's on. The
 Outlook bar has Tracker Two's three groups, **Logging**, **Reports** and **Admin**,
 with only what your access level allows, and a **Help** group for everyone.
@@ -4462,7 +4466,8 @@ users and their passwords are the same, as the data is. Only this computer
 can connect, unless it's started with `--network`.
 
 To put it on a server, use its own download, `tracker-three-web-VERSION.zip`:
-unzip it and run `bin/tracker-three-web --network`. Read
+unzip it and run `bin/tracker-three-web --network`. If nobody who can add users has a password yet, it needs one in
+`DFRAMEWORK_OWNER_PASSWORD` first, and won't start without it. Read
 [docs/tracker-three/WEB.md](tracker-three/WEB.md) first: it says how, and
 what to do before anyone else can reach it.
 
@@ -5045,11 +5050,43 @@ It works as the desktop does, pictures included, with these differences:
   from a web page usually gives a still PNG, even of an animated GIF. Copy the
   GIF's file in the file manager to keep it moving.
 
-**It's for this computer only.** There's no login, so nothing else on the
-network can connect, and there's no option to let it.
+**It's for this computer only**, unless you start its server for other computers. Then there's always
+[a login](#a-login-for-dscribbler).
 
 **Help › About DScribbler** says it's built by Image 7 Synthetics, with their
 logo.
+
+### A login for DScribbler
+
+DScribbler opens without a login. If you share a computer, you can have it ask for one: choose **Login** in the
+Outlook bar's **Admin** group, or **File › Login…** in Swing and JavaFX. Type a user name and a password, at least
+8 characters, twice, and press **Turn on**. That makes you **the owner**.
+
+- **Swing, JavaFX and the browser all follow it**, with the same user names and passwords.
+- **Nothing is lost** when it's turned on or off. Your notes stay where they are.
+- **Only the owner can turn it off**, with **Turn off** in the same window.
+- **To log out or change your password**, choose **Login** again.
+- **After five wrong passwords it makes you wait**, for longer each time.
+- **Only the owner can log in**, as the notes belong to one person.
+- **If you've forgotten the owner's password**, close DScribbler and delete `.dframework/dscribbler/login.json` in your
+  home folder. It opens without a login again, and what you've made stays.
+
+**A login doesn't encrypt the files on this computer.** It stops someone opening DScribbler as you. Someone who can
+read your files can still read them without DScribbler. Passwords are kept only as hashes.
+
+**When other computers can connect, there's always a login**, whatever you chose above, and it can't be turned off.
+The browser version answers only this computer unless its server is started with `--network`. The first time, give
+it the owner's password in the settings, as nobody can choose one from another computer: it won't start without one.
+
+```bash
+export DFRAMEWORK_OWNER_NAME=dana
+read -rs DFRAMEWORK_OWNER_PASSWORD && export DFRAMEWORK_OWNER_PASSWORD   # type it, then press Enter
+./run.sh --network      # in an exported web zip
+```
+
+`DFRAMEWORK_OWNER_PASSWORD_FILE` names a file with the password in it, instead. What's typed crosses the network as it
+is, so put a web server that does HTTPS in front, on the same computer, and start DScribbler with `--proxy` in place of
+`--network`: then only that web server can reach it.
 
 ### Exporting DScribbler
 
@@ -5058,7 +5095,7 @@ Master Studio, Gradle or this repository. In Swing and JavaFX it's **File › Ex
 It has the same window, and the same three kinds of zip, as [DPaint's](#exporting-dpaint): a web zip, a
 desktop zip with Java included, and a smaller desktop zip that needs Java 21.
 
-None of your notes or pictures go in: the copy starts with one blank page. In a browser it downloads the web zip, and
+None of your notes or pictures go in, nor your login: the copy starts with one blank page. In a browser it downloads the web zip, and
 the desktop kinds are made by the desktop versions.
 
 ### What it doesn't do yet
@@ -5204,7 +5241,7 @@ the repository instead, build the page first:
 ```
 
 - **This computer only.** Its small server, at <http://localhost:8400/>, works
-  the graphs out, and answers nobody else. If the page says it isn't answering,
+  the graphs out, and answers nobody else unless you [start it for them](#a-login-for-dvisualiser). If the page says it isn't answering,
   open it from Master Studio again.
 - **The range boxes take plain numbers**, such as `-6.28`. Words such as `2pi`
   are for the desktop versions, and for the *Values* boxes in all three.
@@ -5213,6 +5250,39 @@ the repository instead, build the page first:
 **Help › About DVisualiser**, or **About DVisualiser** in a browser, says it's built by Image 7 Synthetics, with their
 logo.
 
+### A login for DVisualiser
+
+DVisualiser opens without a login. If you share a computer, you can have it ask for one: choose **Login** in the
+Outlook bar's **Admin** group, or **File › Login…** in Swing and JavaFX. Type a user name and a password, at least
+8 characters, twice, and press **Turn on**. That makes you **the owner**.
+
+- **Swing, JavaFX and the browser all follow it**, with the same user names and passwords.
+- **Nothing is lost** when it's turned on or off. Your equations stay as they are.
+- **Only the owner can turn it off**, with **Turn off** in the same window.
+- **To log out or change your password**, choose **Login** again.
+- **After five wrong passwords it makes you wait**, for longer each time.
+- **The owner can add people**, turn them off and give them a new password. Someone who's turned off is out at once, and
+  what they made is kept.
+- **If you've forgotten the owner's password**, close DVisualiser and delete `.dframework/dvisualiser/login.json` in your
+  home folder. It opens without a login again, and what you've made stays. Add the other people again.
+
+**A login doesn't encrypt the files on this computer.** It stops someone opening DVisualiser as you. Someone who can
+read your files can still read them without DVisualiser. Passwords are kept only as hashes.
+
+**When other computers can connect, there's always a login**, whatever you chose above, and it can't be turned off.
+The browser version answers only this computer unless its server is started with `--network`. The first time, give
+it the owner's password in the settings, as nobody can choose one from another computer: it won't start without one.
+
+```bash
+export DFRAMEWORK_OWNER_NAME=dana
+read -rs DFRAMEWORK_OWNER_PASSWORD && export DFRAMEWORK_OWNER_PASSWORD   # type it, then press Enter
+./run.sh --network      # in an exported web zip
+```
+
+`DFRAMEWORK_OWNER_PASSWORD_FILE` names a file with the password in it, instead. What's typed crosses the network as it
+is, so put a web server that does HTTPS in front, on the same computer, and start DVisualiser with `--proxy` in place of
+`--network`: then only that web server can reach it.
+
 ### Exporting DVisualiser
 
 **Export DVisualiser**, in the Outlook bar's **Admin** group, makes a copy for someone else: one zip that runs without
@@ -5220,7 +5290,7 @@ Master Studio, Gradle or this repository. In Swing and JavaFX it's **File › Ex
 It has the same window, and the same three kinds of zip, as [DPaint's](#exporting-dpaint): a web zip, a
 desktop zip with Java included, and a smaller desktop zip that needs Java 21.
 
-None of your equations go in. In a browser it downloads the web zip, and the desktop kinds are made by the desktop versions.
+None of your equations go in, nor who can log in. In a browser it downloads the web zip, and the desktop kinds are made by the desktop versions.
 
 ### What it doesn't do yet
 
@@ -5536,8 +5606,8 @@ your browser. To run it from the repository instead, build the page first:
 ```
 
 - **Your picture stays on this computer.** Its small server, at
-  <http://localhost:8500/>, runs on this computer, answers nobody else and keeps the
-  picture in memory while the page is open. Nothing is sent anywhere else.
+  <http://localhost:8500/>, runs on this computer, answers nobody else unless you [start it for them](#a-login-for-dpaint), and
+  keeps the picture in memory while the page is open. Nothing is sent anywhere else.
 - **Open and Save use the browser's own file windows.** Chrome, Edge and Brave can
   save back to the file you opened, and ask you first. Firefox and Safari save to
   your downloads folder.
@@ -5552,6 +5622,43 @@ your browser. To run it from the repository instead, build the page first:
 
 **Help › About DPaint**, or **About DPaint** in a browser or in the Outlook bar's **Admin** group, says it's built by Image 7
 Synthetics, with their logo.
+
+### A login for DPaint
+
+DPaint opens without a login. If you share a computer, you can have it ask for one: choose **Login** in the
+Outlook bar's **Admin** group, or **File › Login…** in Swing and JavaFX. Type a user name and a password, at least
+8 characters, twice, and press **Turn on**. That makes you **the owner**.
+
+- **Swing, JavaFX and the browser all follow it**, with the same user names and passwords.
+- **Nothing is lost** when it's turned on or off. Your pictures and **Open Recent** stay as they are.
+- **Only the owner can turn it off**, with **Turn off** in the same window.
+- **To log out or change your password**, choose **Login** again.
+- **After five wrong passwords it makes you wait**, for longer each time.
+- **The owner can add people**, turn them off and give them a new password. Someone who's turned off is out at once, and
+  what they made is kept.
+- **Each person has their own pictures.** In a browser, nobody can reach a picture someone else has open. On the desktop, each
+  has their own **Open Recent** and, for everyone but the owner, a folder of their own in `.dframework/dpaint/people/`. DPaint
+  won't open or save in anyone else's.
+- **If you've forgotten the owner's password**, close DPaint and delete `.dframework/dpaint/login.json` in your
+  home folder. It opens without a login again, and what you've made stays. Add the other people again: their
+  pictures are still in `.dframework/dpaint/people/`.
+
+**A login doesn't encrypt the files on this computer.** It stops someone opening DPaint as you. Someone who can
+read your files can still read them without DPaint. Passwords are kept only as hashes.
+
+**When other computers can connect, there's always a login**, whatever you chose above, and it can't be turned off.
+The browser version answers only this computer unless its server is started with `--network`. The first time, give
+it the owner's password in the settings, as nobody can choose one from another computer: it won't start without one.
+
+```bash
+export DFRAMEWORK_OWNER_NAME=dana
+read -rs DFRAMEWORK_OWNER_PASSWORD && export DFRAMEWORK_OWNER_PASSWORD   # type it, then press Enter
+./run.sh --network      # in an exported web zip
+```
+
+`DFRAMEWORK_OWNER_PASSWORD_FILE` names a file with the password in it, instead. What's typed crosses the network as it
+is, so put a web server that does HTTPS in front, on the same computer, and start DPaint with `--proxy` in place of
+`--network`: then only that web server can reach it.
 
 ### Exporting DPaint
 
@@ -5573,7 +5680,7 @@ Outlook bar's **Admin** group.
 - **DPaint for Swing exports the Swing version, and DPaint for JavaFX the JavaFX one.** Either JavaFX desktop zip
   runs only on the kind of system it was made on. The Swing Condensed Desktop Zip runs on Windows, Linux and macOS.
 - **In a browser**, Export DPaint downloads the web zip. The desktop kinds are made by the desktop versions.
-- **None of your pictures, recent files, settings or keys go in a zip.**
+- **None of your pictures, recent files, settings, keys, users or passwords go in a zip.** The copy opens without a login.
 - **Master Studio can export DPaint too**, with **Export…** on DPaint's screen in the App Decks group.
 - **`README.txt`, in each zip, is a short how-to** in numbered steps, for someone who has never used Java: how to
   get it, what to run on their system, how to stop it, and what to do if it doesn't start. `CONTENTS.txt` lists what went in.

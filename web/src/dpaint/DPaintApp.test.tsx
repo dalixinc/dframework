@@ -1,5 +1,6 @@
 // DPaint's screen, with a stand-in for its server that says what it was asked.
 
+import { sampleLogin } from '../login/sample';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PaintError, read, type Area, type Info, type PaintApi, type Shown, type State } from './api';
@@ -43,6 +44,7 @@ function server() {
     logoUrl: 'logo.png',
     info: () => Promise.resolve(INFO),
     fonts: () => Promise.resolve(['SansSerif', 'Serif']),
+    ...sampleLogin(),
     help: () => Promise.resolve({
       title: 'DPaint Help', guideTitle: 'User Guide',
       topics: [{ kind: 'heading', level: 3, anchor: 'pencil', text: [{ kind: 'text', text: 'Pencil' }] },

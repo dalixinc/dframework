@@ -3,6 +3,10 @@ package com.dframework.dscribbler.web;
 import com.dframework.core.export.OwnExport;
 import com.dframework.core.export.OwnSite;
 import com.dframework.core.export.WebBuild;
+import com.dframework.core.login.LoginException;
+import com.dframework.core.login.Logins;
+import com.dframework.core.login.OwnerSetting;
+import com.dframework.core.login.WebLogin;
 import com.dframework.dscribbler.DScribblerInfo;
 import com.dframework.dscribbler.Notes;
 import com.sun.net.httpserver.Filter;
@@ -31,12 +35,15 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * DScribbler for the web: a server that opens this user's notes ({@link NotesApi}) and serves the browser version,
- * built from {@code web/dscribbler/index.html}. Only this computer can connect: there's no login, and the notes are
- * its user's own. Master Studio's App Decks group starts it in its own process with {@code --open}.
+ * built from {@code web/dscribbler/index.html}. Master Studio's App Decks group starts it in its own process with {@code --open}.
  *
  * <pre>
- * dscribbler-web [--port 8300] [--site folder] [--open]
+ * dscribbler-web [--port 8300] [--network | --proxy] [--site folder] [--open]
  * </pre>
+ *
+ * <p>Without {@code --network} or {@code --proxy}, only this computer can connect, and there's a login only if someone turned it
+ * on. With either, other computers can, there's always a login, and it doesn't start until there's an owner with a password,
+ * which {@link OwnerSetting} can give. {@code --proxy} is for a web server on this computer that has the HTTPS.
  *
  * <p>If port 8300 is taken by another DScribbler, {@code --open} opens that one; if by something else, another free
  * port is used, unless the port was given.
@@ -65,11 +72,12 @@ public final class DScribblerWeb implements AutoCloseable {
     }
 
     /** What it was started with. */
-    record Options(int port, boolean portGiven, Optional<Path> site, boolean open) {
+    record Options(int port, boolean portGiven, WebLogin.Reach reach, Optional<Path> site, boolean open) {
 
         static Options parse(String... args) {
             int port = PORT;
             boolean portGiven = false;
+            WebLogin.Reach reach = WebLogin.Reach.LOCAL;
             boolean open = false;
             Path site = null;
             for (int i = 0; i < args.length; i++) {
@@ -78,9 +86,11 @@ public final class DScribblerWeb implements AutoCloseable {
                     open = true;
                 } else if (arg.equals("--no-open")) {
                     open = false;   // after an export's run.sh, which has --open
+                } else if (WebLogin.Reach.option(arg).isPresent()) {
+                    reach = WebLogin.Reach.option(arg).get();
                 } else if (!arg.equals("--port") && !arg.equals("--site")) {
                     throw new IllegalArgumentException("DScribbler for the web doesn't know " + arg
-                            + ". It takes --port, --site, --open and --no-open.");
+                            + ". It takes --port, --network, --proxy, --site, --open and --no-open.");
                 } else if (i + 1 >= args.length) {
                     throw new IllegalArgumentException(arg + " needs a value after it.");
                 } else if (arg.equals("--site")) {
@@ -94,7 +104,7 @@ public final class DScribblerWeb implements AutoCloseable {
                     portGiven = true;
                 }
             }
-            return new Options(port, portGiven, Optional.ofNullable(site), open);
+            return new Options(port, portGiven, reach, Optional.ofNullable(site), open);
         }
     }
 
@@ -108,7 +118,7 @@ public final class DScribblerWeb implements AutoCloseable {
             return;
         }
         String url = "http://localhost:" + options.port() + "/";
-        if (isDScribbler(url)) {
+        if (!options.reach().others() && isDScribbler(url)) {
             System.out.println(DScribblerInfo.NAME + " is already running at " + url);
             if (options.open()) {
                 Browser.open(url);
@@ -116,27 +126,31 @@ public final class DScribblerWeb implements AutoCloseable {
             return;
         }
         try {
-            DScribblerWeb web = start(Notes.defaultFolder(), options, Clock.systemUTC());
+            DScribblerWeb web = start(Notes.defaultFolder(), options, Clock.systemUTC(), Logins.of(DScribblerInfo.PROGRAM),
+                    OwnerSetting.read(System.getenv()));
             Runtime.getRuntime().addShutdownHook(new Thread(web::close, "dscribbler-web-shutdown"));
             System.out.println(web.site.map(folder -> "Serving " + folder).orElse(NOT_BUILT));
-            System.out.println("Open " + web.url() + " (this computer only). Ctrl+C stops it.");
+            System.out.println("Open " + web.url() + (options.reach() == WebLogin.Reach.NETWORK
+                    ? " (or this computer's address, port " + web.port() + ")" : " (this computer only)") + ". Ctrl+C stops it.");
             if (options.open()) {
                 Browser.open(web.url());
             }
-        } catch (IOException e) {
+        } catch (IOException | LoginException e) {
             System.err.println(DScribblerInfo.NAME + " for the web can't start: " + e.getMessage());
             System.exit(1);
         }
     }
 
     /** Starts serving, on the options' port, or on any free one if that's taken and wasn't asked for. */
-    static DScribblerWeb start(Path notes, Options options, Clock clock) throws IOException {
+    static DScribblerWeb start(Path notes, Options options, Clock clock, Logins logins, OwnerSetting owner)
+            throws IOException, LoginException {
+        WebLogin login = new WebLogin(logins, options.reach(), owner, NotesApi.COOKIE, clock);
         WebBuild found = OwnSite.find(DScribblerInfo.PROGRAM, OwnSite.usualStarts(DScribblerWeb.class));
         Optional<Path> site = options.site().map(Path::toAbsolutePath).or(found::web);
         OwnExport export = OwnExport.onServer(DScribblerInfo.PROGRAM,
                 options.site().isPresent() ? WebBuild.built(site.orElseThrow(), Optional.empty()) : found);
-        NotesApi api = new NotesApi(notes, clock, export);
-        InetAddress here = InetAddress.getLoopbackAddress();
+        NotesApi api = new NotesApi(notes, clock, login, export);
+        InetAddress here = options.reach().listensHere() ? InetAddress.getLoopbackAddress() : null;   // null is every address
         HttpServer server;
         try {
             server = HttpServer.create(new InetSocketAddress(here, options.port()), 0);

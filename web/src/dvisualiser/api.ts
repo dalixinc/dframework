@@ -3,6 +3,7 @@
 
 import { fetchZip, type ExportApi, type Exports } from '../export/export';
 import type { HelpPages } from '../help/help';
+import { loginApi, loginEnded, type LoginApi } from '../login/login';
 
 /** What's typed for the two ends of an axis. Both empty means the server chooses. */
 export interface Ends { from: string; to: string }
@@ -42,7 +43,7 @@ export interface WavesAnswer extends Drawing {
 
 export interface Info { name: string; version: string; about: string }
 
-export interface GraphApi extends ExportApi {
+export interface GraphApi extends ExportApi, LoginApi {
   logoUrl: string;
   info(): Promise<Info>;
   /** The help, which comes with DVisualiser. */
@@ -63,6 +64,7 @@ export function serverApi(base = '../dvisualiser-api/'): GraphApi {
       throw new Error("DVisualiser's server isn't answering. Is it still running?");
     }
     const answer = await response.json() as T & { error?: string };
+    loginEnded(response.status);
     if (!response.ok) {
       throw new Error(answer.error ?? `The server said ${response.status}.`);
     }
@@ -72,6 +74,7 @@ export function serverApi(base = '../dvisualiser-api/'): GraphApi {
     ask<T>(route, { method: 'POST', headers: { 'X-DVisualiser': '1' }, body: JSON.stringify(asked), signal });
   return {
     logoUrl: `${base}logo.png`,
+    ...loginApi('DVisualiser', base, { 'X-DVisualiser': '1' }),
     info: () => ask('info'),
     help: () => ask('help'),
     exports: () => ask<Exports>('export'),

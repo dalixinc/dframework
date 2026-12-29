@@ -166,6 +166,30 @@ class DeckExportTest {
         Path someoneElse = Files.createDirectories(temp.resolve("someone-else"));
         used(program, Exported.run(Exported.script(second), second, Map.of("JAVA_TOOL_OPTIONS", "-Duser.home=" + someoneElse + " -javaagent:"
                 + agent + "=" + DeckProbe.class.getName() + "," + program.id())), someoneElse);
+        if (program.login().shared()) {
+            login(program, second, agent, someoneElse);
+        }
+    }
+
+    /** They opened with no login. Turned on, it's asked for, until the owner turns it off. An export carries none of it. */
+    private void login(OwnProgram program, Path folder, Path agent, Path theirs) throws Exception {
+        assertThat(theirs.resolve(".dframework").resolve(program.id()).resolve("login.json")).doesNotExist();
+        Path zip = temp.resolve("with-a-login.zip");
+        for (String job : List.of("on", "off", "still off")) {
+            Exported.Run run = Exported.run(Exported.script(folder), folder, Map.of("JAVA_TOOL_OPTIONS", "-Duser.home=" + theirs
+                    + " -Dprobe.login=\"" + job + "\"" + (job.equals("on") ? " -Dprobe.export=" + zip : "") + " -javaagent:" + agent + "="
+                    + DeckProbe.class.getName() + "," + program.id()));
+            assertThat(run.exit()).as(run.output()).isZero();
+            assertThat(Exported.saw(run)).as(run.output()).contains("login " + job);
+        }
+        String kept = Files.readString(theirs.resolve(".dframework").resolve(program.id()).resolve("login.json"));
+        assertThat(kept).contains("Dana").doesNotContain("correct horse");
+        try (Stream<Path> files = Files.walk(Exported.unzipped(zip, temp.resolve("unzipped with a login")))) {
+            for (Path file : files.filter(Files::isRegularFile).toList()) {
+                assertThat(file.getFileName().toString()).doesNotStartWith("login.");
+                assertThat(new String(Files.readAllBytes(file), StandardCharsets.ISO_8859_1)).as(file.toString()).doesNotContain("Dana");
+            }
+        }
     }
 
     @ParameterizedTest

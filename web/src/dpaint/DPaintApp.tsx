@@ -6,6 +6,7 @@ import { loadPrefs, savePrefs, type Prefs } from '../core/prefs';
 import { ExportPanel } from '../export/ExportPanel';
 import { HelpPanel } from '../help/HelpPanel';
 import { useHelp } from '../help/help';
+import { useLogin } from '../login/LoginGate';
 import { OutlookBar } from '../shell/OutlookBar';
 import { Switch } from '../shell/Switch';
 import type { BarGroup } from '../shell/bar';
@@ -26,6 +27,7 @@ const BAR: BarGroup[] = [
       { id: 'help', title: 'DPaint Help', iconId: 'help' },
       { id: 'export', title: 'Export DPaint', iconId: 'export' },
       { id: 'about', title: 'About DPaint', iconId: 'about' },
+      { id: 'login', title: 'Login', iconId: 'lock' },
     ],
   },
 ];
@@ -37,7 +39,8 @@ export function DPaintApp({ api }: { api: PaintApi }) {
   const [problem, setProblem] = useState('');
   const [group, setGroup] = useState('DPaint');
   const [about, setAbout] = useState(false);
-  const help = useHelp();
+  const login = useLogin();
+  const help = useHelp(!login.shut);
   const [exporting, setExporting] = useState(false);
 
   useEffect(() => {
@@ -54,6 +57,7 @@ export function DPaintApp({ api }: { api: PaintApi }) {
         <img src={UP + flatUrl('theme', dark)} width={20} height={20} alt="" />
         <span className="app-name">DPaint</span>
         <div className="header-choices">
+          {login.who && <span className="muted">{login.who}</span>}
           <Switch label="Dark" on={dark} onChange={(on) => {
             const now: Prefs = { ...prefs, theme: on ? 'dark' : 'light' };
             setPrefs(now);
@@ -70,6 +74,8 @@ export function DPaintApp({ api }: { api: PaintApi }) {
           onSelect={(item) => {
             if (item.id === 'help') {
               help.show();
+            } else if (item.id === 'login') {
+              login.show();
             } else if (item.id === 'export') {
               setExporting(true);
             } else if (item.id === 'about') {

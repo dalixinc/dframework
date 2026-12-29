@@ -7,6 +7,7 @@ import { loadPrefs, savePrefs, type Prefs } from '../core/prefs';
 import { ExportPanel } from '../export/ExportPanel';
 import { HelpPanel } from '../help/HelpPanel';
 import { HELP_HINT, useHelp } from '../help/help';
+import { useLogin } from '../login/LoginGate';
 import { OutlookBar } from '../shell/OutlookBar';
 import { Switch } from '../shell/Switch';
 import type { BarGroup } from '../shell/bar';
@@ -31,6 +32,7 @@ const BAR: BarGroup[] = [
       { id: 'help', title: 'DScribbler Help', iconId: 'help' },
       { id: 'export', title: 'Export DScribbler', iconId: 'export' },
       { id: 'about', title: 'About DScribbler', iconId: 'about' },
+      { id: 'login', title: 'Login', iconId: 'lock' },
     ],
   },
 ];
@@ -71,7 +73,8 @@ export function DScribblerApp({ api }: { api: NotesApi }) {
   const [about, setAbout] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [group, setGroup] = useState('DScribbler');
-  const help = useHelp();
+  const login = useLogin();
+  const help = useHelp(!login.shut);
   const editor = useRef<EditorHandle>(null);
   const titleBox = useRef<HTMLInputElement>(null);
   /** What's typed, and whether it isn't saved yet. */
@@ -163,6 +166,14 @@ export function DScribblerApp({ api }: { api: NotesApi }) {
       say(`That didn't work: ${(e as Error).message}`, true);
     }
   }, [save, say]);
+
+  // What's typed is saved before someone logs out, and again once they're back after their login ended.
+  useEffect(() => {
+    login.leaving.current = save;
+    if (!login.shut) {
+      void save();
+    }
+  }, [login.leaving, login.shut, save]);
 
   const start = useCallback(async () => {
     try {
@@ -306,6 +317,7 @@ export function DScribblerApp({ api }: { api: NotesApi }) {
         <img src={UP + flatUrl('notes', dark)} width={20} height={20} alt="" />
         <span className="app-name">DScribbler</span>
         <div className="header-choices">
+          {login.who && <span className="muted">{login.who}</span>}
           <Switch label="Dark" on={dark} onChange={(on) => {
             const now: Prefs = { ...prefs, theme: on ? 'dark' : 'light' };
             setPrefs(now);
@@ -322,6 +334,8 @@ export function DScribblerApp({ api }: { api: NotesApi }) {
           onSelect={({ id }) => {
             if (id === 'help') {
               help.show();
+            } else if (id === 'login') {
+              login.show();
             } else if (id === 'export') {
               setExporting(true);
             } else if (id === 'about') {

@@ -1,0 +1,15 @@
+/* An App Deck's optional login, in DFramework Web's colours. */
+.login-inside { display: contents; }
+.login-inside[hidden] { display: none; }
+.login-page { min-height: 100vh; margin: 0; padding: 24px; box-sizing: border-box; display: grid; place-items: center; align-content: center; gap: 10px; background: var(--bg); color: var(--fg); }
+.login-veil { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: var(--shadow); }
+.login-box { width: min(440px, 94vw); max-height: 92vh; padding: 16px; box-sizing: border-box; overflow: auto; background: var(--bg); color: var(--fg); border: 1px solid var(--border); border-radius: 6px; box-shadow: 0 4px 18px var(--shadow); }
+.login-box h1, .login-box h2 { margin: 8px 0; font-size: 1.1em; }
+.login-box h3 { margin: 0; font-size: 1em; }
+.login-box p { margin: 0; overflow-wrap: anywhere; }
+.login-said { min-height: 1.4em; font-weight: 600; }
+.login-section { display: grid; gap: 8px; margin: 12px 0; }
+.login-section label { display: grid; grid-template-columns: 11em 1fr; gap: 8px; align-items: center; }
+.login-section input, .login-section select { min-width: 0; }
+.login-buttons { display: flex; justify-content: flex-end; gap: 6px; flex-wrap: wrap; }
+@media (max-width: 420px) { .login-section label { grid-template-columns: 1fr; gap: 2px; } }

@@ -35,6 +35,8 @@ final class SwingDialogs implements Dialogs {
 
     SwingDialogs(Supplier<? extends Component> owner) {
         this.owner = owner;
+        Path mine = Document.picturesFolder();
+        this.folder = mine == null ? null : mine.toFile();
     }
 
     @Override

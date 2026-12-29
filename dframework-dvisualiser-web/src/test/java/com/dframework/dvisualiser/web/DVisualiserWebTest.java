@@ -4,6 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.dframework.core.json.Json;
+import com.dframework.core.login.WebLogin.Reach;
+import com.dframework.dvisualiser.DVisualiserInfo;
+import com.dframework.dpaint.exported.WebLoginCheck;
 import java.io.IOException;
 import java.net.Socket;
 import java.net.URI;
@@ -13,6 +16,7 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Clock;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -31,10 +35,11 @@ class DVisualiserWebTest {
     private DVisualiserWeb web;
 
     @BeforeEach
-    void start() throws IOException {
+    void start() throws Exception {
         Files.createDirectories(folder.resolve("site/dvisualiser"));
         Files.writeString(folder.resolve("site").resolve(DVisualiserWeb.PAGE), "the page");
-        web = DVisualiserWeb.start(new DVisualiserWeb.Options(0, true, Optional.of(folder.resolve("site")), false));
+        web = DVisualiserWeb.start(new DVisualiserWeb.Options(0, true, Reach.LOCAL, Optional.of(folder.resolve("site")), false),
+                Clock.systemUTC(), WebLoginCheck.logins(DVisualiserInfo.PROGRAM, folder.resolve("logins")), WebLoginCheck.NO_OWNER);
     }
 
     @AfterEach
@@ -181,8 +186,42 @@ class DVisualiserWebTest {
 
     @Test
     void readsItsOptions() throws Exception {
-        assertThat(DVisualiserWeb.Options.parse()).isEqualTo(new DVisualiserWeb.Options(8400, false, Optional.empty(), false));
+        assertThat(DVisualiserWeb.Options.parse()).isEqualTo(new DVisualiserWeb.Options(8400, false, Reach.LOCAL, Optional.empty(), false));
         assertThat(DVisualiserWeb.Options.parse("--open", "--port", "9000").port()).isEqualTo(9000);
         assertThatThrownBy(() -> DVisualiserWeb.Options.parse("--colour")).hasMessageContaining("--colour");
+    }
+
+    private WebLoginCheck login() {
+        return new WebLoginCheck(DVisualiserInfo.PROGRAM, "dvisualiser-api/", GraphApi.HEADER, "export", folder.resolve("login"),
+                (reach, logins, owner) -> {
+                    DVisualiserWeb started = DVisualiserWeb.start(new DVisualiserWeb.Options(0, true, reach,
+                            Optional.of(folder.resolve("site")), false), Clock.systemUTC(), logins, owner);
+                    return new WebLoginCheck.Running() {
+                        @Override
+                        public String url() {
+                            return started.url();
+                        }
+
+                        @Override
+                        public void close() {
+                            started.close();
+                        }
+                    };
+                });
+    }
+
+    @Test
+    void opensWithNoLoginAtFirst() throws Exception {
+        login().offAtFirst();
+    }
+
+    @Test
+    void theLoginCanBeTurnedOnAndOff() throws Exception {
+        login().turnedOnAndOff();
+    }
+
+    @Test
+    void otherComputersAlwaysNeedALogin() throws Exception {
+        login().alwaysOnForOthers();
     }
 }

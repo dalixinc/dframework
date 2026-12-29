@@ -8,7 +8,7 @@ Each topic has a link to the same subject in the User Guide, which says more. **
 
 ### Logging in the first time
 
-Type your user name and press **Log in**, with no password. Tracker Three asks you to choose one, at least 8 characters. Type it twice, and press **Choose password and log in**. With the sample data, `alex` can do everything. [More in the User Guide](guide#logging-in-to-tracker-three)
+Type your user name and press **Log in**, with no password. Tracker Three asks you to choose one, at least 8 characters. Type it twice, and press **Choose password and log in**. With the sample data, `alex` can do everything. This works only on the computer that runs Tracker Three: from another one, ask an administrator for a first password. [More in the User Guide](guide#logging-in-to-tracker-three)
 
 ### Logging in after that
 

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.dframework.core.applet.StandaloneDeck;
 import com.dframework.core.export.ExportKind;
+import com.dframework.core.login.DeckLogin;
 import com.dframework.core.export.NativeTools;
 import com.dframework.core.export.OwnExport;
 import com.dframework.core.export.OwnProgram;
@@ -78,6 +79,9 @@ class DeckStandardTest {
             if (program.data().isBlank()) {
                 missing.add(name + " doesn't say where it keeps its data");
             }
+            if (program.login().use() == DeckLogin.Use.NONE) {
+                missing.add(name + " can't ask for a login");
+            }
             if (DIcons.spectrum(program.iconId(), 32, false).isEmpty()) {
                 missing.add(name + " has no icon called " + program.iconId());
             }
@@ -114,6 +118,12 @@ class DeckStandardTest {
         assertThat(missing(OwnPrograms.all())).isEmpty();
     }
 
+    /** Off, on someone's own computer, unless its brief says it needs one. Name it here if it does. */
+    @Test
+    void onlyTrackerThreeAsksForALoginAtFirst() {
+        assertThat(OwnPrograms.all()).filteredOn(program -> program.login().asksAtFirst()).containsExactly(OwnPrograms.TRACKER_THREE);
+    }
+
     @Test
     void everyAppDeckWithModulesIsInTheList() {
         assertThat(OwnPrograms.all()).extracting(OwnProgram::id).as("OwnPrograms.all(), and the modules the build found")
@@ -126,11 +136,11 @@ class DeckStandardTest {
         OwnProgram bare = new OwnProgram("bare", "Bare", "not-an-icon", Map.of(Toolkit.SWING, "com.example.Bare"), "It opens.", Optional.empty());
         OwnProgram copy = new OwnProgram("copy", "Copy", "tracker", "A copy.", Map.of(Toolkit.SWING, "com.example.Copy", Toolkit.JAVAFX,
                 "com.example.CopyFx"), "It opens.", Optional.of(new OwnProgram.Server("com.example.CopyWeb", "copy", 8200, "copies")), "Nowhere.",
-                List.of());
+                DeckLogin.NONE, List.of());
         List<OwnProgram> programs = new ArrayList<>(OwnPrograms.all());
         programs.addAll(List.of(bare, copy));
         Set<String> missing = Set.copyOf(missing(programs));
-        assertThat(missing).contains("Bare has no JavaFX version", "Bare has no web version", "Bare doesn't say where it keeps its data",
+        assertThat(missing).contains("Bare has no JavaFX version", "Bare has no web version", "Bare doesn't say where it keeps its data", "Bare can't ask for a login",
                 "Bare has no icon called not-an-icon", "Copy has no port of its own: 8200 is Tracker Three's", "Copy has no page in web/copy", "Bare has no help text", "Copy has no help text");
         // Another App Deck's jars don't pass for its own.
         assertThat(help(copy, OwnPrograms.TRACKER_THREE.deck(Toolkit.SWING), "com.dframework.kb.swing.HelpWindow")).containsExactly("Copy has no help text");

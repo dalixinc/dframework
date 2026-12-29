@@ -5,11 +5,16 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { DPaintApp } from './DPaintApp';
 import { serverApi } from './api';
+import { LoginGate } from '../login/LoginGate';
 import '../styles.css';
 import './dpaint.css';
 
+const api = serverApi();
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <DPaintApp api={serverApi()} />
+    <LoginGate name="DPaint" api={api} prefsKey="dpaint">
+      <DPaintApp api={api} />
+    </LoginGate>
   </StrictMode>,
 );

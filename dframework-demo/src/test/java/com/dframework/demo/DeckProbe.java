@@ -148,7 +148,113 @@ final class DeckProbe implements Runnable {
                 .filter(item -> item.getText().equals(text)).findFirst().orElseThrow()));
     }
 
+    private static final String PASSWORD = "correct horse";
+
+    /**
+     * Uses the optional login, as probe.login says. "on": turns it on, adds Sam where there can be others, and exports a zip.
+     * "off", in a program that was closed since: gets a password wrong, logs in as Sam, who can't turn it off, then as the
+     * owner, who does. "still off", closed again: opens with no login, and what was done before is there.
+     */
+    private static void login(String id, String job) throws Exception {
+        String program = OwnPrograms.all().stream().filter(each -> each.id().equals(id)).findFirst().orElseThrow().name();
+        boolean others = !id.equals("dscribbler");
+        if (job.equals("off")) {
+            Window login = login(program);
+            helpOpens("login help F1, button", id, login, List.of(() -> key(all(login).filter(JPanel.class::isInstance).findFirst().orElseThrow(), KeyEvent.VK_F1),
+                    () -> helpButton(login)));
+            type(login, "name", "Dana");
+            type(login, "password", "a wrong password");
+            press(login, "in");
+            says(login, "don't match");
+            if (others) {
+                type(login, "name", "Sam");
+                type(login, "password", PASSWORD);
+                press(login, "in");
+                JFrame sams = opened(program);
+                Window box = loginWindow(sams);
+                says(box, "Only the owner can turn it off.");
+                if (has(box, "off") || has(box, "add")) {
+                    throw new AssertionError("Sam has the owner's buttons");
+                }
+                press(box, "out");
+            } else {
+                type(login, "name", "Dana");
+                type(login, "password", PASSWORD);
+                press(login, "in");
+                press(loginWindow(opened(program)), "out");
+            }
+            Window again = other(program, login);
+            type(again, "name", "Dana");
+            type(again, "password", PASSWORD);
+            press(again, "in");
+        }
+        JFrame main = opened(program);
+        if (id.equals("dscribbler")) {
+            soon(() -> all(main).filter(JTextPane.class::isInstance).filter(each -> ((JTextPane) each).getText()
+                    .contains("Written in the exported copy")).findFirst(), "what was written before");
+        }
+        if (!job.equals("still off")) {
+            Window box = loginWindow(main);
+            if (job.equals("on")) {
+                type(box, "name", "Dana");
+                type(box, "new", PASSWORD);
+                type(box, "again", PASSWORD);
+                press(box, "on");
+                says(box, "asks for a login from now on");
+                if (others) {
+                    type(box, "added", "Sam");
+                    type(box, "first", PASSWORD);
+                    type(box, "firstAgain", PASSWORD);
+                    press(box, "add");
+                    says(box, "Sam can log in.");
+                }
+            } else {
+                press(box, "off");
+                says(box, "opens without a login from now on");
+            }
+            dispose(box);
+        }
+        exports(id, main, (DOutlookBar) soon(() -> all(main).filter(DOutlookBar.class::isInstance).findFirst(), "bar"));
+        saw("login " + job);
+    }
+
+    /** The program's own window, and no login. */
+    private static JFrame opened(String program) throws Exception {
+        return (JFrame) showing(window -> window instanceof JFrame frame && frame.getTitle().contains(program), program);
+    }
+
+    private static Window login(String program) throws Exception {
+        return dialog("Log in to " + program);
+    }
+
+    /** The login after logging out, which is another window. */
+    private static Window other(String program, Window before) throws Exception {
+        return showing(window -> window != before && window instanceof JDialog dialog && ("Log in to " + program).equals(dialog.getTitle()),
+                "login after logging out");
+    }
+
+    private static Window loginWindow(JFrame frame) throws Exception {
+        JMenuItem item = items(frame.getJMenuBar()).filter(each -> "Login…".equals(each.getText())).findFirst().orElseThrow();
+        later(() -> item.doClick(0));
+        dispose(dialog("Login"));
+        choose((DOutlookBar) soon(() -> all(frame).filter(DOutlookBar.class::isInstance).findFirst(), "bar"), "Login");
+        return dialog("Login");
+    }
+
+    private static void says(Window window, String words) throws Exception {
+        soon(() -> all(window).filter(JTextComponent.class::isInstance).filter(each -> ((JTextComponent) each).getText().contains(words))
+                .findFirst(), words);
+    }
+
+    private static boolean has(Window window, String name) throws Exception {
+        return onSwing(() -> all(window).anyMatch(each -> name.equals(each.getName())));
+    }
+
     private static void look(String id) throws Exception {
+        if (System.getProperty("probe.login") != null) {
+            login(id, System.getProperty("probe.login"));
+            return;
+        }
         if (id.equals("tracker-three")) {
             Window login = dialog("Log in to Tracker Three");
             saw("login, icons " + !login.getIconImages().isEmpty());

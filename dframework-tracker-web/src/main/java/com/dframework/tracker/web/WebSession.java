@@ -6,7 +6,6 @@ import com.dframework.tracker.Session;
 import com.dframework.tracker.Tracker;
 import com.dframework.tracker.page.LoginPage;
 import com.dframework.tracker.page.Page;
-import java.time.Instant;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -41,7 +40,6 @@ final class WebSession {
     private LoginPage login;
     private Session session;
     private int nextReport = 1;
-    private Instant used = Instant.now();
 
     WebSession(Tracker tracker) {
         this.tracker = tracker;
@@ -49,14 +47,6 @@ final class WebSession {
 
     Optional<Session> session() {
         return Optional.ofNullable(session);
-    }
-
-    Instant used() {
-        return used;
-    }
-
-    void touch() {
-        used = Instant.now();
     }
 
     /**

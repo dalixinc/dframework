@@ -1,6 +1,7 @@
 package com.dframework.core.export;
 
 import com.dframework.core.applet.StandaloneDeck;
+import com.dframework.core.login.DeckLogin;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -22,10 +23,11 @@ import java.util.Optional;
  * @param opens  what someone sees when the desktop one starts, as a sentence for README.txt
  * @param web    its web version, if it has one
  * @param data   where it keeps what someone does in it, and how to keep a copy, for README.txt
+ * @param login  whether it asks for a login. An export carries this choice, and never anyone's users or passwords
  * @param topics what else README.txt should tell someone, such as how to log in
  */
 public record OwnProgram(String id, String name, String iconId, String intro, Map<Toolkit, String> mains, String opens,
-        Optional<Server> web, String data, List<Topic> topics) {
+        Optional<Server> web, String data, DeckLogin login, List<Topic> topics) {
 
     public OwnProgram {
         if (!id.matches("[a-z0-9][a-z0-9-]*")) {
@@ -38,12 +40,13 @@ public record OwnProgram(String id, String name, String iconId, String intro, Ma
         Objects.requireNonNull(opens, "opens");
         Objects.requireNonNull(web, "web");
         Objects.requireNonNull(data, "data");
+        Objects.requireNonNull(login, "login");
         topics = List.copyOf(topics);
     }
 
     /** One that Master Studio has no screen for, and that keeps nothing. */
     public OwnProgram(String id, String name, String iconId, Map<Toolkit, String> mains, String opens, Optional<Server> web) {
-        this(id, name, iconId, opens, mains, opens, web, "", List.of());
+        this(id, name, iconId, opens, mains, opens, web, "", DeckLogin.NONE, List.of());
     }
 
     /**

@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import { flatUrl } from '../core/icons';
 import { PaintError, type Brush, type Gradient, type Info, type PaintApi, type Shadow, type Shown, type State, type Timing, type Words } from './api';
+import { useLogin } from '../login/LoginGate';
 import { hasWords, NO_PICTURE, readPictures, writePicture } from './clipboard';
 import { best, canChoose, chooseToOpen, chooseWhereToSave, kindOf, named, write, type Handle } from './files';
 import { download } from '../export/export';
@@ -37,6 +38,7 @@ export function Paint({ api, info, dark }: { api: PaintApi; info: Info; dark: bo
   const queue = useRef<Promise<unknown>>(Promise.resolve());
   const drawing = useRef(false);
   /** Where words will go once the button is let go. */
+  const login = useLogin();
   const wordsAt = useRef<{ x: number; y: number } | null>(null);
   const lastWords = useRef<Words>({ words: '', font: 'SansSerif', size: 36, bold: false, italic: false, outline: 0, outlineColour: 0xc62828 });
   const lastShadow = useRef<Shadow>({ colour: 0, ...Object.fromEntries(info.shadow.map((each) => [each.id, each.first])) });
@@ -215,6 +217,11 @@ export function Paint({ api, info, dark }: { api: PaintApi; info: Info; dark: bo
     const answer = await ask('Not Saved', `Save the changes to ${title}?`, 'Save', "Don't Save", 'Cancel');
     return answer === 'Save' ? save(false) : answer === "Don't Save";
   };
+
+  useEffect(() => {
+    login.leaving.current = mayLeave;
+    return () => { login.leaving.current = null; };
+  });
 
   const open = async () => {
     if (!await mayLeave()) {

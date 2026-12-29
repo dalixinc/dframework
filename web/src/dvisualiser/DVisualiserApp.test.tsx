@@ -3,6 +3,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { sampleExport } from '../export/sample';
+import { sampleLogin } from '../login/sample';
 import { sampleHelp } from '../help/sample';
 import type { Answer, Asked, AskedWaves, Axis, GraphApi, WavesAnswer } from './api';
 import { DVisualiserApp } from './DVisualiserApp';
@@ -43,6 +44,7 @@ async function open(fail = false) {
     logoUrl: 'logo.png',
     info: () => Promise.resolve({ name: 'DVisualiser', version: '1', about: 'DVisualiser 1\n\nBuilt by Image 7 Synthetics.' }),
     ...sampleExport('DVisualiser', 'dvisualiser'),
+    ...sampleLogin(),
     help: async () => sampleHelp('DVisualiser'),
     graph: vi.fn((what: Asked) => {
       asked.push(what);

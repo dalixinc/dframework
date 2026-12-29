@@ -173,6 +173,9 @@ public final class Exported {
                     DeckHelp help = new DeckHelp(name, file -> open(jar, folder + file));
                     if (help.topics().title().equals(help.title())) {
                         found = true;
+                        if (!help.topics().toString().toLowerCase(java.util.Locale.ROOT).contains("login")) {
+                            problems.add(name + "'s help says nothing about its login");
+                        }
                         if (jar.getEntry(folder + "guide.md") == null) {
                             problems.add(name + " has no chapter of the User Guide");
                         } else {

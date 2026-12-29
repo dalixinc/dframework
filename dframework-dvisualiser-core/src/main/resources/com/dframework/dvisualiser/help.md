@@ -80,6 +80,14 @@ It has the same screens and graphs, on this computer only. Type plain numbers in
 
 In Swing and JavaFX, choose one from the **Theme** menu. In a browser, use the **Dark** switch at the top. [More in the User Guide](guide#dvisualiser-in-a-browser)
 
+### Asking for a login
+
+It opens without one. To have it ask, choose **Login** in the Outlook bar's **Admin** group, type a user name and a password twice, and press **Turn on**. That makes you the owner, and only the owner can turn it off there again. The Swing, JavaFX and browser versions all follow it, and nothing you've made is lost. The owner can add other people. [More in the User Guide](guide#a-login-for-dvisualiser)
+
+### Logging in, and your password
+
+Type your user name and password, and press **Log in**. After five wrong ones it makes you wait. To change your password or log out, choose **Login** in the **Admin** group. If you've forgotten your password, the owner can set a new one. [More in the User Guide](guide#a-login-for-dvisualiser)
+
 ### Exporting DVisualiser
 
 **Export DVisualiser**, in the Outlook bar's **Admin** group, makes DVisualiser into one zip for someone else. Choose the kind and where to save it, then press **Export**. In a browser, only the web zip can be made. None of your equations go in it. Its README.txt says how to start it. [More in the User Guide](guide#exporting-dvisualiser)

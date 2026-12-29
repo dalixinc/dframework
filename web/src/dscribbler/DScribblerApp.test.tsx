@@ -4,6 +4,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { sampleExport } from '../export/sample';
+import { sampleLogin } from '../login/sample';
 import { sampleHelp } from '../help/sample';
 import type { NotesApi, PageText, Tree } from './api';
 import { DScribblerApp } from './DScribblerApp';
@@ -24,6 +25,7 @@ function server(over: Partial<NotesApi> = {}) {
     logoUrl: 'logo.png',
     info: async () => ({ name: 'DScribbler', version: '4.4.31', about: 'Built by Image 7 Synthetics.' }),
     ...sampleExport('DScribbler', 'dscribbler'),
+    ...sampleLogin(),
     help: async () => sampleHelp('DScribbler'),
     notes: async () => tree(),
     page: async (id) => ({ ...pages[id] }),

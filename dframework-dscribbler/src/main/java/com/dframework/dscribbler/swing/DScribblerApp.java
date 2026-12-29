@@ -10,9 +10,11 @@ import com.dframework.dscribbler.Notes;
 import com.dframework.kb.DeckHelp;
 import com.dframework.kb.swing.HelpWindow;
 import com.dframework.swing.applet.DApplet;
+import com.dframework.swing.plugin.DLogin;
 import com.dframework.swing.plugin.DOwnExportDialog;
 import com.dframework.swing.theme.DTheme;
 import com.dframework.swing.theme.ThemeManager;
+import java.awt.Image;
 import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
 import java.awt.event.WindowAdapter;
@@ -21,6 +23,7 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.stream.Stream;
 import javax.swing.ImageIcon;
 import javax.swing.JDialog;
 import javax.swing.JFrame;
@@ -50,17 +53,27 @@ public final class DScribblerApp {
 
     private static void start(Path deck) {
         ThemeManager.applyOrFallback(DTheme.FLAT_LIGHT, DTheme.METAL);
+        enter(deck, DLogin.of(DScribblerInfo.PROGRAM, icons(), dialog -> {
+            HelpWindow.openWithF1(dialog, Help.DECK);
+            return HelpWindow.button(Help.DECK);
+        }));
+    }
+
+    /** Opens the window, once whoever it is has logged in, if they have to. */
+    private static void enter(Path deck, DLogin login) {
+        if (!login.enter()) {
+            System.exit(0);
+        }
         try {
             Notes.get();
             AppletConfig config = DScribblerInfo.deck(deck);
             DApplet applet = DApplet.create(config);
             JFrame frame = applet.frame();
-            frame.setIconImages(java.util.stream.Stream.of(32, 64)
-                    .flatMap(size -> DIcons.jewel(DScribblerInfo.NOTES_ICON, size).stream())
-                    .map(url -> new ImageIcon(url).getImage()).toList());
+            frame.setIconImages(icons());
             applet.setAbout(() -> Branding.showAbout(frame));
             fillFileMenu(applet);
             fillAdmin(applet, export(config));
+            login.addTo(applet, DScribblerInfo.ADMIN, () -> true, () -> enter(deck, login));
             // Closing the window ends the program, and this saves what was typed last.
             Runtime.getRuntime().addShutdownHook(new Thread(applet::dispose, "dscribbler-shutdown"));
             comeToTheFront(frame);
@@ -85,6 +98,10 @@ public final class DScribblerApp {
     /** Exports DScribbler with the App Deck it's showing. */
     static OwnExport export(AppletConfig deck) {
         return DOwnExportDialog.of(DScribblerInfo.PROGRAM, DScribblerApp.class, deck);
+    }
+
+    private static List<Image> icons() {
+        return Stream.of(32, 64).flatMap(size -> DIcons.jewel(DScribblerInfo.NOTES_ICON, size).stream()).map(url -> new ImageIcon(url).getImage()).toList();
     }
 
     /** Windows can open a program started from another one behind it, so the window starts in front of all others. */

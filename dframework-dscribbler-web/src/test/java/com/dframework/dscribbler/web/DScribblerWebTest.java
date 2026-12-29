@@ -4,6 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.dframework.core.json.Json;
+import com.dframework.core.login.WebLogin.Reach;
+import com.dframework.dscribbler.DScribblerInfo;
+import com.dframework.dpaint.exported.WebLoginCheck;
 import com.dframework.dscribbler.Notes;
 import java.io.IOException;
 import java.net.Socket;
@@ -40,28 +43,30 @@ class DScribblerWebTest {
     private DScribblerWeb web;
 
     @BeforeEach
-    void start() throws IOException {
+    void start() throws Exception {
         Path site = Files.createDirectories(folder.resolve("site"));
         Files.createDirectories(site.resolve("dscribbler"));
         Files.writeString(site.resolve(DScribblerWeb.PAGE), "the page");
-        web = DScribblerWeb.start(folder.resolve("notes"), new DScribblerWeb.Options(0, true, Optional.of(site), false),
-                new Clock() {
-                    @Override
-                    public ZoneId getZone() {
-                        return ZoneOffset.UTC;
-                    }
-
-                    @Override
-                    public Clock withZone(ZoneId zone) {
-                        return this;
-                    }
-
-                    @Override
-                    public Instant instant() {
-                        return now;
-                    }
-                });
+        web = DScribblerWeb.start(folder.resolve("notes"), new DScribblerWeb.Options(0, true, Reach.LOCAL, Optional.of(site), false),
+                clock, WebLoginCheck.logins(DScribblerInfo.PROGRAM, folder.resolve("logins")), WebLoginCheck.NO_OWNER);
     }
+
+    private final Clock clock = new Clock() {
+        @Override
+        public ZoneId getZone() {
+            return ZoneOffset.UTC;
+        }
+
+        @Override
+        public Clock withZone(ZoneId zone) {
+            return this;
+        }
+
+        @Override
+        public Instant instant() {
+            return now;
+        }
+    };
 
     @AfterEach
     void stop() {
@@ -226,7 +231,41 @@ class DScribblerWebTest {
         assertThat(top.headers().firstValue("Location")).contains("/dscribbler/");
         assertThat(DScribblerWeb.isDScribbler(web.url())).isTrue();
         assertThat(DScribblerWeb.Options.parse("--open", "--port", "81").port()).isEqualTo(81);
-        assertThatThrownBy(() -> DScribblerWeb.Options.parse("--network")).hasMessageContaining("doesn't know");
+        assertThatThrownBy(() -> DScribblerWeb.Options.parse("--colour")).hasMessageContaining("doesn't know");
         assertThatThrownBy(() -> DScribblerWeb.Options.parse("--port", "99999")).hasMessageContaining("65535");
+    }
+
+    private WebLoginCheck login() {
+        return new WebLoginCheck(DScribblerInfo.PROGRAM, "dscribbler-api/", NotesApi.HEADER, "notes", folder.resolve("login"),
+                (reach, logins, owner) -> {
+                    DScribblerWeb started = DScribblerWeb.start(folder.resolve("other notes"), new DScribblerWeb.Options(0, true, reach,
+                            Optional.of(folder.resolve("site")), false), clock, logins, owner);
+                    return new WebLoginCheck.Running() {
+                        @Override
+                        public String url() {
+                            return started.url();
+                        }
+
+                        @Override
+                        public void close() {
+                            started.close();
+                        }
+                    };
+                });
+    }
+
+    @Test
+    void opensWithNoLoginAtFirst() throws Exception {
+        login().offAtFirst();
+    }
+
+    @Test
+    void theLoginCanBeTurnedOnAndOff() throws Exception {
+        login().turnedOnAndOff();
+    }
+
+    @Test
+    void otherComputersAlwaysNeedALogin() throws Exception {
+        login().alwaysOnForOthers();
     }
 }

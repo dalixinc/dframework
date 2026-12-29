@@ -6,8 +6,10 @@ import com.dframework.core.export.ExportKind;
 import com.dframework.core.export.OwnExport;
 import com.dframework.core.export.WebBuild;
 import com.dframework.core.json.Json;
+import com.dframework.core.login.WebLogin.Reach;
 import com.dframework.dpaint.DPaintInfo;
 import com.dframework.dpaint.exported.Exported;
+import com.dframework.dpaint.exported.WebLoginCheck;
 import java.net.ServerSocket;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -67,7 +69,8 @@ class WebExportTest {
             port = free.getLocalPort();
         }
         Path output = temp.resolve("server.txt");
-        Process server = Exported.start(Exported.script(folder, "--no-open", "--port", "" + port), folder, Map.of(), output);
+        Process server = Exported.start(Exported.script(folder, "--no-open", "--port", "" + port), folder,
+                Map.of("JAVA_TOOL_OPTIONS", "-Duser.home=" + Files.createDirectories(temp.resolve("home"))), output);
         try {
             String url = "http://localhost:" + port + "/";
             for (int i = 0; i < 300 && server.isAlive() && !Files.readString(output).contains("Open " + url); i++) {
@@ -87,7 +90,8 @@ class WebExportTest {
 
     @Test
     void theServerSendsTheZipOnlyToItsOwnPage() throws Exception {
-        try (DPaintWeb web = DPaintWeb.start(new DPaintWeb.Options(0, true, Optional.of(site()), false), Clock.systemUTC())) {
+        try (DPaintWeb web = DPaintWeb.start(new DPaintWeb.Options(0, true, Reach.LOCAL, Optional.of(site()), false), Clock.systemUTC(),
+                WebLoginCheck.logins(DPaintInfo.PROGRAM, temp.resolve("logins")), WebLoginCheck.NO_OWNER)) {
             URI at = URI.create(web.url() + "dpaint-api/export?kind=WEB");
             HttpRequest.Builder post = HttpRequest.newBuilder(at).POST(HttpRequest.BodyPublishers.ofString("{}"));
             assertThat(send(post).statusCode()).isEqualTo(403);

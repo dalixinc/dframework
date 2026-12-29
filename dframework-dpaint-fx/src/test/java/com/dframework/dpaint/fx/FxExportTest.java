@@ -41,7 +41,7 @@ class FxExportTest {
         assertThat(saw).as(run.output()).hasSize(10);
         assertThat(saw.get(0)).startsWith("window ").contains("DPaint").endsWith("icons true");
         assertThat(saw.get(1)).contains("New..., Open...", "Save As..., Export DPaint…");
-        assertThat(saw.get(2)).isEqualTo("Admin DPaint Help, Export DPaint, About DPaint");
+        assertThat(saw.get(2)).isEqualTo("Admin DPaint Help, Export DPaint, About DPaint, Login");
         assertThat(saw.get(3)).startsWith("opened holiday.png").contains("40 × 30");
         assertThat(saw.get(4)).startsWith("saved holiday.png");
         assertThat(saw.subList(5, 8)).containsExactly("asked about the changes", "still open true", "DPaint Help");

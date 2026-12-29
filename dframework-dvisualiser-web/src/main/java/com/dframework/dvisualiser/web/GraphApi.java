@@ -5,6 +5,8 @@ import com.dframework.core.export.OwnExport;
 import com.dframework.core.DFramework;
 import com.dframework.core.json.Json;
 import com.dframework.core.json.JsonException;
+import com.dframework.core.login.LoginException;
+import com.dframework.core.login.WebLogin;
 import com.dframework.dvisualiser.Bounds;
 import com.dframework.dvisualiser.Curve;
 import com.dframework.dvisualiser.DVisualiserInfo;
@@ -26,6 +28,8 @@ import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 import java.util.function.DoubleUnaryOperator;
 import java.util.regex.Pattern;
 
@@ -33,6 +37,7 @@ import java.util.regex.Pattern;
  * DVisualiser's API for the browser, under {@value #PATH}.
  *
  * <ul>
+ *   <li>{@code GET login}, {@code POST login}: the login, and the Login window;</li>
  *   <li>{@code GET info}, {@code GET logo.png}: About;</li>
  *   <li>{@code POST graph}: what's on the screen, as typed. The answer is what to draw, and what's wrong beside each
  *       thing that is;</li>
@@ -40,25 +45,28 @@ import java.util.regex.Pattern;
  * </ul>
  *
  * <p>Nothing is kept between requests: each one builds a {@link Sheet} or {@link Waves}, so the browser has the desktop's own rules.
- * Requests must name this computer as {@code localhost}, which another site's page can't do by pointing its own name
- * here, and each {@code POST} needs the header {@value #HEADER}, which another site's page can't send.
+ * {@link WebLogin} says who may use it: with no login, only this computer. Each {@code POST} needs the header {@value #HEADER}, which another site's page can't send.
  */
 final class GraphApi implements HttpHandler {
 
     static final String PATH = "/dvisualiser-api/";
     static final String HEADER = "X-DVisualiser";
+    static final String COOKIE = "dvisualiser";
     /** The most text a request may send. */
     static final int MOST_TEXT = 1 << 20;
     /** The most equations: far more than can be told apart. */
     static final int MOST_EQUATIONS = 100;
 
-    private static final Pattern LOCAL = Pattern.compile("(?i)(localhost|127\\.0\\.0\\.1|\\[::1])(:\\d+)?");
+    /** What anyone may ask for, logged in or not. */
+    private static final Set<String> OPEN = Set.of("info", "help", "logo.png");
     /** A letter that needs a value. */
     private static final Pattern LETTER = Pattern.compile("[a-z]");
 
+    private final WebLogin login;
     private final OwnExport export;
 
-    GraphApi(OwnExport export) {
+    GraphApi(WebLogin login, OwnExport export) {
+        this.login = login;
         this.export = export;
     }
 
@@ -82,6 +90,8 @@ final class GraphApi implements HttpHandler {
             exchange.getResponseHeaders().set("Cross-Origin-Resource-Policy", "same-origin");
             try {
                 answer(exchange);
+            } catch (LoginException e) {
+                send(exchange, 401, Map.of("error", e.getMessage()));
             } catch (Refused e) {
                 send(exchange, e.status, Map.of("error", e.getMessage()));
             } catch (ExportException e) {
@@ -92,13 +102,21 @@ final class GraphApi implements HttpHandler {
         }
     }
 
-    private void answer(HttpExchange exchange) throws IOException, Refused, ExportException {
-        String host = exchange.getRequestHeaders().getFirst("Host");
-        if (host == null || !LOCAL.matcher(host).matches()) {
-            throw new Refused(403, "DVisualiser answers only this computer, at localhost.");
+    private void answer(HttpExchange exchange) throws IOException, Refused, ExportException, LoginException {
+        WebLogin.Caller caller = new WebLogin.Caller(exchange.getRequestHeaders()::getFirst,
+                exchange.getRequestHeaders().getOrDefault("Cookie", List.of()),
+                exchange.getRemoteAddress().getAddress().getHostAddress());
+        Optional<String> refusal = login.refusal(caller);
+        if (refusal.isPresent()) {
+            throw new Refused(403, refusal.get());
         }
         String route = exchange.getRequestURI().getPath().substring(PATH.length());
+        if (!OPEN.contains(route) && !route.equals("login")) {
+            login.enter(caller);
+        }
         switch (exchange.getRequestMethod() + " " + route) {
+            case "GET login" -> logIn(exchange, login.screen(caller));
+            case "POST login" -> logIn(exchange, login.press(caller, json(exchange)));
             case "GET info" -> send(exchange, 200, Map.of("name", DVisualiserInfo.NAME, "version", DFramework.version(),
                     "about", DVisualiserInfo.about()));
             case "GET help" -> send(exchange, 200, Help.DECK.pages());
@@ -112,6 +130,13 @@ final class GraphApi implements HttpHandler {
             case "POST waves" -> send(exchange, 200, waves(json(exchange)));
             default -> throw new Refused(404, "There's nothing at " + route + ".");
         }
+    }
+
+    private void logIn(HttpExchange exchange, WebLogin.Reply reply) throws IOException {
+        if (!reply.cookie().isEmpty()) {
+            exchange.getResponseHeaders().add("Set-Cookie", reply.cookie());
+        }
+        send(exchange, 200, reply.json());
     }
 
     /** The zip, for the page to download. */

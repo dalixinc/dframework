@@ -1,5 +1,7 @@
 package com.dframework.core.export;
 
+import com.dframework.core.login.DeckLogin;
+import com.dframework.core.login.OwnerSetting;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -32,7 +34,7 @@ public final class OwnPrograms {
                       Linux and macOS:  ~/.dframework/tracker-three/tracker-three.db
                     To keep a copy, close Tracker Three and copy that file. If Tracker Three has been used on
                     this computer before, it carries on with the file that's there. The version in the browser
-                    and the one in its own window use the same file.""",
+                    and the one in its own window use the same file.""", DeckLogin.ITS_OWN,
             List.of(new OwnProgram.Topic("Logging in the first time", """
                             Type alex as the user name, leave the password empty, and press Log in. Tracker Three then
                             asks you to choose a password for alex. Type it twice, in New password and New password
@@ -44,7 +46,10 @@ public final class OwnPrograms {
                             Only this computer can open it, unless you start it with --network:
                               Windows:          run.bat --network
                               Linux and macOS:  sh run.sh --network
-                            Then anyone on your network can reach its login page, so choose the passwords first.""", true)));
+                            Then anyone on your network can reach its login page. alex must have a password first: log
+                            in as alex without --network and choose one, or put one in DFRAMEWORK_OWNER_PASSWORD before
+                            you start it. Nobody else can choose their own first password from another computer: alex
+                            gives them one, in Add User.""", true)));
 
     /** DScribbler, which keeps notes. */
     public static final OwnProgram DSCRIBBLER = new OwnProgram("dscribbler", "DScribbler", "notes",
@@ -65,7 +70,7 @@ public final class OwnPrograms {
                     computer before, it opens the notes that are there.
 
                     The version in the browser and the ones in their own window share these notes. Close one
-                    before you open another.""", List.of());
+                    before you open another.""", DeckLogin.OFFERED_TO_OWNER, loginTopics("DScribbler"));
 
     /** DVisualiser, for graphs. */
     public static final OwnProgram DVISUALISER = new OwnProgram("dvisualiser", "DVisualiser", "processes",
@@ -79,7 +84,7 @@ public final class OwnPrograms {
             Optional.of(new OwnProgram.Server("com.dframework.dvisualiser.web.DVisualiserWeb", "dvisualiser", 8400, "works out the graphs")),
             """
                     Your equations are kept only in the files you save, where you choose to save them. The theme
-                    and the icons you choose are remembered on this computer.""", List.of());
+                    and the icons you choose are remembered on this computer.""", DeckLogin.OFFERED, loginTopics("DVisualiser"));
 
     /** DPaint, for pictures. */
     public static final OwnProgram DPAINT = new OwnProgram("dpaint", "DPaint", "theme",
@@ -92,7 +97,25 @@ public final class OwnPrograms {
             Optional.of(new OwnProgram.Server("com.dframework.dpaint.web.DPaintWeb", "dpaint", 8500, "does the painting")),
             """
                     Your pictures are kept only in the files you save, where you choose to save them. The theme
-                    and icons you choose, and where your recent files are, are remembered on this computer.""", List.of());
+                    and icons you choose, and where your recent files are, are remembered on this computer.""", DeckLogin.OFFERED, loginTopics("DPaint"));
+
+    /** What README.txt says about the login that's off at first, the same for every App Deck that has it. */
+    private static List<OwnProgram.Topic> loginTopics(String name) {
+        return List.of(new OwnProgram.Topic("Asking for a login", """
+                        %1$s opens without a login. To have it ask for one on this computer, choose Login in the
+                        Admin group, choose a user name and password, and press Turn on.
+                        A login doesn't encrypt the files on the computer.""".formatted(name), false),
+                new OwnProgram.Topic("Using it from other computers", """
+                        Only this computer can open it, unless you start it with --network. Then it always asks for a
+                        login, and it needs the owner's first password before it starts. On Windows:
+                          set %2$s=(the password)
+                          run.bat --network
+                        On Linux and macOS:
+                          %2$s='(the password)' sh run.sh --network
+                        The owner's user name is owner. Passwords cross the network as they're typed, so on any
+                        network you don't trust, put a web server with HTTPS in front of it, and start this with
+                        --proxy instead of --network.""".formatted(name, OwnerSetting.PASSWORD), true));
+    }
 
     private static final List<OwnProgram> ALL = List.of(TRACKER_THREE, DSCRIBBLER, DVISUALISER, DPAINT);
 
