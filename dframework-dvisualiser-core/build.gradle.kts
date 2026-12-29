@@ -1,5 +1,6 @@
 plugins {
     id("dframework.java-conventions")
+    id("dframework.deck-help")
     `java-library`
 }
 
@@ -8,4 +9,8 @@ description = "DVisualiser's engine: reads equations, works out their values and
 
 dependencies {
     api(project(":dframework-core"))
+}
+
+deckHelp {
+    chapter = "DVisualiser"
 }

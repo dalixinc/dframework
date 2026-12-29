@@ -9,6 +9,7 @@ import com.dframework.dpaint.DPaintInfo;
 import com.dframework.dpaint.Document;
 import com.dframework.dpaint.Filters;
 import com.dframework.dpaint.Gradient;
+import com.dframework.dpaint.Help;
 import com.dframework.dpaint.NewSize;
 import com.dframework.dpaint.PictureFile;
 import com.dframework.dpaint.Shadow;
@@ -16,6 +17,7 @@ import com.dframework.dpaint.Timing;
 import com.dframework.dpaint.Tool;
 import com.dframework.dpaint.Turn;
 import com.dframework.dpaint.Words;
+import com.dframework.kb.swing.HelpWindow;
 import com.dframework.swing.applet.DApplet;
 import com.dframework.swing.nav.DOutlookBar;
 import com.dframework.swing.plugin.DPlugin;
@@ -832,13 +834,13 @@ class PaintViewTest {
                 JMenu menu = applet.frame().getJMenuBar().getMenu(2);
                 assertThat(List.of(menu.getItem(0).getText(), menu.getItem(1).getText())).containsExactly("DPaint Help", "About DPaint");
                 assertThat(menu.getItem(0).getAccelerator()).isEqualTo(javax.swing.KeyStroke.getKeyStroke("F1"));
-                help[0] = HelpWindow.of(applet.frame());
+                help[0] = HelpWindow.of(applet.frame(), Help.DECK);
                 help[0].setFocusableWindowState(false);   // other modules' tests, at the same time, may need the keyboard
                 menu.getItem(0).doClick(0);
                 assertThat(help[0].isVisible()).isTrue();
-                assertThat(help[0].topics.isShowing()).isTrue();
+                assertThat(help[0].topics().isShowing()).isTrue();
                 help[0].follow("guide#layers");
-                assertThat(help[0].guide.isShowing()).isTrue();
+                assertThat(help[0].guide().isShowing()).isTrue();
 
                 assertThat(applet.bar().getGroups()).extracting(DOutlookBar.Group::getTitle).containsExactly("DPaint", "Admin");
                 List<DOutlookBar.Item> admin = applet.bar().getGroups().get(1).getItems();
@@ -854,10 +856,10 @@ class PaintViewTest {
         });
         SwingUtilities.invokeAndWait(() -> { });   // it goes to the heading once it's laid out
         SwingUtilities.invokeAndWait(() -> {
-            assertThat(help[0].guide.scrollTop()).isPositive();
-            help[0].topicsShown.doClick(0);
-            assertThat(help[0].topics.isShowing()).isTrue();
-            assertThat(HelpWindow.of(help[0].getOwner())).isSameAs(help[0]);
+            assertThat(help[0].guide().scrollTop()).isPositive();
+            help[0].showTopics();
+            assertThat(help[0].topics().isShowing()).isTrue();
+            assertThat(HelpWindow.of(help[0].getOwner(), Help.DECK)).isSameAs(help[0]);
             help[0].getOwner().dispose();
         });
         settings.removeNode();

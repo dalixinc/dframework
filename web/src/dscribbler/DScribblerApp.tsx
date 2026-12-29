@@ -4,7 +4,11 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { flatUrl } from '../core/icons';
 import { loadPrefs, savePrefs, type Prefs } from '../core/prefs';
+import { HelpPanel } from '../help/HelpPanel';
+import { HELP_HINT, useHelp } from '../help/help';
+import { OutlookBar } from '../shell/OutlookBar';
 import { Switch } from '../shell/Switch';
+import type { BarGroup } from '../shell/bar';
 import type { Hit, Info, NotesApi, PageText, Tree } from './api';
 import { PageEditor, type EditorHandle } from './PageEditor';
 
@@ -16,6 +20,18 @@ const HERE_EVERY = 30_000;
 const LONG = 20_000;
 /** The icons are at the top of the site, a folder up from this page. */
 const UP = '../';
+/** More screens go here, as they do in the desktop's dscribbler.json. */
+const BAR: BarGroup[] = [
+  { title: 'DScribbler', items: [{ id: 'notes', title: 'Notes', iconId: 'notes' }] },
+  // These open a window over the notes, which stay.
+  {
+    title: 'Admin',
+    items: [
+      { id: 'help', title: 'DScribbler Help', iconId: 'help' },
+      { id: 'about', title: 'About DScribbler', iconId: 'about' },
+    ],
+  },
+];
 
 type Kind = 'notebook' | 'section' | 'page';
 type Asked = { question: string; yes: string; start?: string; danger: boolean; answer: (value: string | null) => void };
@@ -51,6 +67,8 @@ export function DScribblerApp({ api }: { api: NotesApi }) {
   const [hits, setHits] = useState<Hit[] | null>(null);
   const [asked, setAsked] = useState<Asked | null>(null);
   const [about, setAbout] = useState(false);
+  const [group, setGroup] = useState('DScribbler');
+  const help = useHelp();
   const editor = useRef<EditorHandle>(null);
   const titleBox = useRef<HTMLInputElement>(null);
   /** What's typed, and whether it isn't saved yet. */
@@ -212,13 +230,17 @@ export function DScribblerApp({ api }: { api: NotesApi }) {
     };
   }, [query, api, attempt]);
 
+  const helpPanel = help.open && <HelpPanel name="DScribbler" load={api.help} onClose={help.close} />;
+
   if (problem) {
     return (
       <section className="notes-problem" role="alert">
         <h1>DScribbler can't open your notes</h1>
         <p className="problem">{problem}</p>
         <p className="muted">Only one DScribbler can have the notes open: this one, or the one on the desktop.</p>
-        <button type="button" onClick={() => void start()}>Try again</button>
+        <button type="button" onClick={() => void start()}>Try again</button>{' '}
+        <button type="button" title={HELP_HINT} onClick={help.show}>Help</button>
+        {helpPanel}
       </section>
     );
   }
@@ -286,58 +308,72 @@ export function DScribblerApp({ api }: { api: NotesApi }) {
             setPrefs(now);
             savePrefs(now, undefined, PREFS_KEY);
           }} />
+          <button type="button" title={HELP_HINT} onClick={help.show}>Help</button>
           <button type="button" onClick={() => setAbout(true)}>About DScribbler</button>
         </div>
       </header>
 
-      <main className="notes-desk">
-        <input type="search" className="notes-search" aria-label="Search" value={query}
-          placeholder="Search the titles and text of every page" onChange={(e) => setQuery(e.target.value)}
-          onKeyDown={(e) => e.key === 'Escape' && setQuery('')} />
-        <div className="notes-left">
-          {column('Notebooks', 'notebook', tree.notebooks, notebook?.id, true)}
-          {column('Sections', 'section', notebook?.sections ?? [], section?.id, !!notebook)}
-        </div>
-        <div className="notes-middle">
-          {hits === null
-            ? column('Pages', 'page', (section?.pages ?? []).map((p) => ({ ...p, name: p.name || 'Untitled page' })),
-              desk.page?.id, !!section)
-            : (
-              <section className="notes-column" aria-label="Search results">
-                <h2>{hits.length === 0 ? 'No pages found' : `${hits.length} page${hits.length === 1 ? '' : 's'} found`}</h2>
-                <ul>
-                  {hits.map((hit) => (
-                    <li key={hit.id}>
-                      <button type="button" className={hit.id === desk.page?.id ? 'chosen' : ''}
-                        onClick={() => open({ page: hit.id })}>
-                        <b>{hit.title}</b><i>{hit.where}</i><span>{hit.extract}</span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
-        </div>
-        <div className="notes-page">
-          <input ref={titleBox} className="notes-title" aria-label="Title" placeholder="Title" value={title}
-            disabled={!desk.page} maxLength={200}
-            onChange={(e) => {
-              setTitle(e.target.value);
-              edited({ title: e.target.value });
-            }}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault();
-                editor.current?.focus();
-              }
-            }} />
-          <PageEditor ref={editor} pageId={desk.page?.id ?? ''} text={desk.page?.text ?? ''} load={load}
-            disabled={!desk.page} pictureUrl={(name) => api.pictureUrl(desk.page!.id, name)}
-            onText={(text) => edited({ text })} addPicture={(picture) => api.addPicture(desk.page!.id, picture)}
-            adopt={(text) => api.adopt(desk.page!.id, text)} ask={confirm} onProblem={(m) => say(m, true)} />
-          <p className={status.bad ? 'notes-status problem' : 'notes-status muted'} role="status">{status.text}</p>
-        </div>
-      </main>
+      <div className="app-body">
+        <OutlookBar groups={BAR} openGroup={group} selected="notes" label="DScribbler" iconSize={32}
+          iconUrl={(item) => UP + flatUrl(item.iconId, dark)} onOpenGroup={setGroup}
+          onSelect={({ id }) => {
+            if (id === 'help') {
+              help.show();
+            } else if (id === 'about') {
+              setAbout(true);
+            }
+          }} />
+        <main className="notes-desk">
+          <input type="search" className="notes-search" aria-label="Search" value={query}
+            placeholder="Search the titles and text of every page" onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => e.key === 'Escape' && setQuery('')} />
+          <div className="notes-left">
+            {column('Notebooks', 'notebook', tree.notebooks, notebook?.id, true)}
+            {column('Sections', 'section', notebook?.sections ?? [], section?.id, !!notebook)}
+          </div>
+          <div className="notes-middle">
+            {hits === null
+              ? column('Pages', 'page', (section?.pages ?? []).map((p) => ({ ...p, name: p.name || 'Untitled page' })),
+                desk.page?.id, !!section)
+              : (
+                <section className="notes-column" aria-label="Search results">
+                  <h2>{hits.length === 0 ? 'No pages found' : `${hits.length} page${hits.length === 1 ? '' : 's'} found`}</h2>
+                  <ul>
+                    {hits.map((hit) => (
+                      <li key={hit.id}>
+                        <button type="button" className={hit.id === desk.page?.id ? 'chosen' : ''}
+                          onClick={() => open({ page: hit.id })}>
+                          <b>{hit.title}</b><i>{hit.where}</i><span>{hit.extract}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+          </div>
+          <div className="notes-page">
+            <input ref={titleBox} className="notes-title" aria-label="Title" placeholder="Title" value={title}
+              disabled={!desk.page} maxLength={200}
+              onChange={(e) => {
+                setTitle(e.target.value);
+                edited({ title: e.target.value });
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  editor.current?.focus();
+                }
+              }} />
+            <PageEditor ref={editor} pageId={desk.page?.id ?? ''} text={desk.page?.text ?? ''} load={load}
+              disabled={!desk.page} pictureUrl={(name) => api.pictureUrl(desk.page!.id, name)}
+              onText={(text) => edited({ text })} addPicture={(picture) => api.addPicture(desk.page!.id, picture)}
+              adopt={(text) => api.adopt(desk.page!.id, text)} ask={confirm} onProblem={(m) => say(m, true)} />
+            <p className={status.bad ? 'notes-status problem' : 'notes-status muted'} role="status">{status.text}</p>
+          </div>
+        </main>
+      </div>
+
+      {helpPanel}
 
       {asked && <Question key={asked.question} asked={asked} />}
       {about && (

@@ -1,5 +1,6 @@
 package com.dframework.demo;
 
+import com.dframework.core.export.OwnPrograms;
 import com.dframework.dpaint.exported.MemoryPreferences;
 import com.dframework.dpaint.exported.ProbeAgent;
 import com.dframework.swing.nav.DOutlookBar;
@@ -7,10 +8,12 @@ import java.awt.Component;
 import java.awt.Container;
 import java.awt.Window;
 import java.awt.event.InputEvent;
+import java.awt.event.KeyEvent;
 import java.awt.event.MouseEvent;
 import java.awt.event.WindowEvent;
 import java.awt.image.BufferedImage;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.Callable;
 import java.util.concurrent.FutureTask;
@@ -24,6 +27,7 @@ import javax.swing.JDialog;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JMenuItem;
+import javax.swing.JPanel;
 import javax.swing.JTextField;
 import javax.swing.JTextPane;
 import javax.swing.MenuElement;
@@ -145,6 +149,8 @@ final class DeckProbe implements Runnable {
         if (id.equals("tracker-three")) {
             Window login = dialog("Log in to Tracker Three");
             saw("login, icons " + !login.getIconImages().isEmpty());
+            helpOpens("login help F1, button", id, login, List.of(() -> key(all(login).filter(JPanel.class::isInstance).findFirst()
+                    .orElseThrow(), KeyEvent.VK_F1), () -> helpButton(login)));
             type(login, "name", "alex");
             press(login, "login");
             soon(() -> all(login).filter(each -> "login".equals(each.getName()) && ((JButton) each).getText().startsWith("Choose password"))
@@ -167,6 +173,12 @@ final class DeckProbe implements Runnable {
             case "dpaint" -> paint(frame);
             default -> saw("no job is known for " + id);
         }
+        JMenuItem help = items(frame.getJMenuBar()).filter(item -> item.getText() != null && item.getText().endsWith(" Help"))
+                .findFirst().orElseThrow();
+        helpOpens("help F1, button, menu, bar", id, frame, List.of(() -> key(all(frame.getContentPane()).filter(JPanel.class::isInstance)
+                .findFirst().orElseThrow(), KeyEvent.VK_F1), () -> helpButton(frame), () -> help.doClick(0),
+                () -> bar.setSelectedItem(bar.getGroups().stream().flatMap(group -> group.getItems().stream())
+                        .filter(item -> item.getText().equals(help.getText())).findFirst().orElseThrow())));
         JMenuItem about = items(frame.getJMenuBar()).filter(item -> item.getText() != null && item.getText().startsWith("About "))
                 .findFirst().orElseThrow();
         later(() -> about.doClick(0));
@@ -174,6 +186,39 @@ final class DeckProbe implements Runnable {
         saw("about " + all(box).filter(JTextComponent.class::isInstance).map(text -> ((JTextComponent) text).getText())
                 .filter(text -> text.contains("Built by")).findFirst().orElse("").replace('\n', ' '));
         dispose(box);
+    }
+
+    /** Presses a key, whichever window has the keyboard. */
+    private static void key(Component in, int code) {
+        SwingUtilities.processKeyBindings(new KeyEvent(in, KeyEvent.KEY_PRESSED, System.currentTimeMillis(), 0, code, KeyEvent.CHAR_UNDEFINED));
+    }
+
+    /** The screen's own Help button, not the heading of a group called Help on the bar. */
+    private static void helpButton(Container container) {
+        all(container).filter(Component::isShowing).filter(each -> SwingUtilities.getAncestorOfClass(DOutlookBar.class, each) == null).filter(JButton.class::isInstance).map(JButton.class::cast)
+                .filter(button -> "Help".equals(button.getText())).findFirst().orElseThrow().doClick(0);
+    }
+
+    /** Opens the help each way, and closes it with Esc. The window it's for stays. */
+    private static void helpOpens(String done, String id, Window owner, List<Runnable> ways) throws Exception {
+        String title = OwnPrograms.all().stream().filter(program -> program.id().equals(id)).findFirst().orElseThrow().name() + " Help";
+        for (Runnable way : ways) {
+            later(way);
+            Window help = showing(window -> window instanceof JDialog dialog && title.equals(dialog.getTitle()), title);
+            String words = onSwing(() -> all(help).filter(JTextComponent.class::isInstance).map(text -> ((JTextComponent) text).getText())
+                    .collect(Collectors.joining()));
+            if (!words.contains("User Guide") || !onSwing(owner::isShowing)) {
+                throw new AssertionError("The help has nothing in it, or closed the window it's for");
+            }
+            onSwing(() -> {
+                key(all(help).filter(JPanel.class::isInstance).findFirst().orElseThrow(), KeyEvent.VK_ESCAPE);
+                return null;
+            });
+            if (onSwing(help::isShowing)) {
+                throw new AssertionError("Esc doesn't close the help");
+            }
+        }
+        saw(done);
     }
 
     private static void logACall(JFrame frame, DOutlookBar bar) throws Exception {

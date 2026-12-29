@@ -3,13 +3,14 @@
 import { useEffect, useState } from 'react';
 import { flatUrl } from '../core/icons';
 import { loadPrefs, savePrefs, type Prefs } from '../core/prefs';
+import { HelpPanel } from '../help/HelpPanel';
+import { useHelp } from '../help/help';
 import { OutlookBar } from '../shell/OutlookBar';
 import { Switch } from '../shell/Switch';
 import type { BarGroup } from '../shell/bar';
 import type { PaintApi, Info } from './api';
 import { Dialog } from './Dialogs';
 import { ExportPanel } from './ExportPanel';
-import { HelpPanel } from './HelpPanel';
 import { Paint } from './Paint';
 
 const PREFS_KEY = 'dpaint';
@@ -36,7 +37,7 @@ export function DPaintApp({ api }: { api: PaintApi }) {
   const [problem, setProblem] = useState('');
   const [group, setGroup] = useState('DPaint');
   const [about, setAbout] = useState(false);
-  const [help, setHelp] = useState(false);
+  const help = useHelp();
   const [exporting, setExporting] = useState(false);
 
   useEffect(() => {
@@ -46,18 +47,6 @@ export function DPaintApp({ api }: { api: PaintApi }) {
   useEffect(() => {
     api.info().then(setInfo, (e: Error) => setProblem(e.message));
   }, [api]);
-
-  // Caught on its way down, so that it works in DPaint's own windows too, and the browser's help stays shut.
-  useEffect(() => {
-    const pressed = (e: KeyboardEvent) => {
-      if (e.key === 'F1' && !e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey) {
-        e.preventDefault();
-        setHelp(true);
-      }
-    };
-    window.addEventListener('keydown', pressed, true);
-    return () => window.removeEventListener('keydown', pressed, true);
-  }, []);
 
   return (
     <div className="app paint-app">
@@ -70,7 +59,7 @@ export function DPaintApp({ api }: { api: PaintApi }) {
             setPrefs(now);
             savePrefs(now, undefined, PREFS_KEY);
           }} />
-          <button type="button" title="What each tool does, and how to use it (F1)" onClick={() => setHelp(true)}>Help</button>
+          <button type="button" title="What each tool does, and how to use it (F1)" onClick={help.show}>Help</button>
           <button type="button" onClick={() => setAbout(true)}>About DPaint</button>
         </div>
       </header>
@@ -80,7 +69,7 @@ export function DPaintApp({ api }: { api: PaintApi }) {
           iconUrl={(item) => UP + flatUrl(item.iconId, dark)} onOpenGroup={setGroup}
           onSelect={(item) => {
             if (item.id === 'help') {
-              setHelp(true);
+              help.show();
             } else if (item.id === 'export') {
               setExporting(true);
             } else if (item.id === 'about') {
@@ -92,7 +81,7 @@ export function DPaintApp({ api }: { api: PaintApi }) {
         </main>
       </div>
 
-      {help && <HelpPanel load={api.help} onClose={() => setHelp(false)} />}
+      {help.open && <HelpPanel name="DPaint" load={api.help} onClose={help.close} />}
 
       {exporting && <ExportPanel api={api} onClose={() => setExporting(false)} />}
 

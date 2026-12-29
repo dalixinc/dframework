@@ -1,5 +1,6 @@
 plugins {
     id("dframework.java-conventions")
+    id("dframework.deck-help")
     `java-library`
 }
 
@@ -16,6 +17,10 @@ dependencies {
     api(libs.jasperreports)
     implementation(libs.sqlite.jdbc)
     "reportCompilerImplementation"(libs.jasperreports)
+}
+
+deckHelp {
+    chapter = "Tracker Three"
 }
 
 val compiledReports = layout.buildDirectory.dir("generated/reports")

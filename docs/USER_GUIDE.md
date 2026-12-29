@@ -4342,6 +4342,8 @@ Three** runs it in its own window and its own process, so closing it never
 closes Master Studio, and its screens stay off Master Studio's bar. **Open in browser**,
 beside it, starts the web version (below), and **Export…** [makes a copy for someone else](#exporting-an-app-deck).
 
+### Logging in to Tracker Three
+
 It opens with a splash showing the Image 7 Synthetics logo while it opens its
 database, then asks you to log in. The first time, the sample database has
 five users and none has a password yet:
@@ -4359,17 +4361,60 @@ password, at least 8 characters, typed twice. It keeps only a hash of it. To
 change it later, type the old one and the new one twice.
 
 The window's title says who's logged in and which database it's on. The
-Outlook bar has Tracker Two's three groups, with only what your access level
-allows:
+Outlook bar has Tracker Two's three groups, **Logging**, **Reports** and **Admin**,
+with only what your access level allows, and a **Help** group for everyone.
 
-| Group | Items |
+### Help in Tracker Three
+
+Press <kbd>F1</kbd> or **Help**, choose **Tracker Three Help** in the Outlook bar's **Help** group,
+or choose **Help › Tracker Three Help** in Swing and JavaFX. It works on the login too, before you've
+logged in. It says in a few lines what each screen is for and how to use it. **More in the User Guide**, under each
+topic, goes to the same subject in this chapter, which comes with Tracker Three. It all works without the internet, and
+what you've typed stays as it is. <kbd>Esc</kbd> closes it.
+
+### Logging and finding calls
+
+These are in the **Logging** group:
+
+| Screen | What it's for |
 |---|---|
-| **Logging** | **Log Call**: who called, about what, who owns it, its priority, category and due date. **Open Call**: find a call by its number or its customer, step through calls, change it, and add comments and time on its tabs. **My Calls**: the calls you own or logged, coloured by priority, bold if changed since their owner last opened them; double-click one to open it. **Time Sheet**: your lines for a week or any dates, with their total; double-click a line with a call, or choose it and press **Open call**, to open the call |
-| **Reports** | Customers, Customer Groups, Call Summary, Calls by Cust, Individual Call, Call Analysis and Time Sheet. Choose what to include, then **Show report**. Each report opens in its own window, to print or save as a web page (Swing saves other formats too) |
-| **Admin** | Add User, User List, Add Cust, Customer List, Add Contact, Contact List, **Edit** (the lists the other screens choose from, such as categories and areas) and **Edit Registry** (settings: where the database is, the priority colours, and what everyone may do) |
+| **Log Call** | Who called, about what, who owns it, its priority, category and due date |
+| **Open Call** | Find a call by its number or its customer, step through calls, change it, and add comments and time on its tabs |
+| **My Calls** | The calls you own or logged, coloured by priority, bold if changed since their owner last opened them. Double-click one to open it |
+| **Time Sheet** | Your lines for a week or any dates, with their total. Double-click a line with a call, or choose it and press **Open call**, to open the call |
+
+### Reports in Tracker Three
+
+The **Reports** group has Customers, Customer Groups, Call Summary, Calls by Cust, Individual Call, Call Analysis and Time
+Sheet. Choose what to include, then **Show report**. Each report opens in its own window, to print or save as a web page
+(Swing saves other formats too).
+
+### Admin in Tracker Three
+
+| Screen | What it's for |
+|---|---|
+| **Add User**, **User List** | The people who use Tracker Three, their logins and their access levels |
+| **Add Cust**, **Customer List** | The customers |
+| **Add Contact**, **Contact List** | The people at each customer |
+| **Edit** | The lists the other screens choose from, such as categories and areas |
+| **Edit Registry** | Settings: where the database is, the priority colours, and what everyone may do |
+
+### Access levels in Tracker Three
+
+| | Peon | Worker | Team Leader | Administrator | Super User |
+|---|---|---|---|---|---|
+| Log in, log calls, open them, add comments and time | No | Yes | Yes | Yes | Yes |
+| Change calls that aren't yours, and see everyone's in **My Calls** | No | No | Yes | Yes | Yes |
+| See customers and contacts | No | Yes | Yes | Yes | Yes |
+| Change customers and contacts | No | No | Yes | Yes | Yes |
+| See users | No | No | Yes | Yes | Yes |
+| Change users, and the **Calls by Cust** report | No | No | No | Yes | Yes |
+| **Edit Registry** and **Tools › Meta Creator** | No | No | No | No | Yes |
 
 **Help › About Tracker Three** says it's built by Image 7 Synthetics, with
 the logo.
+
+### Where Tracker Three keeps its data
 
 The data is in one SQLite file, `~/.dframework/tracker-three/tracker-three.db`.
 Its settings are Java Preferences, under `com/dframework/trackerthree`:
@@ -4884,6 +4929,13 @@ in its own window, and stays open if Master Studio closes. **Open in browser**,
 beside it, opens the [web version](#in-a-browser) on the same notes, and **Export…**
 [makes a copy for someone else](#exporting-an-app-deck), without your notes.
 
+### Help in DScribbler
+
+Press <kbd>F1</kbd> or **Help**, choose **DScribbler Help** in the Outlook bar's **Admin** group, or choose
+**Help › DScribbler Help** in Swing and JavaFX. It says in a few lines how to do each thing. **More in the User Guide**,
+under each topic, goes to the same subject in this chapter, which comes with DScribbler. It all works without the
+internet, and you can go on writing while it's open. <kbd>Esc</kbd> closes it.
+
 ### Taking notes
 
 A **notebook** holds **sections**, and a section holds **pages**. They're all
@@ -5013,6 +5065,13 @@ screens and the same graphs:
 Or, from Master Studio: **App Decks › DVisualiser › Open DVisualiser**. It opens
 in its own window, and stays open if Master Studio closes.
 
+### Help in DVisualiser
+
+Press <kbd>F1</kbd> or **Help**, choose **DVisualiser Help** in the Outlook bar's **Admin** group, or choose
+**Help › DVisualiser Help** in Swing and JavaFX. It says in a few lines how to do each thing, with equations to try.
+**More in the User Guide**, under each topic, goes to the same subject in this chapter, which comes with DVisualiser. It
+all works without the internet, and your equations stay as they are. <kbd>Esc</kbd> closes it.
+
 ### Equations
 
 It starts with `y = x^2`. The graph is drawn again as you type.
@@ -5024,7 +5083,7 @@ It starts with `y = x^2`. The graph is drawn again as you type.
 | Hide one, or show it again | The tick beside it |
 | Remove one | The bin beside it |
 
-The legend above the graph has each equation beside its colour. If an equation
+Each equation is given a colour of its own, shown beside its box. The legend above the graph has each equation beside its colour. If an equation
 can't be read, the reason is under it in red, and the others are still drawn.
 
 Each equation is y in terms of x. Write it the way you usually would:

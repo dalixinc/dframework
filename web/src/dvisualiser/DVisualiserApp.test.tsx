@@ -2,6 +2,7 @@
 
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { sampleHelp } from '../help/sample';
 import type { Answer, Asked, AskedWaves, Axis, GraphApi, WavesAnswer } from './api';
 import { DVisualiserApp } from './DVisualiserApp';
 import { drawGraph, label, press, roundStep, ticks } from './drawing';
@@ -40,6 +41,7 @@ async function open(fail = false) {
   const api: GraphApi = {
     logoUrl: 'logo.png',
     info: () => Promise.resolve({ name: 'DVisualiser', version: '1', about: 'DVisualiser 1\n\nBuilt by Image 7 Synthetics.' }),
+    help: async () => sampleHelp('DVisualiser'),
     graph: vi.fn((what: Asked) => {
       asked.push(what);
       return fail ? Promise.reject(new Error("DVisualiser's server isn't answering.")) : Promise.resolve(answerTo(what));
@@ -202,5 +204,27 @@ describe('the drawing', () => {
     calls.length = 0;
     drawGraph(g, answer, 30, 30, { text: '', muted: '', grid: '', paper: '', font: '', dark: true });
     expect(calls).toHaveLength(1);
+  });
+});
+
+describe('the help', () => {
+  it('opens with F1, its button and the bar, and leaves the equations', async () => {
+    await open();
+    fireEvent.change(screen.getAllByRole('textbox', { name: 'Equation' })[0], { target: { value: 'y = 7x' } });
+    expect(fireEvent.keyDown(window, { key: 'F1' })).toBe(false);   // so the browser's own help stays shut
+    const help = await screen.findByRole('dialog', { name: 'DVisualiser Help' });
+    fireEvent.click(await screen.findByRole('button', { name: 'More in the User Guide' }));
+    expect(screen.getByRole('heading', { name: 'More about starting' })).toBeTruthy();
+    fireEvent.keyDown(help, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Help' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Close' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Admin' }));
+    const items = within(screen.getByRole('group', { name: 'Admin' }));
+    fireEvent.click(items.getByRole('button', { name: 'DVisualiser Help' }));
+    fireEvent.keyDown(await screen.findByRole('dialog', { name: 'DVisualiser Help' }), { key: 'Escape' });
+    fireEvent.click(items.getByRole('button', { name: 'About DVisualiser' }));
+    expect(screen.getByRole('dialog', { name: 'About DVisualiser' })).toBeTruthy();
+    expect(screen.getAllByRole<HTMLInputElement>('textbox', { name: 'Equation' })[0].value).toBe('y = 7x');
   });
 });

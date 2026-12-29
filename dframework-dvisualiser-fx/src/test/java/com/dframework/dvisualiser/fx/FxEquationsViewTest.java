@@ -7,14 +7,17 @@ import com.dframework.core.applet.AppletException;
 import com.dframework.core.audit.AuditLog;
 import com.dframework.dvisualiser.Curve;
 import com.dframework.dvisualiser.DVisualiserInfo;
+import com.dframework.dvisualiser.Help;
 import com.dframework.dvisualiser.Palette;
 import com.dframework.dvisualiser.Range;
 import com.dframework.dvisualiser.Sheet;
 import com.dframework.dvisualiser.SheetDesk;
 import com.dframework.dvisualiser.Waves;
 import com.dframework.fx.applet.FxApplet;
+import com.dframework.fx.nav.DOutlookBar;
 import com.dframework.fx.plugin.FxPluginHost;
 import com.dframework.fx.plugin.FxPluginPane;
+import com.dframework.kb.fx.FxHelpWindow;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.UUID;
@@ -285,6 +288,36 @@ class FxEquationsViewTest {
             file.get(0).fire();
             assertThat(applet.bar().getSelectedItem().getText()).isEqualTo(DVisualiserInfo.EQUATIONS_NAME);
             assertThat(applet.goTo(FxEquationsView.class).orElseThrow().rows.get(0).text.getText()).isEmpty();
+            applet.dispose();
+        });
+    }
+
+    @Test
+    void theHelpIsOnTheMenuAndTheBarAndTheScreenStays() throws Exception {
+        onFx(() -> {
+            FxApplet applet;
+            try {
+                applet = new FxApplet(DVisualiserInfo.deck(null), FxPluginHost::discover, AuditLog.inMemory(), settings);
+            } catch (AppletException e) {
+                throw new AssertionError(e);
+            }
+            DVisualiserFxApp.fillFileMenu(applet);
+            DVisualiserFxApp.fillHelp(applet);
+            applet.stage().show();
+            List<MenuItem> menu = ((MenuBar) applet.stage().getScene().getRoot().lookup(".menu-bar")).getMenus().getLast().getItems();
+            assertThat(menu).extracting(MenuItem::getText).containsExactly("DVisualiser Help", "About DVisualiser");
+            assertThat(menu.get(0).getAccelerator()).isEqualTo(javafx.scene.input.KeyCombination.valueOf("F1"));
+            assertThat(applet.bar().getGroups()).extracting(DOutlookBar.Group::getTitle).containsExactly("DVisualiser", "Admin");
+            List<DOutlookBar.Item> admin = applet.bar().getGroups().get(1).getItems();
+            assertThat(admin).extracting(DOutlookBar.Item::getText).containsExactly("DVisualiser Help", "About DVisualiser");
+            assertThat(admin).allSatisfy(item -> assertThat(item.getIcon()).isNotNull());
+            DOutlookBar.Item before = applet.bar().getSelectedItem();
+            applet.bar().setSelectedItem(admin.get(0));
+            FxHelpWindow help = FxHelpWindow.of(applet.stage(), Help.DECK);
+            assertThat(help.isShowing()).isTrue();
+            assertThat(help.getModality()).isEqualTo(javafx.stage.Modality.NONE);
+            assertThat(applet.bar().getSelectedItem()).isSameAs(before);
+            applet.stage().hide();
             applet.dispose();
         });
     }

@@ -4,6 +4,7 @@ import com.dframework.core.DFramework;
 import com.dframework.core.applet.AppletConfig;
 import com.dframework.core.json.Json;
 import com.dframework.core.json.JsonException;
+import com.dframework.tracker.Help;
 import com.dframework.tracker.Screen;
 import com.dframework.tracker.Session;
 import com.dframework.tracker.Tracker;
@@ -124,6 +125,8 @@ final class TrackerApi implements HttpHandler {
             Matcher report = REPORT.matcher(route);
             if (method.equals("GET") && route.equals("info")) {
                 send(exchange, 200, info(web));
+            } else if (method.equals("GET") && route.equals("help")) {   // for anyone, logged in or not
+                send(exchange, 200, Help.DECK.pages());
             } else if (method.equals("GET") && route.equals("logo.png")) {
                 bytes(exchange, "image/png", logo);
             } else if (method.equals("GET") && route.equals("bar")) {

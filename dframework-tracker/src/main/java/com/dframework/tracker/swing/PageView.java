@@ -1,7 +1,9 @@
 package com.dframework.tracker.swing;
 
+import com.dframework.kb.swing.HelpWindow;
 import com.dframework.swing.table.DTable;
 import com.dframework.swing.table.DTablePanel;
+import com.dframework.tracker.Help;
 import com.dframework.tracker.data.Choice;
 import com.dframework.tracker.page.Action;
 import com.dframework.tracker.page.Column;
@@ -17,6 +19,7 @@ import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Cursor;
+import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridBagConstraints;
@@ -98,9 +101,13 @@ public final class PageView extends JPanel {
         title.setFont(title.getFont().deriveFont(Font.BOLD, title.getFont().getSize2D() + 5f));
         JPanel top = new JPanel();
         top.setLayout(new BoxLayout(top, BoxLayout.Y_AXIS));
-        title.setAlignmentX(LEFT_ALIGNMENT);
+        JPanel head = new JPanel(new BorderLayout());
+        head.add(title, BorderLayout.CENTER);
+        head.add(HelpWindow.button(Help.DECK), BorderLayout.EAST);
+        head.setAlignmentX(LEFT_ALIGNMENT);
+        head.setMaximumSize(new Dimension(Integer.MAX_VALUE, head.getPreferredSize().height));
         intro.setAlignmentX(LEFT_ALIGNMENT);
-        top.add(title);
+        top.add(head);
         top.add(Box.createVerticalStrut(3));
         top.add(intro);
         for (Section section : page.header()) {

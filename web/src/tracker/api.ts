@@ -4,6 +4,8 @@
 // The addresses are relative (./tracker-api/... from tracker/index.html is ../tracker-api/...), so the site works at
 // the top of a server or in a folder under it, behind a proxy.
 
+import type { HelpPages } from '../help/help';
+
 export type Kind = 'text' | 'long-text' | 'password' | 'choice' | 'date' | 'time' | 'date-time' | 'check' | 'number'
   | 'shown';
 
@@ -92,6 +94,8 @@ export type Verb = 'open' | 'change' | 'action' | 'request';
 /** What the screens need from the server; the tests give their own. */
 export interface TrackerApi {
   info(): Promise<Info>;
+  /** The help, which comes with Tracker Three. It needs no login. */
+  help(): Promise<HelpPages>;
   bar(): Promise<BarInfo>;
   page(key: string, verb: Verb, body: Record<string, unknown>): Promise<PageInfo>;
   logOut(): Promise<void>;
@@ -127,6 +131,7 @@ export function serverApi(base = '../tracker-api/'): TrackerApi {
   });
   return {
     info: () => ask<Info>('info'),
+    help: () => ask<HelpPages>('help'),
     bar: () => ask<BarInfo>('bar'),
     page: (key, verb, body) => post<PageInfo>(`page/${key}/${verb}`, body),
     logOut: async () => { await post('logout', {}); },

@@ -6,8 +6,11 @@ import com.dframework.core.audit.AuditLog;
 import com.dframework.core.icon.DIcons;
 import com.dframework.core.icon.IconSet;
 import com.dframework.dscribbler.DScribblerInfo;
+import com.dframework.dscribbler.Help;
 import com.dframework.dscribbler.Notes;
+import com.dframework.kb.swing.HelpWindow;
 import com.dframework.swing.applet.DApplet;
+import com.dframework.swing.nav.DOutlookBar;
 import com.dframework.swing.plugin.DPluginHost;
 import com.dframework.swing.plugin.DPluginPane;
 import java.awt.Component;
@@ -93,7 +96,7 @@ class NotesViewTest {
         try {
             SwingUtilities.invokeAndWait(() -> {
                 NotesView view = view();
-                assertThat(buttons(view)).hasSize(9).allMatch(b -> b.getIcon() != null);
+                assertThat(buttons(view)).filteredOn(b -> !"help".equals(b.getName())).hasSize(9).allMatch(b -> b.getIcon() != null);
                 DIcons.setIconSet(IconSet.CLASSIC);
                 assertThat(buttons(view)).allMatch(b -> b.getText() != null && !b.getText().isEmpty());
             });
@@ -310,6 +313,35 @@ class NotesViewTest {
                 assertThat(view.sections.getSelectedValue().name()).isEqualTo("A section");
                 file.getItem(2).doClick(0);
                 assertThat(view.notebooks.getSelectedValue().name()).isEqualTo("A notebook");
+                applet.dispose();
+            } catch (Exception e) {
+                throw new AssertionError(e);
+            }
+        });
+    }
+
+    @Test
+    void theHelpIsOnTheMenuAndTheBarAndTheScreenStays() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            try {
+                DApplet applet = new DApplet(DScribblerInfo.deck(null), () -> List.of(new NotesCartridge(() -> notes)), AuditLog.inMemory(), settings);
+                DScribblerApp.fillFileMenu(applet);
+                DScribblerApp.fillHelp(applet);
+                JMenu menu = applet.frame().getJMenuBar().getMenu(applet.frame().getJMenuBar().getMenuCount() - 1);
+                assertThat(List.of(menu.getItem(0).getText(), menu.getItem(1).getText())).containsExactly("DScribbler Help", "About DScribbler");
+                assertThat(menu.getItem(0).getAccelerator()).isEqualTo(KeyStroke.getKeyStroke("F1"));
+                assertThat(applet.bar().getGroups()).extracting(DOutlookBar.Group::getTitle).containsExactly("DScribbler", "Admin");
+                List<DOutlookBar.Item> admin = applet.bar().getGroups().get(1).getItems();
+                assertThat(admin).extracting(DOutlookBar.Item::getText).containsExactly("DScribbler Help", "About DScribbler");
+                assertThat(admin).allSatisfy(item -> assertThat(item.getIcon()).isNotNull());
+                DOutlookBar.Item before = applet.bar().getSelectedItem().orElseThrow();
+                HelpWindow help = HelpWindow.of(applet.frame(), Help.DECK);
+                help.setFocusableWindowState(false);   // other modules' tests, at the same time, may need the keyboard
+                applet.bar().setSelectedItem(admin.get(0));
+                assertThat(help.isVisible()).isTrue();
+                assertThat(help.getModalityType()).isEqualTo(java.awt.Dialog.ModalityType.MODELESS);
+                assertThat(applet.bar().getSelectedItem()).contains(before);
+                applet.frame().dispose();
                 applet.dispose();
             } catch (Exception e) {
                 throw new AssertionError(e);

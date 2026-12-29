@@ -3,6 +3,7 @@
 
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { sampleHelp } from '../help/sample';
 import type { NotesApi, PageText, Tree } from './api';
 import { DScribblerApp } from './DScribblerApp';
 import { readText } from './PageEditor';
@@ -21,6 +22,7 @@ function server(over: Partial<NotesApi> = {}) {
   const api: NotesApi = {
     logoUrl: 'logo.png',
     info: async () => ({ name: 'DScribbler', version: '4.4.31', about: 'Built by Image 7 Synthetics.' }),
+    help: async () => sampleHelp('DScribbler'),
     notes: async () => tree(),
     page: async (id) => ({ ...pages[id] }),
     save: vi.fn(async (page: PageText) => {
@@ -173,5 +175,50 @@ describe('DScribbler', () => {
     locked = false;
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByDisplayValue('First')).toBeTruthy();
+  });
+});
+
+describe('the help', () => {
+  it('opens with F1, its button and the bar, and leaves what was typed', async () => {
+    const { api } = server();
+    render(<DScribblerApp api={api} />);
+    await waitFor(() => expect(text().textContent).toContain('a'));
+    text().focus();
+    type('half a thought');
+    expect(fireEvent.keyDown(window, { key: 'F1' })).toBe(false);   // so the browser's own help stays shut
+    const help = await screen.findByRole('dialog', { name: 'DScribbler Help' });
+    fireEvent.click(await screen.findByRole('button', { name: 'More in the User Guide' }));
+    expect(screen.getByRole('heading', { name: 'More about starting' })).toBeTruthy();
+    fireEvent.keyDown(help, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Help' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Close' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Admin' }));
+    const items = within(screen.getByRole('group', { name: 'Admin' }));
+    fireEvent.click(items.getByRole('button', { name: 'DScribbler Help' }));
+    fireEvent.keyDown(await screen.findByRole('dialog', { name: 'DScribbler Help' }), { key: 'Escape' });
+    fireEvent.click(items.getByRole('button', { name: 'About DScribbler' }));
+    expect(screen.getByRole('dialog', { name: 'About DScribbler' })).toBeTruthy();
+    expect(text().textContent).toBe('half a thought');
+  });
+
+  it('puts the keyboard back on the page when it closes', async () => {
+    const { api } = server();
+    render(<DScribblerApp api={api} />);
+    const title = await screen.findByRole('textbox', { name: 'Title' });
+    title.focus();
+    fireEvent.keyDown(window, { key: 'F1' });
+    const help = await screen.findByRole('dialog', { name: 'DScribbler Help' });
+    expect(help.contains(document.activeElement)).toBe(true);
+    fireEvent.keyDown(help, { key: 'Escape' });
+    expect(document.activeElement).toBe(title);
+  });
+
+  it('opens when the notes cannot', async () => {
+    const { api } = server({ notes: () => Promise.reject(new Error('DScribbler is open already.')) });
+    render(<DScribblerApp api={api} />);
+    expect(await screen.findByText('DScribbler is open already.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Help' }));
+    expect(await screen.findByRole('dialog', { name: 'DScribbler Help' })).toBeTruthy();
   });
 });

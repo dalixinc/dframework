@@ -3,7 +3,10 @@ package com.dframework.dscribbler.swing;
 import com.dframework.core.applet.AppletException;
 import com.dframework.core.icon.DIcons;
 import com.dframework.dscribbler.DScribblerInfo;
+import com.dframework.dscribbler.Help;
 import com.dframework.dscribbler.Notes;
+import com.dframework.kb.DeckHelp;
+import com.dframework.kb.swing.HelpWindow;
 import com.dframework.swing.applet.DApplet;
 import com.dframework.swing.theme.DTheme;
 import com.dframework.swing.theme.ThemeManager;
@@ -33,6 +36,8 @@ public final class DScribblerApp {
 
     /** How long the window is kept in front of every other as it opens. */
     private static final int FRONT_MILLIS = 1000;
+    /** The Outlook bar's group for what isn't a screen. */
+    private static final String ADMIN = "Admin";
 
     private DScribblerApp() {
     }
@@ -53,6 +58,7 @@ public final class DScribblerApp {
                     .map(url -> new ImageIcon(url).getImage()).toList());
             applet.setAbout(() -> Branding.showAbout(frame));
             fillFileMenu(applet);
+            fillHelp(applet);
             // Closing the window ends the program, and this saves what was typed last.
             Runtime.getRuntime().addShutdownHook(new Thread(applet::dispose, "dscribbler-shutdown"));
             comeToTheFront(frame);
@@ -60,6 +66,13 @@ public final class DScribblerApp {
         } catch (IOException | AppletException e) {
             fail(e);
         }
+    }
+
+    /** The help, on the Help menu, with F1, and in the Outlook bar's Admin group with About. The screen stays as it is. */
+    static void fillHelp(DApplet applet) {
+        HelpWindow.addToMenu(applet, Help.DECK);
+        HelpWindow.addToBar(applet, ADMIN, Help.DECK);
+        applet.addBarCommand(ADMIN, Help.DECK.about(), DeckHelp.ABOUT_ICON, () -> Branding.showAbout(applet.frame()));
     }
 
     /** Windows can open a program started from another one behind it, so the window starts in front of all others. */

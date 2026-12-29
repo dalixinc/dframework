@@ -108,10 +108,10 @@ class DeckExportTest {
     private void used(OwnProgram program, Exported.Run run) throws Exception {
         assertThat(run.exit()).as(run.output()).isZero();
         List<String> saw = Exported.saw(run);
-        assertThat(saw).as(run.output()).contains("icons true").anyMatch(line -> line.startsWith("window ") && line.contains(program.name()))
+        assertThat(saw).as(run.output()).contains("icons true", "help F1, button, menu, bar").anyMatch(line -> line.startsWith("window ") && line.contains(program.name()))
                 .anyMatch(line -> line.startsWith("about ") && line.contains(program.name()) && line.contains("Image 7 Synthetics"));
         if (program == OwnPrograms.TRACKER_THREE) {
-            assertThat(saw).contains("login, icons true", "bar Logging, Reports, Admin").anyMatch(line -> line.startsWith("did Logged call"))
+            assertThat(saw).contains("login, icons true", "login help F1, button", "bar Logging, Reports, Admin, Help").anyMatch(line -> line.startsWith("did Logged call"))
                     .anyMatch(line -> line.startsWith("report "));
             assertThat(home.resolve(".dframework/tracker-three/tracker-three.db")).isRegularFile();
         } else if (program == OwnPrograms.DSCRIBBLER) {
@@ -216,6 +216,9 @@ class DeckExportTest {
             assertThat(Files.readString(output)).contains("Open " + url).doesNotContain("or this computer's address");
             assertThat(get(url + server.page() + "/").body()).isEqualTo("the page of " + program.name());
             String api = url + server.page() + "-api/";
+            // The page's Help asks for this, and Tracker Three's does before anyone has logged in.
+            assertThat(get(api + "help").body()).contains("\"title\":\"" + program.name() + " Help\"", "\"guideTitle\":\"User Guide\"",
+                    ". " + program.name() + "\"");
             switch (program.id()) {
                 case "tracker-three" -> {
                     assertThat(get(api + "info").body()).contains("\"name\":\"Tracker Three\"");
@@ -225,8 +228,7 @@ class DeckExportTest {
                 default -> assertThat(get(api + "info").body()).contains(program.name());
             }
         } finally {
-            process.descendants().forEach(ProcessHandle::destroyForcibly);
-            process.destroyForcibly().waitFor();
+            Exported.stop(process);
         }
     }
 }

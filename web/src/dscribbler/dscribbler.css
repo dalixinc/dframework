@@ -2,6 +2,8 @@
 .notes-app { grid-template-rows: auto 1fr; }
 
 .notes-desk {
+  flex: 1;
+  min-width: 0;
   display: grid;
   grid-template: auto minmax(0, 1fr) / minmax(130px, 1fr) minmax(130px, 1fr) minmax(220px, 2.6fr);
   gap: 8px 10px;
@@ -146,4 +148,9 @@
   justify-content: flex-end;
   gap: 8px;
   margin-top: 14px;
+}
+
+/* Too narrow for the bar and the notes. The top of the page has Help and About as well. */
+@media (max-width: 640px) {
+  .notes-app .app-body > nav { display: none; }
 }

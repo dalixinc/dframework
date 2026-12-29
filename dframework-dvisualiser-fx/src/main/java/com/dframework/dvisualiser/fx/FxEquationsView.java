@@ -2,11 +2,13 @@ package com.dframework.dvisualiser.fx;
 
 import com.dframework.dvisualiser.Bounds;
 import com.dframework.dvisualiser.Graph;
+import com.dframework.dvisualiser.Help;
 import com.dframework.dvisualiser.Palette;
 import com.dframework.dvisualiser.Range;
 import com.dframework.dvisualiser.Sheet;
 import com.dframework.dvisualiser.SheetDesk;
 import com.dframework.fx.FxIcons;
+import com.dframework.kb.fx.FxHelpWindow;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -206,7 +208,7 @@ final class FxEquationsView extends BorderPane {
         add = button("add", "+", "Add an equation (Enter, in an equation)", this::addEquation);
         Region space = new Region();
         HBox.setHgrow(space, Priority.ALWAYS);
-        HBox head = new HBox(heading("Equations"), space, add);
+        HBox head = new HBox(6, heading("Equations"), space, add, FxHelpWindow.button(Help.DECK));
         head.setAlignment(Pos.CENTER_LEFT);
 
         x = new RangeRow(sheet.x(), "x", () -> graph.x());

@@ -6,7 +6,10 @@ import com.dframework.fx.applet.FxApplet;
 import com.dframework.fx.plugin.FxMetaCreator;
 import com.dframework.fx.theme.FxTheme;
 import com.dframework.fx.theme.FxThemeManager;
+import com.dframework.kb.DeckHelp;
+import com.dframework.kb.fx.FxHelpWindow;
 import com.dframework.tracker.AccessFlag;
+import com.dframework.tracker.Help;
 import com.dframework.tracker.Session;
 import com.dframework.tracker.Tracker;
 import com.dframework.tracker.TrackerDeck;
@@ -39,6 +42,9 @@ public final class TrackerThreeFxApp extends Application {
 
     /** How long the splash stays, at the least, as Tracker Two's did. */
     static final long SPLASH_MILLIS = 2000;
+
+    /** The Outlook bar's group for the help and About. */
+    static final String HELP = "Help";
 
     private FxApplet applet;
 
@@ -104,6 +110,7 @@ public final class TrackerThreeFxApp extends Application {
         })), outcome -> { });
         VBox root = new VBox(FxBranding.logo(260), view);
         login.setScene(new Scene(root, 640, 590));
+        FxHelpWindow.openWithF1(login.getScene(), Help.DECK);
         login.setOnCloseRequest(e -> {
             if (tracker.session().isEmpty()) {
                 Platform.exit();
@@ -122,6 +129,7 @@ public final class TrackerThreeFxApp extends Application {
             Stage stage = applet.stage();
             stage.getIcons().setAll(FxBranding.icons());
             applet.setAbout(() -> FxBranding.showAbout(stage));
+            fillHelp(applet);
             stage.setTitle(TrackerDeck.title(tracker, session));
             if (session.may(AccessFlag.SET_SYSTEM_PARAMETERS)
                     && stage.getScene().getRoot() instanceof BorderPane root
@@ -137,6 +145,16 @@ public final class TrackerThreeFxApp extends Application {
             fail("Tracker Three can't start", e);
             return null;
         }
+    }
+
+    /**
+     * The help, on the Help menu, with F1, and in an Outlook bar group with About. It's a group of its own, as Admin is only
+     * for those whose access level has it, and the help is for everyone.
+     */
+    static void fillHelp(FxApplet applet) {
+        FxHelpWindow.addToMenu(applet, Help.DECK);
+        FxHelpWindow.addToBar(applet, HELP, Help.DECK);
+        applet.addBarCommand(HELP, Help.DECK.about(), DeckHelp.ABOUT_ICON, () -> FxBranding.showAbout(applet.stage()));
     }
 
     private static void metaCreator(FxApplet applet) {

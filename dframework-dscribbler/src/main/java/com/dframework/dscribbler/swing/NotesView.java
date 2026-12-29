@@ -1,9 +1,11 @@
 package com.dframework.dscribbler.swing;
 
 import com.dframework.dscribbler.Entry;
+import com.dframework.dscribbler.Help;
 import com.dframework.dscribbler.Hit;
 import com.dframework.dscribbler.NotesDesk;
 import com.dframework.dscribbler.Pictures;
+import com.dframework.kb.swing.HelpWindow;
 import com.dframework.swing.menu.DContextMenu;
 import com.dframework.swing.util.SwingIcons;
 import java.awt.BorderLayout;
@@ -119,6 +121,7 @@ final class NotesView extends JPanel {
         withIcon(() -> searchLabel.setIcon(SwingIcons.small("search", 16).orElse(null)));
         top.add(searchLabel, BorderLayout.WEST);
         top.add(search, BorderLayout.CENTER);
+        top.add(HelpWindow.button(Help.DECK), BorderLayout.EAST);
         add(top, BorderLayout.NORTH);
 
         addSection = button("add", "+", "New section", this::addSection);

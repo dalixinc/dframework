@@ -4,6 +4,7 @@
  */
 module com.dframework.dvisualiser {
     requires transitive com.dframework.core;
+    requires transitive com.dframework.kb;   // reads the help
 
     exports com.dframework.dvisualiser;
 

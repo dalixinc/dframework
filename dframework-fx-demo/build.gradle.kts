@@ -87,5 +87,6 @@ application {
 
 dependencies {
     // Runs the copies that the App Decks' Export… button makes.
+    testImplementation(project(":dframework-kb-core"))
     testImplementation((testFixtures(project(":dframework-dpaint-core")) as ModuleDependency).apply { isTransitive = false })
 }

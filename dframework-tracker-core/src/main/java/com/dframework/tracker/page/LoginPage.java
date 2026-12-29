@@ -20,6 +20,8 @@ public final class LoginPage extends Page {
 
     private final Consumer<Session> loggedIn;
     private int needsPassword;
+    /** The user name a new password was asked for. */
+    private String askedFor = "";
 
     /** @param loggedIn told who logged in, after {@link Tracker#logIn} */
     public LoginPage(Tracker tracker, Consumer<Session> loggedIn) {
@@ -60,7 +62,8 @@ public final class LoginPage extends Page {
 
     @Override
     public Outcome changed(String key) {
-        if (key.equals(NAME)) {
+        // The box also says this when it only loses the keyboard, as it does when the help opens.
+        if (key.equals(NAME) && !values.text(NAME).equals(askedFor)) {
             needsPassword = 0;
         }
         return Outcome.NOTHING;
@@ -93,6 +96,7 @@ public final class LoginPage extends Page {
                     result = store.login(name, fresh);
                 } else {
                     needsPassword = needs.accessControlId();
+                    askedFor = name;
                     return Outcome.info("Choose a password for " + needs.loginName() + ".");
                 }
             } else if (result instanceof LoginResult.In in && fresh.length > 0) {

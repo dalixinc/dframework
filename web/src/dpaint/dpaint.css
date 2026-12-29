@@ -174,22 +174,6 @@
 button.paint-tool { font: inherit; color: inherit; cursor: pointer; }
 
 /* The help stays beside the picture, which can still be painted on. */
-.paint-help { position: fixed; top: 48px; right: 8px; bottom: 8px; z-index: 9; display: flex; flex-direction: column; gap: 8px; width: min(460px, calc(100vw - 16px)); padding: 10px; box-sizing: border-box; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; box-shadow: 0 4px 18px var(--shadow); }
-.paint-help-top { display: flex; gap: 4px; }
-.paint-help-top button[aria-pressed='true'] { color: #fff; background: var(--selection); border-color: var(--selection); }
-.paint-help-close { margin-left: auto; }
-.paint-help-go { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
-.paint-help-go select { flex: 1; min-width: 0; }
-.paint-help-text { flex: 1; min-height: 0; padding-right: 6px; overflow: auto; line-height: 1.45; overflow-wrap: anywhere; }
-.paint-help-text h2 { margin: 0 0 8px; font-size: 1.35em; }
-.paint-help-text h3 { margin: 18px 0 6px; font-size: 1.2em; }
-.paint-help-text h4 { margin: 14px 0 4px; font-size: 1.05em; }
-.paint-help-text p, .paint-help-text ul, .paint-help-text ol { margin: 0 0 8px; }
-.paint-help-text ul, .paint-help-text ol { padding-left: 22px; }
-.paint-help-text pre { padding: 8px; overflow-x: auto; background: var(--bar); }
-.paint-help-text table { width: 100%; margin-bottom: 10px; border-collapse: collapse; }
-.paint-help-text th, .paint-help-text td { padding: 4px 6px; text-align: left; vertical-align: top; border: 1px solid var(--border); overflow-wrap: break-word; }
-.paint-link { display: inline; padding: 0; font: inherit; color: var(--accent); text-align: left; text-decoration: underline; background: none; border: 0; cursor: pointer; }
 
 .paint-exports { display: grid; gap: 10px; max-width: 520px; margin-bottom: 10px; }
 .paint-exports label { display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: start; }

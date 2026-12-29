@@ -1,7 +1,9 @@
 package com.dframework.dvisualiser.fx;
 
 import com.dframework.dvisualiser.Graph;
+import com.dframework.dvisualiser.Help;
 import com.dframework.dvisualiser.Waves;
+import com.dframework.kb.fx.FxHelpWindow;
 import javafx.animation.Animation;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
@@ -16,6 +18,7 @@ import javafx.scene.control.Tooltip;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.util.Duration;
 
 /** Sine waves added together, one at a time: what to add on the left, and their graph on the right. */
@@ -86,7 +89,11 @@ final class FxFourierView extends BorderPane {
         HBox many = new HBox(6, slider, count);
         many.setAlignment(Pos.CENTER_LEFT);
         HBox.setHgrow(slider, Priority.ALWAYS);
-        setCenter(FxEquationsView.besideGraph(FxEquationsView.scrolled(FxEquationsView.column(FxEquationsView.heading("Shape"),
+        Region space = new Region();
+        HBox.setHgrow(space, Priority.ALWAYS);
+        HBox head = new HBox(6, FxEquationsView.heading("Shape"), space, FxHelpWindow.button(Help.DECK));
+        head.setAlignment(Pos.CENTER_LEFT);
+        setCenter(FxEquationsView.besideGraph(FxEquationsView.scrolled(FxEquationsView.column(head,
                 shape, FxEquationsView.heading("How many sine waves"), many, play, each, target,
                 FxEquationsView.heading("The sum"), formula, FxEquationsView.heading("What to notice"), note)), picture));
         refresh();

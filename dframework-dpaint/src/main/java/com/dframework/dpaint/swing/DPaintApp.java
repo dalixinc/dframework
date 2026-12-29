@@ -9,6 +9,8 @@ import com.dframework.core.icon.DIcons;
 import com.dframework.dpaint.DPaintInfo;
 import com.dframework.dpaint.Help;
 import com.dframework.dpaint.Recent;
+import com.dframework.kb.DeckHelp;
+import com.dframework.kb.swing.HelpWindow;
 import com.dframework.swing.applet.DApplet;
 import com.dframework.swing.plugin.DOwnExportDialog;
 import com.dframework.swing.plugin.DPluginHost;
@@ -129,14 +131,14 @@ public final class DPaintApp {
 
     /** The help, with F1, above About DPaint. */
     static void fillHelpMenu(DApplet applet) {
-        applet.addHelpCommand(Help.TITLE, KeyStroke.getKeyStroke(KeyEvent.VK_F1, 0), () -> HelpWindow.open(applet.frame()));
+        HelpWindow.addToMenu(applet, Help.DECK);
     }
 
     /** The Outlook bar's Admin group. What it opens leaves the picture on screen. */
     static void fillAdmin(DApplet applet, OwnExport export) {
-        applet.addBarCommand(DPaintInfo.ADMIN, Help.TITLE, DPaintInfo.HELP_ICON, () -> HelpWindow.open(applet.frame()));
+        HelpWindow.addToBar(applet, DPaintInfo.ADMIN, Help.DECK);
         applet.addBarCommand(DPaintInfo.ADMIN, export.title(), DPaintInfo.EXPORT_ICON, () -> DOwnExportDialog.open(applet.frame(), export));
-        applet.addBarCommand(DPaintInfo.ADMIN, DPaintInfo.ABOUT, DPaintInfo.ABOUT_ICON, () -> Branding.showAbout(applet.frame()));
+        applet.addBarCommand(DPaintInfo.ADMIN, Help.DECK.about(), DeckHelp.ABOUT_ICON, () -> Branding.showAbout(applet.frame()));
     }
 
     /** Exports DPaint with the App Deck it's showing. */

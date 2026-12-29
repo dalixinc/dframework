@@ -1,5 +1,6 @@
 plugins {
     id("dframework.java-conventions")
+    id("dframework.deck-help")
     `java-library`
 }
 
@@ -8,4 +9,8 @@ description = "DScribbler's engine: notebooks of sections of pages, kept as plai
 
 dependencies {
     api(project(":dframework-core"))
+}
+
+deckHelp {
+    chapter = "DScribbler"
 }

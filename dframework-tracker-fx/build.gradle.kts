@@ -10,6 +10,7 @@ description = "Tracker Three for JavaFX: the same call tracker as the Swing one,
 dependencies {
     implementation(project(":dframework-fx"))
     api(project(":dframework-tracker-core"))
+    implementation(project(":dframework-kb-fx"))   // shows the help
 }
 
 // Tracker Three runs on the class path, as the Swing one does: JasperReports and the libraries it brings aren't

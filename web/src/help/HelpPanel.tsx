@@ -1,14 +1,22 @@
-// DPaint's online help, beside the picture: the same words as the desktop's, which the server sends. See Help.java.
+// An App Deck's online help, beside its screen: the same words as the desktop's, which the server sends. See DeckHelp.java.
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import type { Block, HelpPages, Inline } from './api';
+import type { Block, HelpPages, Inline } from './help';
+import './help.css';
 
 type Page = 'topics' | 'guide';
 
 /** How the help's links to the User Guide's chapter start. */
 const GUIDE_LINK = 'guide#';
 
-export function HelpPanel({ load, onClose }: { load: () => Promise<HelpPages>; onClose: () => void }) {
+export interface HelpPanelProps {
+  /** The App Deck's name. */
+  name: string;
+  load: () => Promise<HelpPages>;
+  onClose: () => void;
+}
+
+export function HelpPanel({ name, load, onClose }: HelpPanelProps) {
   const [pages, setPages] = useState<HelpPages | null>(null);
   const [problem, setProblem] = useState('');
   const [page, setPage] = useState<Page>('topics');
@@ -49,7 +57,7 @@ export function HelpPanel({ load, onClose }: { load: () => Promise<HelpPages>; o
       case 'code': return <code key={i}>{each.text}</code>;
       case 'strong': return <strong key={i}>{words(each.children)}</strong>;
       case 'emphasis': return <em key={i}>{words(each.children)}</em>;
-      case 'link': return <button key={i} type="button" className="paint-link" onClick={() => follow(each.to)}>{words(each.children)}</button>;
+      case 'link': return <button key={i} type="button" className="deck-link" onClick={() => follow(each.to)}>{words(each.children)}</button>;
       case 'break': return <br key={i} />;
     }
   });
@@ -81,17 +89,17 @@ export function HelpPanel({ load, onClose }: { load: () => Promise<HelpPages>; o
     'text' in each ? each.text : 'children' in each ? plain(each.children) : ' ').join('');
 
   return (
-    <section className="paint-help" role="dialog" aria-label={pages?.title ?? 'DPaint Help'} onKeyDown={(e) => {
+    <section className="deck-help" role="dialog" aria-label={pages?.title ?? `${name} Help`} onKeyDown={(e) => {
       if (e.key === 'Escape') {
         onClose();
       }
     }}>
-      <div className="paint-help-top">
-        <button ref={first} type="button" aria-pressed={page === 'topics'} onClick={() => turn('topics')}>{pages?.title ?? 'DPaint Help'}</button>
+      <div className="deck-help-top">
+        <button ref={first} type="button" aria-pressed={page === 'topics'} onClick={() => turn('topics')}>{pages?.title ?? `${name} Help`}</button>
         <button type="button" aria-pressed={page === 'guide'} onClick={() => turn('guide')}>{pages?.guideTitle ?? 'User Guide'}</button>
-        <button type="button" className="paint-help-close" onClick={onClose}>Close</button>
+        <button type="button" className="deck-help-close" onClick={onClose}>Close</button>
       </div>
-      <label className="paint-help-go">Go to
+      <label className="deck-help-go">Go to
         <select value="" onChange={(e) => setTarget({ anchor: e.target.value })}>
           <option value="" disabled>Choose a topic</option>
           {headings.map((each) => (
@@ -99,7 +107,7 @@ export function HelpPanel({ load, onClose }: { load: () => Promise<HelpPages>; o
           ))}
         </select>
       </label>
-      <div className="paint-help-text" ref={text} tabIndex={0}>
+      <div className="deck-help-text" ref={text} tabIndex={0}>
         {problem ? <p role="alert">{problem}</p> : pages ? blocks.map(block) : <p>Opening…</p>}
       </div>
     </section>
