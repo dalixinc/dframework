@@ -122,7 +122,7 @@ final class FxProbe implements Runnable {
                 .map(DOutlookBar.Item::getText).collect(Collectors.joining(", "))));
         FxPaintView view = onFx(() -> part(stage, FxPaintView.class));
         onFx(() -> {
-            view.open(Path.of(System.getProperty("probe.picture")));
+            view.open(Path.of(System.getProperty("probe.with")));
             return null;
         });
         saw("opened " + onFx(() -> view.about.getText()));

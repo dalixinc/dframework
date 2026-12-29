@@ -204,3 +204,26 @@ tasks.processResources {
 application {
     mainClass = "com.dframework.demo.DemoApp"
 }
+
+// Its tests export the App Decks and use the copies, so they need the same jars.
+dependencies {
+    testImplementation((testFixtures(project(":dframework-dpaint-core")) as ModuleDependency).apply { isTransitive = false })
+}
+tasks.test {
+    inputs.files(trackerThree, trackerThreeWeb, dscribbler, dscribblerWeb, dvisualiser, dvisualiserWeb, dpaint, dpaintWeb)
+    // Every kind of every App Deck, which takes minutes: -PexportAll. Without it, only Tracker Three gets its own Java.
+    systemProperty("test.exportAll", providers.gradleProperty("exportAll").isPresent)
+    val decks = mapOf<String, FileCollection>(
+        "tracker-three" to files(trackerThree),
+        "tracker-three-web" to files(trackerThreeWeb),
+        "dscribbler" to files(dscribbler),
+        "dscribbler-web" to files(dscribblerWeb),
+        "dvisualiser" to files(dvisualiser),
+        "dvisualiser-web" to files(dvisualiserWeb),
+        "dpaint-web" to files(dpaintWeb),
+        "dpaint" to files(dpaint),
+    )
+    doFirst {
+        decks.forEach { (deck, jars) -> systemProperty("test.deck.$deck", jars.asPath) }
+    }
+}

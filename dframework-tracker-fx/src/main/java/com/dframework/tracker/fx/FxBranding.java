@@ -1,7 +1,10 @@
 package com.dframework.tracker.fx;
 
+import com.dframework.core.icon.DIcons;
 import com.dframework.tracker.TrackerInfo;
 import java.io.InputStream;
+import java.util.List;
+import java.util.stream.Stream;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -43,6 +46,12 @@ public final class FxBranding {
             }
         }
         return logo;
+    }
+
+    /** Its icon, for its windows' corners and the taskbar. */
+    static List<Image> icons() {
+        return Stream.of(32, 64).flatMap(size -> DIcons.spectrum(TrackerInfo.ICON, size, false).stream())
+                .map(url -> new Image(url.toExternalForm())).toList();
     }
 
     /** The logo on its own background, this many pixels wide. */

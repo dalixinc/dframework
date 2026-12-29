@@ -15,6 +15,8 @@ public final class TrackerInfo {
     public static final String DECK_FILE = "tracker-three.json";
     /** The Image 7 Synthetics logo, as a resource beside this class. */
     public static final String LOGO = "image7-synthetics-logo.png";
+    /** Its own icon, one of DFramework's. */
+    public static final String ICON = "tracker";
     /** The group the Cartridges are listed under, outside the App Deck. */
     public static final String CATEGORY = "Tracker Three";
 

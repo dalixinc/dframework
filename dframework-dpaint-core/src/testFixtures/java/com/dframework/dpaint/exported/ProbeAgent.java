@@ -8,7 +8,7 @@ import java.nio.charset.StandardCharsets;
 
 /**
  * Java runs it before a program it's named to with {@code -javaagent}, and it calls a probe's {@code prepare()}. run.sh and
- * run.bat first run Java to ask its version, without DPaint's jars, so this loads nothing of DPaint's until it's DPaint.
+ * run.bat first run Java to ask its version, without the program's jars, so this loads nothing of its until there is one.
  */
 public final class ProbeAgent {
 
@@ -20,13 +20,13 @@ public final class ProbeAgent {
         System.setOut(new PrintStream(new FileOutputStream(FileDescriptor.out), true, StandardCharsets.UTF_8));
     }
 
-    /** @param arguments the probe's class, a comma, and the picture it should open */
+    /** @param arguments the probe's class, a comma, and what it needs to know, for {@code probe.with}: a picture, or a program's id */
     public static void premain(String arguments) throws ReflectiveOperationException {
-        if (System.getProperty("dframework.appdeck") == null) {
+        if (System.getProperty("sun.java.command", "").isEmpty()) {
             return;
         }
         int comma = arguments.indexOf(',');
-        System.setProperty("probe.picture", arguments.substring(comma + 1));
+        System.setProperty("probe.with", arguments.substring(comma + 1));
         Method prepare = Class.forName(arguments.substring(0, comma)).getDeclaredMethod("prepare");
         prepare.setAccessible(true);
         prepare.invoke(null);

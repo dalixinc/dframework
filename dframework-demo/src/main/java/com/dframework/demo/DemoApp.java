@@ -32,6 +32,7 @@ import javax.swing.event.MenuEvent;
 import javax.swing.event.MenuListener;
 
 import com.dframework.core.CloseAction;
+import com.dframework.core.export.OwnPrograms;
 import com.dframework.swing.DFrame;
 import com.dframework.core.DFramework;
 import com.dframework.core.applet.AppletConfig;
@@ -209,16 +210,13 @@ public final class DemoApp {
         // App Decks that run as their own application, each started in its own window and process.
         DOutlookBar.Group decks = bar.addGroup("App Decks");
         addScreen(decks, screens, cards, "Tracker\nThree", "company.gif", "tracker",
-                new DeckScreen(DeckScreen.TRACKER_THREE, DeckScreen.TRACKER_THREE_WEB, DeckScreen.TRACKER_THREE_INTRO,
-                        "tracker"));
+                new DeckScreen(OwnPrograms.TRACKER_THREE, DeckScreen.TRACKER_THREE_INTRO));
         addScreen(decks, screens, cards, "DScribbler", "BOOK02.GIF", "notes",
-                new DeckScreen(DeckScreen.DSCRIBBLER, DeckScreen.DSCRIBBLER_WEB, DeckScreen.DSCRIBBLER_INTRO,
-                        "notes"));
+                new DeckScreen(OwnPrograms.DSCRIBBLER, DeckScreen.DSCRIBBLER_INTRO));
         addScreen(decks, screens, cards, "DVisualiser", "ScreenPos.GIF", "processes",
-                new DeckScreen(DeckScreen.DVISUALISER, DeckScreen.DVISUALISER_WEB, DeckScreen.DVISUALISER_INTRO,
-                        "processes"));
+                new DeckScreen(OwnPrograms.DVISUALISER, DeckScreen.DVISUALISER_INTRO));
         addScreen(decks, screens, cards, "DPaint", "palette.GIF", "theme",
-                new DeckScreen(DeckScreen.DPAINT, DeckScreen.DPAINT_WEB, DeckScreen.DPAINT_INTRO, "theme"));
+                new DeckScreen(OwnPrograms.DPAINT, DeckScreen.DPAINT_INTRO));
 
         // DFramework Web, the browser version in web/: served on this computer and opened in the browser.
         addScreen(bar.addGroup(WebLauncher.GROUP), screens, cards, "DFramework\nWeb", "apiIcon.gif", "dframework",

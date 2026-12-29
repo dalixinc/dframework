@@ -21,10 +21,12 @@ import java.util.Set;
  * @param replace   whether a file already at {@code zip} may be replaced: the screens ask first
  * @param program   for an App Deck that's a program of its own, what to start, in place of the runner. Then {@code web} is
  *                  the site with its page ({@link OwnSite}), and {@code admin} is ignored
+ * @param classPath for a program of its own that isn't this one, its class path. Every jar on it goes in, and the App Deck
+ *                  is the one in those jars, so {@code draft} and {@code installed} are ignored
  */
 public record ExportRequest(AppletDraft draft, List<? extends Plugin> installed, ExportKind kind, Toolkit toolkit,
         boolean assistant, Set<AdminItem> admin, Optional<Path> web, Path zip, boolean replace,
-        Optional<OwnProgram> program) {
+        Optional<OwnProgram> program, Optional<String> classPath) {
 
     public ExportRequest {
         installed = List.copyOf(installed);
@@ -34,7 +36,7 @@ public record ExportRequest(AppletDraft draft, List<? extends Plugin> installed,
     /** For an App Deck that the runner opens. */
     public ExportRequest(AppletDraft draft, List<? extends Plugin> installed, ExportKind kind, Toolkit toolkit,
             boolean assistant, Set<AdminItem> admin, Optional<Path> web, Path zip, boolean replace) {
-        this(draft, installed, kind, toolkit, assistant, admin, web, zip, replace, Optional.empty());
+        this(draft, installed, kind, toolkit, assistant, admin, web, zip, replace, Optional.empty(), Optional.empty());
     }
 
     /** The name its files have: the program's, or else the App Deck's. */

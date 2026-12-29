@@ -6,14 +6,12 @@ import com.dframework.core.applet.AppletException;
 import com.dframework.core.applet.AppletReader;
 import com.dframework.core.export.AppDeckFile;
 import com.dframework.core.export.OwnProgram;
-import com.dframework.core.export.Toolkit;
+import com.dframework.core.export.OwnPrograms;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.Map;
-import java.util.Optional;
 
 /** DPaint's names and its App Deck, shared by the Swing and JavaFX applications. */
 public final class DPaintInfo {
@@ -49,10 +47,7 @@ public final class DPaintInfo {
     public static final String ABOUT_ICON = "about";
 
     /** What an export starts, and where its web version is. */
-    public static final OwnProgram PROGRAM = new OwnProgram("dpaint", NAME, PAINT_ICON,
-            Map.of(Toolkit.SWING, "com.dframework.dpaint.swing.DPaintApp", Toolkit.JAVAFX, "com.dframework.dpaint.fx.DPaintFx"),
-            NAME + "'s window opens, with a blank picture to draw on. Press F1 for help.",
-            Optional.of(new OwnProgram.Server("com.dframework.dpaint.web.DPaintWeb", "dpaint", 8500, "does the painting")));
+    public static final OwnProgram PROGRAM = OwnPrograms.DPAINT;
 
     private DPaintInfo() {
     }

@@ -9,57 +9,32 @@ import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.Tooltip;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
 import com.dframework.core.applet.StandaloneDeck;
+import com.dframework.core.export.ExportText;
+import com.dframework.core.export.OwnExport;
+import com.dframework.core.export.OwnProgram;
+import com.dframework.core.export.Toolkit;
 import com.dframework.fx.FxIcons;
 import com.dframework.fx.notify.DToast;
+import com.dframework.fx.plugin.FxOwnExportDialog;
 
 /**
  * The App Decks group's page for one App Deck that runs as its own application, such as Tracker Three: a button
- * that starts it in its own window and its own process, and the command that does it. The Swing demo's
+ * that starts it in its own window and its own process, one for its web version, one that exports it as a zip, and the
+ * command that starts it. The Swing demo's
  * {@code DeckScreen} is the same screen.
  */
 final class DeckPage extends VBox {
-
-    /** Tracker Three for JavaFX, from the jars the build puts beside this demo. */
-    static final StandaloneDeck TRACKER_THREE = new StandaloneDeck("tracker-three", "Tracker Three",
-            "com.dframework.tracker.fx.TrackerThreeFx");
-
-    /** Tracker Three for the web: its server, started with --open, which opens it in the browser. */
-    static final StandaloneDeck TRACKER_THREE_WEB = new StandaloneDeck("tracker-three-web", "Tracker Three for the web",
-            "com.dframework.tracker.web.TrackerWeb");
-
-    /** DScribbler for JavaFX, from the jars the build puts beside this program. */
-    static final StandaloneDeck DSCRIBBLER = new StandaloneDeck("dscribbler", "DScribbler",
-            "com.dframework.dscribbler.fx.DScribblerFx");
-
-    /** DScribbler for the web: its server, started with --open, which opens it in the browser. */
-    static final StandaloneDeck DSCRIBBLER_WEB = new StandaloneDeck("dscribbler-web", "DScribbler for the web",
-            "com.dframework.dscribbler.web.DScribblerWeb");
-
-    /** DVisualiser for JavaFX, from the jars the build puts beside this program. */
-    static final StandaloneDeck DVISUALISER = new StandaloneDeck("dvisualiser", "DVisualiser",
-            "com.dframework.dvisualiser.fx.DVisualiserFx");
-
-    /** DVisualiser for the web: its server, started with --open, which opens it in the browser. */
-    static final StandaloneDeck DVISUALISER_WEB = new StandaloneDeck("dvisualiser-web", "DVisualiser for the web",
-            "com.dframework.dvisualiser.web.DVisualiserWeb");
 
     static final String DVISUALISER_INTRO = "Graphs of equations: type several, one under another, such as y = x^2 or "
             + "y = a*x^2 + b*x + c, and see them all on one graph, each in its own colour. Each letter has a box for its "
             + "value, and the graph is drawn again as you type. It opens in its own window and carries on if Master Studio "
             + "closes. Open in browser starts the web version, which draws the same graphs in your browser.";
-
-    /** DPaint for JavaFX, from the jars the build puts beside this program. */
-    static final StandaloneDeck DPAINT = new StandaloneDeck("dpaint", "DPaint",
-            "com.dframework.dpaint.fx.DPaintFx");
-
-    /** DPaint for the web: its server, started with --open, which opens it in the browser. */
-    static final StandaloneDeck DPAINT_WEB = new StandaloneDeck("dpaint-web", "DPaint for the web",
-            "com.dframework.dpaint.web.DPaintWeb");
 
     static final String DPAINT_INTRO = "Paint on pictures: open a PNG, a JPEG or a GIF, or start with a blank one. Draw with a "
             + "pencil, lines, rectangles and ellipses, fill an area with colour, crop it, scale it, and save it as a PNG or "
@@ -82,22 +57,24 @@ final class DeckPage extends VBox {
             + "Open in browser starts the web version: the same screens, bar and database, served on this computer "
             + "and opened in your browser.";
 
+    private final OwnProgram program;
     private final StandaloneDeck deck;
     private final StandaloneDeck web;
     final Label status = wrapped("");
     final Button open;
     /** Starts the web version, or null when there isn't one. */
     final Button browser;
+    /** Opens the window that makes it into a zip. */
+    final Button export = new Button(ExportText.EXPORT);
 
-    DeckPage(StandaloneDeck deck, String intro, String iconId) {
-        this(deck, null, intro, iconId);
-    }
-
-    /** @param web its web version, started with {@link #WEB_ARGS}, or {@code null} */
-    DeckPage(StandaloneDeck deck, StandaloneDeck web, String intro, String iconId) {
+    /**
+     * @param program the App Deck, with its icon and its web version, if it has one, which is started with {@link #WEB_ARGS}
+     */
+    DeckPage(OwnProgram program, String intro) {
         super(12);
-        this.deck = deck;
-        this.web = web;
+        this.program = program;
+        deck = program.deck(Toolkit.JAVAFX);
+        web = program.web().isPresent() ? program.webDeck() : null;
         open = new Button("Open " + deck.name());
         browser = web == null ? null : new Button("Open in browser");
         setPadding(new Insets(16, 18, 16, 18));
@@ -105,12 +82,15 @@ final class DeckPage extends VBox {
         Label heading = new Label(deck.name());
         heading.setStyle("-fx-font-weight: bold; -fx-font-size: 1.3em;");
         heading.setGraphicTextGap(10);
-        heading.setGraphic(FxIcons.view(FxIcons.small(iconId, 32), 32));
-        FxIcons.onChange(() -> heading.setGraphic(FxIcons.view(FxIcons.small(iconId, 32), 32)));
+        heading.setGraphic(FxIcons.view(FxIcons.small(program.iconId(), 32), 32));
+        FxIcons.onChange(() -> heading.setGraphic(FxIcons.view(FxIcons.small(program.iconId(), 32), 32)));
         HBox buttons = new HBox(8, open);
         if (browser != null) {
             buttons.getChildren().add(browser);
         }
+        buttons.getChildren().add(export);
+        export.setTooltip(new Tooltip("Make " + deck.name() + " into one zip that someone else can run"));
+        export.setOnAction(e -> FxOwnExportDialog.open(getScene().getWindow(), export()));
         getChildren().addAll(heading, wrapped(intro), status, buttons);
 
         open.setOnAction(e -> start());
@@ -128,6 +108,12 @@ final class DeckPage extends VBox {
                             + " folder.");
         }
         status.setText(said);
+        export.setDisable(open.isDisable() && (browser == null || browser.isDisable()));
+    }
+
+    /** What the Export… button offers, from the App Deck's own jars and page. */
+    OwnExport export() {
+        return OwnExport.beside(program, Toolkit.JAVAFX, FxDemoApp.class);
     }
 
     /** Starts the web version in its own process, which opens the browser when it's ready. */

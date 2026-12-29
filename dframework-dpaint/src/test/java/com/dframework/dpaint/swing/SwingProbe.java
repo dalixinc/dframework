@@ -31,7 +31,7 @@ import javax.swing.SwingUtilities;
 
 /**
  * Uses an exported DPaint as someone would, from inside it, and prints what it saw: opens the picture named by
- * {@code probe.picture}, draws on it, saves it, and opens each window. ProbeAgent prepares it, or it starts
+ * {@code probe.with}, draws on it, saves it, and opens each window. ProbeAgent prepares it, or it starts
  * DPaint itself, for a Java that can't use an agent.
  */
 final class SwingProbe implements Runnable {
@@ -142,7 +142,7 @@ final class SwingProbe implements Runnable {
                 .map(DOutlookBar.Item::getText).collect(Collectors.joining(", ")));
         PaintView view = part(frame.getContentPane(), PaintView.class);
         onSwing(() -> {
-            view.open(Path.of(System.getProperty("probe.picture")));
+            view.open(Path.of(System.getProperty("probe.with")));
             return null;
         });
         saw("opened " + view.about.getText());

@@ -1,5 +1,6 @@
 package com.dframework.tracker.swing;
 
+import com.dframework.core.icon.DIcons;
 import com.dframework.tracker.TrackerInfo;
 import java.awt.BorderLayout;
 import java.awt.Color;
@@ -11,6 +12,8 @@ import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
+import java.util.List;
+import java.util.stream.Stream;
 import javax.imageio.ImageIO;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
@@ -53,6 +56,12 @@ public final class Branding {
     public static ImageIcon logo(int width) {
         BufferedImage image = logo();
         return new ImageIcon(image.getScaledInstance(width, image.getHeight() * width / image.getWidth(), Image.SCALE_SMOOTH));
+    }
+
+    /** Its icon, for its windows' corners and the taskbar. */
+    static List<Image> icons() {
+        return Stream.of(32, 64).flatMap(size -> DIcons.spectrum(TrackerInfo.ICON, size, false).stream())
+                .map(url -> new ImageIcon(url).getImage()).toList();
     }
 
     /** The colour around the logo, so it sits on its own background. */

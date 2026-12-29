@@ -27,9 +27,10 @@ final class Desktop {
     }
 
     /** @return the lines of CONTENTS.txt */
-    static List<String> make(ExportRequest request, AppDeckExporter.Checked deck, Path work, Path zip,
+    static List<String> make(ExportRequest request, AppDeckExporter.Checked deck, RuntimeJars others, Path work, Path zip,
             Consumer<String> progress, List<String> warnings) throws ExportException, IOException {
-        AppDeckExporter.Chosen chosen = AppDeckExporter.choose(request, deck, progress);
+        AppDeckExporter.Chosen chosen = AppDeckExporter.choose(
+                others == null ? AppDeckExporter.jars(request, progress) : others, request, deck, progress);
         Toolkit toolkit = request.toolkit();
         String id = request.id(deck);
         String name = request.name(deck);
@@ -42,14 +43,17 @@ final class Desktop {
             progress.accept((unit.isFolder() ? "Making " : "Adding ") + unit.name());
             RuntimeJars.writeJar(unit, lib);
         }
-        AppDeckExporter.write(folder.resolve("applets").resolve(id + ".json"), deck.json());
+        boolean ownFile = request.classPath().isEmpty();
+        if (ownFile) {
+            AppDeckExporter.write(folder.resolve("applets").resolve(id + ".json"), deck.json());
+        }
         Map<String, String> madeFrom = AppDeckExporter.copySources(request, deck, folder.resolve("applets"), progress);
         AppDeckExporter.write(folder.resolve("run.sh"), runSh(name, id, request));
         AppDeckExporter.writeWindows(folder.resolve("run.bat"), runBat(name, id, request));
         String madeFor = madeFor(toolkit);
         AppDeckExporter.write(folder.resolve("README.txt"), request.program()
                 .map(program -> OwnReadme.desktop(program, toolkit, madeFor)).orElseGet(() -> readme(toolkit, name, id, madeFor)));
-        List<String> contents = AppDeckExporter.contents(id, deck, chosen, toolkit, lib, madeFor, madeFrom);
+        List<String> contents = AppDeckExporter.contents(id, deck, chosen, toolkit, lib, madeFor, madeFrom, ownFile);
         AppDeckExporter.write(folder.resolve("CONTENTS.txt"), String.join("\n", contents) + "\n");
         if (toolkit == Toolkit.JAVAFX) {
             warnings.add("It's for " + madeFor + " only, because JavaFX's own jars are made for one system.");
@@ -166,10 +170,11 @@ final class Desktop {
         return "the App Deck \"" + name + "\" with DFramework for " + request.toolkit().label();
     }
 
-    /** For a program of its own: its own main class, on the class path, told where its App Deck file is. */
+    /** For a program of its own: its own main class, on the class path, told where its App Deck file is if it has one here. */
     private static String own(ExportRequest request, String here, char slash) throws ExportException {
-        return "\"-D" + AppDeckFile.PROPERTY + "=" + here + slash + "applets" + slash + request.program().orElseThrow().id()
-                + ".json\" -cp \"" + here + slash + "lib" + slash + "*\" " + request.main();
+        String file = request.classPath().isPresent() ? "" : "\"-D" + AppDeckFile.PROPERTY + "=" + here + slash + "applets" + slash
+                + request.program().orElseThrow().id() + ".json\" ";
+        return file + "-cp \"" + here + slash + "lib" + slash + "*\" " + request.main();
     }
 
     static String readme(Toolkit toolkit, String name, String id, String madeFor) {

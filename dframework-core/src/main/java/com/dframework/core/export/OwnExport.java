@@ -11,10 +11,12 @@ import java.util.function.Consumer;
 
 import com.dframework.core.applet.AppletConfig;
 import com.dframework.core.applet.AppletDraft;
+import com.dframework.core.applet.StandaloneDeck;
 import com.dframework.core.plugin.Plugin;
 
 /**
- * Exports an App Deck that's a program of its own ({@link OwnProgram}), from that program: which kinds it can make here, and
+ * Exports an App Deck that's a program of its own ({@link OwnProgram}), from that program or from one that has its jars
+ * beside its own, such as Master Studio: which kinds it can make here, and
  * why not, what to call the zip, and the export itself, by {@link AppDeckExporter}. The Swing and JavaFX windows and a web
  * version's server use it, so they say the same.
  */
@@ -28,14 +30,20 @@ public final class OwnExport {
     private final AppletDraft deck;
     private final List<? extends Plugin> installed;
     private final WebBuild site;
+    private final Optional<Beside> beside;
+
+    /** The class paths of a program that isn't this one: its desktop version's and its server's, or empty without them. */
+    private record Beside(String desktop, String server) {
+    }
 
     private OwnExport(OwnProgram program, Optional<Toolkit> toolkit, AppletDraft deck, List<? extends Plugin> installed,
-            WebBuild site) {
+            WebBuild site, Optional<Beside> beside) {
         this.program = Objects.requireNonNull(program);
         this.toolkit = toolkit;
         this.deck = deck;
         this.installed = List.copyOf(installed);
         this.site = site;
+        this.beside = beside;
     }
 
     /**
@@ -47,12 +55,30 @@ public final class OwnExport {
      */
     public static OwnExport onDesktop(OwnProgram program, Toolkit toolkit, AppletConfig deck, List<? extends Plugin> installed,
             WebBuild site) {
-        return new OwnExport(program, Optional.of(toolkit), AppletDraft.of(deck), installed, site);
+        return new OwnExport(program, Optional.of(toolkit), AppletDraft.of(deck), installed, site,
+                Optional.empty());
     }
 
     /** From its web version's server, which can make only the web kind. */
     public static OwnExport onServer(OwnProgram program, WebBuild site) {
-        return new OwnExport(program, Optional.empty(), AppletDraft.create(program.name()), List.of(), site);
+        return new OwnExport(program, Optional.empty(), AppletDraft.create(program.name()), List.of(), site,
+                Optional.empty());
+    }
+
+    /**
+     * From another program that has its jars beside its own, as {@link StandaloneDeck} finds them. It needn't have been
+     * opened: everything comes from those jars, and nothing from what it has saved.
+     *
+     * @param toolkit the desktop version to export
+     * @param starter a class of the program that's running
+     */
+    public static OwnExport beside(OwnProgram program, Toolkit toolkit, Class<?> starter) {
+        String desktop = program.deck(toolkit).classPath(starter).orElse("");
+        String server = program.web().isEmpty() ? "" : program.webDeck().classPath(starter).orElse("");
+        WebBuild site = program.web().flatMap(web -> RuntimeJars.withClass(server, web.main()))
+                .map(jar -> OwnSite.find(program, List.of(jar))).orElseGet(() -> WebBuild.notThere(""));
+        return new OwnExport(program, Optional.of(toolkit), AppletDraft.create(program.name()), List.of(), site,
+                Optional.of(new Beside(desktop, server)));
     }
 
     /** What the menu, the Outlook bar and the window call it. */
@@ -82,7 +108,11 @@ public final class OwnExport {
             if (program.web().isEmpty()) {
                 return Optional.of(program.name() + " hasn't got a web version.");
             }
-            if (!AppDeckExporter.isHere(program.web().get().main())) {
+            String server = program.web().get().main();
+            if (beside.isPresent() && RuntimeJars.withClass(beside.get().server(), server).isEmpty()) {
+                return Optional.of(notBeside(program.webDeck()));
+            }
+            if (beside.isEmpty() && !AppDeckExporter.isHere(server)) {
                 return Optional.of("This copy of " + program.name() + " hasn't got its web server in it.");
             }
             return site.web().isPresent() ? Optional.empty() : Optional.of(site.problem());
@@ -91,7 +121,14 @@ public final class OwnExport {
             return Optional.of("A desktop zip can't be made from the browser. In " + program.name()
                     + " for Swing or JavaFX, choose File › " + title() + ".");
         }
+        if (beside.isPresent() && RuntimeJars.withClass(beside.get().desktop(), program.mains().get(toolkit.get())).isEmpty()) {
+            return Optional.of(notBeside(program.deck(toolkit.get())));
+        }
         return kind == ExportKind.NATIVE ? NativeTools.missing() : Optional.empty();
+    }
+
+    private static String notBeside(StandaloneDeck deck) {
+        return deck.name() + " isn't installed with this Master Studio: its download has a " + deck.id() + " folder.";
     }
 
     /** Something to know about a kind that can be made, such as that the page is an old build. */
@@ -145,6 +182,7 @@ public final class OwnExport {
             throw new ExportException(why.get());
         }
         return AppDeckExporter.export(new ExportRequest(deck, installed, kind, toolkit.orElse(Toolkit.SWING), false,
-                EnumSet.noneOf(AdminItem.class), site.web(), zip, replace, Optional.of(program)), progress);
+                EnumSet.noneOf(AdminItem.class), site.web(), zip, replace, Optional.of(program),
+                beside.map(jars -> kind == ExportKind.WEB ? jars.server() : jars.desktop())), progress);
     }
 }
