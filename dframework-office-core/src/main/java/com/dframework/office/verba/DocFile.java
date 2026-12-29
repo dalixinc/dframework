@@ -1,8 +1,11 @@
 package com.dframework.office.verba;
 
+import java.io.ByteArrayOutputStream;
+import java.io.FilterOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.io.UncheckedIOException;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
 import java.nio.file.AtomicMoveNotSupportedException;
@@ -46,8 +49,15 @@ public final class DocFile {
         }
     }
 
-    /** The largest file. Pictures take twice their size in rich text. */
-    public static final int MOST_BYTES = 64 << 20;
+    /**
+     * The largest file, to open or to save. Pictures take twice their size in rich text, so it has room for about 120 MB of
+     * them: some thirty photos as a phone takes them.
+     */
+    public static final int MOST_BYTES = 256 << 20;
+    /** What a picture takes in rich text for each of its bytes: two digits, and the ends of the lines. */
+    private static final double IN_RICH_TEXT = 2 + 1 / 64.0;
+    /** Left for the words, when it's asked whether another picture has room. */
+    private static final int FOR_WORDS = 8 << 20;
 
     private DocFile() {
     }
@@ -68,17 +78,40 @@ public final class DocFile {
     /** A document from a file's contents, such as a browser sends. */
     public static Opened read(byte[] file, String name) throws DocException {
         if (file.length > MOST_BYTES) {
-            throw new DocException("That file is too large. The most is " + (MOST_BYTES >> 20) + " MB.");
+            throw new DocException("That file is too large. The most is " + megabytes() + ".");
         }
         if (Kind.of(name) == Kind.RICH || RtfReader.looksLike(file)) {
             return RtfReader.read(file);
         }
         TextForm.Read read = TextForm.read(file);
-        if (read.text().length() > Doc.MOST_TEXT || read.text().chars().filter(c -> c == '\n').count() >= Doc.MOST_PARAGRAPHS) {
+        fits(read.text().length(), 1 + read.text().chars().filter(c -> c == '\n').count());
+        return new Opened(Doc.of(read.text()), Kind.TEXT, read.form(), List.of());
+    }
+
+    private static String megabytes() {
+        return (MOST_BYTES >> 20) + " MB";
+    }
+
+    private static void fits(long characters, long paragraphs) throws DocException {
+        if (characters > Doc.MOST_TEXT || paragraphs > Doc.MOST_PARAGRAPHS) {
             throw new DocException("That document is too long. The most is " + Doc.MOST_TEXT / 1_000_000 + " million characters, in "
                     + Doc.MOST_PARAGRAPHS / 1000 + " thousand paragraphs.");
         }
-        return new Opened(Doc.of(read.text()), Kind.TEXT, read.form(), List.of());
+    }
+
+    /** Says so if a document is more than a file can have, so that nothing is put in one that it couldn't be saved with. */
+    public static void check(Doc doc) throws DocException {
+        fits(doc.length(), doc.paragraphs().size());
+        double pictures = 0;
+        for (Paragraph each : doc.paragraphs()) {
+            for (Run run : each.runs()) {
+                pictures += run instanceof Run.Picture picture ? picture.data().shared().length * IN_RICH_TEXT : 0;
+            }
+        }
+        if (pictures > MOST_BYTES - FOR_WORDS) {
+            throw new DocException("There isn't room for that. The pictures would make the file larger than " + megabytes()
+                    + ", which is the most DVerba can open, and they take twice their size in rich text. Make some of them smaller first, or take some out.");
+        }
     }
 
     /**
@@ -96,9 +129,62 @@ public final class DocFile {
 
     /** A file's contents. */
     public static byte[] write(Doc doc, Kind kind, TextForm form) throws DocException {
-        if (kind == Kind.RICH) {
-            return RtfWriter.write(RtfWriter.numbered(doc));
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        try {
+            write(doc, kind, form, out);
+        } catch (DocException e) {
+            throw e;
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);   // memory never fails to be written to
         }
+        return out.toByteArray();
+    }
+
+    /** Writes a file that can be opened again, or says why it can't be one. */
+    private static void write(Doc doc, Kind kind, TextForm form, OutputStream to) throws IOException {
+        OutputStream out = new Limited(to);
+        if (kind == Kind.RICH) {
+            fits(doc.length(), doc.paragraphs().size());
+            RtfWriter.write(RtfWriter.numbered(doc), out);
+        } else {
+            String text = plain(doc);
+            fits(text.length(), 1 + text.chars().filter(c -> c == '\n').count());
+            out.write(form.write(text));
+        }
+        out.flush();
+    }
+
+    /** Stops at the largest file there can be. */
+    private static final class Limited extends FilterOutputStream {
+        private long left = MOST_BYTES;
+
+        Limited(OutputStream out) {
+            super(out);
+        }
+
+        private void room(int more) throws DocException {
+            left -= more;
+            if (left < 0) {
+                throw new DocException("This document is too large to save. The file would be larger than " + megabytes()
+                        + ", which is the most DVerba can open. Nothing has been changed. Pictures take twice their size in rich text, so make some of them"
+                        + " smaller, or take some out. A PDF can still be saved, but it can't be changed later.");
+            }
+        }
+
+        @Override
+        public void write(int one) throws IOException {
+            room(1);
+            out.write(one);
+        }
+
+        @Override
+        public void write(byte[] some, int from, int length) throws IOException {
+            room(length);
+            out.write(some, from, length);
+        }
+    }
+
+    private static String plain(Doc doc) {
         List<String> marks = doc.marks();
         StringBuilder text = new StringBuilder(doc.length());
         for (int i = 0; i < doc.paragraphs().size(); i++) {
@@ -106,12 +192,12 @@ public final class DocFile {
                     .append(doc.paragraphs().get(i).text().replace(String.valueOf(Run.PICTURE), ""));
         }
         // A line within a paragraph is only possible with formatting, and here it's a line like any other.
-        return form.write(doc.plain() ? text.toString() : text.toString().replace(Run.LINE, '\n'));
+        return doc.plain() ? text.toString() : text.toString().replace(Run.LINE, '\n');
     }
 
+    /** Saves it, or says why it can't be, with the old file as it was. */
     public static void save(Doc doc, Path file, TextForm form) throws IOException {
-        byte[] contents = write(doc, Kind.of(file.getFileName().toString()), form);
-        save(file, out -> out.write(contents));
+        save(file, out -> write(doc, Kind.of(file.getFileName().toString()), form, out));
     }
 
     /** What writes a file's contents. */

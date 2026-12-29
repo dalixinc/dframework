@@ -4822,7 +4822,7 @@ LibreOffice 26.8 shows it all as it should. Microsoft Word hasn't been tried.
 
 **Files are untrusted.**
 
-- The most is 64 MB for a file, 10 million characters, 200,000 paragraphs, 25 MB and 50 million pixels
+- The most is 256 MB for a file, 10 million characters, 200,000 paragraphs, 25 MB and 50 million pixels
   for a picture, and 2,000 groups inside one another. A picture's size is read before it's drawn.
 - An embedded object's data is skipped unread. Only its picture is kept.
 - `CharFormat.allowed` is the only way in for a link: `http`, `https` and `mailto`, and nothing else. Nothing is ever fetched.
