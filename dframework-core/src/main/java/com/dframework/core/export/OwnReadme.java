@@ -11,6 +11,8 @@ import com.dframework.core.DFramework;
  */
 final class OwnReadme {
 
+    private static final String DATA = "Where your data is kept";
+
     /** Where to get Java, free. */
     private static final String JAVA = "https://adoptium.net/temurin/releases/";
 
@@ -108,6 +110,10 @@ final class OwnReadme {
                 + "have just installed Java, close the terminal, open a new one, and try again.";
     }
 
+    private static String section(String heading, String text) {
+        return "\n" + heading + "\n" + "-".repeat(heading.length()) + "\n\n" + text + "\n";
+    }
+
     private static String page(OwnProgram program, boolean web, String title, String about, List<String> steps,
             List<String> problems) {
         StringBuilder text = new StringBuilder(title).append('\n').append("=".repeat(title.length())).append("\n\n")
@@ -117,9 +123,11 @@ final class OwnReadme {
         }
         for (OwnProgram.Topic topic : program.topics()) {
             if (web || !topic.webOnly()) {
-                text.append('\n').append(topic.heading()).append('\n').append("-".repeat(topic.heading().length())).append("\n\n")
-                        .append(topic.text()).append('\n');
+                text.append(section(topic.heading(), topic.text()));
             }
+        }
+        if (!program.data().isEmpty()) {
+            text.append(section(DATA, program.data()));
         }
         text.append("\nIf it doesn't start\n-------------------\n");
         for (String problem : problems) {

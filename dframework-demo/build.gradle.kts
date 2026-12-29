@@ -1,6 +1,7 @@
 plugins {
     id("dframework.java-conventions")
     application
+    id("dframework.app-decks")
 }
 
 description = "Showcase application for DFramework"
@@ -56,141 +57,6 @@ dependencies {
     testImplementation(project(":dframework-tracker-core"))
 }
 
-// Tracker Three and Tracker Three for the web, App Decks that run on their own: not on this demo's class path, so
-// their Cartridges stay off the demo's bar, but beside it, for the App Decks group to start in their own processes.
-// The run task names their jars; a download has them in tracker-three and tracker-three-web folders.
-val trackerThree: Configuration by configurations.creating {
-    isCanBeConsumed = false
-    attributes {
-        attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage.JAVA_RUNTIME))
-        attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category.LIBRARY))
-        attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements.JAR))
-        attribute(Bundling.BUNDLING_ATTRIBUTE, objects.named(Bundling.EXTERNAL))
-    }
-}
-val trackerThreeWeb: Configuration by configurations.creating {
-    isCanBeConsumed = false
-    attributes {
-        attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage.JAVA_RUNTIME))
-        attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category.LIBRARY))
-        attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements.JAR))
-        attribute(Bundling.BUNDLING_ATTRIBUTE, objects.named(Bundling.EXTERNAL))
-    }
-}
-// DScribbler, another one, in the same way: its jars go in a dscribbler folder.
-val dscribbler: Configuration by configurations.creating {
-    isCanBeConsumed = false
-    attributes {
-        attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage.JAVA_RUNTIME))
-        attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category.LIBRARY))
-        attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements.JAR))
-        attribute(Bundling.BUNDLING_ATTRIBUTE, objects.named(Bundling.EXTERNAL))
-    }
-}
-val dscribblerWeb: Configuration by configurations.creating {
-    isCanBeConsumed = false
-    attributes {
-        attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage.JAVA_RUNTIME))
-        attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category.LIBRARY))
-        attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements.JAR))
-        attribute(Bundling.BUNDLING_ATTRIBUTE, objects.named(Bundling.EXTERNAL))
-    }
-}
-// DVisualiser, for graphs, in the same way: its jars go in a dvisualiser folder.
-val dvisualiser: Configuration by configurations.creating {
-    isCanBeConsumed = false
-    attributes {
-        attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage.JAVA_RUNTIME))
-        attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category.LIBRARY))
-        attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements.JAR))
-        attribute(Bundling.BUNDLING_ATTRIBUTE, objects.named(Bundling.EXTERNAL))
-    }
-}
-val dvisualiserWeb: Configuration by configurations.creating {
-    isCanBeConsumed = false
-    attributes {
-        attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage.JAVA_RUNTIME))
-        attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category.LIBRARY))
-        attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements.JAR))
-        attribute(Bundling.BUNDLING_ATTRIBUTE, objects.named(Bundling.EXTERNAL))
-    }
-}
-// DPaint, for pictures, in the same way: its jars go in a dpaint folder.
-val dpaint: Configuration by configurations.creating {
-    isCanBeConsumed = false
-    attributes {
-        attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage.JAVA_RUNTIME))
-        attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category.LIBRARY))
-        attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements.JAR))
-        attribute(Bundling.BUNDLING_ATTRIBUTE, objects.named(Bundling.EXTERNAL))
-    }
-}
-val dpaintWeb: Configuration by configurations.creating {
-    isCanBeConsumed = false
-    attributes {
-        attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage.JAVA_RUNTIME))
-        attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category.LIBRARY))
-        attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements.JAR))
-        attribute(Bundling.BUNDLING_ATTRIBUTE, objects.named(Bundling.EXTERNAL))
-    }
-}
-dependencies {
-    trackerThree(project(":dframework-tracker"))
-    dscribbler(project(":dframework-dscribbler"))
-    dvisualiser(project(":dframework-dvisualiser"))
-    trackerThreeWeb(project(":dframework-tracker-web"))
-    dscribblerWeb(project(":dframework-dscribbler-web"))
-    dvisualiserWeb(project(":dframework-dvisualiser-web"))
-    dpaint(project(":dframework-dpaint"))
-    dpaintWeb(project(":dframework-dpaint-web"))
-}
-tasks.named<JavaExec>("run") {
-    inputs.files(trackerThree, trackerThreeWeb, dscribbler, dscribblerWeb, dvisualiser, dvisualiserWeb, dpaint, dpaintWeb)
-    // Local, not read from the script in doFirst: Gradle's configuration cache can't save a script, and fails the run.
-    val decks = mapOf<String, FileCollection>(
-        "tracker-three" to files(trackerThree),
-        "tracker-three-web" to files(trackerThreeWeb),
-        "dscribbler" to files(dscribbler),
-        "dscribbler-web" to files(dscribblerWeb),
-        "dvisualiser" to files(dvisualiser),
-        "dvisualiser-web" to files(dvisualiserWeb),
-        "dpaint-web" to files(dpaintWeb),
-        "dpaint" to files(dpaint),
-    )
-    doFirst {
-        decks.forEach { (deck, jars) -> systemProperty("dframework.deck.$deck.path", jars.asPath) }
-    }
-}
-distributions.main {
-    contents {
-        from(trackerThree) { into("tracker-three") }
-        from(dscribbler) { into("dscribbler") }
-        from(dvisualiser) { into("dvisualiser") }
-        from(dpaint) { into("dpaint") }
-        // Tracker Three for the web: its server, and the browser version built in web/, if it's built.
-        from(trackerThreeWeb) { into("tracker-three-web") }
-        from(rootProject.layout.projectDirectory.dir("web/dist")) { into("tracker-three-web/site") }
-        // DScribbler for the web, in the same way.
-        from(dscribblerWeb) { into("dscribbler-web") }
-        from(rootProject.layout.projectDirectory.dir("web/dist")) {
-            into("dscribbler-web/site")
-            exclude("index.html", "tracker/**", "dvisualiser/**", "dpaint/**", "applets/**")
-        }
-        // And DVisualiser for the web.
-        from(dvisualiserWeb) { into("dvisualiser-web") }
-        from(rootProject.layout.projectDirectory.dir("web/dist")) {
-            into("dvisualiser-web/site")
-            exclude("index.html", "tracker/**", "dscribbler/**", "dpaint/**", "applets/**")
-        }
-        // And DPaint for the web.
-        from(dpaintWeb) { into("dpaint-web") }
-        from(rootProject.layout.projectDirectory.dir("web/dist")) {
-            into("dpaint-web/site")
-            exclude("index.html", "tracker/**", "dscribbler/**", "dvisualiser/**", "applets/**")
-        }
-    }
-}
-
 // The User Guide's examples are compiled by a test, so it must re-run when the guide changes.
 tasks.test {
     inputs.file(rootProject.file("docs/USER_GUIDE.md"))
@@ -205,25 +71,7 @@ application {
     mainClass = "com.dframework.demo.DemoApp"
 }
 
-// Its tests export the App Decks and use the copies, so they need the same jars.
 dependencies {
+    // Runs the copies that the App Decks' Export… button makes.
     testImplementation((testFixtures(project(":dframework-dpaint-core")) as ModuleDependency).apply { isTransitive = false })
-}
-tasks.test {
-    inputs.files(trackerThree, trackerThreeWeb, dscribbler, dscribblerWeb, dvisualiser, dvisualiserWeb, dpaint, dpaintWeb)
-    // Every kind of every App Deck, which takes minutes: -PexportAll. Without it, only Tracker Three gets its own Java.
-    systemProperty("test.exportAll", providers.gradleProperty("exportAll").isPresent)
-    val decks = mapOf<String, FileCollection>(
-        "tracker-three" to files(trackerThree),
-        "tracker-three-web" to files(trackerThreeWeb),
-        "dscribbler" to files(dscribbler),
-        "dscribbler-web" to files(dscribblerWeb),
-        "dvisualiser" to files(dvisualiser),
-        "dvisualiser-web" to files(dvisualiserWeb),
-        "dpaint-web" to files(dpaintWeb),
-        "dpaint" to files(dpaint),
-    )
-    doFirst {
-        decks.forEach { (deck, jars) -> systemProperty("test.deck.$deck", jars.asPath) }
-    }
 }

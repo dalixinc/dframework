@@ -159,7 +159,8 @@ final class DeckProbe implements Runnable {
             case "tracker-three" -> logACall(stage, bar);
             case "dscribbler" -> write(stage);
             case "dvisualiser" -> draw(stage);
-            default -> paint(stage);
+            case "dpaint" -> paint(stage);
+            default -> saw("no job is known for " + id);
         }
         MenuItem about = menus.getMenus().stream().flatMap(menu -> menu.getItems().stream())
                 .filter(item -> item.getText() != null && item.getText().startsWith("About ")).findFirst().orElseThrow();

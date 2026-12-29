@@ -31,31 +31,8 @@ import com.dframework.fx.plugin.FxOwnExportDialog;
  */
 final class DeckPage extends VBox {
 
-    static final String DVISUALISER_INTRO = "Graphs of equations: type several, one under another, such as y = x^2 or "
-            + "y = a*x^2 + b*x + c, and see them all on one graph, each in its own colour. Each letter has a box for its "
-            + "value, and the graph is drawn again as you type. It opens in its own window and carries on if Master Studio "
-            + "closes. Open in browser starts the web version, which draws the same graphs in your browser.";
-
-    static final String DPAINT_INTRO = "Paint on pictures: open a PNG, a JPEG or a GIF, or start with a blank one. Draw with a "
-            + "pencil, lines, rectangles and ellipses, fill an area with colour, crop it, scale it, and save it as a PNG or "
-            + "a JPEG. It opens in its own window and carries on if Master Studio closes. Open in browser starts the web "
-            + "version, which paints in the same way in your browser. Your pictures stay on this computer.";
-
-    static final String DSCRIBBLER_INTRO = "A place to put down whatever you hear, read or think, inspired by "
-            + "Microsoft OneNote: notebooks, sections and pages of text and pictures on one screen, saved as you type, "
-            + "with a search across every page. It opens in its own window and carries on if Master Studio closes. Your "
-            + "notes are kept on this computer, in .dframework/dscribbler in your home folder. Open in browser starts the "
-            + "web version, with the same notes: close one DScribbler before you open the other.";
-
     /** What the web version is started with: open it in the browser once it's ready. */
     static final List<String> WEB_ARGS = List.of("--open");
-
-    static final String TRACKER_THREE_INTRO = "Tracker Two, the Visual Basic 6 call tracker, rebuilt in Java as an "
-            + "App Deck that runs on its own: a splash, a login, then Logging, Reports and Admin, showing only what "
-            + "each user's access level allows. It opens in its own window and carries on if Master Studio closes. "
-            + "Log in as alex (Super User), jordan, priya or tom; the first time, each chooses a password. "
-            + "Open in browser starts the web version: the same screens, bar and database, served on this computer "
-            + "and opened in your browser.";
 
     private final OwnProgram program;
     private final StandaloneDeck deck;
@@ -70,7 +47,7 @@ final class DeckPage extends VBox {
     /**
      * @param program the App Deck, with its icon and its web version, if it has one, which is started with {@link #WEB_ARGS}
      */
-    DeckPage(OwnProgram program, String intro) {
+    DeckPage(OwnProgram program) {
         super(12);
         this.program = program;
         deck = program.deck(Toolkit.JAVAFX);
@@ -91,7 +68,7 @@ final class DeckPage extends VBox {
         buttons.getChildren().add(export);
         export.setTooltip(new Tooltip("Make " + deck.name() + " into one zip that someone else can run"));
         export.setOnAction(e -> FxOwnExportDialog.open(getScene().getWindow(), export()));
-        getChildren().addAll(heading, wrapped(intro), status, buttons);
+        getChildren().addAll(heading, wrapped(program.intro()), status, buttons);
 
         open.setOnAction(e -> start());
         Optional<String> classPath = deck.classPath(FxDemoApp.class);

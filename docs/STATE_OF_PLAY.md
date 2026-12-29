@@ -5,7 +5,7 @@
 | **Date** | 27 December 2026 |
 | **`main`** | The merge of `version-4.4.48` (29 Dec). Before it, [`2475285`](https://github.com/dalixinc/dframework/commit/2475285), "Merge pull request #116 from dalixinc/dpaint-export" (29 Dec) |
 | **Version** | 4.4.48 on `main` (4.4.47, 4.4.46, 4.4.45, 4.4.44, 4.4.43, 4.4.42, 4.4.41, 4.4.40, 4.4.39, 4.4.38, 4.4.37, 4.4.36, 4.4.35, 4.4.34, 4.4.33, 4.4.32, 4.4.31, 4.4.30, 4.4.29, 4.4.28, 4.4.27, 4.4.26, 4.4.25, 4.4.24, 4.4.23, 4.4.22, 4.4.21, 4.4.20, 4.4.19, 4.4.18, 4.4.17, 4.4.16, 4.4.15, 4.4.14, 4.4.13, 4.4.12, 4.4.11, 4.4.10, 4.4.9, 4.4.8, 4.4.7, 4.4.6, 4.4.5, 4.4.4, 4.4.3, 4.4.2, 4.4.1, 4.4.0, 4.3.0, 4.2.0, 4.1.2, 4.1.1 and 4.1.0 before that, 4.0.0 at the revival), shown at the right of both Master Studios' status bars, in *Help › About DFramework*, and in DFramework Web's status bar |
-| **Open work** | **DPaint's enhancements** are done, all four stages: stage 1 is merged (#104), with copy, cut and paste, rotate and flip, a colour picker, drag and drop, and recent files. Stage 2, making animated GIFs, is merged too (#105). Stage 3, better drawing, is merged as well (#110). So is stage 4, hiding a part and more effects (#112). **DPaint's online help** is merged (#114). **DPaint's Admin group and export** are merged (#116). The Substack Viewer with sign-in is **parked**: Substack has no supported way for a desktop app to read a reader's subscriptions. Dale's tests of OS Commander on Windows and Arch, of Export App Deck on Windows, of Signature Manager with Gpg4win, and of Explain with AI with a real Anthropic key, are still to come. |
+| **Open work** | **DPaint's enhancements** are done, all four stages: stage 1 is merged (#104), with copy, cut and paste, rotate and flip, a colour picker, drag and drop, and recent files. Stage 2, making animated GIFs, is merged too (#105). Stage 3, better drawing, is merged as well (#110). So is stage 4, hiding a part and more effects (#112). **DPaint's online help** is merged (#114). **DPaint's Admin group and export** are merged (#116). **Export… for every App Deck, from Master Studio**, and the standard for new App Decks, are on `deck-export-buttons`, in their pull request. The Substack Viewer with sign-in is **parked**: Substack has no supported way for a desktop app to read a reader's subscriptions. Dale's tests of OS Commander on Windows and Arch, of Export App Deck on Windows, of Signature Manager with Gpg4win, and of Explain with AI with a real Anthropic key, are still to come. |
 | **Repository** | https://github.com/dalixinc/dframework (public) |
 
 *A living document. It will be edited as the work moves on. It describes `main` after #116, as version 4.4.48.*
@@ -477,7 +477,7 @@ As each JavaFX component was written, Claudelet moved the part that doesn't draw
 
 ### Results (29 Dec, on `main` after #116)
 
-**1859 tests, no failures, two skipped** (1842 before DPaint's export, 1836 before DPaint's help, 1818 before DPaint's effects, 1800 before DPaint's better drawing, 1785 before DPaint's own animations, 1758 before DPaint's copying, turning and the rest of stage 1, 1748 before the other File menus, 1744 before DPaint's File menu, 1711 before DPaint's layers, 1656 before DPaint, 1645 before DVisualiser's Fourier screen, 1632 before DVisualiser's web version, 1546 before DVisualiser, 1544 before Kunststoff in the App Decks, 1536 before DScribbler's web version, 1520 before pictures in DScribbler, 1499 before DScribbler, 1496 with the choice of Claude model, 1489 with Time Sheet lines that open their call, 1487 with Tracker Three's web version, 1470 with Tracker Three for the desktop, 1423 before it; Quartus counted 387 on 9 Dec; 598 on 13 Dec, before the icon gallery and OS Commander; 872 on 20 Dec, then 893 with Export App Deck, 956 with Signature Manager, 969 with DFramework Web's Local mode, and 1009 with Connectors Demo, 1020 on 22 Dec, then 1070 with the sample API's new requests and Substack RSS reader, then 1097 with OpenRouter, 1103 with the REST API tab's Clear request and Clear all, 1123 with the right-click menu, 1148 with the Knowledge Base, 1152 with Security Knowledge's article, 1156 with Control-M Knowledge, 1193 with Cartridge Builder, 1207 with built Cartridges on the Outlook bar, 1213 with built Cartridges in App Decks, 1246 with Special Relativity and its How it works, 1247 with the stale-build warning watching its background, 1266 with Cartridge Builder for JavaFX, 1297 with Escape Velocity, 1329 with Spring and Spring Boot, 1362 with Orbits, 1389 with General Relativity, and 1423 with How a Processor Works). Two skip themselves off Windows and off a full Linux desktop's operations. A third is skipped when port 8100 is busy, as when a Master Studio is serving DFramework Web; here it was free, so that one ran. Signature Manager's real-gpg tests skip themselves where gpg isn't installed; here none did. Connectors Demo's tests need no database server and no internet, Substack RSS reader's read saved, made-up sample feeds instead of the web, and the Knowledge Base's read the article copied into DFramework. DFramework Web has 331 more, run by `npm test` in `web/`.
+**1882 tests, no failures, two skipped** (1859 before Master Studio's Export buttons, 1842 before DPaint's export, 1836 before DPaint's help, 1818 before DPaint's effects, 1800 before DPaint's better drawing, 1785 before DPaint's own animations, 1758 before DPaint's copying, turning and the rest of stage 1, 1748 before the other File menus, 1744 before DPaint's File menu, 1711 before DPaint's layers, 1656 before DPaint, 1645 before DVisualiser's Fourier screen, 1632 before DVisualiser's web version, 1546 before DVisualiser, 1544 before Kunststoff in the App Decks, 1536 before DScribbler's web version, 1520 before pictures in DScribbler, 1499 before DScribbler, 1496 with the choice of Claude model, 1489 with Time Sheet lines that open their call, 1487 with Tracker Three's web version, 1470 with Tracker Three for the desktop, 1423 before it; Quartus counted 387 on 9 Dec; 598 on 13 Dec, before the icon gallery and OS Commander; 872 on 20 Dec, then 893 with Export App Deck, 956 with Signature Manager, 969 with DFramework Web's Local mode, and 1009 with Connectors Demo, 1020 on 22 Dec, then 1070 with the sample API's new requests and Substack RSS reader, then 1097 with OpenRouter, 1103 with the REST API tab's Clear request and Clear all, 1123 with the right-click menu, 1148 with the Knowledge Base, 1152 with Security Knowledge's article, 1156 with Control-M Knowledge, 1193 with Cartridge Builder, 1207 with built Cartridges on the Outlook bar, 1213 with built Cartridges in App Decks, 1246 with Special Relativity and its How it works, 1247 with the stale-build warning watching its background, 1266 with Cartridge Builder for JavaFX, 1297 with Escape Velocity, 1329 with Spring and Spring Boot, 1362 with Orbits, 1389 with General Relativity, and 1423 with How a Processor Works). Two skip themselves off Windows and off a full Linux desktop's operations. A third is skipped when port 8100 is busy, as when a Master Studio is serving DFramework Web; here it was free, so that one ran. Signature Manager's real-gpg tests skip themselves where gpg isn't installed; here none did. Connectors Demo's tests need no database server and no internet, Substack RSS reader's read saved, made-up sample feeds instead of the web, and the Knowledge Base's read the article copied into DFramework. DFramework Web has 331 more, run by `npm test` in `web/`.
 
 | Module | Tests |
 |---|---|
@@ -494,13 +494,13 @@ As each JavaFX component was written, Claudelet moved the part that doesn't draw
 | `dframework-git-core` | 33 |
 | `dframework-connectors-core` | 28 |
 | `dframework-dig-core` | 27 |
-| `dframework-demo` | 32 |
+| `dframework-demo` | 47 |
 | `dframework-serve-core` | 25 |
 | `dframework-ai` | 30 |
 | `dframework-processor-core` | 22 |
 | `dframework-substack-core` | 21 |
 | `dframework-orbits-core`, `dframework-relativity-core`, `dframework-spring-core` | 19 each |
-| `dframework-fx-demo` | 20 |
+| `dframework-fx-demo` | 28 |
 | `dframework-certs-core`, `dframework-kb-core` | 18 each |
 | `dframework-connectors-fx`, `dframework-escape-core` | 17 each |
 | `dframework-connectors`, `dframework-gravity-core`, `dframework-os`, `dframework-os-fx` | 16 each |
@@ -522,7 +522,7 @@ As each JavaFX component was written, Claudelet moved the part that doesn't draw
 | `dframework-dig-fx`, `dframework-gravity-fx`, `dframework-serve-fx` | 4 each |
 | `dframework-apps`, `dframework-apps-fx`, `dframework-dig` | 2 each |
 
-`dframework-demo`'s include compiling every Java example in the User Guide and loading its sample operation file. Its and `dframework-fx-demo`'s `AppDeckExportTest`s make real exports of every kind and start them.
+`dframework-demo`'s include compiling every Java example in the User Guide and loading its sample operation file. Its and `dframework-fx-demo`'s `AppDeckExportTest`s make real exports of every kind and start them. Their `DeckExportTest`s do the same for every App Deck that runs on its own, and `DeckStandardTest` checks each against the standard.
 
 The plugins' tests now live mostly with their engines, in the `*-core` modules. The Swing views of the Git Browser and Time in Java have none of their own.
 
@@ -555,6 +555,10 @@ Results are written as XML under each module's `build/test-results/test/`. For t
 | #24, #25, #26 | The "Under the hood" clean-up; Erin's Spectrum v2 icons; the icon gallery | Each directly |
 
 **The stacked-PR lesson.** The 9 December edition of this document explained why the stacked branches wouldn't fast-forward onto `main`. It happened again with #8 to #14: merged bottom-up, each one landed on the branch below it, not on `main`, until #15 carried them all in. Since #16, each piece of work has been its own branch from `main` and its own pull request into `main`, merged before the next one starts. That's how the work will go from now on.
+
+### The standing rule for App Decks
+
+**Every App Deck that runs on its own can be exported in all three ways from its first version**: Condensed Web Zip, Self-Contained Native Zip and Condensed Desktop Zip. Dale's rule, 29 December. It also has Swing, JavaFX and browser versions, its own port, Help and About, a how-to in each zip, and nobody's own data, settings or keys in an export. The checklist is in the Technical Manual, [The standard for a new App Deck](TECHNICAL_MANUAL.md#the-standard-for-a-new-app-deck), and tests check every App Deck in the list. Tracker Three, DScribbler and DVisualiser came before it and don't have Help yet. Cloud hosting and an optional login will join the standard later, each from its own brief.
 
 ---
 

@@ -40,11 +40,7 @@ class DeckExportTest {
     private Path home;
 
     static List<OwnProgram> programs() {
-        return List.of(OwnPrograms.TRACKER_THREE, OwnPrograms.DSCRIBBLER, OwnPrograms.DVISUALISER, OwnPrograms.DPAINT);
-    }
-
-    static List<OwnProgram> withJava() {
-        return Boolean.getBoolean("test.exportAll") ? programs() : List.of(OwnPrograms.TRACKER_THREE);
+        return OwnPrograms.all();
     }
 
     @BeforeEach
@@ -98,6 +94,12 @@ class DeckExportTest {
         }
     }
 
+    private static String howTo(Path folder, OwnProgram program) throws Exception {
+        String readme = Exported.text(folder.resolve("README.txt"));
+        assertThat(readme).contains("How to use it", program.data(), "Where your data is kept", "To stop it", "If it doesn't start");
+        return readme;
+    }
+
     private void used(OwnProgram program, Exported.Run run) throws Exception {
         assertThat(run.exit()).as(run.output()).isZero();
         List<String> saw = Exported.saw(run);
@@ -117,7 +119,7 @@ class DeckExportTest {
                     }
                 })).anyMatch(text -> text.contains("Written in the exported copy")).noneMatch(text -> text.contains(PRIVATE));
             }
-        } else {
+        } else if (program == OwnPrograms.DVISUALISER || program == OwnPrograms.DPAINT) {
             assertThat(saw).contains("did draw true", "still open true").anyMatch(line -> line.startsWith("asked "));
         }
     }
@@ -133,8 +135,8 @@ class DeckExportTest {
         assertThat(folder.getFileName().toString()).startsWith(program.id() + "-javafx-");
         assertThat(Exported.namesIn(folder)).containsExactlyInAnyOrder("CONTENTS.txt", "README.txt", "lib", "run.bat", "run.sh");
         hasOnlyTheProgram(folder, folder.resolve("lib"), jars(program.id()));
-        String readme = Exported.text(folder.resolve("README.txt"));
-        assertThat(readme).startsWith(program.name() + "\n").contains("1. Install Java 21 or newer", "If it doesn't start")
+        String readme = howTo(folder, program);
+        assertThat(readme).startsWith(program.name() + "\n").contains("1. Install Java 21 or newer")
                 .doesNotContain("--network");
         if (program == OwnPrograms.TRACKER_THREE) {
             assertThat(readme).contains("Logging in the first time", "Type alex", "tracker-three.db");
@@ -150,14 +152,14 @@ class DeckExportTest {
     }
 
     @ParameterizedTest
-    @MethodSource("withJava")
+    @MethodSource("programs")
     void theZipWithJavaIncludedStartsByItself(OwnProgram program) throws Exception {
         assumeTrue(NativeTools.missing().isEmpty(), "needs a full JDK");
         Path folder = Exported.unzipped(export(program), ExportKind.NATIVE, temp);
         String name = program.name();
         Path app = folder.resolve(Exported.WINDOWS ? name + "/app" : Exported.LINUX ? name + "/lib/app" : name + ".app/Contents/app");
         hasOnlyTheProgram(folder, app, jars(program.id()));
-        assertThat(Exported.text(folder.resolve("README.txt"))).contains("you don't need to install Java").doesNotContain("adoptium");
+        assertThat(howTo(folder, program)).contains("you don't need to install Java").doesNotContain("adoptium");
 
         needsADisplay();
         String main = program.mains().get(Toolkit.JAVAFX);

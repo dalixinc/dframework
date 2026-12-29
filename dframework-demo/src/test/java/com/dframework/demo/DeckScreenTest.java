@@ -25,7 +25,7 @@ class DeckScreenTest {
         System.setProperty(OwnPrograms.TRACKER_THREE.deck(Toolkit.SWING).property(), "tracker.jar");
         System.setProperty(OwnPrograms.TRACKER_THREE.webDeck().property(), "tracker-web.jar");
         SwingUtilities.invokeAndWait(() -> {
-            DeckScreen screen = new DeckScreen(OwnPrograms.TRACKER_THREE, DeckScreen.TRACKER_THREE_INTRO);
+            DeckScreen screen = new DeckScreen(OwnPrograms.TRACKER_THREE);
             assertThat(screen.open.isEnabled()).isTrue();
             assertThat(screen.browser.getText()).isEqualTo("Open in browser");
             assertThat(screen.browser.isEnabled()).isTrue();
@@ -37,7 +37,7 @@ class DeckScreenTest {
     void withoutTheWebVersionItSaysWhereItWouldBe() throws Exception {
         System.setProperty(OwnPrograms.TRACKER_THREE.deck(Toolkit.SWING).property(), "tracker.jar");
         SwingUtilities.invokeAndWait(() -> {
-            DeckScreen screen = new DeckScreen(OwnPrograms.TRACKER_THREE, DeckScreen.TRACKER_THREE_INTRO);
+            DeckScreen screen = new DeckScreen(OwnPrograms.TRACKER_THREE);
             assertThat(screen.browser.isEnabled()).isFalse();
             assertThat(screen.status.getText()).contains("tracker-three-web folder");
         });
@@ -49,7 +49,7 @@ class DeckScreenTest {
         System.setProperty(OwnPrograms.DSCRIBBLER.webDeck().property(), "dscribbler-web.jar");
         try {
             SwingUtilities.invokeAndWait(() -> {
-                DeckScreen screen = new DeckScreen(OwnPrograms.DSCRIBBLER, DeckScreen.DSCRIBBLER_INTRO);
+                DeckScreen screen = new DeckScreen(OwnPrograms.DSCRIBBLER);
                 assertThat(screen.open.isEnabled()).isTrue();
                 assertThat(screen.status.getText()).contains("com.dframework.dscribbler.swing.DScribblerApp")
                         .contains("com.dframework.dscribbler.web.DScribblerWeb --open");
@@ -66,7 +66,7 @@ class DeckScreenTest {
         System.setProperty(OwnPrograms.DVISUALISER.webDeck().property(), "dvisualiser-web.jar");
         try {
             SwingUtilities.invokeAndWait(() -> {
-                DeckScreen screen = new DeckScreen(OwnPrograms.DVISUALISER, DeckScreen.DVISUALISER_INTRO);
+                DeckScreen screen = new DeckScreen(OwnPrograms.DVISUALISER);
                 assertThat(screen.open.isEnabled()).isTrue();
                 assertThat(screen.status.getText()).contains("com.dframework.dvisualiser.swing.DVisualiserApp")
                         .contains("com.dframework.dvisualiser.web.DVisualiserWeb --open");
@@ -83,7 +83,7 @@ class DeckScreenTest {
         System.setProperty(OwnPrograms.DPAINT.webDeck().property(), "dpaint-web.jar");
         try {
             SwingUtilities.invokeAndWait(() -> {
-                DeckScreen screen = new DeckScreen(OwnPrograms.DPAINT, DeckScreen.DPAINT_INTRO);
+                DeckScreen screen = new DeckScreen(OwnPrograms.DPAINT);
                 assertThat(screen.open.isEnabled()).isTrue();
                 assertThat(screen.status.getText()).contains("com.dframework.dpaint.swing.DPaintApp")
                         .contains("com.dframework.dpaint.web.DPaintWeb --open");
@@ -99,7 +99,7 @@ class DeckScreenTest {
         OwnProgram plain = new OwnProgram("plain", "Plain", "tracker", Map.of(Toolkit.SWING, "com.example.Plain"), "It opens.",
                 Optional.empty());
         SwingUtilities.invokeAndWait(() -> {
-            DeckScreen screen = new DeckScreen(plain, "An App Deck with no web version.");
+            DeckScreen screen = new DeckScreen(plain);
             assertThat(screen.browser).isNull();
             assertThat(screen.export.isEnabled()).isFalse();   // nor its jars
         });

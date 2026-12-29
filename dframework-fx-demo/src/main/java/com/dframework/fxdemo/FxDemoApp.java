@@ -36,6 +36,7 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 
+import com.dframework.core.export.OwnProgram;
 import com.dframework.core.export.OwnPrograms;
 import com.dframework.fx.DStage;
 import com.dframework.fx.button.DToggleSwitch;
@@ -192,14 +193,10 @@ public final class FxDemoApp extends Application {
         addScreen(admin, screens, "Meta\nCreator", "BOOK02.GIF", "applet-builder", creator);
         // App Decks that run as their own application, each started in its own window and process.
         DOutlookBar.Group decks = bar.addGroup("App Decks");
-        addScreen(decks, screens, "Tracker\nThree", "company.gif", "tracker",
-                new DeckPage(OwnPrograms.TRACKER_THREE, DeckPage.TRACKER_THREE_INTRO));
-        addScreen(decks, screens, "DScribbler", "BOOK02.GIF", "notes",
-                new DeckPage(OwnPrograms.DSCRIBBLER, DeckPage.DSCRIBBLER_INTRO));
-        addScreen(decks, screens, "DVisualiser", "palette.GIF", "processes",
-                new DeckPage(OwnPrograms.DVISUALISER, DeckPage.DVISUALISER_INTRO));
-        addScreen(decks, screens, "DPaint", "palette.GIF", "theme",
-                new DeckPage(OwnPrograms.DPAINT, DeckPage.DPAINT_INTRO));
+        for (OwnProgram program : OwnPrograms.all()) {
+            addScreen(decks, screens, program.name().replace(' ', '\n'), "palette.GIF", program.iconId(),
+                    new DeckPage(program));
+        }
         // DFramework Web, the browser version in web/: served on this computer and opened in the browser.
         addScreen(bar.addGroup(WebLauncher.GROUP), screens, "DFramework\nWeb", "palette.GIF", "dframework",
                 new WebPage(web));

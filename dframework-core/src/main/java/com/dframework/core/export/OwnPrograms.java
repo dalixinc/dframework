@@ -5,32 +5,41 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * The App Decks that are programs of their own, and that Master Studio has a screen for. They're described here, rather
- * than in their own jars, because Master Studio keeps those jars apart from its own and still has to export them. A new one
- * needs a description here, a screen in each Master Studio, and its jars beside Master Studio's.
+ * The App Decks that are programs of their own: the one list of them. Both Master Studios make a screen for each, with its
+ * Open, Open in browser and Export… buttons, and the tests export and use every one. They're described here, rather than in
+ * their own jars, because Master Studio keeps those jars apart from its own.
+ *
+ * <p>To add one, describe it here and put it in {@link #all}. The Technical Manual's "The standard for a new App Deck" says
+ * what else it has to have.
  */
 public final class OwnPrograms {
 
     /** Tracker Three, which has a login and a database. */
     public static final OwnProgram TRACKER_THREE = new OwnProgram("tracker-three", "Tracker Three", "tracker",
+            "Tracker Two, the Visual Basic 6 call tracker, rebuilt in Java as an "
+                    + "App Deck that runs on its own: a splash, a login, then Logging, Reports and Admin, showing only what "
+                    + "each user's access level allows. It opens in its own window and carries on if Master Studio closes. "
+                    + "Log in as alex (Super User), jordan, priya or tom; the first time, each chooses a password. "
+                    + "Open in browser starts the web version: the same screens, bar and database, served on this computer "
+                    + "and opened in your browser.",
             Map.of(Toolkit.SWING, "com.dframework.tracker.swing.TrackerThreeApp",
                     Toolkit.JAVAFX, "com.dframework.tracker.fx.TrackerThreeFx"),
             "Tracker Three's logo shows for about two seconds. Then a window asks you to log in.",
             Optional.of(new OwnProgram.Server("com.dframework.tracker.web.TrackerWeb", "tracker", 8200, "keeps the calls")),
+            """
+                    Everything you do in Tracker Three is kept on this computer, in one file in your home folder:
+                      Windows:          C:\\Users\\(your name)\\.dframework\\tracker-three\\tracker-three.db
+                      Linux and macOS:  ~/.dframework/tracker-three/tracker-three.db
+                    To keep a copy, close Tracker Three and copy that file. If Tracker Three has been used on
+                    this computer before, it carries on with the file that's there. The version in the browser
+                    and the one in its own window use the same file.""",
             List.of(new OwnProgram.Topic("Logging in the first time", """
                             Type alex as the user name, leave the password empty, and press Log in. Tracker Three then
                             asks you to choose a password for alex. Type it twice, in New password and New password
-                            again, and press the button. Next time, log in with that password.
+                            again, and press Choose password and log in. Next time, log in with that password.
 
                             alex may do everything. jordan, priya and tom log in in the same way, and see less.
                             The calls, customers and people you see at first are made up, for you to try it with.""", false),
-                    new OwnProgram.Topic("Where your calls are kept", """
-                            On this computer, in one file in your home folder:
-                              Windows:          C:\\Users\\(your name)\\.dframework\\tracker-three\\tracker-three.db
-                              Linux and macOS:  ~/.dframework/tracker-three/tracker-three.db
-                            To keep a copy, close Tracker Three and copy that file. If Tracker Three has been used on
-                            this computer before, it carries on with the file that's there. The version in the browser
-                            and the one in its own window use the same file.""", false),
                     new OwnProgram.Topic("Using it from other computers", """
                             Only this computer can open it, unless you start it with --network:
                               Windows:          run.bat --network
@@ -39,33 +48,59 @@ public final class OwnPrograms {
 
     /** DScribbler, which keeps notes. */
     public static final OwnProgram DSCRIBBLER = new OwnProgram("dscribbler", "DScribbler", "notes",
+            "A place to put down whatever you hear, read or think, inspired by "
+                    + "Microsoft OneNote: notebooks, sections and pages of text and pictures on one screen, saved as you type, "
+                    + "with a search across every page. It opens in its own window and carries on if Master Studio closes. Your "
+                    + "notes are kept on this computer, in .dframework/dscribbler in your home folder. Open in browser starts the "
+                    + "web version, with the same notes: close one DScribbler before you open the other.",
             Map.of(Toolkit.SWING, "com.dframework.dscribbler.swing.DScribblerApp",
                     Toolkit.JAVAFX, "com.dframework.dscribbler.fx.DScribblerFx"),
             "DScribbler's window opens, with one blank page to write on. What you type is saved as you type it.",
             Optional.of(new OwnProgram.Server("com.dframework.dscribbler.web.DScribblerWeb", "dscribbler", 8300, "keeps the notes")),
-            List.of(new OwnProgram.Topic("Where your notes are kept", """
-                    On this computer, in a folder in your home folder:
+            """
+                    Your notes are kept on this computer, in a folder in your home folder:
                       Windows:          C:\\Users\\(your name)\\.dframework\\dscribbler
                       Linux and macOS:  ~/.dframework/dscribbler
                     To keep a copy, close DScribbler and copy that folder. If DScribbler has been used on this
                     computer before, it opens the notes that are there.
 
                     The version in the browser and the ones in their own window share these notes. Close one
-                    before you open another.""", false)));
+                    before you open another.""", List.of());
 
     /** DVisualiser, for graphs. */
     public static final OwnProgram DVISUALISER = new OwnProgram("dvisualiser", "DVisualiser", "processes",
+            "Graphs of equations: type several, one under another, such as y = x^2 or "
+                    + "y = a*x^2 + b*x + c, and see them all on one graph, each in its own colour. Each letter has a box for its "
+                    + "value, and the graph is drawn again as you type. It opens in its own window and carries on if Master Studio "
+                    + "closes. Open in browser starts the web version, which draws the same graphs in your browser.",
             Map.of(Toolkit.SWING, "com.dframework.dvisualiser.swing.DVisualiserApp",
                     Toolkit.JAVAFX, "com.dframework.dvisualiser.fx.DVisualiserFx"),
             "DVisualiser's window opens. Type an equation, such as y = x^2, to see its graph.",
-            Optional.of(new OwnProgram.Server("com.dframework.dvisualiser.web.DVisualiserWeb", "dvisualiser", 8400, "works out the graphs")));
+            Optional.of(new OwnProgram.Server("com.dframework.dvisualiser.web.DVisualiserWeb", "dvisualiser", 8400, "works out the graphs")),
+            """
+                    Your equations are kept only in the files you save, where you choose to save them. The theme
+                    and the icons you choose are remembered on this computer.""", List.of());
 
     /** DPaint, for pictures. */
     public static final OwnProgram DPAINT = new OwnProgram("dpaint", "DPaint", "theme",
+            "Paint on pictures: open a PNG, a JPEG or a GIF, or start with a blank one. Draw with a "
+                    + "pencil, lines, rectangles and ellipses, fill an area with colour, crop it, scale it, and save it as a PNG or "
+                    + "a JPEG. It opens in its own window and carries on if Master Studio closes. Open in browser starts the web "
+                    + "version, which paints in the same way in your browser. Your pictures stay on this computer.",
             Map.of(Toolkit.SWING, "com.dframework.dpaint.swing.DPaintApp", Toolkit.JAVAFX, "com.dframework.dpaint.fx.DPaintFx"),
             "DPaint's window opens, with a blank picture to draw on. Press F1 for help.",
-            Optional.of(new OwnProgram.Server("com.dframework.dpaint.web.DPaintWeb", "dpaint", 8500, "does the painting")));
+            Optional.of(new OwnProgram.Server("com.dframework.dpaint.web.DPaintWeb", "dpaint", 8500, "does the painting")),
+            """
+                    Your pictures are kept only in the files you save, where you choose to save them. The theme
+                    and icons you choose, and where your recent files are, are remembered on this computer.""", List.of());
+
+    private static final List<OwnProgram> ALL = List.of(TRACKER_THREE, DSCRIBBLER, DVISUALISER, DPAINT);
 
     private OwnPrograms() {
+    }
+
+    /** Every one, in the order Master Studio shows them. */
+    public static List<OwnProgram> all() {
+        return ALL;
     }
 }
