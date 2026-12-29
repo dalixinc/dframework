@@ -1,5 +1,7 @@
 package com.dframework.office.swing;
 
+import com.dframework.kb.swing.HelpWindow;
+import com.dframework.office.Help;
 import com.dframework.office.verba.Clipped;
 import com.dframework.office.verba.Commands;
 import com.dframework.office.verba.Commands.Command;
@@ -205,6 +207,11 @@ final class VerbaView extends JPanel implements Commands.Screen {
         bar.add(out);
         bar.add(percent);
         bar.add(in);
+        bar.add(gap());
+        JButton help = compact(new JButton("Help"));
+        help.setToolTipText("How to write, format and save a document (F1)");
+        help.addActionListener(e -> HelpWindow.open(SwingUtilities.getWindowAncestor(this), Help.DECK));
+        bar.add(help);
         return bar;
     }
 

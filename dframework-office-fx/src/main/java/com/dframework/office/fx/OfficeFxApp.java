@@ -1,11 +1,18 @@
 package com.dframework.office.fx;
 
+import com.dframework.core.applet.AppletConfig;
 import com.dframework.core.applet.AppletException;
 import com.dframework.core.applet.Recent;
+import com.dframework.core.export.OwnExport;
 import com.dframework.core.icon.DIcons;
 import com.dframework.fx.applet.FxApplet;
+import com.dframework.fx.plugin.FxLogin;
+import com.dframework.fx.plugin.FxOwnExportDialog;
 import com.dframework.fx.theme.FxTheme;
 import com.dframework.fx.theme.FxThemeManager;
+import com.dframework.kb.DeckHelp;
+import com.dframework.kb.fx.FxHelpWindow;
+import com.dframework.office.Help;
 import com.dframework.office.OfficeInfo;
 import com.dframework.office.verba.Commands;
 import com.dframework.office.verba.Commands.Command;
@@ -40,8 +47,6 @@ public final class OfficeFxApp extends Application {
 
     /** How long the window is kept in front of every other as it opens. */
     private static final Duration FRONT = Duration.seconds(1);
-    /** What the Admin group's About has. */
-    private static final String ABOUT_ICON = "about";
 
     /** JavaFX makes it. */
     public OfficeFxApp() {
@@ -56,9 +61,29 @@ public final class OfficeFxApp extends Application {
     @Override
     public void start(Stage ignored) {
         FxThemeManager.apply(FxTheme.PRIMER_LIGHT);
+        Platform.setImplicitExit(false);   // the login closes before the window opens
+        enter(FxLogin.of(OfficeInfo.PROGRAM, icons(), scene -> {
+            FxHelpWindow.openWithF1(scene, Help.DECK);
+            return FxHelpWindow.button(Help.DECK);
+        }));
+    }
+
+    private static List<Image> icons() {
+        return DIcons.spectrum(OfficeInfo.VERBA_ICON, 64, false).stream().map(url -> new Image(url.toExternalForm())).toList();
+    }
+
+    /** Opens the window, once whoever it is has logged in, if they have to. */
+    private void enter(FxLogin login) {
+        if (!login.enter()) {
+            Platform.exit();
+            return;
+        }
         FxApplet applet;
+        OwnExport export;
         try {
-            applet = FxApplet.create(OfficeInfo.deck(OfficeInfo.deckArgument(getParameters().getRaw())));
+            AppletConfig config = OfficeInfo.deck(OfficeInfo.deckArgument(getParameters().getRaw()));
+            applet = FxApplet.create(config);
+            export = export(config);
         } catch (AppletException e) {
             String what = OfficeInfo.NAME + " can't start";
             System.err.println(what + ": " + e.getMessage());
@@ -71,10 +96,12 @@ public final class OfficeFxApp extends Application {
         }
         Runtime.getRuntime().addShutdownHook(new Thread(applet::dispose, "office-shutdown"));
         Stage stage = applet.stage();
-        stage.getIcons().setAll(DIcons.spectrum(OfficeInfo.VERBA_ICON, 64, false).stream().map(url -> new Image(url.toExternalForm())).toList());
+        stage.getIcons().setAll(icons());
         applet.setAbout(() -> FxBranding.showAbout(stage));
-        fillFileMenu(applet);
-        fillAdmin(applet);
+        fillFileMenu(applet, export);
+        fillHelpMenu(applet);
+        fillAdmin(applet, export);
+        login.addTo(applet, OfficeInfo.ADMIN, () -> mayLeave(stage), () -> enter(login));
         stage.setAlwaysOnTop(true);   // Windows can open a program started from another one behind it
         PauseTransition front = new PauseTransition(FRONT);
         front.setOnFinished(e -> stage.setAlwaysOnTop(false));
@@ -84,11 +111,16 @@ public final class OfficeFxApp extends Application {
         });
         // Each document that isn't saved is asked about first, and the window stays if that's cancelled.
         stage.addEventFilter(WindowEvent.WINDOW_CLOSE_REQUEST, e -> {
-            if (!views(stage.getScene().getRoot()).allMatch(view -> view.desk().mayLeave())) {
+            if (!mayLeave(stage)) {
                 e.consume();
             }
         });
+        stage.setOnHidden(e -> Platform.exit());
         stage.show();
+    }
+
+    private static boolean mayLeave(Stage stage) {
+        return views(stage.getScene().getRoot()).allMatch(view -> view.desk().mayLeave());
     }
 
     private static Stream<FxVerbaView> views(Node node) {
@@ -96,8 +128,8 @@ public final class OfficeFxApp extends Application {
                 : node instanceof Parent parent ? parent.getChildrenUnmodifiable().stream().flatMap(OfficeFxApp::views) : Stream.empty();
     }
 
-    /** What the toolbar has too, with the same keys. */
-    static void fillFileMenu(FxApplet applet) {
+    /** What the toolbar has too, with the same keys, and the export. */
+    static void fillFileMenu(FxApplet applet, OwnExport export) {
         add(applet, "New", "Shortcut+N", commands -> commands.startNew);
         add(applet, "Open...", "Shortcut+O", commands -> commands.open);
         applet.addFileList("Open Recent", menu -> verba(applet, view -> fillRecent(menu, view)));
@@ -107,6 +139,17 @@ public final class OfficeFxApp extends Application {
         add(applet, "Page Setup...", "", commands -> commands.pageSetup);
         add(applet, "Print...", "Shortcut+P", commands -> commands.print);
         add(applet, "Close Document", "Shortcut+W", commands -> commands.close);
+        FxOwnExportDialog.addToMenu(applet, export);
+    }
+
+    /** The help, with F1, above About Office. */
+    static void fillHelpMenu(FxApplet applet) {
+        FxHelpWindow.addToMenu(applet, Help.DECK);
+    }
+
+    /** Exports Office with the App Deck it's showing. */
+    static OwnExport export(AppletConfig deck) {
+        return FxOwnExportDialog.of(OfficeInfo.PROGRAM, OfficeFxApp.class, deck);
     }
 
     private static void add(FxApplet applet, String words, String keys, Function<Commands, Command> which) {
@@ -114,8 +157,10 @@ public final class OfficeFxApp extends Application {
     }
 
     /** The Outlook bar's Admin group. What it opens leaves the document on screen. */
-    static void fillAdmin(FxApplet applet) {
-        applet.addBarCommand(OfficeInfo.ADMIN, "About " + OfficeInfo.NAME, ABOUT_ICON, () -> FxBranding.showAbout(applet.stage()));
+    static void fillAdmin(FxApplet applet, OwnExport export) {
+        FxHelpWindow.addToBar(applet, OfficeInfo.ADMIN, Help.DECK);
+        FxOwnExportDialog.addToBar(applet, OfficeInfo.ADMIN, export);
+        applet.addBarCommand(OfficeInfo.ADMIN, Help.DECK.about(), DeckHelp.ABOUT_ICON, () -> FxBranding.showAbout(applet.stage()));
     }
 
     private static void fillRecent(Menu menu, FxVerbaView view) {

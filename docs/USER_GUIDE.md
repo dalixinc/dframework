@@ -221,21 +221,21 @@ equations: **App Decks › DVisualiser › Open DVisualiser**, or **Open in
 browser** ([§45](#45-dvisualiser)). And so does DPaint, for pictures: **App Decks ›
 DPaint › Open DPaint**, or **Open in browser** ([§46](#46-dpaint)).
 
-Office, a small office suite, is the newest. For now it has DVerba, a word processor. It isn't in Master Studio
-yet, so it's started by itself: `./gradlew :dframework-office:run`, or `:dframework-office-fx:run` for JavaFX, and `gradlew.bat` on Windows ([§47](#47-office)).
+Office, a small office suite, is the newest. For now it has DVerba, a word processor: **App Decks › Office › Open Office**, or
+**Open in browser** ([§47](#47-office)).
 
 ### Exporting an App Deck
 
-Tracker Three, DScribbler, DVisualiser and DPaint each have a third button on their screens in Master Studio, **Export…**. It makes the App Deck into one
+Tracker Three, DScribbler, DVisualiser, DPaint and Office each have a third button on their screens in Master Studio, **Export…**. It makes the App Deck into one
 zip that someone else can run, without Master Studio, Gradle or this repository. You don't have to open the App Deck first.
 The window, and the three kinds of zip, are the ones [DPaint's own Export](#exporting-dpaint) has. Each App Deck has the same thing
 inside it, in the Outlook bar's **Admin** group and on the desktop's **File** menu.
 
 - **Master Studio exports the Swing version, and Master Studio for JavaFX the JavaFX one.** The web zip is the same from both.
-- **Nothing of yours goes in**: no calls, users, passwords, notes, equations, pictures, recent files, settings or keys. Tracker
+- **Nothing of yours goes in**: no calls, users, passwords, notes, equations, pictures, documents, recent files, settings or keys. Tracker
   Three's copy starts with its made-up sample calls, and DScribbler's with one blank page.
 - **`README.txt`** says how to start it, how to log in to Tracker Three the first time, and where the data is kept on that computer.
-- **Each web copy has its own port:** Tracker Three 8200, DScribbler 8300, DVisualiser 8400 and DPaint 8500. All four, Tracker
+- **Each web copy has its own port:** Tracker Three 8200, DScribbler 8300, DVisualiser 8400, DPaint 8500 and Office 8600. All five, Tracker
   Three's too, answer only the computer they're on. `run.sh --network` opens one to the network, and it then always asks for a login. To
   give people a link instead, put it on [a cloud host](HOSTING.md): that isn't done from an export.
 - **A copy uses what's already there.** On a computer where Tracker Three or DScribbler has been used before, the copy
@@ -5705,7 +5705,7 @@ Outlook bar's **Admin** group.
   get it, what to run on their system, how to stop it, and what to do if it doesn't start. `CONTENTS.txt` lists what went in.
 - **`run.sh` and `run.bat`** say plainly if Java is missing or too old, and wait so that it can be read.
 - **The web copy uses port 8500.** If DPaint is already running there, it opens that one. If another program has the
-  port, it uses a free one and says which. `run.sh --port 8600` chooses one.
+  port, it uses a free one and says which. `run.sh --port 8700` chooses one.
 - **They aren't signed**, so Windows and macOS may warn the first time someone starts the native kind. Its
   `README.txt` says what to do.
 

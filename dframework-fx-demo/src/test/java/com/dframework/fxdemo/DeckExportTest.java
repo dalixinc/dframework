@@ -47,6 +47,7 @@ class DeckExportTest {
     void someoneHasUsedThem() throws Exception {
         home = Files.createDirectories(temp.resolve("home"));
         Path mine = temp.resolve("exporter");
+        aLetter(home);
         for (String file : List.of("tracker-three/tracker-three.db", "dscribbler/notebooks/1/1/1.txt", "graphs.dvis", "picture.png",
                 "settings.xml")) {
             Path path = mine.resolve(".dframework").resolve(file);
@@ -119,9 +120,21 @@ class DeckExportTest {
                     }
                 })).anyMatch(text -> text.contains("Written in the exported copy")).noneMatch(text -> text.contains(PRIVATE));
             }
+        } else if (program == OwnPrograms.OFFICE) {
+            assertThat(saw).contains("did save", "still open true").anyMatch(line -> line.startsWith("asked "));
+            assertThat(Files.readString(home.resolve("letter.rtf"), StandardCharsets.ISO_8859_1)).contains("Written in the exported copy. ", "Dear")
+                    .doesNotContain("Not saved.");
         } else if (program == OwnPrograms.DVISUALISER || program == OwnPrograms.DPAINT) {
             assertThat(saw).contains("did draw true", "still open true").anyMatch(line -> line.startsWith("asked "));
         }
+    }
+
+    /** What Office's user has already, and had open lately. */
+    private static void aLetter(Path home) throws Exception {
+        Path letter = Files.writeString(home.resolve("letter.rtf"), "{\\rtf1\\ansi Dear reader,\\par}");
+        Path recent = home.resolve(".dframework/office/recent.txt");
+        Files.createDirectories(recent.getParent());
+        Files.writeString(recent, letter.toAbsolutePath().normalize() + "\n");
     }
 
     private static void needsADisplay() {
@@ -164,6 +177,7 @@ class DeckExportTest {
         assertThat(Exported.namesIn(second.resolve("lib"))).as("the server has no page to go with it").noneMatch(jar -> jar.contains(
                 program.webDeck().mainClass().contains(".tracker.") ? "tracker-web" : program.id() + "-web"));
         Path someoneElse = Files.createDirectories(temp.resolve("someone-else"));
+        aLetter(someoneElse);
         used(program, Exported.run(Exported.script(second), second, Map.of("JAVA_TOOL_OPTIONS", "-Duser.home=" + someoneElse + " -javaagent:"
                 + agent + "=" + DeckProbe.class.getName() + "," + program.id())), someoneElse);
         if (program.login().shared()) {

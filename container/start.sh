@@ -13,7 +13,8 @@ case "$deck" in
   dscribbler)    main=com.dframework.dscribbler.web.DScribblerWeb ;;
   dvisualiser)   main=com.dframework.dvisualiser.web.DVisualiserWeb ;;
   dpaint)        main=com.dframework.dpaint.web.DPaintWeb ;;
-  *) fail "Set DFRAMEWORK_APP_DECK to tracker-three, dscribbler, dvisualiser or dpaint. It's '$deck'." ;;
+  office)        main=com.dframework.office.web.OfficeWeb ;;
+  *) fail "Set DFRAMEWORK_APP_DECK to tracker-three, dscribbler, dvisualiser, dpaint or office. It's '$deck'." ;;
 esac
 
 # The image has an empty folder here, so that a new volume belongs to the right user. On its own it's part of the

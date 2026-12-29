@@ -283,10 +283,13 @@ class FxVerbaViewTest {
             FxApplet applet = new FxApplet(OfficeInfo.deck(null), () -> List.of(new FxVerbaCartridge()), AuditLog.inMemory(),
                     Preferences.userRoot().node("dframework-test/" + UUID.randomUUID()));
             try {
-                OfficeFxApp.fillFileMenu(applet);
-                OfficeFxApp.fillAdmin(applet);
+                var export = OfficeFxApp.export(OfficeInfo.deck(null));
+                OfficeFxApp.fillFileMenu(applet, export);
+                OfficeFxApp.fillHelpMenu(applet);
+                OfficeFxApp.fillAdmin(applet, export);
                 assertThat(applet.bar().getGroups()).extracting(DOutlookBar.Group::getTitle).containsExactly("Office", "Admin");
-                assertThat(applet.bar().getGroups()).allSatisfy(group -> assertThat(group.getItems()).hasSize(1));
+                assertThat(applet.bar().getGroups().getLast().getItems()).extracting(DOutlookBar.Item::getText)
+                        .containsExactly("Office Help", "Export Office", "About Office");
             } finally {
                 applet.dispose();
             }

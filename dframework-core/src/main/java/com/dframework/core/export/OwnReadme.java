@@ -38,8 +38,8 @@ final class OwnReadme {
                         "Port " + server.port() + " is already in use. If another copy of " + name + " is using it, that copy opens instead:\n"
                                 + "stop it first if you want this one. If another program is using it, " + name + " chooses a free\n"
                                 + "port by itself, and the window says which address to open. To choose one yourself:\n"
-                                + "  Windows:          run.bat --port 8600\n"
-                                + "  Linux and macOS:  sh run.sh --port 8600"));
+                                + "  Windows:          run.bat --port 8700\n"
+                                + "  Linux and macOS:  sh run.sh --port 8700"));
     }
 
     /** For the desktop version that uses the computer's own Java. */

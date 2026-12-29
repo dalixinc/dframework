@@ -106,6 +106,7 @@ build (`UserGuideExamplesTest`), so they can't drift from the API.
 | `dframework-office-core` | The engine of Office, a small office suite that's being built, with no user interface. For now it's DVerba's, the word processor: one model of a document, its pages, undo, find and replace, plain text and rich text files, and saving as PDF |
 | `dframework-office` | **Office** for Swing, a small office suite as a standalone App Deck. For now it has DVerba, the word processor (`./gradlew :dframework-office:run`) |
 | `dframework-office-fx` | **Office** for JavaFX: the same App Deck, with the same engine (`./gradlew :dframework-office-fx:run`) |
+| `dframework-office-web` | **Office** for the web: a server for this computer only, on the JDK's own HTTP server, that keeps the documents and sets out their pages with the same engine, and serves the browser version built from `web/office/index.html`. Both Master Studios start it with **Open in browser** |
 | `dframework-tracker-core` | Tracker Three's engine, with no user interface: Tracker Two's call tracker rebuilt from its Visual Basic 6 source. The 19 screens as pages either toolkit draws, the access levels, the SQLite database behind one connector, the sample data, password hashes, Java Preferences for settings, and seven JasperReports reports |
 | `dframework-tracker` | **Tracker Three** for Swing, a standalone App Deck: the splash, the login, then the Logging, Reports and Admin groups, each item a Cartridge, showing only what the user's access level allows (`TrackerThreeApp`) |
 | `dframework-tracker-fx` | **Tracker Three** for JavaFX: the same App Deck (`TrackerThreeFx`) |
@@ -449,21 +450,21 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   DPaint › Open in browser** in either Master Studio.
   **Office** is a small office suite that's being built. For now it has **DVerba**, a word processor: formatting,
   headings, lists, links and pictures, several documents in tabs, find and replace, printing, plain and rich text files, and
-  PDFs. It runs on its own, in Swing and in JavaFX. On Linux or macOS:
-  `./gradlew :dframework-office:run` or `./gradlew :dframework-office-fx:run`. On Windows: `gradlew.bat :dframework-office:run` or
-  `gradlew.bat :dframework-office-fx:run`. It isn't in Master Studio or a browser yet.
-  **Export…**, beside Open and Open in browser on each of the other four's screens in
+  PDFs. It runs on its own, in Swing (`./gradlew :dframework-office:run`), in JavaFX
+  (`./gradlew :dframework-office-fx:run`) and in a browser, with the same pages in all three: **App Decks ›
+  Office › Open in browser** in either Master Studio.
+  **Export…**, beside Open and Open in browser on each of these five's screens in
   Master Studio, makes it into one zip for someone else, in the same three kinds,
   with a how-to inside and none of your own data. Each can do it itself, too, from
   **Export** in its Outlook bar's **Admin** group, in a browser as well.
-  Those four have online help inside them: <kbd>F1</kbd>, a **Help** button, the
+  All five have online help inside them: <kbd>F1</kbd>, a **Help** button, the
   Help menu, or **Help** on the Outlook bar. It's a few plain lines on each thing
   you can do, with links to the same subject in the User Guide, and needs no
   internet. It opens before you log in, too.
-  DScribbler, DVisualiser and DPaint can ask for a login, on a computer you share: **Login**, in the
-  Outlook bar's **Admin** group. It's off until you turn it on. DPaint then gives each person their own pictures. Tracker
+  DScribbler, DVisualiser, DPaint and Office can ask for a login, on a computer you share: **Login**, in the
+  Outlook bar's **Admin** group. It's off until you turn it on. DPaint then gives each person their own pictures, and Office their own documents. Tracker
   Three always asks. A web version that other computers can reach always asks too.
-  Any of the four can go **on a cloud host**, where people open a link, log in and use it with only a browser. One
+  Any of the five can go **on a cloud host**, where people open a link, log in and use it with only a browser. One
   `Dockerfile` makes a container for all of them, and [docs/HOSTING.md](docs/HOSTING.md) takes you through Railway and AWS.
   **The Plugin Manager** (`DPluginManager`, `FxPluginManager`) lists what's
   installed, with versions, turns plugins on and off while the application
@@ -520,7 +521,7 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   and plugins name theirs with `iconId()`. Both Master Studios have it under
   *Theme › Icon Set*.
 - **`DFramework.version()`**: the library's version, stamped by the build
-  from `gradle.properties` (now 4.4.58). Both Master Studios show it at the right of
+  from `gradle.properties` (now 4.4.59). Both Master Studios show it at the right of
   the status bar, and so does DFramework Web's and in *Help › About DFramework*.
 
 ## DFramework Web

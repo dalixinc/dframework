@@ -62,7 +62,7 @@ class WebExportTest {
         assertThat(Exported.namesIn(folder.resolve("lib"))).allMatch(jar -> jar.startsWith("dframework-"));
         assertThat(Exported.text(folder.resolve("README.txt"))).contains("a small Java program on this same computer does the painting",
                 "keep that program's window open", "adoptium.net", "java -version", "double-click run.bat", "sh run.sh", "Ctrl+C",
-                "Port 8500 is already in use", "--port 8600", "needs no internet");
+                "Port 8500 is already in use", "--port 8700", "needs no internet");
 
         int port;
         try (ServerSocket free = new ServerSocket(0)) {

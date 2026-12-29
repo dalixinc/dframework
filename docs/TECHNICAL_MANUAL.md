@@ -300,6 +300,10 @@ graph LR
     off -. runtime .-> kunst
     offfx["dframework-office-fx<br/><i>Office for JavaFX, its own app</i>"] --> offcore
     offfx --> fx
+    offcore --> kbcore
+    off --> kb
+    offfx --> kbfx
+    offweb["dframework-office-web<br/><i>Office for the web, its own server</i>"] --> offcore
     dp --> kb
     dp --> swing
     dp -. runtime .-> kunst
@@ -393,9 +397,10 @@ graph LR
 | `dframework-dpaint` | DPaint for Swing (`com.dframework.dpaint.swing`, on the class path): `PaintCartridge`, `PaintView`, and `DPaintApp`, which starts it |
 | `dframework-dpaint-fx` | DPaint for JavaFX (`com.dframework.dpaint.fx`, on the class path): the same, started by `DPaintFx` |
 | `dframework-dpaint-web` | DPaint for the web (`com.dframework.dpaint.web`, on the class path): `DPaintWeb`, a server for this computer only, and `PaintApi`, which answers `/dpaint-api/`. Its browser side is `web/src/dpaint/` |
-| `dframework-office-core` | Office's engine, a JPMS module (`com.dframework.office`) with no Swing, JavaFX or browser code, requiring PDFBox (automatic modules). Its package `com.dframework.office.verba` is DVerba's: `Doc` (a document, which never changes), `Draft` (one that's being written, with undo), `Finder`, `Counts`, `DocFile` (opening and saving), `RtfReader`, `RtfWriter`, `TextForm`, `PdfFile`, and what every screen shares: `PageLayout`, `Editor`, `Desk` and `Commands`. See [§6.49](#649-office-dframework-office-core-dframework-office-dframework-office-fx) |
+| `dframework-office-core` | Office's engine, a JPMS module (`com.dframework.office`) with no Swing, JavaFX or browser code, requiring PDFBox (automatic modules). Its package `com.dframework.office.verba` is DVerba's: `Doc` (a document, which never changes), `Draft` (one that's being written, with undo), `Finder`, `Counts`, `DocFile` (opening and saving), `RtfReader`, `RtfWriter`, `TextForm`, `PdfFile`, and what every screen shares: `PageLayout`, `Editor`, `Desk` and `Commands`. See [§6.49](#649-office-dframework-office-core-dframework-office-dframework-office-fx-dframework-office-web) |
 | `dframework-office` | Office for Swing (`com.dframework.office.swing`, on the class path): the App Deck in its own window, `VerbaCartridge`, and DVerba's screen, `VerbaView` and `PageView` |
 | `dframework-office-fx` | Office for JavaFX (`com.dframework.office.fx`, on the class path): the same, started by `OfficeFx`, with `FxVerbaView` and `FxPageView` |
+| `dframework-office-web` | Office for the web (`com.dframework.office.web`, on the class path): `OfficeWeb`, its server, `VerbaApi`, which answers the page, and `Drawn`, which says what to draw. See [§6.49](#649-office-dframework-office-core-dframework-office-dframework-office-fx-dframework-office-web) |
 | `dframework-tracker-core` | Tracker Three's engine, a JPMS module (`com.dframework.tracker`) with no user interface, requiring `com.dframework.core`, `java.sql`, `java.prefs` and JasperReports (an automatic module) transitively: the screens as toolkit-neutral pages, the access flags and templates, the store and its SQLite connector, the sample data, password hashes, settings in Java Preferences, the App Deck file, and seven report designs compiled at build time |
 | `dframework-tracker` | Tracker Three for Swing (`com.dframework.tracker.swing`, on the class path): one renderer for every page, 19 Cartridges, JasperReports' viewer for reports, and `TrackerThreeApp`, the application |
 | `dframework-tracker-fx` | Tracker Three for JavaFX (`com.dframework.tracker.fx`, on the class path): the same, with the reports' pages drawn as pictures, and `TrackerThreeFx`, which starts the application |
@@ -580,7 +585,7 @@ third-party dependencies, so the Kunststoff problem doesn't arise there.
   DScribbler and DVisualiser, and sets of equations in files, 4.4.43 DPaint's
   copying, pasting, turning, colour picker, dropped files and recent files, 4.4.44 making
   animated GIFs in DPaint, 4.4.45 its arrows, rounded shapes, soft brush, spray, gradients, wand
-  and lasso, 4.4.46 its pixelate, sepia, shadows and outlined text, 4.4.47 its online help, and 4.4.48 its Admin group and export. 4.4.49 is the online help in Tracker Three, DScribbler and DVisualiser, 4.4.50 the export inside them, 4.4.51 a fix to a test that failed on Windows, 4.4.52 the optional login, 4.4.53 hosted mode and its container, 4.4.54 the engine of Office's DVerba, 4.4.55 Tracker Three's first start on Windows, 4.4.56 Office and DVerba in Swing and JavaFX, 4.4.57 fixes for two tests that failed on a Mac, and 4.4.58 Office's place in these manuals' overviews. (Some were set together: 4.4.30 with 4.4.31,
+  and lasso, 4.4.46 its pixelate, sepia, shadows and outlined text, 4.4.47 its online help, and 4.4.48 its Admin group and export. 4.4.49 is the online help in Tracker Three, DScribbler and DVisualiser, 4.4.50 the export inside them, 4.4.51 a fix to a test that failed on Windows, 4.4.52 the optional login, 4.4.53 hosted mode and its container, 4.4.54 the engine of Office's DVerba, 4.4.55 Tracker Three's first start on Windows, 4.4.56 Office and DVerba in Swing and JavaFX, 4.4.57 fixes for two tests that failed on a Mac, 4.4.58 Office's place in these manuals' overviews, and 4.4.59 Office in a browser, with its help, login, hosted mode and exports. (Some were set together: 4.4.30 with 4.4.31,
   4.4.32 with 4.4.33, 4.4.35 and 4.4.36 with 4.4.37, 4.4.38 with 4.4.39, and 4.4.42 with 4.4.43. So
   no build says 4.4.30, 4.4.32, 4.4.35, 4.4.36, 4.4.38 or 4.4.42.)
   `-SNAPSHOT` isn't used while the library is only built from source.
@@ -2953,7 +2958,7 @@ and the tests call the same `AppDeckExporter.export(request, progress)`.
 | `Cartridges` | Which jar each Cartridge's screens are in, for one toolkit |
 | `Desktop`, `Native`, `Web` | The three kinds |
 | `OwnProgram`, `OwnExport` | An App Deck that's a program of its own, such as DPaint, and what its export window and web server ask: which kinds can be made, why not, and the export |
-| `OwnPrograms` | The one list of them, `all()`: Tracker Three, DScribbler, DVisualiser and DPaint |
+| `OwnPrograms` | The one list of them, `all()`: Tracker Three, DScribbler, DVisualiser, DPaint and Office |
 | `OwnWeb`, `OwnSite` | The web kind of one with its own page and server, and where its built page is |
 | `OwnReadme`, `AppIcon` | Its `README.txt`, as numbered steps, and its icon as a .png, .ico or .icns for jpackage |
 | `ExportZip` | Writes the zip: safe entry names, and the executable flag kept |
@@ -3049,7 +3054,7 @@ Master Studios' modules, check each one in the list, and need no change for a ne
 |---|---|---|
 | **Swing, JavaFX and browser versions** | Modules `dframework-x`, `dframework-x-fx` and `dframework-x-web`, over `dframework-x-core`, and a page in `web/x` | `DeckStandardTest` |
 | **A place in the list** | An `OwnProgram` in `OwnPrograms.all()`: id, name, icon, a line about it, main classes, server, page, port, and where it keeps its data. Both Master Studios then have its screen, with Open, Open in browser and Export… | `DeckStandardTest`, which compares the list with the modules |
-| **Its own port** | Not 8000 (the D Server), 8100 (DFramework Web), or another App Deck's: 8200, 8300, 8400 and 8500 are taken. The server knows `--port`, `--open` and `--no-open`, and answers only this computer unless told otherwise | `DeckStandardTest` |
+| **Its own port** | Not 8000 (the D Server), 8100 (DFramework Web), or another App Deck's: 8200, 8300, 8400, 8500 and 8600 are taken. The server knows `--port`, `--open` and `--no-open`, and answers only this computer unless told otherwise | `DeckStandardTest` |
 | **Help** | A `help.md` in the core module, a `deckHelp { chapter = "…" }` naming its User Guide chapter, and a `Help.DECK`, as below. It opens with <kbd>F1</kbd>, a Help button, the Help menu and the Outlook bar, and never loses what someone is doing | `DeckStandardTest` for the text, the chapter and the links, in the Swing and web versions; the JavaFX Master Studio's `DeckExportTest` for JavaFX's. Both `DeckExportTest`s open it in each copy |
 | **An optional login** | A `DeckLogin` in its `OwnProgram`, and the shared windows and gate, as below. It starts off when it runs locally, unless its own brief says it needs one. When other computers can connect, there's always a login. Say in its help and its chapter how to turn it on, and that it doesn't encrypt the files | `DeckStandardTest` for the choice and the help. Both `DeckExportTest`s open each copy without one, turn it on, log in, turn it off, and look for users and passwords in an export |
 | **Hosted mode** | `Hosting.read` in its server's `main`, `HostedDoor.on` round its pages and API, and its folder from `HostedFolder`, as below. In its `OwnProgram.Server`, what becomes of someone's work on a host, which the login page says. A line in `container/start.sh` and in the `Dockerfile`, a case in `container/check.sh`, and a column in `docs/HOSTING.md` | `DeckStandardTest`, which starts each server from its jars in hosted mode. `HostedCheck`, in its web tests. The `container` check on GitHub |
@@ -3067,7 +3072,7 @@ The build finds App Decks by their modules' names (`dframework.app-decks` in `bu
 jars, their folders in the downloads and their tests' paths. `settings.gradle.kts` has to name the modules, and `web/vite.config.ts`
 the page, with its server for `npm run dev`; nothing else in the build does.
 
-All four App Decks, Tracker Three, DScribbler, DVisualiser and DPaint, meet it.
+All five App Decks, Tracker Three, DScribbler, DVisualiser, DPaint and Office, meet it.
 
 **The online help** is shared. An App Deck brings its words, and nothing else:
 
@@ -4779,12 +4784,11 @@ stroke comes out the same in all three versions.
   `localhost`, and every `POST` needs the header `X-DPaint`, which another site's page
   can't send.
 
-### 6.49 Office (`dframework-office-core`, `dframework-office`, `dframework-office-fx`)
+### 6.49 Office (`dframework-office-core`, `dframework-office`, `dframework-office-fx`, `dframework-office-web`)
 
-Office will be an App Deck with a Cartridge for each program: **DVerba**, the word processor, and
-later **DNumeri**, the spreadsheet. In the code they're `verba` and `numeri`. It has DVerba, in Swing (`OfficeApp`)
-and JavaFX (`OfficeFx`). The browser version, exports, login, hosted mode, help and Master Studio's entries are the next pull
-request, so it doesn't meet [the standard](#the-standard-for-a-new-app-deck) yet, and `DeckStandardTest` doesn't look at it until it has a `-web` module.
+Office is an App Deck with a Cartridge for each program: **DVerba**, the word processor, and
+later **DNumeri**, the spreadsheet. In the code they're `verba` and `numeri`. It has DVerba, in Swing (`OfficeApp`),
+JavaFX (`OfficeFx`) and a browser (`OfficeWeb`), and meets [the standard](#the-standard-for-a-new-app-deck).
 
 **The document.** A `Doc` is a page size and margins, how each style looks, and a list of `Paragraph`s.
 
@@ -4843,6 +4847,24 @@ text pane has the same gaps, so both screens draw the page themselves. They're t
   its place, on the screen, on paper and in a PDF. Its bytes are saved as they were.
 - JavaFX's own print dialog belongs to `java.awt`, which is headless beside JavaFX, and would print without asking. `FxPrinting` has one of its own.
 
+**Office's web version.** `dframework-office-web` is `OfficeWeb`, a server on the JDK's `HttpServer`, port 8600, that serves `web/office/` from
+`web/dist` and answers `/office-api/` (`VerbaApi`). `web/src/office/` is the browser's side.
+
+- **The server has the documents**, each a `Held`: an `Editor`, and what its file was like. It sets out the pages with
+  `PageLayout`, so lines and pages end where they do on the desktop. `Drawn` is another `Pen`, which writes down what to draw: words, boxes and
+  pictures, in points. The page draws that on a canvas for each page that shows, with the server's own font files.
+- **`do`** takes a list of what was done, such as `type` or `click`, and which pages show. It answers with the cursor, what's selected,
+  how the text there is, and only those pages that the browser hasn't already drawn.
+- **Typing doesn't wait.** The page has one request on its way at a time. Keys typed meanwhile go together in the next.
+- **The keys** go to a box that isn't seen, kept at the cursor, so input methods and a phone's keyboard work. It's named *Document* for
+  a screen reader, which is told the page and the word count but can't read the text back yet.
+- **The clipboard.** What's copied is web formatting and plain text, with an id for DVerba's own copy, which the server keeps so that
+  pasting it loses nothing. Pasted web formatting goes through `HtmlReader`, as on the desktop.
+- **Files** are the browser's, as DPaint's are. **Print** opens the PDF, as a browser would break the lines its own way.
+- **Letting go.** The page sends `close` as it closes, and `here` each minute. Someone can have twelve documents.
+- **Safety** is as DPaint's: the loopback address, `localhost` only, and the header `X-Office` on every `POST`. Fonts are
+  given only to those who may use the documents.
+
 **Trying it in another program.** [`docs/office/dverba-sample.rtf`](office/dverba-sample.rtf) has everything DVerba can write, and says
 what each part should look like. A test checks that it's what DVerba writes now.
 LibreOffice 26.8 shows it all as it should. Microsoft Word hasn't been tried.
@@ -4867,6 +4889,10 @@ On the screen, in 102 pages with 23 photos of two million pixels, from a key to 
 more than 6 ms; 3 to 7 ms in JavaFX, and one in twenty takes more than 9 to 19 ms. That was in a real window on a virtual screen, with no graphics card. JavaFX then paints
 its canvas on a thread of its own, which with no graphics card takes about 20 ms.
 
+In a browser on the same computer (Brave, no graphics card), in 116 pages with 20 pictures, from a key to the page changing: 20 ms, and one in twenty takes more than
+32 ms. With 120 ms added to each answer, as a distant cloud host might, a key shows after 66 ms on average and 133 ms at worst, as some go with an answer that's already
+due.
+
 ---
 
 ## 7. Testing strategy
@@ -4886,7 +4912,7 @@ shows how `main` is doing.
 | `.github/workflows/build.yml` | Runs `./gradlew build` on all three systems, with Temurin Java 21. The checks are called `build (ubuntu)`, `build (windows)` and `build (macos)`. A failure on one doesn't stop the others. On Linux it then runs `./gradlew run --dry-run`, which checks every program's `run` task without opening a window |
 | `.github/scripts/TestSummary.java` | Counts the tests, and lists any that failed or were skipped, on the run's summary page |
 | `.github/workflows/web.yml` | Tests and builds DFramework Web (`npm ci`, `npm test`, `npm run build` in `web/`) on Linux, with each Node line `web/package.json` accepts: 22, 24 and 26. It runs only when `web/`, Erin's Spectrum icons, `applets/` or the workflow itself change, so most pull requests don't show it. The checks are called `web (node 22)`, `web (node 24)` and `web (node 26)` |
-| `.github/workflows/container.yml` | Builds the App Decks' container on Linux from a fresh copy, and runs `container/check.sh` on it: each of the four starts, refuses what it should, does its main job, and keeps its work when it's replaced. It publishes nothing |
+| `.github/workflows/container.yml` | Builds the App Decks' container on Linux from a fresh copy, and runs `container/check.sh` on it: each of the five starts, refuses what it should, does its main job, and keeps its work when it's replaced. It publishes nothing |
 | `.github/workflows/release.yml` | Puts the jars and the Master Studios in a draft release when a version tag is pushed. See [Releases](#releases) below |
 | `.github/dependabot.yml` | Each week, looks for newer libraries, actions and DFramework Web's npm packages, and opens a pull request for each. The web's small updates come together in one. It waits until a release is two weeks old, except for security fixes, and stays on JavaFX 21 and AtlantaFX 2 |
 
@@ -5274,6 +5300,9 @@ and the native kind without a full JDK.
 DVerba was used in both toolkits on a hidden 1000×640 screen: typing, the sample file, find, tabs and paging, and in Swing the
 dark and Kunststoff themes. Swing's printing went to a PostScript file. In JavaFX, clipping each page made drawing a letter three times
 as slow with no graphics card, so what goes past the paper is wiped instead.
+
+In a browser, DVerba was used at 1000×640 and 400×700: typing, headings, lists, selecting by dragging and two clicks, copying and pasting, resizing a
+picture, find and replace, links, page setup, saving as rich text, plain text and PDF, a 116-page document, and a slow connection.
 
 Connectors Demo was opened in both Master Studios on a hidden 1000×640 screen. In
 JavaFX, the results table and the Run button were squeezed out of sight

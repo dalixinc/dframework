@@ -34,7 +34,7 @@ public record WebBuild(Optional<Path> web, String problem, Optional<String> outO
      * Processor Works' backgrounds.
      */
     private static final List<String> SOURCES = List.of(
-            "src", "scripts", "index.html", "tracker", "dscribbler", "dvisualiser", "dpaint", "package.json", "package-lock.json", "vite.config.ts", "tsconfig.json",
+            "src", "scripts", "index.html", "tracker", "dscribbler", "dvisualiser", "dpaint", "office", "package.json", "package-lock.json", "vite.config.ts", "tsconfig.json",
             "../gradle.properties",
             "../dframework-relativity-core/src/main/resources/com/dframework/relativity/background.txt",
             "../dframework-escape-core/src/main/resources/com/dframework/escape/background.txt",

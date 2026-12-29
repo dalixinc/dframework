@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.dframework.core.json.Json;
 import com.dframework.core.login.WebLogin.Reach;
+import com.dframework.dpaint.exported.HostedCheck;
 import com.dframework.dpaint.exported.WebLoginCheck;
 import com.dframework.office.OfficeInfo;
 import com.dframework.office.answers.Papers;
@@ -178,5 +179,98 @@ class OfficeWebTest {
         assertThat(client.send(at("start").POST(HttpRequest.BodyPublishers.noBody()).build(), HttpResponse.BodyHandlers.ofString()).statusCode()).isEqualTo(403);
         assertThat(client.send(at("font?n=99999").build(), HttpResponse.BodyHandlers.ofString()).statusCode()).isEqualTo(404);
         assertThat(saved(id).text()).isEqualTo("still here");
+    }
+
+    @Test
+    void sendsTheHelpAndTheUserGuidesChapter() throws Exception {
+        HttpResponse<String> response = client.send(at("help").GET().build(), HttpResponse.BodyHandlers.ofString());
+        Map<?, ?> help = (Map<?, ?>) Json.parse(response.body());
+        assertThat(help.get("title")).isEqualTo("Office Help");
+        assertThat(help.get("guide").toString()).contains("A login for Office");
+    }
+
+    private WebLoginCheck login() {
+        return new WebLoginCheck(OfficeInfo.PROGRAM, "office-api/", VerbaApi.HEADER, "fonts", folder.resolve("login"), (reach, logins, owner) -> {
+            OfficeWeb started = OfficeWeb.start(new OfficeWeb.Options(0, true, reach, Optional.of(folder.resolve("site")), false), Clock.systemUTC(),
+                    logins, owner);
+            return new WebLoginCheck.Running() {
+                @Override
+                public String url() {
+                    return started.url();
+                }
+
+                @Override
+                public void close() {
+                    started.close();
+                }
+            };
+        });
+    }
+
+    @Test
+    void opensWithNoLoginAtFirst() throws Exception {
+        login().offAtFirst();
+    }
+
+    @Test
+    void theLoginCanBeTurnedOnAndOff() throws Exception {
+        login().turnedOnAndOff();
+    }
+
+    @Test
+    void otherComputersAlwaysNeedALogin() throws Exception {
+        login().alwaysOnForOthers();
+    }
+
+    @Test
+    void eachPersonHasTheirOwnDocuments() throws Exception {
+        String before = blank();   // written before there was a login
+        WebLoginCheck.Browser owner = new WebLoginCheck.Browser(web.url(), "office-api/", VerbaApi.HEADER);
+        owner.turnOn("Dana");
+        assertThat(owner.post("here?id=" + before, Map.of()).statusCode()).as("it's still there").isEqualTo(200);
+        owner.press("add", "added", "Sam", "level", "User", "first", WebLoginCheck.PASSWORD, "firstAgain", WebLoginCheck.PASSWORD);
+        WebLoginCheck.Browser sam = new WebLoginCheck.Browser(web.url(), "office-api/", VerbaApi.HEADER);
+        sam.logIn("Sam");
+        for (String route : List.of("here?", "file?as=RICH&", "pdf?", "copied?", "questions?as=TEXT&", "do?", "saved?", "paste?", "close?")) {
+            assertThat(sam.post(route + "id=" + before, Map.of("actions", List.of(), "name", "mine.rtf")).statusCode()).as(route)
+                    .isEqualTo(route.equals("close?") ? 200 : 410);
+        }
+        assertThat(sam.get("picture?id=" + before + "&n=1").statusCode()).isEqualTo(410);
+        assertThat(owner.post("here?id=" + before, Map.of()).statusCode()).as("Sam couldn't close it").isEqualTo(200);
+        String sams = (String) ((Map<?, ?>) Json.parse(new String(sam.post("start", Map.of()).body(), StandardCharsets.UTF_8))).get("id");
+        assertThat(owner.post("here?id=" + sams, Map.of()).statusCode()).as("nor the owner see Sam's").isEqualTo(410);
+    }
+
+    private HostedCheck hosted() {
+        return new HostedCheck(OfficeInfo.PROGRAM, "office-api/", VerbaApi.HEADER, "fonts", folder.resolve("data"), hosting -> {
+            OfficeWeb started = OfficeWeb.host(new OfficeWeb.Options(0, false, Reach.LOCAL, Optional.of(folder.resolve("site")), false), hosting,
+                    Clock.systemUTC());
+            return started::close;
+        });
+    }
+
+    @Test
+    void hostedItNeedsAnOwnerAnAddressAndLastingStorage() throws Exception {
+        hosted().refusesToStart();
+    }
+
+    @Test
+    void hostedItAnswersOnlyThoseItShould() throws Exception {
+        hosted().answersOnlyThoseItShould();
+    }
+
+    @Test
+    void hostedItWaitsForEachVisitor() throws Exception {
+        hosted().waitsForEachVisitor();
+    }
+
+    @Test
+    void hostedItSaysWhenALimitIsReached() throws Exception {
+        hosted().saysWhenALimitIsReached(Optional.of(HostedCheck.SAM));
+    }
+
+    @Test
+    void hostedItKeepsItsUsers() throws Exception {
+        hosted().keepsItsUsers();
     }
 }

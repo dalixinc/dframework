@@ -129,12 +129,14 @@ final class Native {
     /**
      * The JDK modules for jlink: those the jars use, and some no class names, because they're found as services or
      * by name: the elliptic-curve ciphers TLS needs (jdk.crypto.ec, as any jar might use javax.net.ssl, which is in
-     * java.base), the compiler wherever javax.tools is used (jdk.compiler), and the zip file system (jdk.zipfs).
+     * java.base), the compiler wherever javax.tools is used (jdk.compiler), the zip file system (jdk.zipfs), and what
+     * PDFBox lets go of a file with (jdk.unsupported).
      */
     static Set<String> modules(RuntimeJars.Needs needs) {
         Set<String> modules = new TreeSet<>(needs.jdkModules());
         modules.add("java.base");
         modules.add("jdk.crypto.ec");
+        modules.add("jdk.unsupported");
         modules.add("jdk.zipfs");
         if (modules.contains("java.compiler")) {
             modules.add("jdk.compiler");
