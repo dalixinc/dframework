@@ -34,6 +34,13 @@ class PagesTest {
         page.values().put(LoginPage.NAME, "priya");
         assertThat(run(page, "login").message()).contains("Choose a password");
         assertThat(page.choosingPassword()).isTrue();
+        page.changed(LoginPage.NAME);   // only left, not changed, as when the help opens
+        assertThat(page.choosingPassword()).isTrue();
+        page.values().put(LoginPage.NAME, "tom");
+        page.changed(LoginPage.NAME);
+        assertThat(page.choosingPassword()).isFalse();
+        page.values().put(LoginPage.NAME, "priya");
+        assertThat(run(page, "login").message()).contains("Choose a password");
         page.values().put(LoginPage.NEW, "short".toCharArray()).put(LoginPage.AGAIN, "short".toCharArray());
         assertThat(run(page, "login").tone()).isEqualTo(Outcome.Tone.WARNING);
         page.values().put(LoginPage.NEW, "long enough".toCharArray()).put(LoginPage.AGAIN, "long enough".toCharArray());
