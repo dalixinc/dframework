@@ -2,7 +2,7 @@ package com.dframework.dpaint.swing;
 
 import com.dframework.dpaint.DPaintInfo;
 import com.dframework.dpaint.Document;
-import com.dframework.dpaint.Recent;
+import com.dframework.core.applet.Recent;
 import com.dframework.swing.plugin.DPlugin;
 import com.dframework.swing.plugin.PluginContext;
 import javax.swing.JComponent;
@@ -42,7 +42,7 @@ public final class PaintCartridge implements DPlugin {
 
     @Override
     public JComponent createView(PluginContext context) {
-        PaintView view = new PaintView(new Document(Recent.ofThisPerson()), new SwingDialogs(context::component), new SwingClip());
+        PaintView view = new PaintView(new Document(Document.recentFiles()), new SwingDialogs(context::component), new SwingClip());
         view.actions().forEach(action -> context.addCommand(DPaintInfo.NAME, action.name(), action.run()));
         return view;
     }

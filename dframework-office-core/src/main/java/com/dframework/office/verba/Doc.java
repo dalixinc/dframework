@@ -2,11 +2,8 @@ package com.dframework.office.verba;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
-import java.util.function.Function;
 import java.util.function.UnaryOperator;
 
 /**
@@ -189,9 +186,10 @@ public final class Doc {
         List<Paragraph> now = new ArrayList<>(paragraphs.size() + added.size());
         now.addAll(paragraphs.subList(0, first));
         if (added.size() == 1) {
-            // Into an empty paragraph, what's pasted brings the way it's set out.
+            // Into an empty paragraph, a heading or an item that's pasted is still one.
             Paragraph only = added.getFirst();
-            Paragraph like = !continues && before.isEmpty() && after.isEmpty() && first == last ? only : head;
+            boolean special = only.style().heading() || only.format().list() != null;
+            Paragraph like = !continues && special && before.isEmpty() && after.isEmpty() && first == last ? only : head;
             List<Run> runs = new ArrayList<>(before);
             runs.addAll(only.runs());
             runs.addAll(after);
@@ -224,9 +222,37 @@ public final class Doc {
             if (a >= b) {
                 return paragraph;
             }
-            List<Run> runs = new ArrayList<>(paragraph.between(0, a));
-            paragraph.between(a, b).forEach(run -> runs.add(run.withFormat(change.apply(run.format()))));
-            runs.addAll(paragraph.between(b, paragraph.length()));
+            return paragraph.formatted(a, b, change);
+        });
+    }
+
+    /** The same, given how it looks, whatever its paragraph's style. What it then has in common with the style isn't kept twice. */
+    public Doc relook(int from, int to, UnaryOperator<Look> change) {
+        return each(from, to, (paragraph, start) -> {
+            UnaryOperator<CharFormat> now = format -> styles.format(paragraph.style(), change.apply(styles.look(paragraph.style(), format)));
+            int a = Math.max(0, from - start);
+            int b = Math.min(paragraph.length(), to - start);
+            if (paragraph.runs().isEmpty()) {
+                return paragraph.withMark(now.apply(paragraph.mark()));
+            }
+            return a >= b ? paragraph : paragraph.formatted(a, b, now);
+        });
+    }
+
+    /** What's just after a place, or null at the end of a paragraph. */
+    public Run after(int place) {
+        int paragraph = paragraphAt(place);
+        int at = place - start(paragraph);
+        List<Run> one = paragraphs.get(paragraph).between(at, at + 1);
+        return one.isEmpty() ? null : one.getFirst();
+    }
+
+    /** With the picture at a place another size, or another picture. */
+    public Doc withPicture(int place, Run.Picture now) {
+        return each(place, place, (paragraph, start) -> {
+            List<Run> runs = new ArrayList<>(paragraph.between(0, place - start));
+            runs.add(now);
+            runs.addAll(paragraph.between(place - start + 1, paragraph.length()));
             return paragraph.withRuns(runs);
         });
     }
@@ -293,19 +319,8 @@ public final class Doc {
 
     /** What's in front of each paragraph: 1. or a bullet, or nothing. */
     public List<String> marks() {
-        Map<Integer, int[]> counts = new HashMap<>();
-        Function<ParaFormat.ListItem, String> next = item -> {
-            int[] count = counts.computeIfAbsent(item.list(), list -> {
-                int[] none = new int[ParaFormat.ListItem.DEEPEST + 1];
-                Arrays.fill(none, -1);
-                return none;
-            });
-            int level = item.level();
-            count[level] = count[level] < 0 ? item.mark().start() : count[level] + 1;
-            Arrays.fill(count, level + 1, count.length, -1);
-            return Marks.text(item, count[level]);
-        };
-        return paragraphs.stream().map(each -> each.format().list() == null ? "" : next.apply(each.format().list())).toList();
+        Marks.Counter numbers = new Marks.Counter();
+        return paragraphs.stream().map(each -> each.format().list()).map(item -> item == null ? "" : Marks.text(item, numbers.next(item))).toList();
     }
 
     /** Whether it's only text, so that a plain text file keeps all of it. */

@@ -11,7 +11,7 @@ import com.dframework.dpaint.Help;
 import com.dframework.dpaint.NewSize;
 import com.dframework.dpaint.PaintException;
 import com.dframework.dpaint.PictureFile.Opened;
-import com.dframework.dpaint.Recent;
+import com.dframework.core.applet.Recent;
 import com.dframework.dpaint.Shadow;
 import com.dframework.dpaint.Studio;
 import com.dframework.dpaint.Tool;

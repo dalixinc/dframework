@@ -1,5 +1,6 @@
 package com.dframework.dpaint;
 
+import com.dframework.core.applet.Recent;
 import com.dframework.core.login.LoginNow;
 import com.dframework.core.login.Who;
 import com.dframework.dpaint.PictureFile.Kind;
@@ -44,6 +45,11 @@ public final class Document {
 
     static Path deckFolder() {
         return Path.of(System.getProperty("user.home"), ".dframework", "dpaint");
+    }
+
+    /** The latest files of whoever is using DPaint. */
+    public static Recent recentFiles() {
+        return Recent.in(deckFolder());
     }
 
     /**

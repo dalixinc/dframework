@@ -6,7 +6,7 @@ import com.dframework.core.export.OwnExport;
 import com.dframework.core.icon.DIcons;
 import com.dframework.dpaint.DPaintInfo;
 import com.dframework.dpaint.Help;
-import com.dframework.dpaint.Recent;
+import com.dframework.core.applet.Recent;
 import com.dframework.kb.DeckHelp;
 import com.dframework.kb.swing.HelpWindow;
 import com.dframework.swing.applet.DApplet;
