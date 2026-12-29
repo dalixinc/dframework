@@ -573,7 +573,7 @@ third-party dependencies, so the Kunststoff problem doesn't arise there.
   DScribbler and DVisualiser, and sets of equations in files, 4.4.43 DPaint's
   copying, pasting, turning, colour picker, dropped files and recent files, 4.4.44 making
   animated GIFs in DPaint, 4.4.45 its arrows, rounded shapes, soft brush, spray, gradients, wand
-  and lasso, 4.4.46 its pixelate, sepia, shadows and outlined text, 4.4.47 its online help, and 4.4.48 its Admin group and export. 4.4.49 is the online help in Tracker Three, DScribbler and DVisualiser, 4.4.50 the export inside them, 4.4.51 a fix to a test that failed on Windows, 4.4.52 the optional login, 4.4.53 hosted mode and its container, and 4.4.54 the engine of Office's DVerba. (Some were set together: 4.4.30 with 4.4.31,
+  and lasso, 4.4.46 its pixelate, sepia, shadows and outlined text, 4.4.47 its online help, and 4.4.48 its Admin group and export. 4.4.49 is the online help in Tracker Three, DScribbler and DVisualiser, 4.4.50 the export inside them, 4.4.51 a fix to a test that failed on Windows, 4.4.52 the optional login, 4.4.53 hosted mode and its container, 4.4.54 the engine of Office's DVerba, and 4.4.55 a faster first start for Tracker Three. (Some were set together: 4.4.30 with 4.4.31,
   4.4.32 with 4.4.33, 4.4.35 and 4.4.36 with 4.4.37, 4.4.38 with 4.4.39, and 4.4.42 with 4.4.43. So
   no build says 4.4.30, 4.4.32, 4.4.35, 4.4.36, 4.4.38 or 4.4.42.)
   `-SNAPSHOT` isn't used while the library is only built from source.
@@ -4435,6 +4435,10 @@ DVisualiser use it for New, Open, Save and Save As, and DScribbler for New Page,
 New Section and New Notebook. Its commands find their screen with
 `goTo(Class)`, which also brings it to the front. A screen is only made when it's
 first shown, so `goTo` finds nothing before the window opens.
+The first start makes the database and fills it with the sample company, in
+one transaction (`TrackerStore.create`), so it's either whole or not there.
+Until 4.4.55 each record was saved by itself, which waited for the disk each
+time and took over 45 seconds on GitHub's Windows computers on a busy day.
 Neither Master Studio shows its Cartridges. Both apps run on the class path:
 JasperReports and the libraries it brings aren't modules.
 
@@ -4836,7 +4840,7 @@ opening 21 ms, saving 4 ms, and a PDF 1.4 seconds. The first PDF also looks for 
 
 ## 7. Testing strategy
 
-**2024 tests**, all run by `./gradlew build`, at home and on GitHub.
+**2026 tests**, all run by `./gradlew build`, at home and on GitHub.
 DFramework Web has 349 more of its own, run by `npm test` in `web/` with
 Vitest and jsdom.
 
@@ -4888,7 +4892,8 @@ because someone has to agree to its terms first.
 2. For the whole story, scroll down to **Artifacts** and download
    `test-reports-windows` (or `-ubuntu`, `-macos`). Unzip it and open
    `index.html` in a module's `build/reports/tests/test` folder. They're
-   kept for 14 days, and only for failed runs.
+   kept for 14 days, and only for failed runs. The job's own log has each
+   failure in full as well, with what an exported copy said if one was started.
 3. If no test failed, the trouble is in the build itself: open the job and
    read the step with the red cross.
 4. If a job was cancelled without running any steps, GitHub had no computer

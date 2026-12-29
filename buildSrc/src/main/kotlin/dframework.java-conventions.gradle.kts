@@ -58,6 +58,10 @@ tasks.jar {
 
 tasks.test {
     useJUnitPlatform()
+    // What a failed test says, in full, so that the log is enough to see why. A copy that was exported says it there too.
+    testLogging {
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+    }
     // Built Cartridges are read from here, not ~/.dframework/cartridges, so no test sees what's saved on this computer.
     systemProperty("dframework.cartridges", layout.buildDirectory.dir("test-cartridges").get().asFile.absolutePath)
 }

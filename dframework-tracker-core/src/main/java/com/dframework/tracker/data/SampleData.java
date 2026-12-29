@@ -24,7 +24,7 @@ public final class SampleData {
     private SampleData() {
     }
 
-    /** Fills a database {@link TrackerStore#create() just created}, with dates up to now. */
+    /** Fills a database {@link TrackerStore#create is just being created}, with dates up to now. */
     public static void fill(TrackerStore store, Clock clock) throws SQLException {
         LocalDate today = LocalDate.now(clock);
         LocalDateTime now = LocalDateTime.now(clock).withNano(0);
