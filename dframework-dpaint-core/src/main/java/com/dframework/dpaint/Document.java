@@ -1,7 +1,10 @@
 package com.dframework.dpaint;
 
+import com.dframework.core.login.LoginNow;
+import com.dframework.core.login.Who;
 import com.dframework.dpaint.PictureFile.Kind;
 import com.dframework.dpaint.PictureFile.Opened;
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -39,6 +42,31 @@ public final class Document {
         return studio;
     }
 
+    static Path deckFolder() {
+        return Path.of(System.getProperty("user.home"), ".dframework", "dpaint");
+    }
+
+    /**
+     * Where to offer to open and save pictures at first, or null for wherever the computer does. Someone who logs in, other
+     * than the owner, has a folder of their own.
+     */
+    public static Path picturesFolder() {
+        if (LoginNow.who().map(Who::place).orElse("").isEmpty()) {
+            return null;
+        }
+        try {
+            return Files.createDirectories(LoginNow.folder(deckFolder()).resolve("pictures"));
+        } catch (IOException e) {
+            return null;
+        }
+    }
+
+    private static void refuseSomeoneElses(Path file) throws PaintException {
+        if (LoginNow.someoneElses(deckFolder(), file)) {
+            throw new PaintException("That folder is someone else's.");
+        }
+    }
+
     /** Starts a blank picture. If it can't, the one that's open stays. */
     public void start(int width, int height) throws PaintException {
         start(width, height, false);
@@ -54,6 +82,7 @@ public final class Document {
 
     /** Opens a file, and says anything there is to say about it. If it can't be opened, the picture that's open stays. */
     public String open(Path from) throws PaintException {
+        refuseSomeoneElses(from);
         if (Files.notExists(from)) {
             recent.remove(from);
         }
@@ -83,6 +112,7 @@ public final class Document {
 
     /** Saves it there from now on, and says what {@link #save} does. */
     public String saveAs(Path to) throws PaintException {
+        refuseSomeoneElses(to);
         PictureFile.save(studio.picture(), studio.frame(), to);
         file = to;
         name = to.getFileName().toString();

@@ -1,4 +1,4 @@
-package com.dframework.tracker;
+package com.dframework.core.login;
 
 import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
@@ -9,15 +9,14 @@ import javax.crypto.SecretKeyFactory;
 import javax.crypto.spec.PBEKeySpec;
 
 /**
- * Password hashes, so Tracker Three never keeps a password. Tracker Two kept them as plain text in
- * {@code AccessControl} and compared them directly.
+ * Password hashes, so no App Deck keeps a password. Tracker Three's are these too, in its own database.
  *
  * <p>A hash is PBKDF2 with HMAC-SHA-256, a random salt for each password, and many rounds, written as
  * {@code pbkdf2-sha256$rounds$salt$hash} with the salt and hash in Base64.
  */
 public final class Passwords {
 
-    /** The shortest password Tracker Three accepts. */
+    /** The shortest password an App Deck accepts. */
     public static final int SHORTEST = 8;
 
     private static final String ALGORITHM = "PBKDF2WithHmacSHA256";
@@ -27,7 +26,15 @@ public final class Passwords {
     private static final int HASH_BITS = 256;
     private static final SecureRandom RANDOM = new SecureRandom();
 
+    /** Matched when there's nobody by that name, so that the answer takes as long as for a wrong password. */
+    private static final String NOBODY = hash("nobody has this".toCharArray());
+
     private Passwords() {
+    }
+
+    /** Takes as long as {@link #matches} does, and matches nothing. */
+    public static void matchNobody(char[] password) {
+        matches(password, NOBODY);
     }
 
     /** A new hash of this password, with its own salt. */

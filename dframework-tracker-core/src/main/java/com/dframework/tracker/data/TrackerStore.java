@@ -2,7 +2,10 @@ package com.dframework.tracker.data;
 
 import com.dframework.tracker.AccessFlag;
 import com.dframework.tracker.AccessTemplate;
-import com.dframework.tracker.Passwords;
+import com.dframework.tracker.TrackerInfo;
+import com.dframework.core.login.LoginException;
+import com.dframework.core.login.OwnerSetting;
+import com.dframework.core.login.Passwords;
 import com.dframework.tracker.Session;
 import java.io.IOException;
 import java.io.InputStream;
@@ -192,12 +195,14 @@ public final class TrackerStore {
 
     // ---------------------------------------------------------------- logging in
 
+    /** What's said for a wrong name or password, without saying which. */
+    public static final String REFUSED = "That user name and password don't match.";
+
     /**
      * Logs in. The login must be active and enabled, and its template must have {@link AccessFlag#LOGIN}; the
      * password is checked against its hash.
      */
     public LoginResult login(String loginName, char[] password) throws SQLException {
-        String refused = "That user name and password don't match.";
         List<Object[]> found = query("""
                 SELECT a.AccessControlAID, a.EmployeeAID, a.LoginName, a.PasswordHash, a.Enabled, a.StatusAID,
                        a.AccessTemplateAID, t.Description AS Template, e.FirstName, e.LastName, e.StatusAID AS EmployeeStatus
@@ -210,7 +215,8 @@ public final class TrackerStore {
                 (row.getString("FirstName") + " " + row.getString("LastName")).trim(), row.getInt("EmployeeStatus")},
                 loginName.strip());
         if (found.isEmpty()) {
-            return new LoginResult.Refused(refused);
+            Passwords.matchNobody(password);
+            return new LoginResult.Refused(REFUSED);
         }
         Object[] login = found.get(0);
         String hash = (String) login[3];
@@ -218,7 +224,7 @@ public final class TrackerStore {
             return new LoginResult.NeedsPassword((Integer) login[0], (String) login[2]);
         }
         if (!Passwords.matches(password, hash)) {
-            return new LoginResult.Refused(refused);
+            return new LoginResult.Refused(REFUSED);
         }
         Set<AccessFlag> flags = flagsOf((Integer) login[6]);
         if (!(Boolean) login[4] || (Integer) login[5] != ACTIVE || (Integer) login[9] != ACTIVE
@@ -227,6 +233,49 @@ public final class TrackerStore {
         }
         return new LoginResult.In(new Session((Integer) login[0], (Integer) login[1], (String) login[2],
                 (String) login[8], (String) login[7], flags));
+    }
+
+    /** Whether someone who logged in may stay: they haven't been turned off since. */
+    public boolean mayStay(int accessControlId) throws SQLException {
+        return allowed("a.AccessControlAID = ?", accessControlId).stream().findFirst().map(Allowed::may).orElse(false);
+    }
+
+    /** A login, and whether it may log in and give others their passwords. */
+    private record Allowed(int id, String name, boolean hasPassword, boolean may, boolean runsIt) {
+    }
+
+    private List<Allowed> allowed(String which, Object... values) throws SQLException {
+        List<Object[]> found = query("""
+                SELECT a.AccessControlAID, a.LoginName, a.PasswordHash, a.Enabled, a.StatusAID, a.AccessTemplateAID,
+                       e.StatusAID AS EmployeeStatus
+                FROM AccessControl a JOIN Employee e ON e.EmployeeAID = a.EmployeeAID
+                WHERE\s""" + which + " ORDER BY a.AccessControlAID", row -> new Object[] {row.getInt(1), row.getString(2),
+                row.getString(3) != null, row.getInt(4) == 1 && row.getInt(5) == ACTIVE && row.getInt(7) == ACTIVE, row.getInt(6)},
+                values);
+        List<Allowed> all = new ArrayList<>();
+        for (Object[] each : found) {
+            Set<AccessFlag> flags = flagsOf((Integer) each[4]);
+            boolean may = (Boolean) each[3] && flags.contains(AccessFlag.LOGIN);
+            all.add(new Allowed((Integer) each[0], (String) each[1], (Boolean) each[2], may, may
+                    && flags.containsAll(Set.of(AccessFlag.EDIT_EMPLOYEES, AccessFlag.SET_ACCESS_CONTROL))));
+        }
+        return all;
+    }
+
+    /**
+     * Before other computers can connect: someone who can give the others their passwords needs one first. It's in the
+     * settings if none of them has one, as nobody may choose a first password from another computer.
+     */
+    public void readyForOthers(OwnerSetting setting) throws SQLException, LoginException {
+        List<Allowed> owners = allowed("1 = 1").stream().filter(Allowed::runsIt).toList();
+        if (owners.stream().anyMatch(Allowed::hasPassword)) {
+            return;
+        }
+        char[] first = setting.passwordOrRefuse(TrackerInfo.NAME);
+        Allowed owner = owners.stream().filter(each -> setting.name().map(each.name()::equalsIgnoreCase).orElse(true)).findFirst()
+                .orElseThrow(() -> new LoginException(setting.name().map(name -> name + " isn't a login that can add users.")
+                        .orElse("Nobody in this database can add users.")));
+        setPassword(owner.id(), first);
     }
 
     /** Sets a login's password, keeping only its hash. */

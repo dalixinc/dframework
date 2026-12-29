@@ -5,6 +5,8 @@ import com.dframework.core.export.OwnExport;
 import com.dframework.core.DFramework;
 import com.dframework.core.json.Json;
 import com.dframework.core.json.JsonException;
+import com.dframework.core.login.LoginException;
+import com.dframework.core.login.WebLogin;
 import com.dframework.dscribbler.DScribblerInfo;
 import com.dframework.dscribbler.Entry;
 import com.dframework.dscribbler.Help;
@@ -30,6 +32,8 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
@@ -37,6 +41,7 @@ import java.util.regex.Pattern;
  * notebooks folder, such as {@code 20261227-101500-000/20261227-101500-001/20261227-101500-002.txt}.
  *
  * <ul>
+ *   <li>{@code GET login}, {@code POST login}: the login, and the Login window;</li>
  *   <li>{@code GET info}, {@code GET logo.png}: About;</li>
  *   <li>{@code GET notes}: every notebook, section and page, by name;</li>
  *   <li>{@code GET page?id=}, {@code POST page}: a page's title and text, and saving them;</li>
@@ -50,15 +55,15 @@ import java.util.regex.Pattern;
  * <p>The notes are opened when a tab asks for something, and let go when the last tab closes, so that DScribbler on
  * the desktop can open them. A tab that vanishes without saying so counts as closed after {@link #IDLE}.
  *
- * <p>There's no login, so only this computer may use it: requests must name it as {@code localhost}, which another
- * site's page can't do by pointing its own name here, and every change must carry the header {@value #HEADER}, which
- * another site's page can't send.
+ * <p>{@link WebLogin} says who may use it: with no login, only this computer. Every change must carry the header
+ * {@value #HEADER}, which another site's page can't send.
  */
 final class NotesApi implements HttpHandler {
 
     static final String PATH = "/dscribbler-api/";
     /** Holds the tab's own made-up name. */
     static final String HEADER = "X-DScribbler";
+    static final String COOKIE = "dscribbler";
     /** Browsers may run a hidden tab's timers only once a minute, so this is more than two of those. */
     static final Duration IDLE = Duration.ofSeconds(150);
     /** The most text a request may send. */
@@ -66,10 +71,12 @@ final class NotesApi implements HttpHandler {
     /** The most a picture may be. */
     static final int MOST_PICTURE = 100 << 20;
 
-    private static final Pattern LOCAL = Pattern.compile("(?i)(localhost|127\\.0\\.0\\.1|\\[::1])(:\\d+)?");
+    /** What anyone may ask for, logged in or not. */
+    private static final Set<String> OPEN = Set.of("info", "help", "logo.png");
 
     private final Path folder;
     private final Clock clock;
+    private final WebLogin login;
     private final OwnExport export;
     private final Map<String, Instant> tabs = new HashMap<>();
     private Notes notes;
@@ -86,7 +93,8 @@ final class NotesApi implements HttpHandler {
         }
     }
 
-    NotesApi(Path folder, Clock clock, OwnExport export) {
+    NotesApi(Path folder, Clock clock, WebLogin login, OwnExport export) {
+        this.login = login;
         this.folder = folder;
         this.clock = clock;
         this.export = export;
@@ -100,6 +108,8 @@ final class NotesApi implements HttpHandler {
             exchange.getResponseHeaders().set("Cross-Origin-Resource-Policy", "same-origin");
             try {
                 answer(exchange);
+            } catch (LoginException e) {
+                send(exchange, 401, Map.of("error", e.getMessage()));
             } catch (Refused e) {
                 send(exchange, e.status, Map.of("error", e.getMessage()));
             } catch (ExportException e) {
@@ -110,16 +120,26 @@ final class NotesApi implements HttpHandler {
         }
     }
 
-    private void answer(HttpExchange exchange) throws IOException, Refused, ExportException {
-        String host = exchange.getRequestHeaders().getFirst("Host");
-        if (host == null || !LOCAL.matcher(host).matches()) {
-            throw new Refused(403, "DScribbler answers only this computer, at localhost.");
+    private void answer(HttpExchange exchange) throws IOException, Refused, ExportException, LoginException {
+        WebLogin.Caller caller = new WebLogin.Caller(exchange.getRequestHeaders()::getFirst,
+                exchange.getRequestHeaders().getOrDefault("Cookie", List.of()),
+                exchange.getRemoteAddress().getAddress().getHostAddress());
+        Optional<String> refusal = login.refusal(caller);
+        if (refusal.isPresent()) {
+            throw new Refused(403, refusal.get());
         }
         String route = exchange.getRequestURI().getPath().substring(PATH.length());
         boolean post = exchange.getRequestMethod().equals("POST");
         String tab = exchange.getRequestHeaders().getFirst(HEADER);
         if (post && (tab == null || tab.isBlank())) {
             throw new Refused(403, "This needs the " + HEADER + " header.");
+        }
+        if (route.equals("login")) {
+            logIn(exchange, post ? login.press(caller, json(exchange)) : login.screen(caller));
+            return;
+        }
+        if (!OPEN.contains(route)) {
+            login.enter(caller);
         }
         Map<String, String> query = query(exchange);
         byte[] picture = post && route.equals("picture") ? read(exchange, MOST_PICTURE) : null;
@@ -182,6 +202,13 @@ final class NotesApi implements HttpHandler {
                 tabs.put(tab, clock.instant());
             }
         }
+    }
+
+    private void logIn(HttpExchange exchange, WebLogin.Reply reply) throws IOException {
+        if (!reply.cookie().isEmpty()) {
+            exchange.getResponseHeaders().add("Set-Cookie", reply.cookie());
+        }
+        send(exchange, 200, reply.json());
     }
 
     /** The zip, for the page to download. */

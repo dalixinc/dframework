@@ -3,6 +3,9 @@ package com.dframework.tracker.web;
 import com.dframework.core.export.OwnExport;
 import com.dframework.core.export.OwnSite;
 import com.dframework.core.export.WebBuild;
+import com.dframework.core.login.LoginException;
+import com.dframework.core.login.OwnerSetting;
+import com.dframework.core.login.WebLogin;
 import com.dframework.tracker.Tracker;
 import com.dframework.tracker.TrackerInfo;
 import com.dframework.tracker.TrackerSettings;
@@ -22,6 +25,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.sql.SQLException;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.List;
@@ -35,14 +39,15 @@ import java.util.concurrent.Executors;
  * demos' App Decks group starts it in its own process with {@code --open}.
  *
  * <pre>
- * tracker-three-web [--port 8200] [--network] [--site folder] [--database file] [--applet deck.json] [--open] [--no-open]
+ * tracker-three-web [--port 8200] [--network | --proxy] [--site folder] [--database file] [--applet deck.json] [--open] [--no-open]
  * </pre>
  *
  * <ul>
  *   <li>{@code --port}: the port, 8200 at first. If it's taken by another Tracker Three, {@code --open} opens that
  *       one; if it's taken by something else, another free port is used, unless the port was given.</li>
  *   <li>{@code --network}: listen on every network interface, for a server. Without it only this computer can
- *       connect.</li>
+ *       connect. It doesn't start until someone who can add users has a password, which {@link OwnerSetting} can give.</li>
+ *   <li>{@code --proxy}: the same rules, but listen to this computer only, for a web server on it that has the HTTPS.</li>
  *   <li>{@code --site}: the built browser version: {@code web/dist}, which holds {@code tracker/index.html}. Without
  *       it, a {@code site} folder beside the jars is used, as in the download, or {@code web/dist} above where it
  *       started, as in the repository.</li>
@@ -69,13 +74,13 @@ public final class TrackerWeb implements AutoCloseable {
     }
 
     /** What it was started with. */
-    record Options(int port, boolean portGiven, boolean network, Optional<Path> site, Optional<Path> database,
+    record Options(int port, boolean portGiven, WebLogin.Reach reach, Optional<Path> site, Optional<Path> database,
             Optional<Path> deck, boolean open) {
 
         static Options parse(String... args) {
             int port = PORT;
             boolean portGiven = false;
-            boolean network = false;
+            WebLogin.Reach reach = WebLogin.Reach.LOCAL;
             boolean open = false;
             Path site = null;
             Path database = null;
@@ -83,7 +88,7 @@ public final class TrackerWeb implements AutoCloseable {
             for (int i = 0; i < args.length; i++) {
                 String arg = args[i];
                 switch (arg) {
-                    case "--network" -> network = true;
+                    case "--network", "--proxy" -> reach = WebLogin.Reach.option(arg).orElseThrow();
                     case "--open" -> open = true;
                     case "--no-open" -> open = false;   // after an export's run.sh, which has --open
                     case "--port", "--site", "--database", "--applet" -> {
@@ -109,10 +114,10 @@ public final class TrackerWeb implements AutoCloseable {
                         }
                     }
                     default -> throw new IllegalArgumentException("Tracker Three for the web doesn't know " + arg
-                            + ". It takes --port, --network, --site, --database, --applet, --open and --no-open.");
+                            + ". It takes --port, --network, --proxy, --site, --database, --applet, --open and --no-open.");
                 }
             }
-            return new Options(port, portGiven, network, Optional.ofNullable(site), Optional.ofNullable(database),
+            return new Options(port, portGiven, reach, Optional.ofNullable(site), Optional.ofNullable(database),
                     Optional.ofNullable(deck), open);
         }
     }
@@ -127,7 +132,7 @@ public final class TrackerWeb implements AutoCloseable {
             return;
         }
         String url = "http://localhost:" + options.port() + "/";
-        if (isTracker(url)) {
+        if (!options.reach().others() && isTracker(url)) {
             System.out.println(TrackerInfo.NAME + " is already running at " + url);
             if (options.open()) {
                 Browser.open(url);
@@ -140,14 +145,14 @@ public final class TrackerWeb implements AutoCloseable {
                             Clock.systemDefaultZone())
                     : Tracker.get();
             Reports.warmUp();
-            TrackerWeb web = start(tracker, options, Clock.systemDefaultZone());
+            TrackerWeb web = start(tracker, options, Clock.systemDefaultZone(), OwnerSetting.read(System.getenv()));
             Runtime.getRuntime().addShutdownHook(new Thread(() -> {
                 tracker.closing();
                 web.close();
             }, "tracker-three-web-shutdown"));
             System.out.println(TrackerInfo.nameAndVersion() + " for the web, on " + tracker.store().connector().describe());
             System.out.println(web.site.map(folder -> "Serving " + folder).orElse(notBuilt()));
-            System.out.println("Open " + web.url() + (options.network() ? " (or this computer's address, port "
+            System.out.println("Open " + web.url() + (options.reach() == WebLogin.Reach.NETWORK ? " (or this computer's address, port "
                     + web.port() + ")" : ""));
             if (options.open()) {
                 Browser.open(web.url());
@@ -159,13 +164,17 @@ public final class TrackerWeb implements AutoCloseable {
     }
 
     /** Starts serving, on the options' port, or on any free one if that's taken and wasn't asked for. */
-    static TrackerWeb start(Tracker tracker, Options options, Clock clock) throws IOException {
+    static TrackerWeb start(Tracker tracker, Options options, Clock clock, OwnerSetting owner)
+            throws IOException, SQLException, LoginException {
+        if (options.reach().others()) {
+            tracker.store().readyForOthers(owner);
+        }
         WebBuild found = OwnSite.find(TrackerInfo.PROGRAM, OwnSite.usualStarts(TrackerWeb.class));
         Optional<Path> site = options.site().map(Path::toAbsolutePath).or(found::web);
         OwnExport export = OwnExport.onServer(TrackerInfo.PROGRAM,
                 options.site().isPresent() ? WebBuild.built(site.orElseThrow(), Optional.empty()) : found);
-        TrackerApi api = new TrackerApi(tracker, options.deck().orElse(null), clock, export);
-        InetAddress address = options.network() ? null : InetAddress.getLoopbackAddress();
+        TrackerApi api = new TrackerApi(tracker, options.deck().orElse(null), options.reach(), clock, export);
+        InetAddress address = options.reach().listensHere() ? InetAddress.getLoopbackAddress() : null;
         HttpServer server;
         try {
             server = HttpServer.create(socket(address, options.port()), 0);

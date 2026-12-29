@@ -3,6 +3,10 @@ package com.dframework.dpaint.web;
 import com.dframework.core.export.OwnExport;
 import com.dframework.core.export.OwnSite;
 import com.dframework.core.export.WebBuild;
+import com.dframework.core.login.LoginException;
+import com.dframework.core.login.Logins;
+import com.dframework.core.login.OwnerSetting;
+import com.dframework.core.login.WebLogin;
 import com.dframework.dpaint.DPaintInfo;
 import com.sun.net.httpserver.Filter;
 import com.sun.net.httpserver.HttpExchange;
@@ -28,12 +32,16 @@ import java.util.concurrent.Executors;
 
 /**
  * DPaint for the web: a server that paints for the browser ({@link PaintApi}) and serves the browser version, built from
- * {@code web/dpaint/index.html}. Only this computer can connect, as there's no login. Master Studio's App Decks group
+ * {@code web/dpaint/index.html}. Master Studio's App Decks group
  * starts it in its own process with {@code --open}.
  *
  * <pre>
- * dpaint-web [--port 8500] [--site folder] [--open | --no-open]
+ * dpaint-web [--port 8500] [--network | --proxy] [--site folder] [--open | --no-open]
  * </pre>
+ *
+ * <p>Without {@code --network} or {@code --proxy}, only this computer can connect, and there's a login only if someone turned it
+ * on. With either, other computers can, there's always a login, and it doesn't start until there's an owner with a password,
+ * which {@link OwnerSetting} can give. {@code --proxy} is for a web server on this computer that has the HTTPS.
  *
  * <p>If port 8500 is taken by another DPaint, {@code --open} opens that one; if by something else, another free
  * port is used, unless the port was given.
@@ -55,20 +63,23 @@ public final class DPaintWeb implements AutoCloseable {
     }
 
     /** What it was started with. */
-    record Options(int port, boolean portGiven, Optional<Path> site, boolean open) {
+    record Options(int port, boolean portGiven, WebLogin.Reach reach, Optional<Path> site, boolean open) {
 
         static Options parse(String... args) {
             int port = PORT;
             boolean portGiven = false;
+            WebLogin.Reach reach = WebLogin.Reach.LOCAL;
             boolean open = false;
             Path site = null;
             for (int i = 0; i < args.length; i++) {
                 String arg = args[i];
                 if (arg.equals("--open") || arg.equals("--no-open")) {
                     open = arg.equals("--open");   // an export's run.sh says --open, and what it's given comes after
+                } else if (WebLogin.Reach.option(arg).isPresent()) {
+                    reach = WebLogin.Reach.option(arg).get();
                 } else if (!arg.equals("--port") && !arg.equals("--site")) {
                     throw new IllegalArgumentException("DPaint for the web doesn't know " + arg
-                            + ". It takes --port, --site, --open and --no-open.");
+                            + ". It takes --port, --network, --proxy, --site, --open and --no-open.");
                 } else if (i + 1 >= args.length) {
                     throw new IllegalArgumentException(arg + " needs a value after it.");
                 } else if (arg.equals("--site")) {
@@ -82,7 +93,7 @@ public final class DPaintWeb implements AutoCloseable {
                     portGiven = true;
                 }
             }
-            return new Options(port, portGiven, Optional.ofNullable(site), open);
+            return new Options(port, portGiven, reach, Optional.ofNullable(site), open);
         }
     }
 
@@ -96,7 +107,7 @@ public final class DPaintWeb implements AutoCloseable {
             return;
         }
         String url = "http://localhost:" + options.port() + "/";
-        if (isDPaint(url)) {
+        if (!options.reach().others() && isDPaint(url)) {
             System.out.println(DPaintInfo.NAME + " is already running at " + url);
             if (options.open()) {
                 Browser.open(url);
@@ -104,28 +115,26 @@ public final class DPaintWeb implements AutoCloseable {
             return;
         }
         try {
-            DPaintWeb web = start(options);
+            DPaintWeb web = start(options, Clock.systemUTC(), Logins.of(DPaintInfo.PROGRAM), OwnerSetting.read(System.getenv()));
             Runtime.getRuntime().addShutdownHook(new Thread(web::close, "dpaint-web-shutdown"));
             System.out.println(web.site.map(folder -> "Serving " + folder).orElse(NOT_BUILT));
-            System.out.println("Open " + web.url() + " (this computer only). Ctrl+C stops it.");
+            System.out.println("Open " + web.url() + (options.reach() == WebLogin.Reach.NETWORK
+                    ? " (or this computer's address, port " + web.port() + ")" : " (this computer only)") + ". Ctrl+C stops it.");
             if (options.open()) {
                 Browser.open(web.url());
             }
-        } catch (IOException e) {
+        } catch (IOException | LoginException e) {
             System.err.println(DPaintInfo.NAME + " for the web can't start: " + e.getMessage());
             System.exit(1);
         }
     }
 
     /** Starts serving, on the options' port, or on any free one if that's taken and wasn't asked for. */
-    static DPaintWeb start(Options options) throws IOException {
-        return start(options, Clock.systemUTC());
-    }
-
-    static DPaintWeb start(Options options, Clock clock) throws IOException {
+    static DPaintWeb start(Options options, Clock clock, Logins logins, OwnerSetting owner) throws IOException, LoginException {
+        WebLogin login = new WebLogin(logins, options.reach(), owner, PaintApi.COOKIE, clock);
         WebBuild found = OwnSite.find(DPaintInfo.PROGRAM, OwnSite.usualStarts(DPaintWeb.class));
         Optional<Path> site = options.site().map(Path::toAbsolutePath).or(() -> found.web());
-        InetAddress here = InetAddress.getLoopbackAddress();
+        InetAddress here = options.reach().listensHere() ? InetAddress.getLoopbackAddress() : null;   // null is every address
         HttpServer server;
         try {
             server = HttpServer.create(new InetSocketAddress(here, options.port()), 0);
@@ -135,7 +144,7 @@ public final class DPaintWeb implements AutoCloseable {
             }
             server = HttpServer.create(new InetSocketAddress(here, 0), 0);
         }
-        server.createContext(PaintApi.PATH, new PaintApi(clock,
+        server.createContext(PaintApi.PATH, new PaintApi(clock, login,
                 OwnExport.onServer(DPaintInfo.PROGRAM, options.site().isPresent() ? WebBuild.built(site.get(), Optional.empty()) : found)));
         var files = site.isPresent() ? server.createContext("/", SimpleFileServer.createFileHandler(site.get()))
                 : server.createContext("/", exchange -> {

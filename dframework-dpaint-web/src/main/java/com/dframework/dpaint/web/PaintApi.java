@@ -5,6 +5,9 @@ import com.dframework.core.export.ExportException;
 import com.dframework.core.export.OwnExport;
 import com.dframework.core.json.Json;
 import com.dframework.core.json.JsonException;
+import com.dframework.core.login.LoginException;
+import com.dframework.core.login.WebLogin;
+import com.dframework.core.login.Who;
 import com.dframework.dpaint.Amount;
 import com.dframework.dpaint.Area;
 import com.dframework.dpaint.Brush;
@@ -40,6 +43,8 @@ import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
@@ -49,6 +54,7 @@ import java.util.regex.Pattern;
  * DPaint's API for the browser, under {@value #PATH}.
  *
  * <ul>
+ *   <li>{@code GET login}, {@code POST login}: the login, and the Login window;</li>
  *   <li>{@code GET info}, {@code GET logo.png}: the tools, the colours, the filters, the zooms and About;</li>
  *   <li>{@code GET fonts}: the fonts on this computer;</li>
  *   <li>{@code GET export}: the kinds of export, and why some can't be made here; {@code POST export?kind=WEB}: DPaint as a
@@ -71,35 +77,42 @@ import java.util.regex.Pattern;
  * <p>Each answer about the picture is the length of some JSON, in four bytes, then the JSON, then the pixels to show again:
  * red, green, blue and alpha, row by row, for the area the JSON names. So the browser paints nothing itself.
  *
- * <p>The pictures are kept in this program's memory, one for each page that's open, and go nowhere else. Requests must name
- * this computer as {@code localhost}, which another site's page can't do by pointing its own name here, and each
- * {@code POST} needs the header {@value #HEADER}, which another site's page can't send.
+ * <p>The pictures are kept in this program's memory, one for each page that's open, and go nowhere else. {@link WebLogin}
+ * says who may use it: with no login, only this computer. Each {@code POST} needs the header {@value #HEADER}, which another site's page can't send.
  */
 final class PaintApi implements HttpHandler {
 
     static final String PATH = "/dpaint-api/";
     static final String HEADER = "X-DPaint";
+    static final String COOKIE = "dpaint";
     /** The most text a request may send, other than a picture. */
     static final int MOST_TEXT = 1 << 20;
-    /** The most pictures open at once. */
+    /** The most pictures one person can have open at once. */
     static final int MOST_OPEN = 8;
 
     /** After this long without a word, a page has gone. */
     static final Duration GONE = Duration.ofMinutes(30);
 
-    private static final Pattern LOCAL = Pattern.compile("(?i)(localhost|127\\.0\\.0\\.1|\\[::1])(:\\d+)?");
+    /** What anyone may ask for, logged in or not. */
+    private static final Set<String> OPEN = Set.of("info", "help", "logo.png");
     private static final Pattern PLACE = Pattern.compile("(?:^|&)([xy])=(-?[0-9]+(?:\\.[0-9]+)?)(?=&|$)");
     private static final Pattern ID = Pattern.compile("(?:^|&)id=([0-9a-f-]{36})(?:&|$)");
 
-    private final Map<String, Studio> open = new ConcurrentHashMap<>();
+    private final Map<String, Opened> open = new ConcurrentHashMap<>();
+    private final WebLogin login;
     /** When each picture's page was last heard from. An open page asks {@code here} every minute. */
     private final Map<String, Instant> heard = new ConcurrentHashMap<>();
     private final Clock clock;
     private final OwnExport export;
 
-    PaintApi(Clock clock, OwnExport export) {
+    PaintApi(Clock clock, WebLogin login, OwnExport export) {
+        this.login = login;
         this.clock = clock;
         this.export = export;
+    }
+
+    /** A picture, and whose it is: {@link Who#place}. */
+    private record Opened(Studio studio, String place) {
     }
 
     /** A request that can't be done, and why. */
@@ -122,6 +135,8 @@ final class PaintApi implements HttpHandler {
             exchange.getResponseHeaders().set("Cross-Origin-Resource-Policy", "same-origin");
             try {
                 answer(exchange);
+            } catch (LoginException e) {
+                send(exchange, 401, Map.of("error", e.getMessage()));
             } catch (Refused e) {
                 send(exchange, e.status, Map.of("error", e.getMessage()));
             } catch (PaintException | ExportException e) {
@@ -134,13 +149,23 @@ final class PaintApi implements HttpHandler {
         }
     }
 
-    private void answer(HttpExchange exchange) throws IOException, Refused, PaintException, ExportException {
-        String host = exchange.getRequestHeaders().getFirst("Host");
-        if (host == null || !LOCAL.matcher(host).matches()) {
-            throw new Refused(403, "DPaint answers only this computer, at localhost.");
+    private void answer(HttpExchange exchange) throws IOException, Refused, PaintException, ExportException, LoginException {
+        WebLogin.Caller caller = new WebLogin.Caller(exchange.getRequestHeaders()::getFirst,
+                exchange.getRequestHeaders().getOrDefault("Cookie", List.of()),
+                exchange.getRemoteAddress().getAddress().getHostAddress());
+        Optional<String> refusal = login.refusal(caller);
+        if (refusal.isPresent()) {
+            throw new Refused(403, refusal.get());
         }
         String route = exchange.getRequestURI().getPath().substring(PATH.length());
         if (exchange.getRequestMethod().equals("GET")) {
+            if (route.equals("login")) {
+                logIn(exchange, login.screen(caller));
+                return;
+            }
+            if (!OPEN.contains(route)) {
+                login.enter(caller);
+            }
             switch (route) {
                 case "info" -> send(exchange, 200, info());
                 case "fonts" -> send(exchange, 200, Map.of("fonts", Words.fonts()));
@@ -157,8 +182,16 @@ final class PaintApi implements HttpHandler {
         if (exchange.getRequestHeaders().getFirst(HEADER) == null) {
             throw new Refused(403, "This needs the " + HEADER + " header.");
         }
+        if (route.equals("login")) {
+            logIn(exchange, login.press(caller, json(body(exchange, MOST_TEXT))));
+            return;
+        }
+        // Whose pictures they may have. With no login, anyone at this computer may have any, by its id.
+        Optional<Who> who = login.enter(caller);
+        String place = who.map(Who::place).orElse("");
+        boolean any = who.isEmpty();
         if (route.equals("start")) {
-            start(exchange);
+            start(exchange, place);
             return;
         }
         if (route.equals("export")) {
@@ -174,12 +207,14 @@ final class PaintApi implements HttpHandler {
         Matcher id = ID.matcher(query == null ? "" : query);
         String which = id.find() ? id.group(1) : "";
         if (route.equals("close")) {
-            open.remove(which);
-            heard.remove(which);
+            if (mine(which, place, any) != null) {
+                open.remove(which);
+                heard.remove(which);
+            }
             send(exchange, 200, Map.of());
             return;
         }
-        Studio studio = open.get(which);
+        Studio studio = mine(which, place, any);
         if (studio == null) {
             throw new Refused(410, "DPaint's server was started again, so it no longer has this picture. Reload the page to go on.");
         }
@@ -253,20 +288,37 @@ final class PaintApi implements HttpHandler {
         return studio.paste(image, x, y, grow);
     }
 
-    private void start(HttpExchange exchange) throws IOException, Refused {
+    /** This picture, if it's theirs. Someone else's is as if it weren't there. */
+    private Studio mine(String id, String place, boolean any) {
+        Opened opened = open.get(id);
+        return opened == null || !any && !opened.place().equals(place) ? null : opened.studio();
+    }
+
+    private long count(String place) {
+        return open.values().stream().filter(each -> each.place().equals(place)).count();
+    }
+
+    private void logIn(HttpExchange exchange, WebLogin.Reply reply) throws IOException {
+        if (!reply.cookie().isEmpty()) {
+            exchange.getResponseHeaders().add("Set-Cookie", reply.cookie());
+        }
+        send(exchange, 200, reply.json());
+    }
+
+    private void start(HttpExchange exchange, String place) throws IOException, Refused {
         body(exchange, MOST_TEXT);
-        if (open.size() >= MOST_OPEN) {
+        if (count(place) >= MOST_OPEN) {
             // A page that crashed never said it was closing.
             Instant gone = clock.instant().minus(GONE);
             heard.entrySet().removeIf(each -> each.getValue().isBefore(gone) && open.remove(each.getKey()) != null);
         }
-        if (open.size() >= MOST_OPEN) {
+        if (count(place) >= MOST_OPEN) {
             throw new Refused(409, "DPaint has " + MOST_OPEN + " pictures open already. Close one of its other pages first.");
         }
         Studio studio = new Studio();
         String id = UUID.randomUUID().toString();
         heard.put(id, clock.instant());
-        open.put(id, studio);
+        open.put(id, new Opened(studio, place));
         picture(exchange, state(studio, id, studio.all(), ""), studio.pixels(studio.all()));
     }
 

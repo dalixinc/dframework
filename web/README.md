@@ -223,6 +223,7 @@ web/
     shell/              the Outlook bar, breadcrumbs, command palette, toasts, switch, and Local / In-browser
     screens/            Welcome, Toasts, Icons, DNS Dig, Signature Manager, Certificate Inspector, Disk Doctor,
                         and an App Deck's Admin screens
+    login/              The App Decks' optional login: LoginGate, round each page, and what the server says (login.ts)
     tracker/            Tracker Three: its server's API (api.ts), the shell (splash, login, bar, About,
                         reports) and PageView, which draws each page the server describes
 ```

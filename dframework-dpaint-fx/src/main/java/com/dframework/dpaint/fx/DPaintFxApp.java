@@ -8,12 +8,14 @@ import com.dframework.dpaint.DPaintInfo;
 import com.dframework.dpaint.Help;
 import com.dframework.dpaint.Recent;
 import com.dframework.fx.applet.FxApplet;
+import com.dframework.fx.plugin.FxLogin;
 import com.dframework.fx.plugin.FxOwnExportDialog;
 import com.dframework.fx.theme.FxTheme;
 import com.dframework.fx.theme.FxThemeManager;
 import com.dframework.kb.DeckHelp;
 import com.dframework.kb.fx.FxHelpWindow;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.function.Consumer;
 import javafx.animation.PauseTransition;
 import javafx.application.Application;
@@ -49,6 +51,23 @@ public final class DPaintFxApp extends Application {
     @Override
     public void start(Stage ignored) {
         FxThemeManager.apply(FxTheme.PRIMER_LIGHT);
+        Platform.setImplicitExit(false);   // the login closes before the window opens
+        enter(FxLogin.of(DPaintInfo.PROGRAM, icons(), scene -> {
+            FxHelpWindow.openWithF1(scene, Help.DECK);
+            return FxHelpWindow.button(Help.DECK);
+        }));
+    }
+
+    private static List<Image> icons() {
+        return DIcons.spectrum(DPaintInfo.PAINT_ICON, 64, false).stream().map(url -> new Image(url.toExternalForm())).toList();
+    }
+
+    /** Opens the window, once whoever it is has logged in, if they have to. */
+    private void enter(FxLogin login) {
+        if (!login.enter()) {
+            Platform.exit();
+            return;
+        }
         OwnExport export;
         try {
             AppletConfig config = DPaintInfo.deck(DPaintInfo.deckArgument(getParameters().getRaw()));
@@ -66,12 +85,13 @@ public final class DPaintFxApp extends Application {
         }
         Runtime.getRuntime().addShutdownHook(new Thread(applet::dispose, "dpaint-shutdown"));
         Stage stage = applet.stage();
-        DIcons.spectrum(DPaintInfo.PAINT_ICON, 64, false)
-                .ifPresent(url -> stage.getIcons().setAll(new Image(url.toExternalForm())));
+        stage.getIcons().setAll(icons());
         applet.setAbout(() -> FxBranding.showAbout(stage));
         fillFileMenu(applet, export);
         fillHelpMenu(applet);
         fillAdmin(applet, export);
+        login.addTo(applet, DPaintInfo.ADMIN, () -> mayLeave(stage),
+                () -> enter(login));
         stage.setAlwaysOnTop(true);   // Windows can open a program started from another one behind it
         PauseTransition front = new PauseTransition(FRONT);
         front.setOnFinished(e -> stage.setAlwaysOnTop(false));
@@ -81,12 +101,16 @@ public final class DPaintFxApp extends Application {
         });
         // A picture that isn't saved is asked about first, and the window stays if that's cancelled.
         stage.addEventFilter(WindowEvent.WINDOW_CLOSE_REQUEST, e -> {
-            if (stage.getScene().getRoot().lookup("#" + FxPaintView.ID) instanceof FxPaintView view && !view.mayLeave()) {
+            if (!mayLeave(stage)) {
                 e.consume();
             }
         });
         stage.setOnHidden(e -> Platform.exit());
         stage.show();
+    }
+
+    private static boolean mayLeave(Stage stage) {
+        return !(stage.getScene().getRoot().lookup("#" + FxPaintView.ID) instanceof FxPaintView view) || view.mayLeave();
     }
 
     /** New, Open, Save and Save As, which the toolbar has too, with the same keys, and the export. */

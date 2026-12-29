@@ -1,5 +1,6 @@
 package com.dframework.dpaint;
 
+import com.dframework.core.login.LoginNow;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -26,9 +27,9 @@ public final class Recent {
         this.list = list;
     }
 
-    /** The list for the person using this computer. */
+    /** The list for whoever is using DPaint: each person who logs in has their own. */
     public static Recent ofThisPerson() {
-        return new Recent(Path.of(System.getProperty("user.home"), ".dframework", "dpaint", "recent.txt"));
+        return new Recent(LoginNow.folder(Document.deckFolder()).resolve("recent.txt"));
     }
 
     /** The files, the newest first. Another DPaint can have added to them. */

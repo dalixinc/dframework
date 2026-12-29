@@ -7,6 +7,7 @@ import { loadPrefs, savePrefs, type Prefs } from '../core/prefs';
 import { ExportPanel } from '../export/ExportPanel';
 import { HelpPanel } from '../help/HelpPanel';
 import { HELP_HINT, useHelp } from '../help/help';
+import { useLogin } from '../login/LoginGate';
 import { OutlookBar } from '../shell/OutlookBar';
 import { Switch } from '../shell/Switch';
 import type { BarGroup } from '../shell/bar';
@@ -31,6 +32,7 @@ const BAR: BarGroup[] = [{
     { id: 'help', title: 'DVisualiser Help', iconId: 'help' },
     { id: 'export', title: 'Export DVisualiser', iconId: 'export' },
     { id: 'about', title: 'About DVisualiser', iconId: 'about' },
+    { id: 'login', title: 'Login', iconId: 'lock' },
   ],
 }];
 
@@ -44,7 +46,8 @@ export function DVisualiserApp({ api }: { api: GraphApi }) {
   const [about, setAbout] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [group, setGroup] = useState('DVisualiser');
-  const help = useHelp();
+  const login = useLogin();
+  const help = useHelp(!login.shut);
 
   useEffect(() => {
     document.documentElement.dataset.theme = prefs.theme;
@@ -60,6 +63,7 @@ export function DVisualiserApp({ api }: { api: GraphApi }) {
         <img src={UP + flatUrl('processes', dark)} width={20} height={20} alt="" />
         <span className="app-name">DVisualiser</span>
         <div className="header-choices">
+          {login.who && <span className="muted">{login.who}</span>}
           <Switch label="Dark" on={dark} onChange={(on) => {
             const now: Prefs = { ...prefs, theme: on ? 'dark' : 'light' };
             setPrefs(now);
@@ -76,6 +80,8 @@ export function DVisualiserApp({ api }: { api: GraphApi }) {
           onSelect={({ id }) => {
             if (id === 'help') {
               help.show();
+            } else if (id === 'login') {
+              login.show();
             } else if (id === 'export') {
               setExporting(true);
             } else if (id === 'about') {

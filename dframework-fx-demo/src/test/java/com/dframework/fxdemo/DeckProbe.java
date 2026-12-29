@@ -143,7 +143,127 @@ final class DeckProbe implements Runnable {
         });
     }
 
+    private static final String PASSWORD = "correct horse";
+
+    /**
+     * Uses the optional login, as probe.login says. "on": turns it on, adds Sam where there can be others, and exports a zip.
+     * "off", in a program that was closed since: gets a password wrong, logs in as Sam, who can't turn it off, then as the
+     * owner, who does. "still off", closed again: opens with no login, and what was done before is there.
+     */
+    private static void login(String id, String job) throws Exception {
+        String program = OwnPrograms.all().stream().filter(each -> each.id().equals(id)).findFirst().orElseThrow().name();
+        boolean others = !id.equals("dscribbler");
+        if (job.equals("off")) {
+            Stage login = login(program);
+            helpOpens("login help F1, button", id, login, List.of(() -> key(login, KeyCode.F1), () -> helpButton(login)));
+            type(login, "name", "Dana");
+            type(login, "password", "a wrong password");
+            press(login, "in");
+            says(login, "don't match");
+            if (others) {
+                type(login, "name", "Sam");
+                type(login, "password", PASSWORD);
+                press(login, "in");
+                Stage sams = opened(program);
+                Stage box = loginWindow(sams);
+                says(box, "Only the owner can turn it off.");
+                if (has(box, "off") || has(box, "add")) {
+                    throw new AssertionError("Sam has the owner's buttons");
+                }
+                press(box, "out");
+            } else {
+                type(login, "name", "Dana");
+                type(login, "password", PASSWORD);
+                press(login, "in");
+                press(loginWindow(opened(program)), "out");
+            }
+            Stage again = other(program, login);
+            type(again, "name", "Dana");
+            type(again, "password", PASSWORD);
+            press(again, "in");
+        }
+        Stage main = opened(program);
+        if (id.equals("dscribbler")) {
+            soon(() -> all(main.getScene().getRoot()).filter(each -> each.getClass().getSimpleName().equals("PageArea"))
+                    .filter(each -> text(each).contains("Written in the exported copy")).findFirst(), "what was written before");
+        }
+        if (!job.equals("still off")) {
+            Stage box = loginWindow(main);
+            if (job.equals("on")) {
+                type(box, "name", "Dana");
+                type(box, "new", PASSWORD);
+                type(box, "again", PASSWORD);
+                press(box, "on");
+                says(box, "asks for a login from now on");
+                if (others) {
+                    type(box, "added", "Sam");
+                    type(box, "first", PASSWORD);
+                    type(box, "firstAgain", PASSWORD);
+                    press(box, "add");
+                    says(box, "Sam can log in.");
+                }
+            } else {
+                press(box, "off");
+                says(box, "opens without a login from now on");
+            }
+            close(box);
+        }
+        exports(id, part(main, MenuBar.class), part(main, DOutlookBar.class));
+        saw("login " + job);
+    }
+
+    /** The program's own window, and no login. */
+    private static Stage opened(String program) throws Exception {
+        return soon(() -> stages().filter(stage -> stage.getTitle().contains(program) && !stage.getTitle().startsWith("Log in"))
+                .filter(stage -> all(stage.getScene().getRoot()).anyMatch(DOutlookBar.class::isInstance)).findFirst(), program);
+    }
+
+    private static Stream<Stage> stages() {
+        return Window.getWindows().stream().filter(Window::isShowing).filter(Stage.class::isInstance).map(Stage.class::cast)
+                .filter(stage -> stage.getTitle() != null);
+    }
+
+    private static String text(Node page) {
+        try {
+            return (String) page.getClass().getMethod("getText").invoke(page);
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
+    }
+
+    private static Stage login(String program) throws Exception {
+        return showing("Log in to " + program);
+    }
+
+    /** The login after logging out, which is another window. */
+    private static Stage other(String program, Stage before) throws Exception {
+        return soon(() -> stages().filter(stage -> stage != before && stage.getTitle().equals("Log in to " + program)).findFirst(),
+                "login after logging out");
+    }
+
+    private static Stage loginWindow(Stage stage) throws Exception {
+        MenuItem item = part(stage, MenuBar.class).getMenus().stream().flatMap(menu -> menu.getItems().stream())
+                .filter(each -> "Login…".equals(each.getText())).findFirst().orElseThrow();
+        Platform.runLater(item::fire);
+        close(showing("Login"));
+        choose(part(stage, DOutlookBar.class), "Login");
+        return showing("Login");
+    }
+
+    private static void says(Stage stage, String words) throws Exception {
+        soon(() -> all(stage.getScene().getRoot()).filter(Label.class::isInstance).filter(each -> ((Label) each).getText().contains(words))
+                .findFirst(), words);
+    }
+
+    private static boolean has(Stage stage, String id) throws Exception {
+        return onFx(() -> all(stage.getScene().getRoot()).anyMatch(each -> id.equals(each.getId())));
+    }
+
     private static void look(String id) throws Exception {
+        if (System.getProperty("probe.login") != null) {
+            login(id, System.getProperty("probe.login"));
+            return;
+        }
         if (id.equals("tracker-three")) {
             Stage login = showing("Log in to Tracker Three");
             saw("login, icons " + !login.getIcons().isEmpty());

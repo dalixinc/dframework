@@ -8,12 +8,14 @@ import com.dframework.dscribbler.DScribblerInfo;
 import com.dframework.dscribbler.Help;
 import com.dframework.dscribbler.Notes;
 import com.dframework.fx.applet.FxApplet;
+import com.dframework.fx.plugin.FxLogin;
 import com.dframework.fx.plugin.FxOwnExportDialog;
 import com.dframework.fx.theme.FxTheme;
 import com.dframework.fx.theme.FxThemeManager;
 import com.dframework.kb.DeckHelp;
 import com.dframework.kb.fx.FxHelpWindow;
 import java.io.IOException;
+import java.util.List;
 import java.util.function.Consumer;
 import javafx.animation.PauseTransition;
 import javafx.application.Application;
@@ -45,6 +47,23 @@ public final class DScribblerFxApp extends Application {
     @Override
     public void start(Stage ignored) {
         FxThemeManager.apply(FxTheme.PRIMER_LIGHT);
+        Platform.setImplicitExit(false);   // the login closes before the window opens
+        enter(FxLogin.of(DScribblerInfo.PROGRAM, icons(), scene -> {
+            FxHelpWindow.openWithF1(scene, Help.DECK);
+            return FxHelpWindow.button(Help.DECK);
+        }));
+    }
+
+    private static List<Image> icons() {
+        return DIcons.jewel(DScribblerInfo.NOTES_ICON, 64).stream().map(url -> new Image(url.toExternalForm())).toList();
+    }
+
+    /** Opens the window, once whoever it is has logged in, if they have to. */
+    private void enter(FxLogin login) {
+        if (!login.enter()) {
+            Platform.exit();
+            return;
+        }
         AppletConfig config;
         try {
             Notes.get();
@@ -63,11 +82,12 @@ public final class DScribblerFxApp extends Application {
         // However the program ends, this saves what was typed last.
         Runtime.getRuntime().addShutdownHook(new Thread(applet::dispose, "dscribbler-shutdown"));
         Stage stage = applet.stage();
-        DIcons.jewel(DScribblerInfo.NOTES_ICON, 64)
-                .ifPresent(url -> stage.getIcons().setAll(new Image(url.toExternalForm())));
+        stage.getIcons().setAll(icons());
         applet.setAbout(() -> FxBranding.showAbout(stage));
         fillFileMenu(applet);
         fillAdmin(applet, export(config));
+        login.addTo(applet, DScribblerInfo.ADMIN, () -> true,
+                () -> enter(login));
         stage.setAlwaysOnTop(true);   // Windows can open a program started from another one behind it
         PauseTransition front = new PauseTransition(FRONT);
         front.setOnFinished(e -> stage.setAlwaysOnTop(false));

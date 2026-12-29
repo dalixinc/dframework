@@ -2,7 +2,7 @@ package com.dframework.tracker.page;
 
 import com.dframework.tracker.AccessFlag;
 import com.dframework.tracker.AccessTemplate;
-import com.dframework.tracker.Passwords;
+import com.dframework.core.login.Passwords;
 import com.dframework.tracker.Session;
 import com.dframework.tracker.Tracker;
 import com.dframework.tracker.data.Address;
@@ -42,7 +42,7 @@ public final class UserPage extends Page {
     @Override
     public String intro() {
         return values.id(PICK) == 0 ? "A new user. Give them a login and an access level, and a password if you can; "
-                + "without one, they choose their own the first time they log in."
+                + "without one, they choose their own the first time they log in, on the computer Tracker Three runs on."
                 : "Change what you need to, then save. Leave the password empty to keep it.";
     }
 

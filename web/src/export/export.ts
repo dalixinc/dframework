@@ -1,5 +1,7 @@
 // Exporting an App Deck from its own page: what its server says about each kind (OwnExport.describe), and the download.
 
+import { loginEnded } from '../login/login';
+
 /** A kind of export. If it can't be made here, cannot says why. */
 export interface ExportKind { id: string; label: string; sentence: string; cannot: string; warning: string; file: string }
 
@@ -21,6 +23,7 @@ export async function fetchZip(name: string, base: string, header: Record<string
   } catch {
     throw new Error(`${name}'s server isn't answering. Is it still running?`);
   }
+  loginEnded(response.status);
   if (!response.ok) {
     const why = await response.json().catch(() => ({})) as { error?: string };
     throw new Error(why.error ?? `The server said ${response.status}.`);

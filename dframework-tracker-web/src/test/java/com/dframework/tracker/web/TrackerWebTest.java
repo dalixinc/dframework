@@ -1,8 +1,16 @@
 package com.dframework.tracker.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.dframework.core.login.LoginException;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.Statement;
 import com.dframework.core.json.Json;
+import com.dframework.core.login.OwnerSetting;
+import com.dframework.core.login.Waits;
+import com.dframework.core.login.WebLogin;
 import com.dframework.tracker.Tracker;
 import com.dframework.tracker.TrackerSettings;
 import com.dframework.tracker.data.SqliteConnector;
@@ -47,8 +55,8 @@ class TrackerWebTest {
         Tracker tracker = Tracker.open(new SqliteConnector(folder.resolve("tracker.db")), settings, CLOCK);
         Path site = Files.createDirectories(folder.resolve("site/tracker"));
         Files.writeString(site.resolve("index.html"), "<!DOCTYPE html><title>Tracker Three</title>");
-        web = TrackerWeb.start(tracker, new TrackerWeb.Options(0, true, false, Optional.of(folder.resolve("site")),
-                Optional.empty(), Optional.empty(), false), CLOCK);
+        web = TrackerWeb.start(tracker, new TrackerWeb.Options(0, true, WebLogin.Reach.LOCAL, Optional.of(folder.resolve("site")),
+                Optional.empty(), Optional.empty(), false), CLOCK, new OwnerSetting(Optional.empty(), Optional.empty()));
         browser = new Browser(web.url());
     }
 
@@ -198,7 +206,7 @@ class TrackerWebTest {
     void afterFiveWrongLoginsTheAddressMustWait() throws Exception {
         logIn(browser, "tom");
         Browser guesser = new Browser(web.url());
-        for (int i = 0; i < TrackerApi.TRIES; i++) {
+        for (int i = 0; i < Waits.TRIES; i++) {
             guesser.page("login", "action", Map.of("key", "login", "values", Map.of("name", "tom", "password", "x" + i)));
         }
         Map<?, ?> refused = guesser.page("login", "action", Map.of("key", "login",
@@ -239,12 +247,54 @@ class TrackerWebTest {
         assertThat(desktop.body()).contains("can't be made from the browser");
     }
 
+    /** Starts it again on the same database, for other computers. */
+    private void startForOthers(WebLogin.Reach reach, Map<String, String> settings) throws Exception {
+        web.close();
+        TrackerSettings kept = new TrackerSettings(Preferences.userRoot().node(node));
+        Tracker tracker = Tracker.open(new SqliteConnector(folder.resolve("tracker.db")), kept, CLOCK);
+        web = TrackerWeb.start(tracker, new TrackerWeb.Options(0, true, reach, Optional.of(folder.resolve("site")), Optional.empty(),
+                Optional.empty(), false), CLOCK, OwnerSetting.read(settings));
+        browser = new Browser(web.url());
+    }
+
+    @Test
+    void forOtherComputersItNeedsAnOwnersPasswordAndNobodyChoosesAFirstOneThere() throws Exception {
+        assertThatThrownBy(() -> startForOthers(WebLogin.Reach.NETWORK, Map.of())).isInstanceOf(LoginException.class)
+                .hasMessageContaining(OwnerSetting.PASSWORD);
+        for (WebLogin.Reach reach : List.of(WebLogin.Reach.NETWORK, WebLogin.Reach.PROXY)) {
+            startForOthers(reach, Map.of(OwnerSetting.NAME, "alex", OwnerSetting.PASSWORD, PASSWORD));
+            Map<?, ?> tom = browser.page("login", "action", Map.of("key", "login", "values", Map.of("name", "tom")));
+            assertThat(tom.get("loggedIn")).isEqualTo(false);
+            assertThat(message(tom)).doesNotContain("Choose a password");
+            tom = browser.page("login", "action", Map.of("key", "login", "values", Map.of("name", "tom", "new", PASSWORD, "again", PASSWORD)));
+            assertThat(tom.get("loggedIn")).isEqualTo(false);
+            Map<?, ?> alex = new Browser(web.url()).page("login", "action", Map.of("key", "login",
+                    "values", Map.of("name", "alex", "password", PASSWORD)));
+            assertThat(alex.get("loggedIn")).as(message(alex)).isEqualTo(true);
+        }
+    }
+
+    @Test
+    void aLoginGetsANewTokenAndSomeoneTurnedOffIsOutAtOnce() throws Exception {
+        browser.json("GET", "info", null);
+        browser.page("login", "open", Map.of());
+        String before = browser.cookie;
+        logIn(browser, "tom");
+        assertThat(browser.cookie).isNotEqualTo(before);
+        assertThat(browser.get("tracker-api/bar").statusCode()).isEqualTo(200);
+        try (Connection db = DriverManager.getConnection("jdbc:sqlite:" + folder.resolve("tracker.db")); Statement run = db.createStatement()) {
+            assertThat(run.executeUpdate("UPDATE AccessControl SET Enabled = 0 WHERE LoginName = 'tom'")).isEqualTo(1);
+        }
+        assertThat(browser.get("tracker-api/bar").statusCode()).isEqualTo(401);
+        assertThat(browser.post("page/my-calls/open", Map.of()).statusCode()).isEqualTo(401);
+    }
+
     @Test
     void optionsAreReadAndMistakesExplained() {
         TrackerWeb.Options options = TrackerWeb.Options.parse("--port", "9000", "--network", "--open");
         assertThat(options.port()).isEqualTo(9000);
         assertThat(options.portGiven()).isTrue();
-        assertThat(options.network()).isTrue();
+        assertThat(options.reach()).isEqualTo(WebLogin.Reach.NETWORK);
         assertThat(options.open()).isTrue();
         assertThat(TrackerWeb.Options.parse().port()).isEqualTo(TrackerWeb.PORT);
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> TrackerWeb.Options.parse("--colour"))

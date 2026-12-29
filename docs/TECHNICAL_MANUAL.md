@@ -570,7 +570,7 @@ third-party dependencies, so the Kunststoff problem doesn't arise there.
   DScribbler and DVisualiser, and sets of equations in files, 4.4.43 DPaint's
   copying, pasting, turning, colour picker, dropped files and recent files, 4.4.44 making
   animated GIFs in DPaint, 4.4.45 its arrows, rounded shapes, soft brush, spray, gradients, wand
-  and lasso, 4.4.46 its pixelate, sepia, shadows and outlined text, 4.4.47 its online help, and 4.4.48 its Admin group and export. 4.4.49 is the online help in Tracker Three, DScribbler and DVisualiser, 4.4.50 the export inside them, and 4.4.51 a fix to a test that failed on Windows. (Some were set together: 4.4.30 with 4.4.31,
+  and lasso, 4.4.46 its pixelate, sepia, shadows and outlined text, 4.4.47 its online help, and 4.4.48 its Admin group and export. 4.4.49 is the online help in Tracker Three, DScribbler and DVisualiser, 4.4.50 the export inside them, 4.4.51 a fix to a test that failed on Windows, and 4.4.52 the optional login. (Some were set together: 4.4.30 with 4.4.31,
   4.4.32 with 4.4.33, 4.4.35 and 4.4.36 with 4.4.37, 4.4.38 with 4.4.39, and 4.4.42 with 4.4.43. So
   no build says 4.4.30, 4.4.32, 4.4.35, 4.4.36, 4.4.38 or 4.4.42.)
   `-SNAPSHOT` isn't used while the library is only built from source.
@@ -3041,6 +3041,7 @@ Master Studios' modules, check each one in the list, and need no change for a ne
 | **A place in the list** | An `OwnProgram` in `OwnPrograms.all()`: id, name, icon, a line about it, main classes, server, page, port, and where it keeps its data. Both Master Studios then have its screen, with Open, Open in browser and Export… | `DeckStandardTest`, which compares the list with the modules |
 | **Its own port** | Not 8000 (the D Server), 8100 (DFramework Web), or another App Deck's: 8200, 8300, 8400 and 8500 are taken. The server knows `--port`, `--open` and `--no-open`, and answers only this computer unless told otherwise | `DeckStandardTest` |
 | **Help** | A `help.md` in the core module, a `deckHelp { chapter = "…" }` naming its User Guide chapter, and a `Help.DECK`, as below. It opens with <kbd>F1</kbd>, a Help button, the Help menu and the Outlook bar, and never loses what someone is doing | `DeckStandardTest` for the text, the chapter and the links, in the Swing and web versions; the JavaFX Master Studio's `DeckExportTest` for JavaFX's. Both `DeckExportTest`s open it in each copy |
+| **An optional login** | A `DeckLogin` in its `OwnProgram`, and the shared windows and gate, as below. It starts off when it runs locally, unless its own brief says it needs one. When other computers can connect, there's always a login. Say in its help and its chapter how to turn it on, and that it doesn't encrypt the files | `DeckStandardTest` for the choice and the help. Both `DeckExportTest`s open each copy without one, turn it on, log in, turn it off, and look for users and passwords in an export |
 | **About** | Its version and the Image 7 Synthetics logo, on the Help menu and the Outlook bar | `DeckExportTest`, in the copies |
 | **All three kinds of export** | Nothing to write: the shared exporter makes them | `DeckExportTest`, which makes each and runs it |
 | **Export inside it** | One call to the shared export window on the File menu and in the Outlook bar's Admin group, and `export` in its server and page, as below | `DeckExportTest`: each copy opens it both ways, and makes another copy with it, which is run too. Its web test for the server |
@@ -3073,6 +3074,29 @@ All four App Decks, Tracker Three, DScribbler, DVisualiser and DPaint, meet it.
   anyone has logged in.
 - **Tracker Three's Outlook bar** has it in a Help group of its own, added after the bar is cut down to what someone's access level
   allows, so everyone has it.
+
+**The optional login** is `com.dframework.core.login`, in `dframework-core`, with no toolkit in it:
+
+- **`DeckLogin`**, in the `OwnProgram`, is the App Deck's choice: `NONE`; `OFFERED`, which is off until someone turns it on;
+  `OFFERED_TO_OWNER`, where only the owner can log in, as in DScribbler; one that's always on; or `ITS_OWN`, as Tracker Three has.
+  `withLevels` adds levels to Owner and User.
+- **`Logins`** keeps the setting and the people in `~/.dframework/<id>/login.json`, readable only by its owner, with passwords as
+  PBKDF2 hashes (`Passwords`). Swing, JavaFX and the web server read it afresh each time, so a change in one reaches the others. If it can't be
+  read, nobody gets in. Each login has a stamp, which changes with the password and when someone is turned off or on, and that ends their
+  other logins.
+- **`LoginDesk`** is what's on the screen, and what each button does, in the same words everywhere. `DLogin` (Swing), `FxLogin`
+  (JavaFX) and `web/src/login` (`LoginGate`) only draw it. On the desktop, call `enter()` before the window opens and `addTo` once it
+  has. In a page, put `LoginGate` round the App Deck.
+- **`WebLogin`** guards a server: ask it `refusal`, for a request from another computer when only this one may connect, then `enter`,
+  on every request but the login's, the help's, the logo's and the program's name. It uses `WebSessions` (a random cookie, new at each login) and
+  `Waits` (after five wrong passwords). Tracker Three uses those two and `Passwords` with its own users and access levels.
+- **When other computers can connect** (`--network`, or `--proxy` behind a web server on the same computer), there's always a login. The server
+  won't start until an owner has a password, from `DFRAMEWORK_OWNER_PASSWORD` or the file that `DFRAMEWORK_OWNER_PASSWORD_FILE`
+  names (`OwnerSetting`), so nobody can claim it by getting there first.
+- **To keep people's work apart**, `Who.place()` names whose it is: empty for the owner, which is also where work is without a login, so
+  turning it on or off moves nothing. `LoginNow.folder` gives the desktop versions each person's folder. DPaint's server refuses a
+  picture that's someone else's.
+- **An export** carries only the choice in the program. The people are in the home folder, which no export reads.
 
 **The export inside each** is shared as well:
 
@@ -4421,7 +4445,8 @@ Two's real ones were read or copied.
 
 **Passwords.** `AccessControl` holds a PBKDF2-SHA256 hash (210,000 rounds,
 a 16-byte salt), never the password. A sample user has none until they
-choose one at their first login. A refused login says only that it's
+choose one at their first login, on the computer Tracker Three runs on. The hashing, the browser's sessions and the waits are in
+`com.dframework.core.login`, shared with [every App Deck's login](#the-standard-for-a-new-app-deck). A refused login says only that it's
 refused, not why.
 
 **Settings.** `TrackerSettings` keeps Tracker Two's registry settings in
@@ -4527,7 +4552,8 @@ on the class path) is `DScribblerWeb`, a server on the JDK's `HttpServer`, port
 the server, the browser holds the page being typed and the server only keeps
 notes, through the same `Notes`. `web/src/dscribbler/` is the browser's side.
 
-- **Safety.** There's no login, so it listens on the loopback address only. A
+- **Safety.** It listens on the loopback address unless it's started for other computers, when it always asks for
+  [a login](#the-standard-for-a-new-app-deck). A
   request must name it as `localhost`, which stops another site pointing its own
   name at it, and a change needs the header `X-DScribbler`, which another site
   can't send.
@@ -4723,8 +4749,8 @@ stroke comes out the same in all three versions.
 
 ## 7. Testing strategy
 
-**1912 tests**, all run by `./gradlew build`, at home and on GitHub.
-DFramework Web has 342 more of its own, run by `npm test` in `web/` with
+**1943 tests**, all run by `./gradlew build`, at home and on GitHub.
+DFramework Web has 347 more of its own, run by `npm test` in `web/` with
 Vitest and jsdom.
 
 ### Checks on GitHub
@@ -5435,23 +5461,22 @@ colour.
   updater, the system tray, mail and the Excel export from My Calls are
   left for later (see the map). Tracker Two's icons aren't redrawn yet.
 - **Tracker Three for the web speaks plain HTTP, in one process.** For a
-  server, put HTTPS in front of it, and give the sample users passwords
-  first: as in Tracker Two, a user with none chooses it at their first login.
+  server, put HTTPS in front of it. It then needs a first password in its settings.
   Its sessions live in memory, so a restart logs everyone out, and one
   server can't share them with another. The Meta Creator is the desktop's
   only. See [docs/tracker-three/WEB.md](tracker-three/WEB.md).
 - **DScribbler is young.** Plain text and pictures, on this computer only,
   with no drawings. It reads every page into memory and searches them all at
-  each key, which suits notes rather than archives. Its web version has no
-  login, so it's for one person on one computer.
-- **DVisualiser draws equations and sums of sine waves only.** It doesn't save what's typed, and its web
-  version has no login, so it's for one person on one computer. A curve that wiggles faster than its 1601 points, such as
+  each key, which suits notes rather than archives. Only its owner can log in, so it has one person's notes.
+- **DVisualiser draws equations and sums of sine waves only.** Its web version doesn't save what's typed. A curve that wiggles faster than its 1601 points, such as
   `sin(1000x)`, is drawn wrongly unless the range of x is narrow.
 - **DPaint's limits.** Words are pixels once something else is done, and no file it writes keeps both layers and
   animation. A picture can be 10,000 pixels on a side and 50 million in all, with 150 million
   over all its layers and frames, and undo lets go of its oldest changes when
-  they add up to 60 million pixels. Its web version has no login, so it's for one person on
-  one computer.
+  they add up to 60 million pixels.
+- **An App Deck's login doesn't encrypt anything.** It keeps other people out of the App Deck, not out of its files. The servers speak plain
+  HTTP and keep who's logged in in memory, so put HTTPS in front, and a restart logs everyone out. There's no reset by e-mail: the owner sets a
+  new password, and a forgotten owner's means deleting `login.json`. The clipboard buttons need HTTPS or `localhost`, as browsers insist.
 - **How a Processor Works' processor is a sketch.** Two registers, five
   instructions written in words, one program, and no jumps, comparisons,
   bus, caches or clock; the background says what's left out. The program

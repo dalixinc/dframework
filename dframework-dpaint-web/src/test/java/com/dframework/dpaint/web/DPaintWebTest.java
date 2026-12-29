@@ -5,10 +5,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.dframework.core.export.OwnSite;
 import com.dframework.core.json.Json;
+import com.dframework.core.login.WebLogin.Reach;
 import com.dframework.dpaint.DPaintInfo;
 import com.dframework.dpaint.Layer;
 import com.dframework.dpaint.Picture;
 import com.dframework.dpaint.PictureFile;
+import com.dframework.dpaint.exported.WebLoginCheck;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.net.Socket;
@@ -62,10 +64,11 @@ class DPaintWebTest {
     private DPaintWeb web;
 
     @BeforeEach
-    void start() throws IOException {
+    void start() throws Exception {
         Files.createDirectories(folder.resolve("site/dpaint"));
         Files.writeString(folder.resolve("site").resolve(DPaintWeb.PAGE), "the page");
-        web = DPaintWeb.start(new DPaintWeb.Options(0, true, Optional.of(folder.resolve("site")), false), clock);
+        web = DPaintWeb.start(new DPaintWeb.Options(0, true, Reach.LOCAL, Optional.of(folder.resolve("site")), false), clock,
+                WebLoginCheck.logins(DPaintInfo.PROGRAM, folder.resolve("logins")), WebLoginCheck.NO_OWNER);
     }
 
     @AfterEach
@@ -391,11 +394,78 @@ class DPaintWebTest {
 
     @Test
     void readsItsOptionsAndFindsTheSite() throws Exception {
-        assertThat(DPaintWeb.Options.parse()).isEqualTo(new DPaintWeb.Options(8500, false, Optional.empty(), false));
+        assertThat(DPaintWeb.Options.parse()).isEqualTo(new DPaintWeb.Options(8500, false, Reach.LOCAL, Optional.empty(), false));
         assertThat(DPaintWeb.Options.parse("--open", "--port", "9000").port()).isEqualTo(9000);
         assertThatThrownBy(() -> DPaintWeb.Options.parse("--colour")).hasMessageContaining("--colour");
         assertThat(DPaintWeb.Options.parse("--open", "--no-open").open()).isFalse();
         assertThat(OwnSite.find(DPaintInfo.PROGRAM, List.of(folder)).web()).contains(folder.resolve("site"));
         assertThat(OwnSite.find(DPaintInfo.PROGRAM, List.of(folder.resolve("nowhere/very/deep"))).web()).isEmpty();
+    }
+
+    private WebLoginCheck login() {
+        return new WebLoginCheck(DPaintInfo.PROGRAM, "dpaint-api/", PaintApi.HEADER, "fonts", folder.resolve("login"),
+                (reach, logins, owner) -> {
+                    DPaintWeb started = DPaintWeb.start(new DPaintWeb.Options(0, true, reach,
+                            Optional.of(folder.resolve("site")), false), clock, logins, owner);
+                    return new WebLoginCheck.Running() {
+                        @Override
+                        public String url() {
+                            return started.url();
+                        }
+
+                        @Override
+                        public void close() {
+                            started.close();
+                        }
+                    };
+                });
+    }
+
+    @Test
+    void opensWithNoLoginAtFirst() throws Exception {
+        login().offAtFirst();
+    }
+
+    @Test
+    void theLoginCanBeTurnedOnAndOff() throws Exception {
+        login().turnedOnAndOff();
+    }
+
+    @Test
+    void otherComputersAlwaysNeedALogin() throws Exception {
+        login().alwaysOnForOthers();
+    }
+
+    @Test
+    void eachPersonHasTheirOwnPictures() throws Exception {
+        String before = shown("start", Map.of()).id();   // painted before there was a login
+        WebLoginCheck.Browser owner = new WebLoginCheck.Browser(web.url(), "dpaint-api/", PaintApi.HEADER);
+        owner.turnOn("Dana");
+        assertThat(owner.post("here?id=" + before, Map.of()).statusCode()).as("it's still there").isEqualTo(200);
+        assertThat(owner.press("add", "added", "Sam", "level", "User", "first", WebLoginCheck.PASSWORD, "firstAgain",
+                WebLoginCheck.PASSWORD).get("message")).isEqualTo("Sam can log in.");
+        WebLoginCheck.Browser sam = new WebLoginCheck.Browser(web.url(), "dpaint-api/", PaintApi.HEADER);
+        sam.logIn("Sam");
+        for (String route : List.of("here", "file", "copied", "close")) {
+            int answer = sam.post(route + "?id=" + before + "&kind=PNG", Map.of()).statusCode();
+            assertThat(answer).as(route).isEqualTo(route.equals("close") ? 200 : 410);
+        }
+        assertThat(owner.post("here?id=" + before, Map.of()).statusCode()).as("Sam couldn't close it").isEqualTo(200);
+        String sams = new String(sam.post("start", Map.of()).body(), StandardCharsets.UTF_8).replaceAll("(?s).*?\"id\":\\s*\"([0-9a-f-]{36})\".*", "$1");
+        assertThat(sam.post("here?id=" + sams, Map.of()).statusCode()).isEqualTo(200);
+        assertThat(owner.post("here?id=" + sams, Map.of()).statusCode()).as("nor the owner Sam's").isEqualTo(410);
+
+        // Sam can't turn it off, or add anyone.
+        assertThat(sam.press("off").get("message")).isEqualTo("Only the owner can do that.");
+        assertThat(sam.press("add", "added", "Eve", "level", "User", "first", "12345678", "firstAgain", "12345678").get("bad")).isEqualTo(true);
+        // Turned off, Sam is out at once, and can't come back.
+        Map<?, ?> people = owner.login();
+        String id = people.toString().replaceAll("(?s).*\\{(?=[^{}]*Sam \\(User\\))[^{}]*id=([0-9a-f-]{36}).*", "$1");
+        assertThat(owner.press("stop", "person", id).get("message")).isEqualTo("They can't log in any more.");
+        assertThat(sam.get("fonts").statusCode()).isEqualTo(401);
+        assertThat(sam.press("in", "name", "Sam", "password", WebLoginCheck.PASSWORD).get("message")).isEqualTo("This login isn't allowed in. Ask the owner.");
+        // With the login off again, nothing is hidden.
+        owner.press("off");
+        assertThat(shown("here?id=" + sams, Map.of()).id()).isEqualTo(sams);
     }
 }

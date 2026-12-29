@@ -10,6 +10,7 @@ description = "DPaint's engine: opens, saves, draws on, fills, crops and scales 
 
 dependencies {
     api(project(":dframework-core"))
+    testFixturesImplementation(libs.assertj.core)
 }
 
 deckHelp {

@@ -36,6 +36,8 @@ final class FxDialogs implements Dialogs {
 
     FxDialogs(Supplier<Window> owner) {
         this.owner = owner;
+        Path mine = Document.picturesFolder();
+        this.folder = mine == null ? null : mine.toFile();
     }
 
     private FileChooser chooser(String title, Path start) {

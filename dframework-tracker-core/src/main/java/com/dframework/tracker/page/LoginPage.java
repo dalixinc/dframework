@@ -1,10 +1,11 @@
 package com.dframework.tracker.page;
 
-import com.dframework.tracker.Passwords;
+import com.dframework.core.login.Passwords;
 import com.dframework.tracker.Session;
 import com.dframework.tracker.Tracker;
 import com.dframework.tracker.TrackerInfo;
 import com.dframework.tracker.data.LoginResult;
+import com.dframework.tracker.data.TrackerStore;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
@@ -22,12 +23,24 @@ public final class LoginPage extends Page {
     private int needsPassword;
     /** The user name a new password was asked for. */
     private String askedFor = "";
+    private boolean mayChooseFirst = true;
 
     /** @param loggedIn told who logged in, after {@link Tracker#logIn} */
     public LoginPage(Tracker tracker, Consumer<Session> loggedIn) {
         super(tracker);
         this.loggedIn = loggedIn;
         values.put(NAME, tracker.settings().lastUser());
+    }
+
+    /**
+     * Whether someone with no password yet may choose one here. Not from another computer, where whoever got there first
+     * would have the login.
+     */
+    public void mayChooseFirst(boolean may) {
+        mayChooseFirst = may;
+        if (!may) {
+            needsPassword = 0;
+        }
     }
 
     @Override
@@ -90,6 +103,10 @@ public final class LoginPage extends Page {
                 }
             }
             LoginResult result = store.login(name, password);
+            if (result instanceof LoginResult.NeedsPassword && !mayChooseFirst) {
+                Passwords.matchNobody(password);
+                result = new LoginResult.Refused(TrackerStore.REFUSED);   // the same answer as for a wrong password
+            }
             if (result instanceof LoginResult.NeedsPassword needs) {
                 if (fresh.length > 0) {
                     store.setPassword(needs.accessControlId(), fresh);

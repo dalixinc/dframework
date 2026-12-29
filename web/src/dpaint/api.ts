@@ -4,6 +4,7 @@
 
 import { fetchZip, type ExportApi, type Exports } from '../export/export';
 import type { HelpPages } from '../help/help';
+import { loginApi, loginEnded, type LoginApi } from '../login/login';
 
 export interface Area { x: number; y: number; width: number; height: number }
 
@@ -97,7 +98,7 @@ export class PaintError extends Error {
   }
 }
 
-export interface PaintApi extends ExportApi {
+export interface PaintApi extends ExportApi, LoginApi {
   logoUrl: string;
   info(): Promise<Info>;
   /** The help, which comes with DPaint. */
@@ -137,6 +138,7 @@ export function serverApi(base = '../dpaint-api/'): PaintApi {
     } catch {
       throw new Error("DPaint's server isn't answering. Is it still running?");
     }
+    loginEnded(response.status);
     if (!response.ok) {
       const why = await response.json().catch(() => ({})) as { error?: string };
       throw new PaintError(why.error ?? `The server said ${response.status}.`, response.status);
@@ -148,6 +150,7 @@ export function serverApi(base = '../dpaint-api/'): PaintApi {
   const shown = async (response: Promise<Response>) => read(await (await response).arrayBuffer());
   return {
     logoUrl: `${base}logo.png`,
+    ...loginApi('DPaint', base, { 'X-DPaint': '1' }),
     info: async () => await (await ask('info')).json() as Info,
     help: async () => await (await ask('help')).json() as HelpPages,
     exports: async () => await (await ask('export')).json() as Exports,

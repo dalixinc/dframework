@@ -38,16 +38,24 @@ scripts for Linux, macOS and Windows), `lib/` (the jars) and `site/` (the browse
 ```sh
 unzip tracker-three-web-VERSION.zip
 cd tracker-three-web-VERSION
+read -rs DFRAMEWORK_OWNER_PASSWORD && export DFRAMEWORK_OWNER_PASSWORD   # type it, then press Enter
 bin/tracker-three-web --network --port 8200
 ```
+
+The password is for the first user who can add others, `alex` in the sample, and it's needed only until one of them has a
+password. After that it's ignored, and it never changes one that's there.
 
 | Option | What it does |
 |---|---|
 | `--port N` | The port. 8200 if not given; then, if 8200 is taken, any free one, which it prints |
 | `--network` | Listen on every network interface. Without it, only this computer can connect |
+| `--proxy` | A web server on this computer passes on requests from others. Only this computer can connect, but the rules are those for other computers |
 | `--database file` | The SQLite file. Without it, the one Tracker Three's settings name, as on the desktop. A new file gets the sample data |
 | `--site folder` | The built browser version. Without it, `site` beside `lib`, or `web/dist` above where it started |
 | `--applet file` | Another App Deck file for the bar, as the Meta Creator's test run gives the desktop |
+| `DFRAMEWORK_OWNER_PASSWORD` | A setting, not an option, so that no list of running programs shows it: the first password, at least 8 characters |
+| `DFRAMEWORK_OWNER_PASSWORD_FILE` | A file with that password in it, instead |
+| `DFRAMEWORK_OWNER_NAME` | The user name it's for, if not the first who can add users |
 | `--open` | Open it in this computer's browser once it's ready |
 
 The settings (the database, the priority colours) are Java Preferences of the user it runs as, as on the desktop.
@@ -55,12 +63,13 @@ The settings (the database, the priority colours) are Java Preferences of the us
 ### Before anyone else can reach it
 
 - **Put HTTPS in front of it.** It speaks plain HTTP, so passwords would cross the network as typed. Run it behind
-  a web server that does HTTPS, such as Caddy or nginx, which sends requests on to `http://localhost:8200/`. Keep it
-  without `--network` then, so only that web server can connect. When the web server says the request came over
+  a web server that does HTTPS, such as Caddy or nginx, which sends requests on to `http://localhost:8200/`. Start it
+  with `--proxy` then, in place of `--network`: only that web server can connect, nobody can choose a first password, and
+  the waits after wrong passwords go by the address that the web server adds to `X-Forwarded-For`. When the web server says the request came over
   HTTPS (`X-Forwarded-Proto: https`), the login cookie is marked `Secure`.
-- **Give the sample users passwords, or remove them.** As in Tracker Two, a user with no password yet chooses one
-  at their first login, so whoever gets there first chooses it. Log in as `alex`, `jordan`, `priya` and `tom` first,
-  or start with `--database` on a database of your own. To stop someone logging in, open them from **Admin › User
+- **Give each person a password.** With `--network` or `--proxy`, nobody can choose a first password, so nobody can claim a
+  sample user by getting there first. Log in with the password from the settings, then give the others theirs in **Admin ›
+  Add User**. On your own computer a user still chooses one at their first login. To stop someone logging in, open them from **Admin › User
   List** and untick **Enabled**.
 - **Real data stays out of the sample.** The sample database is made up. A real one is yours to keep and back up:
   it's one file, so copy it while the server is stopped.
@@ -68,7 +77,9 @@ The settings (the database, the priority colours) are Java Preferences of the us
 ### What it does to stay safe
 
 - Each browser gets a random 256-bit token in a cookie that's `HttpOnly` and `SameSite=Strict`. A browser left 12
-  hours is forgotten and logs in again; **Log out** forgets it at once.
+  hours is forgotten and logs in again; **Log out** forgets it at once. Logging in changes the token.
+- Each request checks that the person may still log in, so someone turned off is out at once.
+- These parts are shared with the other App Decks: `com.dframework.core.login` in `dframework-core`.
 - Every change must carry the header `X-Tracker-Three`. A page on another site can't send it without asking first,
   and the server never says yes, so another site can't press Tracker Three's buttons with someone's cookie.
 - Five wrong logins from one address make it wait 30 seconds, then longer each time, up to 15 minutes.

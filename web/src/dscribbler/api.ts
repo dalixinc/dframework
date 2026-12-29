@@ -3,6 +3,7 @@
 
 import { fetchZip, type ExportApi, type Exports } from '../export/export';
 import type { HelpPages } from '../help/help';
+import { loginApi, loginEnded, type LoginApi } from '../login/login';
 
 export interface PageName { id: string; name: string }
 export interface SectionInfo { id: string; name: string; pages: PageName[] }
@@ -12,7 +13,7 @@ export interface PageText { id: string; title: string; text: string; version: st
 export interface Hit { id: string; title: string; where: string; extract: string }
 export interface Info { name: string; version: string; about: string }
 
-export interface NotesApi extends ExportApi {
+export interface NotesApi extends ExportApi, LoginApi {
   logoUrl: string;
   info(): Promise<Info>;
   /** The help, which comes with DScribbler. */
@@ -46,6 +47,7 @@ export function serverApi(base = '../dscribbler-api/'): NotesApi {
       throw new Error("DScribbler's server isn't answering. Is it still running?");
     }
     const answer = await response.json() as T & { error?: string };
+    loginEnded(response.status);
     if (!response.ok) {
       throw new Error(answer.error ?? `The server said ${response.status}.`);
     }
@@ -56,6 +58,7 @@ export function serverApi(base = '../dscribbler-api/'): NotesApi {
 
   return {
     logoUrl: `${base}logo.png`,
+    ...loginApi('DScribbler', base, headers),
     info: () => ask('info'),
     help: () => ask('help'),
     exports: () => ask<Exports>('export'),

@@ -3,6 +3,10 @@ package com.dframework.dvisualiser.web;
 import com.dframework.core.export.OwnExport;
 import com.dframework.core.export.OwnSite;
 import com.dframework.core.export.WebBuild;
+import com.dframework.core.login.LoginException;
+import com.dframework.core.login.Logins;
+import com.dframework.core.login.OwnerSetting;
+import com.dframework.core.login.WebLogin;
 import com.dframework.dvisualiser.DVisualiserInfo;
 import com.sun.net.httpserver.Filter;
 import com.sun.net.httpserver.HttpExchange;
@@ -19,6 +23,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.time.Clock;
 import java.time.Duration;
 import java.util.List;
 import java.util.Locale;
@@ -27,11 +32,15 @@ import java.util.concurrent.Executors;
 
 /**
  * DVisualiser for the web: a server that works graphs out for the browser ({@link GraphApi}) and serves the browser
- * version, built from {@code web/dvisualiser/index.html}. Only this computer can connect, as there's no login. Master Studio's App Decks group starts it in its own process with {@code --open}.
+ * version, built from {@code web/dvisualiser/index.html}. Master Studio's App Decks group starts it in its own process with {@code --open}.
  *
  * <pre>
- * dvisualiser-web [--port 8400] [--site folder] [--open]
+ * dvisualiser-web [--port 8400] [--network | --proxy] [--site folder] [--open]
  * </pre>
+ *
+ * <p>Without {@code --network} or {@code --proxy}, only this computer can connect, and there's a login only if someone turned it
+ * on. With either, other computers can, there's always a login, and it doesn't start until there's an owner with a password,
+ * which {@link OwnerSetting} can give. {@code --proxy} is for a web server on this computer that has the HTTPS.
  *
  * <p>If port 8400 is taken by another DVisualiser, {@code --open} opens that one; if by something else, another free
  * port is used, unless the port was given.
@@ -53,11 +62,12 @@ public final class DVisualiserWeb implements AutoCloseable {
     }
 
     /** What it was started with. */
-    record Options(int port, boolean portGiven, Optional<Path> site, boolean open) {
+    record Options(int port, boolean portGiven, WebLogin.Reach reach, Optional<Path> site, boolean open) {
 
         static Options parse(String... args) {
             int port = PORT;
             boolean portGiven = false;
+            WebLogin.Reach reach = WebLogin.Reach.LOCAL;
             boolean open = false;
             Path site = null;
             for (int i = 0; i < args.length; i++) {
@@ -66,9 +76,11 @@ public final class DVisualiserWeb implements AutoCloseable {
                     open = true;
                 } else if (arg.equals("--no-open")) {
                     open = false;   // after an export's run.sh, which has --open
+                } else if (WebLogin.Reach.option(arg).isPresent()) {
+                    reach = WebLogin.Reach.option(arg).get();
                 } else if (!arg.equals("--port") && !arg.equals("--site")) {
                     throw new IllegalArgumentException("DVisualiser for the web doesn't know " + arg
-                            + ". It takes --port, --site, --open and --no-open.");
+                            + ". It takes --port, --network, --proxy, --site, --open and --no-open.");
                 } else if (i + 1 >= args.length) {
                     throw new IllegalArgumentException(arg + " needs a value after it.");
                 } else if (arg.equals("--site")) {
@@ -82,7 +94,7 @@ public final class DVisualiserWeb implements AutoCloseable {
                     portGiven = true;
                 }
             }
-            return new Options(port, portGiven, Optional.ofNullable(site), open);
+            return new Options(port, portGiven, reach, Optional.ofNullable(site), open);
         }
     }
 
@@ -96,7 +108,7 @@ public final class DVisualiserWeb implements AutoCloseable {
             return;
         }
         String url = "http://localhost:" + options.port() + "/";
-        if (isDVisualiser(url)) {
+        if (!options.reach().others() && isDVisualiser(url)) {
             System.out.println(DVisualiserInfo.NAME + " is already running at " + url);
             if (options.open()) {
                 Browser.open(url);
@@ -104,26 +116,30 @@ public final class DVisualiserWeb implements AutoCloseable {
             return;
         }
         try {
-            DVisualiserWeb web = start(options);
+            DVisualiserWeb web = start(options, Clock.systemUTC(), Logins.of(DVisualiserInfo.PROGRAM),
+                    OwnerSetting.read(System.getenv()));
             Runtime.getRuntime().addShutdownHook(new Thread(web::close, "dvisualiser-web-shutdown"));
             System.out.println(web.site.map(folder -> "Serving " + folder).orElse(NOT_BUILT));
-            System.out.println("Open " + web.url() + " (this computer only). Ctrl+C stops it.");
+            System.out.println("Open " + web.url() + (options.reach() == WebLogin.Reach.NETWORK
+                    ? " (or this computer's address, port " + web.port() + ")" : " (this computer only)") + ". Ctrl+C stops it.");
             if (options.open()) {
                 Browser.open(web.url());
             }
-        } catch (IOException e) {
+        } catch (IOException | LoginException e) {
             System.err.println(DVisualiserInfo.NAME + " for the web can't start: " + e.getMessage());
             System.exit(1);
         }
     }
 
     /** Starts serving, on the options' port, or on any free one if that's taken and wasn't asked for. */
-    static DVisualiserWeb start(Options options) throws IOException {
+    static DVisualiserWeb start(Options options, Clock clock, Logins logins, OwnerSetting owner)
+            throws IOException, LoginException {
+        WebLogin login = new WebLogin(logins, options.reach(), owner, GraphApi.COOKIE, clock);
         WebBuild found = OwnSite.find(DVisualiserInfo.PROGRAM, OwnSite.usualStarts(DVisualiserWeb.class));
         Optional<Path> site = options.site().map(Path::toAbsolutePath).or(found::web);
         OwnExport export = OwnExport.onServer(DVisualiserInfo.PROGRAM,
                 options.site().isPresent() ? WebBuild.built(site.orElseThrow(), Optional.empty()) : found);
-        InetAddress here = InetAddress.getLoopbackAddress();
+        InetAddress here = options.reach().listensHere() ? InetAddress.getLoopbackAddress() : null;   // null is every address
         HttpServer server;
         try {
             server = HttpServer.create(new InetSocketAddress(here, options.port()), 0);
@@ -133,7 +149,7 @@ public final class DVisualiserWeb implements AutoCloseable {
             }
             server = HttpServer.create(new InetSocketAddress(here, 0), 0);
         }
-        server.createContext(GraphApi.PATH, new GraphApi(export));
+        server.createContext(GraphApi.PATH, new GraphApi(login, export));
         var files = site.isPresent() ? server.createContext("/", SimpleFileServer.createFileHandler(site.get()))
                 : server.createContext("/", exchange -> {
                     try (exchange) {

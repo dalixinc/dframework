@@ -6,6 +6,9 @@ import com.dframework.core.DFramework;
 import com.dframework.core.applet.AppletConfig;
 import com.dframework.core.json.Json;
 import com.dframework.core.json.JsonException;
+import com.dframework.core.login.Waits;
+import com.dframework.core.login.WebLogin;
+import com.dframework.core.login.WebSessions;
 import com.dframework.tracker.AccessFlag;
 import com.dframework.tracker.Help;
 import com.dframework.tracker.Screen;
@@ -14,6 +17,7 @@ import com.dframework.tracker.Tracker;
 import com.dframework.tracker.TrackerDeck;
 import com.dframework.tracker.TrackerInfo;
 import com.dframework.tracker.page.Action;
+import com.dframework.tracker.page.LoginPage;
 import com.dframework.tracker.page.Outcome;
 import com.dframework.tracker.page.Page;
 import com.dframework.tracker.report.Reports;
@@ -24,20 +28,16 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
-import java.security.SecureRandom;
+import java.sql.SQLException;
 import java.time.Clock;
-import java.time.Duration;
-import java.time.Instant;
 import java.nio.file.Files;
 import java.util.ArrayList;
-import java.util.Base64;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.WeakHashMap;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.sf.jasperreports.engine.JasperPrint;
@@ -68,40 +68,31 @@ final class TrackerApi implements HttpHandler {
     static final String PATH = "/tracker-api/";
     static final String HEADER = "X-Tracker-Three";
     static final String COOKIE = "tracker-three";
-    /** A browser left this long is forgotten, and logs in again. */
-    static final Duration IDLE = Duration.ofHours(12);
-    /** The most browsers kept at once; past this the one left longest is forgotten. */
-    static final int MOST_SESSIONS = 1000;
     /** The most a request may send: a call's comment is long, but not this long. */
     static final int MOST_BYTES = 1 << 20;
-    /** Wrong logins allowed from one address before it has to wait. */
-    static final int TRIES = 5;
 
     private static final Pattern PAGE = Pattern.compile("page/([a-z-]+)/(open|change|action|request)");
     private static final Pattern REPORT = Pattern.compile("report/(\\d{1,9})/(\\d{1,4}\\.png|report\\.html)");
 
     private final Tracker tracker;
     private final Path deckFile;
-    private final Clock clock;
+    private final WebLogin.Reach reach;
     private final OwnExport export;
     private final Object lock = new Object();
-    private final SecureRandom random = new SecureRandom();
-    private final Map<String, WebSession> sessions = new ConcurrentHashMap<>();
-    private final Map<String, Tries> tries = new ConcurrentHashMap<>();
+    private final WebSessions<WebSession> sessions;
+    private final Waits waits;
     private final Map<JasperPrint, List<byte[]>> drawn = new WeakHashMap<>();
     private final byte[] logo;
-
-    /** Wrong logins from one address, and when it may try again. */
-    private record Tries(int wrong, Instant waitUntil) {
-    }
 
     /**
      * @param deckFile the App Deck to use, or {@code null} for the one that comes with Tracker Three
      */
-    TrackerApi(Tracker tracker, Path deckFile, Clock clock, OwnExport export) throws IOException {
+    TrackerApi(Tracker tracker, Path deckFile, WebLogin.Reach reach, Clock clock, OwnExport export) throws IOException {
         this.tracker = tracker;
         this.deckFile = deckFile;
-        this.clock = clock;
+        this.reach = reach;
+        this.sessions = new WebSessions<>(COOKIE, clock);
+        this.waits = new Waits(clock);
         this.export = export;
         try (InputStream in = TrackerInfo.class.getResourceAsStream(TrackerInfo.LOGO)) {
             if (in == null) {
@@ -113,7 +104,7 @@ final class TrackerApi implements HttpHandler {
 
     /** How many browsers are known, for the tests. */
     int sessionCount() {
-        return sessions.size();
+        return sessions.count();
     }
 
     @Override
@@ -129,7 +120,11 @@ final class TrackerApi implements HttpHandler {
                     send(exchange, 403, Map.of("error", "This needs the " + HEADER + " header."));
                     return;
                 }
-                WebSession web = session(exchange);
+                WebLogin.Caller caller = new WebLogin.Caller(exchange.getRequestHeaders()::getFirst,
+                        exchange.getRequestHeaders().getOrDefault("Cookie", List.of()),
+                        exchange.getRemoteAddress().getAddress().getHostAddress());
+                WebSession web = session(exchange, caller);
+                checkStillAllowed(web);
                 Matcher page = PAGE.matcher(route);
                 Matcher report = REPORT.matcher(route);
                 if (method.equals("GET") && route.equals("info")) {
@@ -150,7 +145,7 @@ final class TrackerApi implements HttpHandler {
                 } else if (method.equals("POST") && page.matches()) {
                     Map<String, Object> body = body(exchange);
                     synchronized (lock) {
-                        page(exchange, web, page.group(1), page.group(2), body);
+                        page(exchange, caller, web, page.group(1), page.group(2), body);
                     }
                 } else if (route.equals("export") && (method.equals("GET") || method.equals("POST"))) {
                     export(exchange, web, method.equals("POST"));
@@ -249,10 +244,10 @@ final class TrackerApi implements HttpHandler {
         return Map.of("groups", groups, "elsewhere", elsewhere, "mayExport", session.may(AccessFlag.ADMIN_BAR));
     }
 
-    private void page(HttpExchange exchange, WebSession web, String key, String verb, Map<String, Object> body)
-            throws IOException {
+    private void page(HttpExchange exchange, WebLogin.Caller caller, WebSession web, String key, String verb,
+            Map<String, Object> body) throws IOException {
         boolean login = WebSession.LOGIN.equals(key);
-        String address = exchange.getRemoteAddress().getAddress().getHostAddress();
+        String address = caller.from(reach);
         String lastName = body.get("lastName") instanceof String s ? s : "";
         boolean wasOpen = login || web.isOpen(key);
         Optional<Page> found = web.page(key, lastName);
@@ -262,6 +257,9 @@ final class TrackerApi implements HttpHandler {
             return;
         }
         Page page = found.get();
+        if (page instanceof LoginPage first) {
+            first.mayChooseFirst(!reach.others() && caller.here());
+        }
         Map<String, String> wrong = new HashMap<>();
         Map<String, String> typed = new HashMap<>();
         if (body.get("values") instanceof Map<?, ?> values) {
@@ -285,12 +283,17 @@ final class TrackerApi implements HttpHandler {
                     Optional<Action> action = page.actions().stream().filter(a -> a.key().equals(actionKey)).findFirst();
                     if (action.isEmpty() || page.disabled().contains(actionKey)) {
                         outcome = Outcome.problem("That button can't be pressed now.");
-                    } else if (login && waiting(address).isPresent()) {
-                        outcome = Outcome.problem(waiting(address).get());
+                    } else if (login && waits.waiting(address).isPresent()) {
+                        outcome = Outcome.problem(waits.waiting(address).get());
                     } else {
                         outcome = action.get().run().run(page.values());
                         if (login) {
-                            counted(address, web.session().isPresent(), outcome);
+                            if (web.session().isPresent()) {
+                                waits.right(address);
+                                keep(exchange, caller, web);   // a new token, as this one was known before the login
+                            } else if (outcome.tone() == Outcome.Tone.WARNING) {   // choosing a first password isn't a wrong guess
+                                waits.wrong(address);
+                            }
                         }
                     }
                 }
@@ -350,69 +353,30 @@ final class TrackerApi implements HttpHandler {
         }
     }
 
-    /** This browser's session, from its cookie, or a new one with a new cookie. Long-forgotten ones are dropped. */
-    private WebSession session(HttpExchange exchange) {
-        Instant now = clock.instant();
-        sessions.values().removeIf(web -> web.used().plus(IDLE).isBefore(now));
-        String token = cookie(exchange).orElse("");
-        WebSession web = sessions.get(token);
-        if (web == null) {
-            if (sessions.size() >= MOST_SESSIONS) {
-                sessions.entrySet().stream().min(Map.Entry.comparingByValue(
-                        java.util.Comparator.comparing(WebSession::used))).ifPresent(e -> sessions.remove(e.getKey()));
-            }
-            byte[] bytes = new byte[32];
-            random.nextBytes(bytes);
-            token = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
-            web = new WebSession(tracker);
-            sessions.put(token, web);
-            boolean https = "https".equalsIgnoreCase(exchange.getRequestHeaders().getFirst("X-Forwarded-Proto"));
-            exchange.getResponseHeaders().add("Set-Cookie", COOKIE + "=" + token
-                    + "; Path=/; HttpOnly; SameSite=Strict" + (https ? "; Secure" : ""));
-        }
-        web.touch();
-        return web;
+    /** This browser's session, from its cookie, or a new one with a new cookie. */
+    private WebSession session(HttpExchange exchange, WebLogin.Caller caller) {
+        return sessions.find(caller.cookies()).orElseGet(() -> {
+            WebSession web = new WebSession(tracker);
+            keep(exchange, caller, web);
+            return web;
+        });
     }
 
-    private static Optional<String> cookie(HttpExchange exchange) {
-        for (String header : exchange.getRequestHeaders().getOrDefault("Cookie", List.of())) {
-            for (String part : header.split(";")) {
-                String[] pair = part.strip().split("=", 2);
-                if (pair.length == 2 && pair[0].equals(COOKIE)) {
-                    return Optional.of(pair[1]);
+    private void keep(HttpExchange exchange, WebLogin.Caller caller, WebSession web) {
+        exchange.getResponseHeaders().set("Set-Cookie", sessions.keep(caller.cookies(), web, caller.https()));
+    }
+
+    /** Logs out someone who was turned off after they logged in. */
+    private void checkStillAllowed(WebSession web) {
+        synchronized (lock) {
+            try {
+                if (web.session().isPresent() && !tracker.store().mayStay(web.session().get().accessControlId())) {
+                    web.logOut();
                 }
+            } catch (SQLException e) {
+                throw new IllegalStateException(e.getMessage(), e);
             }
         }
-        return Optional.empty();
-    }
-
-    /** Why this address must wait before trying to log in again, if it must. */
-    private Optional<String> waiting(String address) {
-        Tries seen = tries.get(address);
-        if (seen == null || seen.waitUntil() == null || !clock.instant().isBefore(seen.waitUntil())) {
-            return Optional.empty();
-        }
-        long seconds = Math.max(1, Duration.between(clock.instant(), seen.waitUntil()).toSeconds());
-        return Optional.of("Too many wrong logins from here. Try again in " + seconds + " seconds.");
-    }
-
-    /** Counts a wrong login, and makes the address wait after {@value #TRIES}, longer each time, up to 15 minutes. */
-    private void counted(String address, boolean in, Outcome outcome) {
-        if (in) {
-            tries.remove(address);
-            return;
-        }
-        if (outcome.tone() != Outcome.Tone.WARNING) {
-            return;   // choosing a first password, say: not a wrong guess
-        }
-        Tries seen = tries.getOrDefault(address, new Tries(0, null));
-        int wrong = seen.wrong() + 1;
-        Instant wait = null;
-        if (wrong >= TRIES) {
-            long seconds = Math.min(15 * 60, 30L << Math.min(5, wrong - TRIES));
-            wait = clock.instant().plusSeconds(seconds);
-        }
-        tries.put(address, new Tries(wrong, wait));
     }
 
     private static Map<String, Object> body(HttpExchange exchange) throws IOException {

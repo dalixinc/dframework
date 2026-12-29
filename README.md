@@ -450,7 +450,10 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   All four have online help inside them: <kbd>F1</kbd>, a **Help** button, the
   Help menu, or **Help** on the Outlook bar. It's a few plain lines on each thing
   you can do, with links to the same subject in the User Guide, and needs no
-  internet. Tracker Three's opens before you log in, too.
+  internet. It opens before you log in, too.
+  DScribbler, DVisualiser and DPaint can ask for a login, on a computer you share: **Login**, in the
+  Outlook bar's **Admin** group. It's off until you turn it on. DPaint then gives each person their own pictures. Tracker
+  Three always asks. A web version that other computers can reach always asks too.
   **The Plugin Manager** (`DPluginManager`, `FxPluginManager`) lists what's
   installed, with versions, turns plugins on and off while the application
   runs, and changes the settings of those that describe them.
@@ -506,7 +509,7 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   and plugins name theirs with `iconId()`. Both Master Studios have it under
   *Theme › Icon Set*.
 - **`DFramework.version()`**: the library's version, stamped by the build
-  from `gradle.properties` (now 4.4.51). Both Master Studios show it at the right of
+  from `gradle.properties` (now 4.4.52). Both Master Studios show it at the right of
   the status bar, and so does DFramework Web's and in *Help › About DFramework*.
 
 ## DFramework Web

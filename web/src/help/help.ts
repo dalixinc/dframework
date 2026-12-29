@@ -24,8 +24,10 @@ export interface HelpPages { title: string; guideTitle: string; topics: Block[];
 /**
  * Whether the help is open. F1 opens it, wherever the keyboard is. Closing it puts the keyboard back where it was, so that
  * typing goes on.
+ *
+ * @param listening whether F1 is for this one: not while the App Deck is behind its login, which has its own
  */
-export function useHelp() {
+export function useHelp(listening = true) {
   const [open, setOpen] = useState(false);
   const before = useRef<Element | null>(null);
 
@@ -47,14 +49,14 @@ export function useHelp() {
   // Caught on its way down, so that it works in the App Deck's own windows too, and the browser's help stays shut.
   useEffect(() => {
     const pressed = (e: KeyboardEvent) => {
-      if (e.key === 'F1' && !e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey) {
+      if (listening && e.key === 'F1' && !e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey) {
         e.preventDefault();
         show();
       }
     };
     window.addEventListener('keydown', pressed, true);
     return () => window.removeEventListener('keydown', pressed, true);
-  }, [show]);
+  }, [show, listening]);
 
   return { open, show, close };
 }

@@ -138,6 +138,16 @@ Move **Sepia**, among the filters, to make it brown, like an old photo. [More in
 
 When you type words with **Text**, set **Outline** to more than 0 for a line round each letter, and choose its colour. [More in the User Guide](guide#text)
 
+## A login
+
+### Asking for a login
+
+It opens without one. To have it ask, choose **Login** in the Outlook bar's **Admin** group, type a user name and a password twice, and press **Turn on**. That makes you the owner, and only the owner can turn it off there again. The Swing, JavaFX and browser versions all follow it, and nothing you've made is lost. Each person you add has their own pictures. [More in the User Guide](guide#a-login-for-dpaint)
+
+### Logging in, and your password
+
+Type your user name and password, and press **Log in**. After five wrong ones it makes you wait. To change your password or log out, choose **Login** in the **Admin** group. If you've forgotten your password, the owner can set a new one. [More in the User Guide](guide#a-login-for-dpaint)
+
 ## Sharing DPaint
 
 ### Exporting DPaint
