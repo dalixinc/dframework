@@ -68,4 +68,22 @@ class DStageTest {
         assertThat(FxTheme.NORD_DARK.isDark()).isTrue();
         assertThat(FxTheme.MODENA.isAtlantaFx()).isFalse();
     }
+
+    /** On a Mac, JavaFX's thread can be without one, and then changing the theme failed. */
+    @Test
+    void aThemeIsAppliedOnAThreadWithNoClassLoader() throws Exception {
+        onFx(() -> {
+            Thread thread = Thread.currentThread();
+            ClassLoader was = thread.getContextClassLoader();
+            try {
+                for (FxTheme theme : FxTheme.values()) {
+                    thread.setContextClassLoader(null);
+                    FxThemeManager.apply(theme);
+                    assertThat(FxThemeManager.current()).contains(theme);
+                }
+            } finally {
+                thread.setContextClassLoader(was);
+            }
+        });
+    }
 }

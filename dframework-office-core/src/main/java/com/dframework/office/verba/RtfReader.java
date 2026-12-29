@@ -98,8 +98,19 @@ final class RtfReader {
         boolean read;
     }
 
+    /** A picture's file as it's read. When its size was known, what comes out isn't another copy. */
+    private static final class Bytes extends ByteArrayOutputStream {
+        Bytes(int size) {
+            super(size);
+        }
+
+        byte[] whole() {
+            return count == buf.length ? buf : toByteArray();
+        }
+    }
+
     private static final class Pict {
-        final ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        Bytes bytes = new Bytes(0);
         int half = -1;
         boolean usable;
         int wide;
@@ -159,6 +170,8 @@ final class RtfReader {
     private final Deque<State> outer = new ArrayDeque<>();
     private State now = new State();
     private final ByteArrayOutputStream waiting = new ByteArrayOutputStream();
+    /** One that's in the document many times, such as a logo, is only in the memory once. */
+    private final Map<PictureData, PictureData> pictures = new HashMap<>();
     private int toSkip;
     private boolean star;
     private char high;
@@ -386,11 +399,23 @@ final class RtfReader {
             return;
         }
         if (pict.half < 0) {
+            if (pict.bytes.size() == 0) {
+                pict.bytes = new Bytes(hexAhead());
+            }
             pict.half = digit;
         } else {
             pict.bytes.write(pict.half * 16 + digit);
             pict.half = -1;
         }
+    }
+
+    /** How many bytes the digits from the one just read make, so that a large picture needn't grow its way there. */
+    private int hexAhead() {
+        int digits = 1;
+        for (int i = at; i < file.length && file[i] != '}' && file[i] != '{' && file[i] != '\\'; i++) {
+            digits += Character.digit(file[i], 16) >= 0 ? 1 : 0;
+        }
+        return digits / 2;
     }
 
     // Text.
@@ -755,7 +780,9 @@ final class RtfReader {
         }
         PictureData data;
         try {
-            data = PictureData.of(done.bytes.toByteArray());
+            data = PictureData.owned(done.bytes.whole());
+            PictureData same = pictures.putIfAbsent(data, data);
+            data = same == null ? data : same;
         } catch (DocException e) {
             lost.add(Lost.PICTURES);   // one bad picture isn't a reason to refuse the rest
             return;

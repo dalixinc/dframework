@@ -42,6 +42,12 @@ public final class PictureData {
      * only a moving GIF's first frame is kept.
      */
     public static PictureData of(byte[] file) throws DocException {
+        PictureData made = owned(file);
+        return made.bytes == file ? new PictureData(file.clone(), made.kind, made.width, made.height) : made;
+    }
+
+    /** The same, and it keeps these bytes and not a copy, so nothing else may change them. A large photo is then only in the memory once. */
+    static PictureData owned(byte[] file) throws DocException {
         if (file.length > MOST_BYTES) {
             throw new DocException("That picture is too large. The most is " + (MOST_BYTES >> 20) + " MB.");
         }
@@ -61,10 +67,10 @@ public final class PictureData {
                 }
                 String format = reader.getFormatName();
                 if (format.equalsIgnoreCase("png")) {
-                    return new PictureData(file.clone(), Kind.PNG, width, height);
+                    return new PictureData(file, Kind.PNG, width, height);
                 }
                 if (format.equalsIgnoreCase("jpeg")) {
-                    return new PictureData(file.clone(), Kind.JPEG, width, height);
+                    return new PictureData(file, Kind.JPEG, width, height);
                 }
                 return of(reader.read(0));
             } finally {
