@@ -4852,6 +4852,7 @@ LibreOffice 26.8 shows it all as it should. Microsoft Word hasn't been tried.
 - The most is 256 MB for a file, 10 million characters, 200,000 paragraphs, 25 MB and 50 million pixels
   for a picture, and 2,000 groups inside one another. A picture's size is read before it's drawn.
 - A file that starts with `%PDF-` is refused, whatever it's called, so a PDF is never opened as text and saved over.
+- A large picture is read once into the memory, and one that's there many times is kept once. If the memory still runs out, the file is refused and the open work goes on.
 - An embedded object's data is skipped unread. Only its picture is kept.
 - `CharFormat.allowed` is the only way in for a link: `http`, `https` and `mailto`, and nothing else. Nothing is ever fetched.
 - **What's saved can be opened.** `DocFile.save` stops as soon as a file would be larger than the most, before the old one is
@@ -4870,7 +4871,7 @@ its canvas on a thread of its own, which with no graphics card takes about 20 ms
 
 ## 7. Testing strategy
 
-**2083 tests**, all run by `./gradlew build`, at home and on GitHub.
+**2085 tests**, all run by `./gradlew build`, at home and on GitHub.
 DFramework Web has 349 more of its own, run by `npm test` in `web/` with
 Vitest and jsdom.
 
