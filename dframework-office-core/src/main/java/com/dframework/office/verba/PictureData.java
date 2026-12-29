@@ -1,0 +1,129 @@
+package com.dframework.office.verba;
+
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.util.Arrays;
+import java.util.Iterator;
+import javax.imageio.ImageIO;
+import javax.imageio.ImageReader;
+import javax.imageio.stream.ImageInputStream;
+import javax.imageio.stream.MemoryCacheImageInputStream;
+
+/** A picture as it is in its file: a PNG or a JPEG. It never changes, so many documents can share it. */
+public final class PictureData {
+
+    public enum Kind { PNG, JPEG }
+
+    /** The most a picture can have, and the largest file: more would fill the memory once it's drawn. */
+    public static final int MOST_PIXELS = 50_000_000;
+    public static final int MOST_BYTES = 25 << 20;
+
+    private final byte[] bytes;
+    private final Kind kind;
+    private final int width;
+    private final int height;
+    private final int hash;
+
+    private PictureData(byte[] bytes, Kind kind, int width, int height) {
+        this.bytes = bytes;
+        this.kind = kind;
+        this.width = width;
+        this.height = height;
+        this.hash = Arrays.hashCode(bytes);
+    }
+
+    /**
+     * A picture from a file's contents. What it is goes by how it starts, not its name. A GIF or a BMP becomes a PNG, and
+     * only a moving GIF's first frame is kept.
+     */
+    public static PictureData of(byte[] file) throws DocException {
+        if (file.length > MOST_BYTES) {
+            throw new DocException("That picture is too large. The most is " + (MOST_BYTES >> 20) + " MB.");
+        }
+        try (ImageInputStream in = new MemoryCacheImageInputStream(new ByteArrayInputStream(file))) {
+            Iterator<ImageReader> readers = ImageIO.getImageReaders(in);
+            if (!readers.hasNext()) {
+                throw new DocException("That isn't a picture that DVerba can use. It can use PNG, JPEG, GIF and BMP.");
+            }
+            ImageReader reader = readers.next();
+            try {
+                reader.setInput(in, true, true);
+                int width = reader.getWidth(0);
+                int height = reader.getHeight(0);
+                if (width < 1 || height < 1 || (long) width * height > MOST_PIXELS) {
+                    throw new DocException("That picture is too large: " + width + " × " + height + " pixels. The most is "
+                            + MOST_PIXELS / 1_000_000 + " million pixels.");
+                }
+                String format = reader.getFormatName();
+                if (format.equalsIgnoreCase("png")) {
+                    return new PictureData(file.clone(), Kind.PNG, width, height);
+                }
+                if (format.equalsIgnoreCase("jpeg")) {
+                    return new PictureData(file.clone(), Kind.JPEG, width, height);
+                }
+                return of(reader.read(0));
+            } finally {
+                reader.dispose();
+            }
+        } catch (DocException e) {
+            throw e;
+        } catch (IOException | RuntimeException e) {   // some readers let a damaged file's nonsense out as it is
+            throw new DocException("That picture is damaged, and can't be used.", e);
+        }
+    }
+
+    /** A picture from the clipboard, as a PNG. */
+    public static PictureData of(BufferedImage image) throws DocException {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        try {
+            if (!ImageIO.write(image, "png", out)) {
+                throw new DocException("That picture can't be made into a PNG.");
+            }
+        } catch (DocException e) {
+            throw e;
+        } catch (IOException e) {
+            throw new DocException("That picture can't be made into a PNG.", e);
+        }
+        return new PictureData(out.toByteArray(), Kind.PNG, image.getWidth(), image.getHeight());
+    }
+
+    /** Its file's contents. */
+    public byte[] bytes() {
+        return bytes.clone();
+    }
+
+    /** Not a copy, for writing out. */
+    byte[] shared() {
+        return bytes;
+    }
+
+    public Kind kind() {
+        return kind;
+    }
+
+    /** In pixels. */
+    public int width() {
+        return width;
+    }
+
+    public int height() {
+        return height;
+    }
+
+    @Override
+    public boolean equals(Object other) {
+        return this == other || other instanceof PictureData data && data.hash == hash && Arrays.equals(data.bytes, bytes);
+    }
+
+    @Override
+    public int hashCode() {
+        return hash;
+    }
+
+    @Override
+    public String toString() {
+        return kind + " " + width + " × " + height;
+    }
+}
