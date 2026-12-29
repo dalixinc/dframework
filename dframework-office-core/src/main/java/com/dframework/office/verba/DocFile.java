@@ -8,6 +8,7 @@ import java.io.OutputStream;
 import java.io.UncheckedIOException;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
@@ -56,6 +57,8 @@ public final class DocFile {
     public static final int MOST_BYTES = 256 << 20;
     /** What a picture takes in rich text for each of its bytes: two digits, and the ends of the lines. */
     private static final double IN_RICH_TEXT = 2 + 1 / 64.0;
+    /** How every PDF starts. */
+    private static final String PDF = "%PDF-";
     /** Left for the words, when it's asked whether another picture has room. */
     private static final int FOR_WORDS = 8 << 20;
 
@@ -87,12 +90,20 @@ public final class DocFile {
         if (file.length > MOST_BYTES) {
             throw new DocException("That file is too large. The most is " + megabytes() + ".");
         }
+        if (startsAsPdf(file)) {
+            throw new DocException("That's a PDF, and DVerba can't read PDFs yet.");
+        }
         if (Kind.of(name) == Kind.RICH || RtfReader.looksLike(file)) {
             return RtfReader.read(file);
         }
         TextForm.Read read = TextForm.read(file);
         fits(read.text().length(), 1 + read.text().chars().filter(c -> c == '\n').count());
         return new Opened(Doc.of(read.text()), Kind.TEXT, read.form(), List.of());
+    }
+
+    /** A small one can have nothing in it that text can't, and mustn't be opened as text and saved over. */
+    private static boolean startsAsPdf(byte[] file) {
+        return new String(file, 0, Math.min(file.length, PDF.length()), StandardCharsets.ISO_8859_1).equals(PDF);
     }
 
     private static String megabytes() {
@@ -156,7 +167,11 @@ public final class DocFile {
         } else {
             String text = plain(doc);
             fits(text.length(), 1 + text.chars().filter(c -> c == '\n').count());
-            out.write(form.write(text));
+            byte[] file = form.write(text);
+            if (startsAsPdf(file)) {   // it couldn't be opened again
+                throw new DocException("A plain text file that starts with " + PDF + " would be taken for a PDF. Save it as rich text, or change how it starts.");
+            }
+            out.write(file);
         }
         out.flush();
     }
