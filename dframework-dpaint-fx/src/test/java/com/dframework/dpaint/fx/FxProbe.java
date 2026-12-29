@@ -1,6 +1,7 @@
 package com.dframework.dpaint.fx;
 
 import com.dframework.dpaint.exported.MemoryPreferences;
+import com.dframework.dpaint.exported.ProbeAgent;
 import com.dframework.fx.nav.DOutlookBar;
 import java.nio.file.Path;
 import java.util.Optional;
@@ -35,6 +36,7 @@ final class FxProbe implements Runnable {
     }
 
     private static void prepare() {
+        ProbeAgent.printUtf8();
         MemoryPreferences.use();
         Thread probe = new Thread(new FxProbe(), "probe");
         probe.setDaemon(true);

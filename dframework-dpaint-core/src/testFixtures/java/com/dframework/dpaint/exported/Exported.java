@@ -99,9 +99,14 @@ public final class Exported {
         if (!process.waitFor(MOST_SECONDS, TimeUnit.SECONDS)) {
             process.descendants().forEach(ProcessHandle::destroyForcibly);
             process.destroyForcibly().waitFor();
-            return new Run(-1, "It didn't finish. It said:\n" + Files.readString(output));
+            return new Run(-1, "It didn't finish. It said:\n" + lenient(output));
         }
-        return new Run(process.exitValue(), Files.readString(output));
+        return new Run(process.exitValue(), lenient(output));
+    }
+
+    /** A script's own words may be in Windows' encoding, which mustn't stop the rest from being read. */
+    private static String lenient(Path output) throws IOException {
+        return new String(Files.readAllBytes(output), StandardCharsets.UTF_8);
     }
 
     /**

@@ -1,6 +1,10 @@
 package com.dframework.dpaint.exported;
 
+import java.io.FileDescriptor;
+import java.io.FileOutputStream;
+import java.io.PrintStream;
 import java.lang.reflect.Method;
+import java.nio.charset.StandardCharsets;
 
 /**
  * Java runs it before a program it's named to with {@code -javaagent}, and it calls a probe's {@code prepare()}. run.sh and
@@ -9,6 +13,11 @@ import java.lang.reflect.Method;
 public final class ProbeAgent {
 
     private ProbeAgent() {
+    }
+
+    /** Prints in UTF-8, which the test reads. Windows would use an encoding of its own. */
+    public static void printUtf8() {
+        System.setOut(new PrintStream(new FileOutputStream(FileDescriptor.out), true, StandardCharsets.UTF_8));
     }
 
     /** @param arguments the probe's class, a comma, and the picture it should open */

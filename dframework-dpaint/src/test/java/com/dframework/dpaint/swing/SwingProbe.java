@@ -4,6 +4,7 @@ import com.dframework.dpaint.Brush;
 import com.dframework.dpaint.Document;
 import com.dframework.dpaint.Tool;
 import com.dframework.dpaint.exported.MemoryPreferences;
+import com.dframework.dpaint.exported.ProbeAgent;
 import com.dframework.swing.nav.DOutlookBar;
 import java.awt.AWTEvent;
 import java.awt.Component;
@@ -44,6 +45,7 @@ final class SwingProbe implements Runnable {
     }
 
     private static void prepare() {
+        ProbeAgent.printUtf8();
         MemoryPreferences.use();
         // Other tests, at the same time, may need the keyboard. A window hears of its parts before it shows.
         Toolkit.getDefaultToolkit().addAWTEventListener(event -> {
