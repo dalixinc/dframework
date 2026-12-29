@@ -38,15 +38,19 @@ final class Native {
     /** How much of a tool's output to keep for the message if it fails. */
     private static final int KEEP = 40;
 
+    /** Beside American English, which is always there: programs of their own write dates in British English. */
+    private static final String LOCALES = "en-GB";
+
     private Native() {
     }
 
-    static List<String> make(ExportRequest request, AppDeckExporter.Checked deck, Path work, Path zip,
+    static List<String> make(ExportRequest request, AppDeckExporter.Checked deck, RuntimeJars others, Path work, Path zip,
             Consumer<String> progress, List<String> warnings) throws ExportException, IOException {
         if (NativeTools.missing().isPresent()) {
             throw new ExportException(NativeTools.missing().get());
         }
-        AppDeckExporter.Chosen chosen = AppDeckExporter.choose(request, deck, progress);
+        AppDeckExporter.Chosen chosen = AppDeckExporter.choose(
+                others == null ? AppDeckExporter.jars(request, progress) : others, request, deck, progress);
         Toolkit toolkit = request.toolkit();
         String id = request.id(deck);
         String appName = appName(request.name(deck), id);
@@ -67,14 +71,24 @@ final class Native {
         }
         // The App Deck's file goes in through --input, beside the jars on the class path, on its own for the module path.
         Path deckFolder = !request.onModulePath() ? lib : Files.createDirectories(work.resolve("input").resolve("deck"));
-        AppDeckExporter.write(deckFolder.resolve(id + ".json"), deck.json());
+        boolean ownFile = request.classPath().isEmpty();
+        if (ownFile) {
+            AppDeckExporter.write(deckFolder.resolve(id + ".json"), deck.json());
+        }
         Map<String, String> madeFrom = AppDeckExporter.copySources(request, deck, deckFolder, progress);
 
         Set<String> modules = modules(chosen.needs());
+        if (request.program().isPresent()) {
+            modules.add("jdk.localedata");
+        }
         Path runtime = work.resolve("runtime");
         progress.accept("Making a trimmed Java with jlink: " + String.join(", ", modules));
-        run(List.of(NativeTools.tool("jlink").toString(), "--add-modules", String.join(",", modules),
-                "--strip-debug", "--no-header-files", "--no-man-pages", "--output", runtime.toString()), work, progress);
+        List<String> jlink = new ArrayList<>(List.of(NativeTools.tool("jlink").toString(), "--add-modules", String.join(",", modules),
+                "--strip-debug", "--no-header-files", "--no-man-pages", "--output", runtime.toString()));
+        if (request.program().isPresent()) {
+            jlink.add("--include-locales=" + LOCALES);
+        }
+        run(jlink, work, progress);
 
         String top = AppDeckExporter.suggestedName(id, ExportKind.NATIVE, toolkit).replaceAll("\\.zip$", "");
         Path folder = Files.createDirectories(work.resolve("stage").resolve(top));
@@ -89,7 +103,9 @@ final class Native {
             jpackage.addAll(List.of("--module-path", lib.toString(), "--module", toolkit.runnerModule() + "/" + toolkit.runner(),
                     "--java-options", "--add-modules=ALL-MODULE-PATH"));
         }
-        jpackage.addAll(List.of("--java-options", "-D" + AppDeckFile.PROPERTY + "=$APPDIR/" + id + ".json"));
+        if (ownFile) {
+            jpackage.addAll(List.of("--java-options", "-D" + AppDeckFile.PROPERTY + "=$APPDIR/" + id + ".json"));
+        }
         if (request.program().isPresent()) {
             jpackage.addAll(List.of("--icon", AppIcon.write(request.program().get().iconId(),
                     NativeTools.systemName().split("-", 2)[0], work).toString()));
@@ -100,7 +116,7 @@ final class Native {
         String madeFor = NativeTools.systemLabel();
         AppDeckExporter.write(folder.resolve("README.txt"), request.program()
                 .map(program -> OwnReadme.included(program, appName, madeFor)).orElseGet(() -> readme(deck.config().name(), appName, madeFor)));
-        List<String> contents = new ArrayList<>(AppDeckExporter.contents(id, deck, chosen, toolkit, lib, madeFor + ", with its own Java", madeFrom));
+        List<String> contents = new ArrayList<>(AppDeckExporter.contents(id, deck, chosen, toolkit, lib, madeFor + ", with its own Java", madeFrom, ownFile));
         contents.add("Java modules in its own Java: " + String.join(", ", modules));
         AppDeckExporter.write(folder.resolve("CONTENTS.txt"), String.join("\n", contents) + "\n");
         warnings.add("It's for " + madeFor + " only: jpackage makes an app for the system it runs on.");

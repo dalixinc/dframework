@@ -97,6 +97,7 @@ public final class TrackerThreeFxApp extends Application {
     private void logIn(Tracker tracker, Path deck) {
         Stage login = new Stage();
         login.setTitle("Log in to " + TrackerInfo.NAME);
+        login.getIcons().setAll(FxBranding.icons());
         FxPageView view = new FxPageView(new LoginPage(tracker, session -> Platform.runLater(() -> {
             login.close();
             applet = openDeck(tracker, session, deck);
@@ -119,6 +120,7 @@ public final class TrackerThreeFxApp extends Application {
             AppletConfig config = TrackerDeck.forSession(TrackerDeck.read(deck), session);
             FxApplet applet = FxApplet.create(config);
             Stage stage = applet.stage();
+            stage.getIcons().setAll(FxBranding.icons());
             applet.setAbout(() -> FxBranding.showAbout(stage));
             stage.setTitle(TrackerDeck.title(tracker, session));
             if (session.may(AccessFlag.SET_SYSTEM_PARAMETERS)

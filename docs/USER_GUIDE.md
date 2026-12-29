@@ -220,6 +220,23 @@ equations: **App Decks › DVisualiser › Open DVisualiser**, or **Open in
 browser** ([§45](#45-dvisualiser)). And so does DPaint, for pictures: **App Decks ›
 DPaint › Open DPaint**, or **Open in browser** ([§46](#46-dpaint)).
 
+### Exporting an App Deck
+
+Each of these App Decks has a third button on its screen in Master Studio, **Export…**. It makes the App Deck into one
+zip that someone else can run, without Master Studio, Gradle or this repository. You don't have to open the App Deck first.
+The window, and the three kinds of zip, are the ones [DPaint's own Export](#exporting-dpaint) has.
+
+- **Master Studio exports the Swing version, and Master Studio for JavaFX the JavaFX one.** The web zip is the same from both.
+- **Nothing of yours goes in**: no calls, users, passwords, notes, equations, pictures, recent files, settings or keys. Tracker
+  Three's copy starts with its made-up sample calls, and DScribbler's with one blank page.
+- **`README.txt`** says how to start it, how to log in to Tracker Three the first time, and where the data is kept on that computer.
+- **Each web copy has its own port:** Tracker Three 8200, DScribbler 8300, DVisualiser 8400 and DPaint 8500. All four, Tracker
+  Three's too, answer only the computer they're on. `run.sh --network` opens Tracker Three's to the network.
+- **A copy uses what's already there.** On a computer where Tracker Three or DScribbler has been used before, the copy
+  opens the same calls or notes. Close one DScribbler before you open another.
+- **A kind that can't be made is turned off**, and says why. The web kind needs the browser version to be built (`npm run
+  build` in `web/`), which a Master Studio download already has if it was made with one.
+
 Things to try:
 
 - **Right-click** anywhere, in either Master Studio: Copy, Cut and Paste for the place
@@ -4323,7 +4340,7 @@ own application, in Swing or JavaFX, not a screen in Master Studio:
 Both Master Studios can start it too: **App Decks › Tracker Three › Open Tracker
 Three** runs it in its own window and its own process, so closing it never
 closes Master Studio, and its screens stay off Master Studio's bar. **Open in browser**,
-beside it, starts the web version (below).
+beside it, starts the web version (below), and **Export…** [makes a copy for someone else](#exporting-an-app-deck).
 
 It opens with a splash showing the Image 7 Synthetics logo while it opens its
 database, then asks you to log in. The first time, the sample database has
@@ -4864,7 +4881,8 @@ as its own application, in Swing or JavaFX:
 
 Or, from Master Studio: **App Decks › DScribbler › Open DScribbler**. It opens
 in its own window, and stays open if Master Studio closes. **Open in browser**,
-beside it, opens the [web version](#in-a-browser) on the same notes.
+beside it, opens the [web version](#in-a-browser) on the same notes, and **Export…**
+[makes a copy for someone else](#exporting-an-app-deck), without your notes.
 
 ### Taking notes
 
@@ -5465,6 +5483,7 @@ Outlook bar's **Admin** group.
   runs only on the kind of system it was made on. The Swing Condensed Desktop Zip runs on Windows, Linux and macOS.
 - **In a browser**, Export DPaint downloads the web zip. The desktop kinds are made by the desktop versions.
 - **None of your pictures, recent files, settings or keys go in a zip.**
+- **Master Studio can export DPaint too**, with **Export…** on DPaint's screen in the App Decks group.
 - **`README.txt`, in each zip, is a short how-to** in numbered steps, for someone who has never used Java: how to
   get it, what to run on their system, how to stop it, and what to do if it doesn't start. `CONTENTS.txt` lists what went in.
 - **`run.sh` and `run.bat`** say plainly if Java is missing or too old, and wait so that it can be read.

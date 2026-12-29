@@ -127,6 +127,7 @@ public final class TrackerThreeApp {
     static JDialog loginWindow() {
         JDialog dialog = new JDialog((Window) null, "Log in to " + TrackerInfo.NAME, ModalityType.APPLICATION_MODAL);
         dialog.setName("login");
+        dialog.setIconImages(Branding.icons());
         dialog.setAlwaysOnTop(true);
         dialog.addWindowListener(new WindowAdapter() {
             @Override
@@ -147,6 +148,7 @@ public final class TrackerThreeApp {
             AppletConfig config = TrackerDeck.forSession(TrackerDeck.read(deck), session);
             DApplet applet = DApplet.create(config);
             JFrame frame = applet.frame();
+            frame.setIconImages(Branding.icons());
             applet.setAbout(() -> Branding.showAbout(frame));
             frame.setTitle(TrackerDeck.title(tracker, session));
             if (session.may(AccessFlag.SET_SYSTEM_PARAMETERS)) {

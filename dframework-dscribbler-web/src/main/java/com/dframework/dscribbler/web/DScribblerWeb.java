@@ -76,9 +76,11 @@ public final class DScribblerWeb implements AutoCloseable {
                 String arg = args[i];
                 if (arg.equals("--open")) {
                     open = true;
+                } else if (arg.equals("--no-open")) {
+                    open = false;   // after an export's run.sh, which has --open
                 } else if (!arg.equals("--port") && !arg.equals("--site")) {
                     throw new IllegalArgumentException("DScribbler for the web doesn't know " + arg
-                            + ". It takes --port, --site and --open.");
+                            + ". It takes --port, --site, --open and --no-open.");
                 } else if (i + 1 >= args.length) {
                     throw new IllegalArgumentException(arg + " needs a value after it.");
                 } else if (arg.equals("--site")) {

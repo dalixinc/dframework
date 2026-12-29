@@ -8,8 +8,6 @@ import com.dframework.core.export.OwnExport;
 import com.dframework.dpaint.DPaintInfo;
 import com.dframework.dpaint.exported.Exported;
 import java.awt.image.BufferedImage;
-import java.io.File;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
@@ -84,23 +82,7 @@ class FxExportTest {
 
         assumeTrue(display, "needs a display");
         Path picture = picture();
-        useNative(folder, FxProbe.class, picture, temp);
-        used(Exported.run(List.of(launcher(folder).toString()), folder, Map.of("JAVA_HOME", "")), picture);
-    }
-
-    private static Path launcher(Path folder) {
-        return folder.resolve(Exported.WINDOWS ? "DPaint/DPaint.exe" : Exported.LINUX ? "DPaint/bin/DPaint" : "DPaint.app/Contents/MacOS/DPaint");
-    }
-
-    /** Has the copy's own launcher start the probe, which starts DPaint. Its Java can't use an agent. */
-    private static void useNative(Path folder, Class<?> probe, Path picture, Path temp) throws Exception {
-        Path app = folder.resolve(Exported.WINDOWS ? "DPaint/app" : Exported.LINUX ? "DPaint/lib/app" : "DPaint.app/Contents/app");
-        Files.copy(Exported.agent(temp, probe), app.resolve("probe.jar"));
-        Path settings = app.resolve("DPaint.cfg");
-        String was = Files.readString(settings);
-        assertThat(was).contains("app.mainclass=com.dframework.dpaint.fx.DPaintFx");
-        Files.writeString(settings, was.replace("app.mainclass=com.dframework.dpaint.fx.DPaintFx",
-                        "app.mainclass=" + probe.getName() + "\napp.classpath=$APPDIR" + File.separator + "probe.jar")
-                .replace("[JavaOptions]", "[JavaOptions]\njava-options=-Dprobe.picture=" + picture));
+        Exported.useNative(folder, "DPaint", DPaintFx.class.getName(), FxProbe.class, picture.toString(), List.of(), temp);
+        used(Exported.run(List.of(Exported.launcher(folder, "DPaint").toString()), folder, Map.of("JAVA_HOME", "")), picture);
     }
 }

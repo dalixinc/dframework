@@ -76,7 +76,8 @@ public final class AppDeckExporter {
     public static Result export(ExportRequest request, Consumer<String> progress) throws ExportException {
         // A web version with its own page and server doesn't use the App Deck's file.
         boolean ownWeb = request.program().isPresent() && request.kind() == ExportKind.WEB;
-        Checked deck = ownWeb ? null : check(request);
+        RuntimeJars others = request.classPath().isPresent() ? jars(request, progress) : null;
+        Checked deck = ownWeb ? null : others == null ? check(request) : inJars(others, request);
         if (Files.exists(request.zip()) && !request.replace()) {
             throw new ExportException("There's already a file called " + request.zip().getFileName() + ".");
         }
@@ -94,9 +95,9 @@ public final class AppDeckExporter {
             }
             Path zip = work.resolve("export.zip");
             List<String> contents = switch (request.kind()) {
-                case DESKTOP -> Desktop.make(request, deck, work, zip, progress, warnings);
-                case NATIVE -> Native.make(request, deck, work, zip, progress, warnings);
-                case WEB -> ownWeb ? OwnWeb.make(request, request.program().get(), work, zip, progress)
+                case DESKTOP -> Desktop.make(request, deck, others, work, zip, progress, warnings);
+                case NATIVE -> Native.make(request, deck, others, work, zip, progress, warnings);
+                case WEB -> ownWeb ? OwnWeb.make(request, request.program().get(), others, work, zip, progress)
                         : Web.make(request, deck, work, zip, progress);
             };
             progress.accept("Moving it to " + request.zip());
@@ -140,6 +141,17 @@ public final class AppDeckExporter {
         }
     }
 
+    /** The App Deck that a program which isn't this one has in its jars. */
+    private static Checked inJars(RuntimeJars jars, ExportRequest request) throws ExportException {
+        String file = request.program().orElseThrow().id() + ".json";
+        try {
+            String json = jars.text(file).orElseThrow(() -> new ExportException("Its App Deck, " + file + ", isn't in its jars."));
+            return new Checked(json, AppletReader.read(file, json));
+        } catch (IOException | AppletException e) {
+            throw new ExportException("Its App Deck, " + file + ", couldn't be read: " + e.getMessage(), e);
+        }
+    }
+
     /** The name to suggest for the zip, from the App Deck's id: disk-doctor-swing.zip, disk-doctor-web.zip. */
     public static String suggestedName(String id, ExportKind kind, Toolkit toolkit) {
         return switch (kind) {
@@ -175,16 +187,16 @@ public final class AppDeckExporter {
     record Chosen(RuntimeJars.Needs needs, Map<String, Cartridges.Found> cartridges, Optional<RuntimeJars.Unit> assistant) {
     }
 
-    static Chosen choose(ExportRequest request, Checked deck, Consumer<String> progress) throws ExportException {
-        return choose(jarsHere(progress), request, deck, progress);
-    }
-
-    static RuntimeJars jarsHere(Consumer<String> progress) throws ExportException {
+    /** The jars to choose from: this program's, or those of the one that's exported. */
+    static RuntimeJars jars(ExportRequest request, Consumer<String> progress) throws ExportException {
+        String whose = request.classPath().isPresent() ? request.program().orElseThrow().name() : "this program";
         try {
-            progress.accept("Looking at the jars this program has…");
-            return RuntimeJars.ofThisProgram(DFramework.version());
+            progress.accept("Looking at the jars " + whose + " has…");
+            return request.classPath().isPresent()
+                    ? RuntimeJars.of(RuntimeJars.entries(request.classPath().get()), DFramework.version())
+                    : RuntimeJars.ofThisProgram(DFramework.version());
         } catch (IOException e) {
-            throw new ExportException("This program's jars couldn't be read: " + e.getMessage(), e);
+            throw new ExportException("The jars " + whose + " has couldn't be read: " + e.getMessage(), e);
         }
     }
 
@@ -223,6 +235,10 @@ public final class AppDeckExporter {
                         + " version here, so it can't go in a " + toolkit.label() + " export.");
             }
             used.putIfAbsent(item.plugin(), found);
+        }
+        if (request.classPath().isPresent()) {
+            // They're exactly what it runs with, and it may find some of them only by name.
+            return new Chosen(jars.needs(jars.units(), List.of()), used, Optional.empty());
         }
 
         List<RuntimeJars.Unit> start = new ArrayList<>();
@@ -324,14 +340,18 @@ public final class AppDeckExporter {
 
     /** Lines for CONTENTS.txt: the App Deck, its Cartridges, and every jar, with its size. */
     static List<String> contents(String id, Checked deck, Chosen chosen, Toolkit toolkit, Path lib, String madeFor) throws IOException {
-        return contents(id, deck, chosen, toolkit, lib, madeFor, Map.of());
+        return contents(id, deck, chosen, toolkit, lib, madeFor, Map.of(), true);
     }
 
-    /** The same, saying which file each Cartridge in {@code madeFrom} is made from. */
+    /**
+     * The same, saying which file each Cartridge in {@code madeFrom} is made from.
+     *
+     * @param ownFile whether the App Deck has a file in the export, rather than in its jars
+     */
     static List<String> contents(String id, Checked deck, Chosen chosen, Toolkit toolkit, Path lib, String madeFor,
-            Map<String, String> madeFrom) throws IOException {
+            Map<String, String> madeFrom, boolean ownFile) throws IOException {
         List<String> lines = new ArrayList<>();
-        lines.add("App Deck: " + deck.config().name() + " (applets/" + id + ".json)");
+        lines.add("App Deck: " + deck.config().name() + (ownFile ? " (applets/" + id + ".json)" : ""));
         lines.add("Toolkit: " + toolkit.label() + ", for " + madeFor);
         lines.add("Made with DFramework " + DFramework.version() + " on " + LocalDate.now() + ".");
         lines.add("");

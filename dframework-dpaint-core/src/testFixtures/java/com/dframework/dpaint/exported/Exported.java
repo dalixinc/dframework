@@ -3,6 +3,7 @@ package com.dframework.dpaint.exported;
 import com.dframework.core.export.ExportException;
 import com.dframework.core.export.ExportKind;
 import com.dframework.core.export.OwnExport;
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
@@ -22,7 +23,7 @@ import java.util.jar.JarOutputStream;
 import java.util.jar.Manifest;
 import java.util.stream.Stream;
 
-/** For tests: exports DPaint, unzips it outside the repository, and starts it as someone would. */
+/** For tests: exports DPaint, or another App Deck that's a program of its own, unzips it outside the repository, and starts it as someone would. */
 public final class Exported {
 
     public static final boolean WINDOWS = System.getProperty("os.name").toLowerCase(Locale.ROOT).contains("win");
@@ -129,6 +130,32 @@ public final class Exported {
             }
         }
         return jar;
+    }
+
+    /** What starts a copy that has its own Java. */
+    public static Path launcher(Path folder, String name) {
+        return folder.resolve(WINDOWS ? name + "/" + name + ".exe" : LINUX ? name + "/bin/" + name : name + ".app/Contents/MacOS/" + name);
+    }
+
+    /**
+     * Has the copy's own launcher start the probe, whose {@code main} starts the program. Its Java can't use an agent.
+     *
+     * @param with    what the probe needs to know, for {@code probe.with}
+     * @param options more options for its Java
+     */
+    public static void useNative(Path folder, String name, String main, Class<?> probe, String with, List<String> options, Path temp)
+            throws IOException {
+        Path app = folder.resolve(WINDOWS ? name + "/app" : LINUX ? name + "/lib/app" : name + ".app/Contents/app");
+        Files.copy(agent(temp, probe), app.resolve("probe.jar"));
+        Path settings = app.resolve(name + ".cfg");
+        String was = Files.readString(settings);
+        if (!was.contains("app.mainclass=" + main)) {
+            throw new IOException("It should start " + main + ":\n" + was);
+        }
+        StringBuilder java = new StringBuilder("[JavaOptions]\njava-options=-Dprobe.with=").append(with);
+        options.forEach(option -> java.append("\njava-options=").append(option));
+        Files.writeString(settings, was.replace("app.mainclass=" + main,
+                "app.mainclass=" + probe.getName() + "\napp.classpath=$APPDIR" + File.separator + "probe.jar").replace("[JavaOptions]", java));
     }
 
     /** The lines a probe prints about what it saw, without the rest. */

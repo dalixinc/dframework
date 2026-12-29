@@ -2943,6 +2943,7 @@ and the tests call the same `AppDeckExporter.export(request, progress)`.
 | `Cartridges` | Which jar each Cartridge's screens are in, for one toolkit |
 | `Desktop`, `Native`, `Web` | The three kinds |
 | `OwnProgram`, `OwnExport` | An App Deck that's a program of its own, such as DPaint, and what its export window and web server ask: which kinds can be made, why not, and the export |
+| `OwnPrograms` | The one list of them, `all()`: Tracker Three, DScribbler, DVisualiser and DPaint |
 | `OwnWeb`, `OwnSite` | The web kind of one with its own page and server, and where its built page is |
 | `OwnReadme`, `AppIcon` | Its `README.txt`, as numbered steps, and its icon as a .png, .ico or .icns for jpackage |
 | `ExportZip` | Writes the zip: safe entry names, and the executable flag kept |
@@ -3019,8 +3020,40 @@ copy has its own menus, About and questions.
   the files in `assets/` that the page names, or that those name.
 - **`OwnExport`** is what the program holds. `DOwnExportDialog` and `FxOwnExportDialog` show it, and a web server
   answers with it. A kind whose parts aren't on the class path says so, as in an exported copy with no web server in it.
-- **To add it to another App Deck:** describe it as an `OwnProgram`, ask `AppDeckFile.given` for its file, put its web
-  server on the desktop versions' run time class path, and open the dialog from its menu. Only DPaint does so far.
+- **From Master Studio**, `DeckScreen` and `DeckPage` have **Export…** for every program in `OwnPrograms.all()`. The App
+  Decks' jars are kept apart from Master Studio's, so `OwnExport.beside` takes the class paths that `StandaloneDeck` starts them
+  with, and `ExportRequest.classPath` tells the exporter to use those: every jar on the path goes in, and none of Master Studio's.
+  The App Deck file is read from the program's own jar. It works from the repository, where the paths come from Gradle's `run`
+  task, and from a download, where they're the folders beside `lib/`.
+- **`README.txt`** (`OwnReadme`) has the program's own `Topic`s, such as Tracker Three's first login, and says where its data is kept.
+- **A native image** has the locale data for en-GB as well as Java's own, so dates look as they do from an installed Java.
+- **To put Export in an App Deck's own menu**, as DPaint does: put its web server on the desktop versions' run time class path,
+  and open the dialog from its menu with `OwnExport.onDesktop`.
+
+#### The standard for a new App Deck
+
+Every App Deck that runs on its own meets this from its first version. `DeckStandardTest` and the two `DeckExportTest`s, in the
+Master Studios' modules, check each one in the list, and need no change for a new one unless noted.
+
+| It has | How | Checked by |
+|---|---|---|
+| **Swing, JavaFX and browser versions** | Modules `dframework-x`, `dframework-x-fx` and `dframework-x-web`, over `dframework-x-core`, and a page in `web/x` | `DeckStandardTest` |
+| **A place in the list** | An `OwnProgram` in `OwnPrograms.all()`: id, name, icon, a line about it, main classes, server, page, port, and where it keeps its data. Both Master Studios then have its screen, with Open, Open in browser and Export… | `DeckStandardTest`, which compares the list with the modules |
+| **Its own port** | Not 8000 (the D Server), 8100 (DFramework Web), or another App Deck's: 8200, 8300, 8400 and 8500 are taken. The server knows `--port`, `--open` and `--no-open`, and answers only this computer unless told otherwise | `DeckStandardTest` |
+| **Help and About** | Help on <kbd>F1</kbd>, as DPaint has, and an About with its version and the Image 7 Synthetics logo | By eye; the copies' About by `DeckExportTest` |
+| **All three kinds of export** | Nothing to write: the shared exporter makes them | `DeckExportTest`, which makes each and runs it |
+| **A how-to in each zip** | Nothing to write but its `data` text, and a `Topic` for anything unusual, such as a login | `DeckExportTest` |
+| **Nobody's own data, settings or keys in an export** | Keep them in the home folder or the preferences, never beside the jars or in them | `DeckExportTest`, which plants some and looks for them |
+| **A question before it closes on unsaved work** | If it has work that can be unsaved | A line in each `DeckProbe` |
+
+`DeckExportTest` uses each copy for its main job. What that job is can't be guessed, so a new App Deck needs its own case in the
+two `DeckProbe`s: until it has one, the test fails and says so.
+
+The build finds App Decks by their modules' names (`dframework.app-decks` in `buildSrc`), and gives both Master Studios their
+jars, their folders in the downloads and their tests' paths. `settings.gradle.kts` has to name the modules, and `web/vite.config.ts`
+the page, with its server for `npm run dev`; nothing else in the build does.
+
+Tracker Three, DScribbler and DVisualiser came before this standard, and don't have Help yet. DPaint does.
 
 **The runners.** `DAppletRunner` (Swing, beside `DApplet`) and
 `FxAppletRunner` (JavaFX, beside `FxApplet`) read one App Deck file and open
@@ -4656,7 +4689,7 @@ stroke comes out the same in all three versions.
 
 ## 7. Testing strategy
 
-**1859 tests**, all run by `./gradlew build`, at home and on GitHub.
+**1882 tests**, all run by `./gradlew build`, at home and on GitHub.
 DFramework Web has 331 more of its own, run by `npm test` in `web/` with
 Vitest and jsdom.
 

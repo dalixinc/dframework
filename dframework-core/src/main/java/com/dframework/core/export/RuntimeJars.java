@@ -13,6 +13,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Deque;
@@ -147,17 +148,45 @@ public final class RuntimeJars {
     public static RuntimeJars ofThisProgram(String version) throws IOException {
         List<Path> entries = new ArrayList<>();
         for (String property : List.of("jdk.module.path", "java.class.path")) {
-            String value = System.getProperty(property);
-            if (value == null || value.isEmpty()) {
-                continue;
-            }
-            for (String entry : value.split(File.pathSeparator)) {
-                if (!entry.isEmpty()) {
-                    entries.add(Path.of(entry).toAbsolutePath().normalize());
+            entries.addAll(entries(System.getProperty(property, "")));
+        }
+        return of(entries, version);
+    }
+
+    /** What a class path names. */
+    static List<Path> entries(String classPath) {
+        return Arrays.stream(classPath.split(File.pathSeparator)).filter(entry -> !entry.isEmpty())
+                .map(entry -> Path.of(entry).toAbsolutePath().normalize()).toList();
+    }
+
+    /** The jar or folder on a class path that has a class, by its full name, without reading the rest. */
+    static Optional<Path> withClass(String classPath, String type) {
+        String file = type.replace('.', '/') + ".class";
+        return entries(classPath).stream().filter(entry -> has(entry, file)).findFirst();
+    }
+
+    /** The text of the first file with this name in any of the units, whichever package it's in. */
+    Optional<String> text(String name) throws IOException {
+        for (Unit unit : units) {
+            for (Path path : unit.paths) {
+                if (Files.isDirectory(path)) {
+                    try (Stream<Path> files = Files.walk(path)) {
+                        Optional<Path> found = files.filter(file -> file.endsWith(name)).findFirst();
+                        if (found.isPresent()) {
+                            return Optional.of(Files.readString(found.get()));
+                        }
+                    }
+                    continue;
+                }
+                try (JarFile jar = new JarFile(path.toFile())) {
+                    Optional<JarEntry> found = jar.stream().filter(entry -> entry.getName().endsWith("/" + name)).findFirst();
+                    if (found.isPresent()) {
+                        return Optional.of(new String(jar.getInputStream(found.get()).readAllBytes(), StandardCharsets.UTF_8));
+                    }
                 }
             }
         }
-        return of(entries, version);
+        return Optional.empty();
     }
 
     /**

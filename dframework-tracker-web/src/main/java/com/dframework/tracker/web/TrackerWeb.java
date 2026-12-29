@@ -35,7 +35,7 @@ import java.util.concurrent.Executors;
  * demos' App Decks group starts it in its own process with {@code --open}.
  *
  * <pre>
- * tracker-three-web [--port 8200] [--network] [--site folder] [--database file] [--applet deck.json] [--open]
+ * tracker-three-web [--port 8200] [--network] [--site folder] [--database file] [--applet deck.json] [--open] [--no-open]
  * </pre>
  *
  * <ul>
@@ -48,7 +48,7 @@ import java.util.concurrent.Executors;
  *       started, as in the repository.</li>
  *   <li>{@code --database}: the SQLite file. Without it, the one Tracker Three's settings name, as on the desktop.</li>
  *   <li>{@code --applet}: another App Deck file for the bar, as the Meta Creator's test run gives the desktop one.</li>
- *   <li>{@code --open}: open it in the browser once it's ready.</li>
+ *   <li>{@code --open}: open it in the browser once it's ready. {@code --no-open} after it takes it back.</li>
  * </ul>
  */
 public final class TrackerWeb implements AutoCloseable {
@@ -85,6 +85,7 @@ public final class TrackerWeb implements AutoCloseable {
                 switch (arg) {
                     case "--network" -> network = true;
                     case "--open" -> open = true;
+                    case "--no-open" -> open = false;   // after an export's run.sh, which has --open
                     case "--port", "--site", "--database", "--applet" -> {
                         if (i + 1 >= args.length) {
                             throw new IllegalArgumentException(arg + " needs a value after it.");
@@ -108,7 +109,7 @@ public final class TrackerWeb implements AutoCloseable {
                         }
                     }
                     default -> throw new IllegalArgumentException("Tracker Three for the web doesn't know " + arg
-                            + ". It takes --port, --network, --site, --database, --applet and --open.");
+                            + ". It takes --port, --network, --site, --database, --applet, --open and --no-open.");
                 }
             }
             return new Options(port, portGiven, network, Optional.ofNullable(site), Optional.ofNullable(database),

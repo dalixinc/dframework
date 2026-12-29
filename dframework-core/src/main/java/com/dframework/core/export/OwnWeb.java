@@ -27,16 +27,17 @@ final class OwnWeb {
     private OwnWeb() {
     }
 
-    static List<String> make(ExportRequest request, OwnProgram program, Path work, Path zip, Consumer<String> progress)
-            throws ExportException, IOException {
+    static List<String> make(ExportRequest request, OwnProgram program, RuntimeJars others, Path work, Path zip,
+            Consumer<String> progress) throws ExportException, IOException {
         OwnProgram.Server server = program.web().orElseThrow(
                 () -> new ExportException(program.name() + " hasn't got a web version."));
         Path site = request.web().filter(folder -> OwnSite.hasPage(folder, server)).orElseThrow(
                 () -> new ExportException("The browser version of " + program.name() + " wasn't found, or hasn't been built."));
-        RuntimeJars jars = AppDeckExporter.jarsHere(progress);
+        RuntimeJars jars = others == null ? AppDeckExporter.jars(request, progress) : others;
         RuntimeJars.Unit start = jars.withClass(server.main()).orElseThrow(
                 () -> new ExportException("This copy of " + program.name() + " hasn't got its web server in it."));
-        RuntimeJars.Needs needs = jars.needs(List.of(start), AppDeckExporter.leftOut(jars));
+        RuntimeJars.Needs needs = others == null ? jars.needs(List.of(start), AppDeckExporter.leftOut(jars))
+                : jars.needs(jars.units(), List.of());   // exactly what it runs with
 
         Path stage = work.resolve("stage");
         Path folder = stage.resolve(program.webName());

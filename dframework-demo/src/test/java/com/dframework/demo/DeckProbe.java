@@ -1,0 +1,252 @@
+package com.dframework.demo;
+
+import com.dframework.dpaint.exported.MemoryPreferences;
+import com.dframework.dpaint.exported.ProbeAgent;
+import com.dframework.swing.nav.DOutlookBar;
+import java.awt.Component;
+import java.awt.Container;
+import java.awt.Window;
+import java.awt.event.InputEvent;
+import java.awt.event.MouseEvent;
+import java.awt.event.WindowEvent;
+import java.awt.image.BufferedImage;
+import java.util.Arrays;
+import java.util.Optional;
+import java.util.concurrent.Callable;
+import java.util.concurrent.FutureTask;
+import java.util.function.Predicate;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+import javax.swing.AbstractButton;
+import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JDialog;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JMenuItem;
+import javax.swing.JTextField;
+import javax.swing.JTextPane;
+import javax.swing.MenuElement;
+import javax.swing.SwingUtilities;
+import javax.swing.text.JTextComponent;
+
+/**
+ * Uses a Swing App Deck that Master Studio exported, from inside the copy, as someone would, and prints what it saw. The
+ * App Deck's id is in {@code probe.with}. It knows the program only by what's on the screen.
+ */
+final class DeckProbe implements Runnable {
+
+    private DeckProbe() {
+    }
+
+    /** For a copy with its own Java, which can't use an agent. */
+    public static void main(String[] args) throws ReflectiveOperationException {
+        prepare();
+        Class.forName(System.getProperty("probe.main")).getMethod("main", String[].class).invoke(null, (Object) new String[0]);
+    }
+
+    private static void prepare() {
+        ProbeAgent.printUtf8();
+        MemoryPreferences.use();
+        Thread probe = new Thread(new DeckProbe(), "probe");
+        probe.setDaemon(true);
+        probe.start();
+    }
+
+    @Override
+    public void run() {
+        int exit = 1;
+        try {
+            look(System.getProperty("probe.with"));
+            exit = 0;
+        } catch (Exception | LinkageError | AssertionError e) {
+            e.printStackTrace(System.out);
+        }
+        System.out.flush();
+        Runtime.getRuntime().halt(exit);
+    }
+
+    private static void saw(String what) {
+        System.out.println("saw " + what);
+    }
+
+    private static <T> T onSwing(Callable<T> work) throws Exception {
+        FutureTask<T> task = new FutureTask<>(work);
+        SwingUtilities.invokeAndWait(task);
+        return task.get();
+    }
+
+    /** Does something whose window may hold up what did it. */
+    private static void later(Runnable work) {
+        SwingUtilities.invokeLater(work);
+    }
+
+    private static <T> T soon(Callable<Optional<T>> look, String what) throws Exception {
+        for (int i = 0; i < 450; i++) {
+            Optional<T> found = onSwing(look);
+            if (found.isPresent()) {
+                return found.get();
+            }
+            Thread.sleep(100);
+        }
+        throw new AssertionError("There was no " + what);
+    }
+
+    private static Window showing(Predicate<Window> which, String what) throws Exception {
+        return soon(() -> Arrays.stream(Window.getWindows()).filter(Window::isShowing).filter(which).findFirst(), what);
+    }
+
+    private static Window dialog(String title) throws Exception {
+        return showing(window -> window instanceof JDialog dialog && dialog.getTitle() != null && dialog.getTitle().startsWith(title), title);
+    }
+
+    private static void dispose(Window window) throws Exception {
+        onSwing(() -> {
+            window.dispose();
+            return null;
+        });
+    }
+
+    private static Stream<Component> all(Container container) {
+        return Arrays.stream(container.getComponents())
+                .flatMap(each -> each instanceof Container inside ? Stream.concat(Stream.of(each), all(inside)) : Stream.of(each));
+    }
+
+    private static <T> T named(Container container, Class<T> type, String name) throws Exception {
+        return soon(() -> all(container).filter(Component::isShowing).filter(each -> name.equals(each.getName())
+                || name.equals(each.getAccessibleContext() == null ? null : each.getAccessibleContext().getAccessibleName()))
+                .filter(type::isInstance).map(type::cast).findFirst(), name);
+    }
+
+    private static void type(Container container, String name, String text) throws Exception {
+        JTextComponent field = named(container, JTextComponent.class, name);
+        onSwing(() -> {
+            field.setText(text);
+            return null;
+        });
+    }
+
+    private static void press(Container container, String name) throws Exception {
+        JButton button = named(container, JButton.class, name);
+        later(() -> button.doClick(0));
+    }
+
+    private static Stream<JMenuItem> items(MenuElement menu) {
+        return Arrays.stream(menu.getSubElements()).flatMap(each -> Stream.concat(
+                each instanceof JMenuItem item ? Stream.of(item) : Stream.empty(), items(each)));
+    }
+
+    private static void choose(DOutlookBar bar, String text) {
+        later(() -> bar.setSelectedItem(bar.getGroups().stream().flatMap(group -> group.getItems().stream())
+                .filter(item -> item.getText().equals(text)).findFirst().orElseThrow()));
+    }
+
+    private static void look(String id) throws Exception {
+        if (id.equals("tracker-three")) {
+            Window login = dialog("Log in to Tracker Three");
+            saw("login, icons " + !login.getIconImages().isEmpty());
+            type(login, "name", "alex");
+            press(login, "login");
+            soon(() -> all(login).filter(each -> "login".equals(each.getName()) && ((JButton) each).getText().startsWith("Choose password"))
+                    .findFirst(), "question for a password");
+            type(login, "new", "a new password");
+            type(login, "again", "a new password");
+            press(login, "login");
+        }
+        JFrame frame = (JFrame) showing(JFrame.class::isInstance, "window");
+        saw("window " + frame.getTitle());
+        saw("icons " + !frame.getIconImages().isEmpty());
+        DOutlookBar bar = (DOutlookBar) soon(() -> all(frame).filter(DOutlookBar.class::isInstance).findFirst(), "bar");
+        saw("bar " + bar.getGroups().stream().map(DOutlookBar.Group::getTitle).collect(Collectors.joining(", ")));
+        saw("menus " + Arrays.stream(frame.getJMenuBar().getSubElements()).map(menu -> ((AbstractButton) menu).getText())
+                .collect(Collectors.joining(", ")));
+        switch (id) {
+            case "tracker-three" -> logACall(frame, bar);
+            case "dscribbler" -> write(frame);
+            case "dvisualiser" -> draw(frame);
+            case "dpaint" -> paint(frame);
+            default -> saw("no job is known for " + id);
+        }
+        JMenuItem about = items(frame.getJMenuBar()).filter(item -> item.getText() != null && item.getText().startsWith("About "))
+                .findFirst().orElseThrow();
+        later(() -> about.doClick(0));
+        Window box = dialog("About ");
+        saw("about " + all(box).filter(JTextComponent.class::isInstance).map(text -> ((JTextComponent) text).getText())
+                .filter(text -> text.contains("Built by")).findFirst().orElse("").replace('\n', ' '));
+        dispose(box);
+    }
+
+    private static void logACall(JFrame frame, DOutlookBar bar) throws Exception {
+        choose(bar, "Log Call");
+        for (String list : new String[] {"customer", "category", "priority"}) {
+            JComboBox<?> box = named(frame, JComboBox.class, list);
+            onSwing(() -> {
+                box.setSelectedIndex(1);
+                return null;
+            });
+        }
+        type(frame, "description", "The exported copy rang.");
+        press(frame, "log");
+        saw("did " + soon(() -> all(frame).filter(each -> "message".equals(each.getName())).map(each -> each instanceof JLabel label
+                ? label.getText() : ((JTextComponent) each).getText()).filter(text -> text != null && text.contains("Logged call"))
+                .findFirst(), "word that it was logged").replaceAll("<[^>]*>", ""));
+        choose(bar, "Customers");
+        press(frame, "show");
+        Window report = showing(window -> "report".equals(window.getName()), "report");
+        saw("report " + ((JDialog) report).getTitle());
+        dispose(report);
+    }
+
+    private static void write(JFrame frame) throws Exception {
+        JTextPane page = (JTextPane) soon(() -> all(frame).filter(JTextPane.class::isInstance).findFirst(), "page");
+        onSwing(() -> {
+            page.getDocument().insertString(0, "Written in the exported copy", null);
+            return null;
+        });
+        Thread.sleep(3000);   // it saves by itself, soon after the typing stops
+        saw("did write");
+    }
+
+    private static int[] picture(Component component) throws Exception {
+        return onSwing(() -> {
+            BufferedImage image = new BufferedImage(component.getWidth(), component.getHeight(), BufferedImage.TYPE_INT_RGB);
+            component.paint(image.getGraphics());
+            return image.getRGB(0, 0, image.getWidth(), image.getHeight(), null, 0, image.getWidth());
+        });
+    }
+
+    private static void draw(JFrame frame) throws Exception {
+        Component graph = named(frame, Component.class, "Graph");
+        int[] before = picture(graph);
+        JTextField equation = named(frame, JTextField.class, "Equation");
+        onSwing(() -> {
+            equation.setText("y = 3*x + 1");
+            return null;
+        });
+        Thread.sleep(1000);
+        saw("did draw " + !Arrays.equals(before, picture(graph)));
+        asksBeforeClosing(frame);
+    }
+
+    private static void paint(JFrame frame) throws Exception {
+        Component canvas = named(frame, Component.class, "Picture");
+        int[] before = picture(canvas);
+        onSwing(() -> {
+            for (int[] at : new int[][] {{MouseEvent.MOUSE_PRESSED, 20}, {MouseEvent.MOUSE_DRAGGED, 90}, {MouseEvent.MOUSE_RELEASED, 90}}) {
+                canvas.dispatchEvent(new MouseEvent(canvas, at[0], System.currentTimeMillis(), InputEvent.BUTTON1_DOWN_MASK, at[1], at[1],
+                        1, false, MouseEvent.BUTTON1));
+            }
+            return null;
+        });
+        saw("did draw " + !Arrays.equals(before, picture(canvas)));
+        asksBeforeClosing(frame);
+    }
+
+    private static void asksBeforeClosing(JFrame frame) throws Exception {
+        later(() -> frame.dispatchEvent(new WindowEvent(frame, WindowEvent.WINDOW_CLOSING)));
+        Window asked = showing(JDialog.class::isInstance, "question before closing");
+        saw("asked " + ((JDialog) asked).getTitle());
+        dispose(asked);
+        saw("still open " + frame.isShowing());
+    }
+}

@@ -11,6 +11,8 @@ import com.dframework.core.DFramework;
  */
 final class OwnReadme {
 
+    private static final String DATA = "Where your data is kept";
+
     /** Where to get Java, free. */
     private static final String JAVA = "https://adoptium.net/temurin/releases/";
 
@@ -29,7 +31,7 @@ final class OwnReadme {
         steps.add("A window with a few lines of text says \"Open http://localhost:" + server.port() + "/\", and " + name
                 + " opens in\nyour browser. If the browser doesn't open, type that address into it yourself.");
         steps.add("To stop it, close the page. Then go to the window with the text and press Ctrl+C, or close\nthat window.");
-        return page(name + " in your browser",
+        return page(program, true, name + " in your browser",
                 name + " opens in your browser, but a small Java program on this same computer " + server.work() + ".\n"
                         + "So keep that program's window open while you use " + name + ". Nothing you do in it leaves this\ncomputer.",
                 steps, List.of(noJava(),
@@ -53,7 +55,7 @@ final class OwnReadme {
         if (toolkit == Toolkit.JAVAFX) {
             problems.add("It was made for " + madeFor + ". It won't start on another kind of\ncomputer: ask for a zip made on one.");
         }
-        return page(name, "It runs on " + madeFor + ".", steps, problems);
+        return page(program, false, name, "It runs on " + madeFor + ".", steps, problems);
     }
 
     /** For the one with its own Java. */
@@ -63,7 +65,7 @@ final class OwnReadme {
             case MACOS -> "Double-click " + appName + ".app.";
             case LINUX -> "Open a terminal in this folder and type:\n  \"" + appName + "/bin/" + appName + "\"";
         }, program.opens(), "To stop it, close its window.");
-        return page(program.name(), "It has its own Java inside, so you don't need to install Java or anything else.\nIt runs on "
+        return page(program, false, program.name(), "It has its own Java inside, so you don't need to install Java or anything else.\nIt runs on "
                 + madeFor + " only.", steps, List.of(switch (here()) {
                     case WINDOWS -> "Windows says it doesn't know the program, because it isn't signed. If you trust whoever gave\n"
                             + "you this, choose \"More info\", then \"Run anyway\".";
@@ -108,11 +110,24 @@ final class OwnReadme {
                 + "have just installed Java, close the terminal, open a new one, and try again.";
     }
 
-    private static String page(String title, String about, List<String> steps, List<String> problems) {
+    private static String section(String heading, String text) {
+        return "\n" + heading + "\n" + "-".repeat(heading.length()) + "\n\n" + text + "\n";
+    }
+
+    private static String page(OwnProgram program, boolean web, String title, String about, List<String> steps,
+            List<String> problems) {
         StringBuilder text = new StringBuilder(title).append('\n').append("=".repeat(title.length())).append("\n\n")
                 .append(about).append("\n\nHow to use it\n-------------\n");
         for (int i = 0; i < steps.size(); i++) {
             text.append('\n').append(i + 1).append(". ").append(steps.get(i).replace("\n", "\n   ")).append('\n');
+        }
+        for (OwnProgram.Topic topic : program.topics()) {
+            if (web || !topic.webOnly()) {
+                text.append(section(topic.heading(), topic.text()));
+            }
+        }
+        if (!program.data().isEmpty()) {
+            text.append(section(DATA, program.data()));
         }
         text.append("\nIf it doesn't start\n-------------------\n");
         for (String problem : problems) {

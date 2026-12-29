@@ -443,6 +443,9 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   (`./gradlew :dframework-dpaint:run`), in JavaFX
   (`./gradlew :dframework-dpaint-fx:run`) and in a browser: **App Decks ›
   DPaint › Open in browser** in either Master Studio.
+  **Export…**, beside Open and Open in browser on each of the four's screens in
+  Master Studio, makes it into one zip for someone else, in the same three kinds,
+  with a how-to inside and none of your own data.
   **The Plugin Manager** (`DPluginManager`, `FxPluginManager`) lists what's
   installed, with versions, turns plugins on and off while the application
   runs, and changes the settings of those that describe them.
