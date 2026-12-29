@@ -221,9 +221,12 @@ equations: **App Decks › DVisualiser › Open DVisualiser**, or **Open in
 browser** ([§45](#45-dvisualiser)). And so does DPaint, for pictures: **App Decks ›
 DPaint › Open DPaint**, or **Open in browser** ([§46](#46-dpaint)).
 
+Office, a small office suite, is the newest. For now it has DVerba, a word processor. It isn't in Master Studio
+yet, so it's started by itself: `./gradlew :dframework-office:run`, or `:dframework-office-fx:run` for JavaFX, and `gradlew.bat` on Windows ([§47](#47-office)).
+
 ### Exporting an App Deck
 
-Each of these App Decks has a third button on its screen in Master Studio, **Export…**. It makes the App Deck into one
+Tracker Three, DScribbler, DVisualiser and DPaint each have a third button on their screens in Master Studio, **Export…**. It makes the App Deck into one
 zip that someone else can run, without Master Studio, Gradle or this repository. You don't have to open the App Deck first.
 The window, and the three kinds of zip, are the ones [DPaint's own Export](#exporting-dpaint) has. Each App Deck has the same thing
 inside it, in the Outlook bar's **Admin** group and on the desktop's **File** menu.
