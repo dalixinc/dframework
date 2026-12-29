@@ -228,8 +228,9 @@ class EditorTest {
                 }
 
                 @Override
-                public void picture(PictureData data, double x, double y, double width, double height) {
+                public boolean picture(PictureData data, double x, double y, double width, double height) {
                     all.add(page + " picture " + x + " " + y + " " + width);
+                    return true;
                 }
             });
         }

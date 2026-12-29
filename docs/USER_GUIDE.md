@@ -74,6 +74,7 @@ containing a sortable, searchable table with a live row count.
 44. [DScribbler](#44-dscribbler)
 45. [DVisualiser](#45-dvisualiser)
 46. [DPaint](#46-dpaint)
+47. [Office](#47-office)
 
 ---
 
@@ -5710,6 +5711,59 @@ Outlook bar's **Admin** group.
 A part can be
 turned only by quarter turns, and words can't be typed over once they're part of the picture. DPaint is an App Deck, so more Cartridges can join it:
 `--args="--applet my-deck.json"` starts it with an App Deck file of your own.
+
+---
+
+## 47. Office
+
+**Office** is a small office suite, as a standalone App Deck. It's being built in stages. For now it has one
+program, **DVerba**, and it runs in Swing and in JavaFX:
+
+```bash
+# Linux and macOS
+./gradlew :dframework-office:run       # Swing
+./gradlew :dframework-office-fx:run    # JavaFX
+
+# Windows
+gradlew.bat :dframework-office:run
+gradlew.bat :dframework-office-fx:run
+```
+
+A browser version, Export, online help and an entry in Master Studio come next.
+
+### DVerba
+
+DVerba is a word processor. The page looks as it will print, and it stays white in a dark theme.
+
+- **Files.** **New**, **Open**, **Save**, **Save As**, **Print** and **Open Recent** are in the File menu and along the top.
+  Drop a file on the window to open it. Each document has a tab, and a dot before its name means it isn't saved. DVerba asks before it closes one.
+- **Two kinds of file.** Rich text (`.rtf`) keeps everything here, and other word processors open it. Plain text
+  (`.txt`) keeps only the words, so DVerba says what would be lost and asks first.
+- **Save as PDF** puts the fonts inside, so it looks the same everywhere.
+- **Formatting.** The second row has the style (normal text and headings 1 to 3), font, size, bold, italic,
+  underline, strikethrough, colours, alignment, line spacing, lists and indents. A size can be typed, such as 10.5.
+- **Pictures.** Insert one, paste it, or drop it on the page. Click it and drag a corner to resize it. It keeps its shape.
+- **Pasting** keeps the formatting that DVerba has. <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd> pastes only the words.
+- **Page Setup…**, in the File menu, has the paper and the margins.
+
+| Keys (<kbd>Cmd</kbd> on a Mac) | What they do |
+|---|---|
+| <kbd>Ctrl</kbd>+<kbd>B</kbd>, <kbd>I</kbd>, <kbd>U</kbd> | Bold, italic, underline |
+| <kbd>Ctrl</kbd>+<kbd>L</kbd>, <kbd>E</kbd>, <kbd>R</kbd>, <kbd>J</kbd> | Left, centre, right, justified |
+| <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>0</kbd> to <kbd>3</kbd> | Normal text, and headings 1 to 3 |
+| <kbd>Ctrl</kbd>+<kbd>K</kbd> | A link |
+| <kbd>Ctrl</kbd>+<kbd>F</kbd>, <kbd>F3</kbd> | Find and replace, find the next one |
+| <kbd>Ctrl</kbd>+<kbd>=</kbd>, <kbd>-</kbd>, <kbd>0</kbd> | Larger, smaller, as large as fits |
+| <kbd>Ctrl</kbd>+<kbd>Tab</kbd> | The next document |
+| <kbd>Shift</kbd>+<kbd>Enter</kbd> | A new line in the same paragraph |
+
+**If something isn't as you expect**
+
+- **"There isn't room for that."** A file can be up to 256 MB, and pictures take twice their size in rich
+  text: about 30 photos from a phone. Make some smaller, or take some out.
+- **"Damaged picture"** is in the place of a picture whose file was cut short. The rest of the document isn't affected.
+- **A file had something DVerba can't keep**, such as a table. It says so when it opens, and asks before it saves over that file.
+- Arabic, Hebrew and Hindi aren't set out properly yet, and Word documents (`.docx`) come in the next stage.
 
 ---
 

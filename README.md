@@ -103,7 +103,9 @@ build (`UserGuideExamplesTest`), so they can't drift from the API.
 | `dframework-dpaint` | **DPaint** for Swing, a paint program as a standalone App Deck (`./gradlew :dframework-dpaint:run`) |
 | `dframework-dpaint-fx` | **DPaint** for JavaFX: the same App Deck, painting with the same engine (`DPaintFx`) |
 | `dframework-dpaint-web` | **DPaint** for the web: a server for this computer only, on the JDK's own HTTP server, that paints with the same engine and serves the browser version built from `web/dpaint/index.html`. Both Master Studios start it with **Open in browser** |
-| `dframework-office-core` | The engine of Office, a small office suite that's being built, with no user interface. For now it's DVerba's, the word processor: one model of a document, undo, find and replace, plain text and rich text files, and saving as PDF. Nothing uses it yet |
+| `dframework-office-core` | The engine of Office, a small office suite that's being built, with no user interface. For now it's DVerba's, the word processor: one model of a document, its pages, undo, find and replace, plain text and rich text files, and saving as PDF |
+| `dframework-office` | **Office** for Swing, a small office suite as a standalone App Deck. For now it has DVerba, the word processor (`./gradlew :dframework-office:run`) |
+| `dframework-office-fx` | **Office** for JavaFX: the same App Deck, with the same engine (`./gradlew :dframework-office-fx:run`) |
 | `dframework-tracker-core` | Tracker Three's engine, with no user interface: Tracker Two's call tracker rebuilt from its Visual Basic 6 source. The 19 screens as pages either toolkit draws, the access levels, the SQLite database behind one connector, the sample data, password hashes, Java Preferences for settings, and seven JasperReports reports |
 | `dframework-tracker` | **Tracker Three** for Swing, a standalone App Deck: the splash, the login, then the Logging, Reports and Admin groups, each item a Cartridge, showing only what the user's access level allows (`TrackerThreeApp`) |
 | `dframework-tracker-fx` | **Tracker Three** for JavaFX: the same App Deck (`TrackerThreeFx`) |
@@ -445,11 +447,16 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   (`./gradlew :dframework-dpaint:run`), in JavaFX
   (`./gradlew :dframework-dpaint-fx:run`) and in a browser: **App Decks ›
   DPaint › Open in browser** in either Master Studio.
-  **Export…**, beside Open and Open in browser on each of the four's screens in
+  **Office** is a small office suite that's being built. For now it has **DVerba**, a word processor: formatting,
+  headings, lists, links and pictures, several documents in tabs, find and replace, printing, plain and rich text files, and
+  PDFs. It runs on its own, in Swing and in JavaFX. On Linux or macOS:
+  `./gradlew :dframework-office:run` or `./gradlew :dframework-office-fx:run`. On Windows: `gradlew.bat :dframework-office:run` or
+  `gradlew.bat :dframework-office-fx:run`. It isn't in Master Studio or a browser yet.
+  **Export…**, beside Open and Open in browser on each of the other four's screens in
   Master Studio, makes it into one zip for someone else, in the same three kinds,
   with a how-to inside and none of your own data. Each can do it itself, too, from
   **Export** in its Outlook bar's **Admin** group, in a browser as well.
-  All four have online help inside them: <kbd>F1</kbd>, a **Help** button, the
+  Those four have online help inside them: <kbd>F1</kbd>, a **Help** button, the
   Help menu, or **Help** on the Outlook bar. It's a few plain lines on each thing
   you can do, with links to the same subject in the User Guide, and needs no
   internet. It opens before you log in, too.
@@ -513,7 +520,7 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   and plugins name theirs with `iconId()`. Both Master Studios have it under
   *Theme › Icon Set*.
 - **`DFramework.version()`**: the library's version, stamped by the build
-  from `gradle.properties` (now 4.4.54). Both Master Studios show it at the right of
+  from `gradle.properties` (now 4.4.56). Both Master Studios show it at the right of
   the status bar, and so does DFramework Web's and in *Help › About DFramework*.
 
 ## DFramework Web

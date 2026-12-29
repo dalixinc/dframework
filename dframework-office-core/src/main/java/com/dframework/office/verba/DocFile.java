@@ -62,6 +62,13 @@ public final class DocFile {
     private DocFile() {
     }
 
+    /** The name that a file of this kind is given, if someone wrote only part of it: letter becomes letter.rtf. */
+    public static String named(String name, Kind kind) {
+        String low = name.toLowerCase(Locale.ROOT);
+        boolean whole = low.endsWith(Kind.RICH.ending) || low.endsWith(Kind.TEXT.ending) || kind == Kind.TEXT && low.matches(".+\\.[a-z0-9]{1,8}");
+        return whole ? name : name + kind.ending;
+    }
+
     public static Opened open(Path file) throws IOException {
         if (!Files.exists(file)) {
             throw new NoSuchFileException(file.toString(), null, "It isn't there any more.");
@@ -92,7 +99,7 @@ public final class DocFile {
         return (MOST_BYTES >> 20) + " MB";
     }
 
-    private static void fits(long characters, long paragraphs) throws DocException {
+    static void fits(long characters, long paragraphs) throws DocException {
         if (characters > Doc.MOST_TEXT || paragraphs > Doc.MOST_PARAGRAPHS) {
             throw new DocException("That document is too long. The most is " + Doc.MOST_TEXT / 1_000_000 + " million characters, in "
                     + Doc.MOST_PARAGRAPHS / 1000 + " thousand paragraphs.");

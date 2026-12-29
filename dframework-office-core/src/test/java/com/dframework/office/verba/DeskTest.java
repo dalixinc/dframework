@@ -3,15 +3,12 @@ package com.dframework.office.verba;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.dframework.core.applet.Recent;
-import com.dframework.office.verba.DocFile.Kind;
+import com.dframework.office.answers.Answers;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
-import java.util.ArrayDeque;
-import java.util.ArrayList;
-import java.util.Deque;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -24,54 +21,6 @@ class DeskTest {
     Path folder;
     private final Answers answers = new Answers();
     private Desk desk;
-
-    /** Answers in place of a person. */
-    private static final class Answers implements Desk.Asks {
-        final Deque<Path> files = new ArrayDeque<>();
-        final Deque<Integer> choices = new ArrayDeque<>();
-        final List<String> said = new ArrayList<>();
-
-        @Override
-        public Path open() {
-            return files.poll();
-        }
-
-        @Override
-        public Path picture() {
-            return files.poll();
-        }
-
-        @Override
-        public Path saveAs(String name, Kind kind, Path in) {
-            said.add("save as " + name);
-            return files.poll();
-        }
-
-        @Override
-        public Path saveAsPdf(String name, Path in) {
-            said.add("save as " + name);
-            return files.poll();
-        }
-
-        @Override
-        public int choose(String title, String words, String... choices) {
-            said.add(title);
-            assertThat(this.choices).as(title).isNotEmpty();
-            return this.choices.poll();
-        }
-
-        @Override
-        public void problem(String title, String words) {
-            said.add(title + ": " + words);
-        }
-
-        @Override
-        public void note(String words) {
-            if (!words.isEmpty()) {
-                said.add(words);
-            }
-        }
-    }
 
     @BeforeEach
     void open() {

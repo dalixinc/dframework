@@ -7,6 +7,7 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.util.Arrays;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.Map;
 import org.apache.fontbox.ttf.CmapLookup;
@@ -73,6 +74,11 @@ public final class Typeface {
         }
         return index < 0 ? new TTFParser().parse(new RandomAccessReadBufferedFile(file))
                 : Objects.requireNonNull(new TrueTypeCollection(file).getFontByName(name));
+    }
+
+    /** Its file, or empty for the one that comes with DVerba. */
+    public Optional<File> file() {
+        return Optional.ofNullable(file);
     }
 
     /** The file's contents. */

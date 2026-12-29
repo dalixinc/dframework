@@ -6,6 +6,7 @@ import java.text.BreakIterator;
 import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -44,6 +45,7 @@ public final class PageLayout {
     }
 
     private static final double TAB = 36;
+    private static final String DAMAGED = "Damaged picture";
     /** How far from an exact fit is still a fit. */
     private static final double SLACK = 0.01;
 
@@ -692,6 +694,20 @@ public final class PageLayout {
         return -1;
     }
 
+    /** The pictures on some pages. */
+    public Set<PictureData> pictures(int from, int to) {
+        Set<PictureData> found = new HashSet<>();
+        for (int row = firstOf(from); row < rows && rowPage[row] <= to; row++) {
+            Strip strip = laid(row).text();
+            for (int i = line(row).from(); i < line(row).to(); i++) {
+                if (strip.shown[i] == Run.PICTURE && strip.ink(i).picture() != null) {
+                    found.add(strip.ink(i).picture().data());
+                }
+            }
+        }
+        return found;
+    }
+
     // ---- drawing ----------------------------------------------------------------------------
 
     /** Draws a page, and only what's between two heights on it. */
@@ -735,7 +751,9 @@ public final class PageLayout {
             }
             if (ink.picture() != null) {
                 Run.Picture picture = ink.picture();
-                pen.picture(picture.data(), x, base - picture.height(), picture.width(), picture.height());
+                if (!pen.picture(picture.data(), x, base - picture.height(), picture.width(), picture.height())) {
+                    damaged(x, base - picture.height(), picture.width(), picture.height(), pen);
+                }
                 if (ink.look().link() != null) {
                     pen.link(ink.look().link(), x, base - picture.height(), picture.width(), picture.height());
                 }
@@ -764,6 +782,19 @@ public final class PageLayout {
             }
             around(ink, first, x - first, base, pen);
             pen.words(words, ink.face(), ink.look(), base);
+        }
+    }
+
+    /** What's drawn for a picture that can't be. */
+    private void damaged(double x, double y, double wide, double high, Pen pen) {
+        pen.box(x, y, wide, high, 0x9A9A9A);
+        pen.box(x + 0.75, y + 0.75, Math.max(0, wide - 1.5), Math.max(0, high - 1.5), 0xEFEFEF);
+        double size = Math.min(10, Math.min((wide - 6) / 7.5, high - 4));
+        if (size >= 3) {
+            Look look = new Look("Arial", size, false, false, false, false, 0x595959, null, null);
+            Typeface face = fonts.of(look);
+            double width = DAMAGED.chars().mapToDouble(face::width).sum() * size;
+            pen.words(List.of(new Pen.Word(DAMAGED, x + (wide - width) / 2, width)), face, look, y + high / 2 + size * 0.35);
         }
     }
 

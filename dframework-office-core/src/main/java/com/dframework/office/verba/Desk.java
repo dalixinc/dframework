@@ -37,10 +37,20 @@ public final class Desk {
         /** Which of these it's to be, counting from 0, or -1 for none of them. */
         int choose(String title, String words, String... choices);
 
+        /** What a link says and where it goes, given what it is now, or null. An empty address takes the link off. */
+        Link link(Link now);
+
+        /** The paper and the margins, given what they are now, or null. */
+        PageSetup pageSetup(PageSetup now);
+
         void problem(String title, String words);
 
         /** Something that needs no answer, for the bottom of the screen. */
         void note(String words);
+    }
+
+    /** A link's words, and its address. */
+    public record Link(String words, String address) {
     }
 
     /** One open document. */
@@ -153,6 +163,7 @@ public final class Desk {
     }
 
     private void add(Sheet sheet) {
+        sheet.editor.whenFull(why -> asks.problem("There Isn't Room", why));
         sheets.add(sheet);
         shown = sheet;
         changed();
@@ -265,14 +276,31 @@ public final class Desk {
 
     /** Pastes only the words. */
     public void pastePlain(Clipped clipped) {
+        if (clipped.text() != null && !clipped.text().isEmpty()) {
+            shown.editor.putPlain(clipped.text());
+        } else {
+            asks.note("There's nothing on the clipboard that can be pasted here.");
+        }
+    }
+
+    public void link() {
+        Editor editor = shown.editor;
+        editor.selectLink();
+        Link link = asks.link(new Link(editor.copied().text().replace(Run.LINE, ' '), editor.link().orElse("")));
+        if (link == null) {
+            return;
+        }
         try {
-            if (clipped.text() != null && !clipped.text().isEmpty()) {
-                shown.editor.putPlain(clipped.text());
-            } else {
-                asks.note("There's nothing on the clipboard that can be pasted here.");
-            }
+            editor.link(link.words(), link.address());
         } catch (DocException e) {
-            asks.problem("Can't Paste That", e.getMessage());
+            asks.problem("Can't Make That Link", e.getMessage());
+        }
+    }
+
+    public void pageSetup() {
+        PageSetup page = asks.pageSetup(shown.editor.doc().page());
+        if (page != null && !page.equals(shown.editor.doc().page())) {
+            shown.editor.page(page);
         }
     }
 

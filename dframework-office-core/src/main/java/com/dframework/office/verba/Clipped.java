@@ -51,9 +51,21 @@ public record Clipped(Doc own, byte[] rtf, String html, List<Path> files, Pictur
         return all.size() > 1 && all.getLast().runs().isEmpty() ? new Doc(doc.page(), doc.styles(), all.subList(0, all.size() - 1)) : doc;
     }
 
-    /** What's copied, as rich text for word processors. */
+    /** The most that's worth giving other programs as rich text or as a web page. What DVerba copies for itself has no limit. */
+    private static final int MOST_PICTURES = 50 << 20;
+
+    private static boolean heavy(Doc doc) {
+        return doc.paragraphs().stream().flatMap(each -> each.runs().stream())
+                .mapToLong(run -> run instanceof Run.Picture picture ? picture.data().shared().length : 0).sum() > MOST_PICTURES;
+    }
+
+    /** What's copied, as rich text for word processors, or null if its pictures are too much for that. */
     public static byte[] rtf(Doc doc) {
-        return RtfWriter.write(RtfWriter.numbered(doc));
+        try {
+            return heavy(doc) ? null : DocFile.write(doc, DocFile.Kind.RICH, TextForm.USUAL);
+        } catch (DocException e) {
+            return null;
+        }
     }
 
     /** What's copied, as plain text. */
@@ -61,8 +73,11 @@ public record Clipped(Doc own, byte[] rtf, String html, List<Path> files, Pictur
         return doc.text().replace(String.valueOf(Run.PICTURE), "").replace(Run.LINE, '\n');
     }
 
-    /** What's copied, as a web page, for browsers and mail. */
+    /** What's copied, as a web page, for browsers and mail, or null if its pictures are too much for that. */
     public static String html(Doc doc) {
+        if (heavy(doc)) {
+            return null;
+        }
         StringBuilder out = new StringBuilder("<html><body>");
         Marks.Counter numbers = new Marks.Counter();
         for (Paragraph paragraph : doc.paragraphs()) {

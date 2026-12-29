@@ -14,7 +14,8 @@ public interface Pen {
 
     void box(double x, double y, double width, double height, int colour);
 
-    void picture(PictureData data, double x, double y, double width, double height);
+    /** Answers whether it could, as a picture can be damaged. If not, a box that says so is drawn in its place. */
+    boolean picture(PictureData data, double x, double y, double width, double height);
 
     /** Where a link is. It's drawn already. */
     default void link(String to, double x, double y, double width, double height) {

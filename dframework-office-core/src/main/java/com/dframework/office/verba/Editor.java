@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.function.UnaryOperator;
 
@@ -49,6 +50,7 @@ public final class Editor {
 
     private final Draft draft;
     private final List<Runnable> watchers = new ArrayList<>();
+    private Consumer<String> whenFull = why -> { };
     private PageLayout layout;
     private int anchor;
     private int caret;
@@ -247,7 +249,7 @@ public final class Editor {
     /** Types some text, which can be more than a letter. */
     public void type(String text) {
         String clean = clean(text);
-        if (clean.isEmpty() || full(clean.length())) {
+        if (clean.isEmpty() || full(clean)) {
             return;
         }
         draft.type(clean, format());
@@ -267,20 +269,34 @@ public final class Editor {
         return clean.toString();
     }
 
-    private boolean full(int more) {
-        return doc().length() + (long) more - (to() - from()) > Doc.MOST_TEXT;
+    /** Says so if there isn't room for this much more. */
+    private boolean full(String more) {
+        try {
+            DocFile.fits(doc().length() + (long) more.length() - (to() - from()), doc().paragraphs().size() + more.chars().filter(c -> c == '\n').count());
+            return false;
+        } catch (DocException e) {
+            whenFull.accept(e.getMessage());
+            return true;
+        }
+    }
+
+    /** Runs this with the reason when something can't be typed because the document is as long as it can be. */
+    void whenFull(Consumer<String> say) {
+        whenFull = say;
     }
 
     /** Ends the paragraph. */
     public void enter() {
+        if (full("\n")) {
+            return;
+        }
         draft.enter();
         after();
     }
 
     /** Ends the line, but not the paragraph. */
     public void line() {
-        draft.type(String.valueOf(Run.LINE), format());
-        after();
+        type(String.valueOf(Run.LINE));
     }
 
     /** At the start of an item, one level further in or out. Anywhere else, a tab. */
@@ -342,19 +358,14 @@ public final class Editor {
 
     /** Puts another document in place of what's selected. */
     public void put(Doc other) throws DocException {
-        if (full(other.length()) || doc().paragraphs().size() + other.paragraphs().size() > Doc.MOST_PARAGRAPHS) {
-            throw new DocException("That's too much for one document. The most is " + Doc.MOST_TEXT / 1_000_000 + " million characters, in "
-                    + Doc.MOST_PARAGRAPHS / 1000 + " thousand paragraphs.");
-        }
         draft.put(other);
         after();
     }
 
     /** Pastes only the words, which look like those around them. */
-    public void putPlain(String text) throws DocException {
+    public void putPlain(String text) {
         String clean = clean(text);
-        if (full(clean.length()) || clean.chars().filter(c -> c == '\n').count() + doc().paragraphs().size() > Doc.MOST_PARAGRAPHS) {
-            put(Doc.of(clean));   // which says why not
+        if (full(clean)) {
             return;
         }
         int end = from() + clean.length();
@@ -450,6 +461,9 @@ public final class Editor {
             return;
         }
         String clean = clean(words.isBlank() ? to.strip() : words).replace('\n', ' ');
+        if (full(clean)) {
+            return;
+        }
         int from = from();
         draft.change(doc().replace(from, to(), clean, format().withLink(whole)), from + clean.length(), from + clean.length());
         after();
@@ -533,6 +547,9 @@ public final class Editor {
         if (selected() && finder.all(copied()).equals(List.of(new Finder.Found(0, to() - from())))) {
             int from = from();
             int end = from + with.length();
+            if (full(with)) {
+                return true;
+            }
             draft.change(doc().replace(from, to(), with, format()), end, end);
             after();
         }
@@ -544,6 +561,12 @@ public final class Editor {
         int count = finder.all(doc()).size();
         if (count > 0) {
             Doc next = finder.replaceAll(doc(), with);
+            try {
+                DocFile.check(next);
+            } catch (DocException e) {
+                whenFull.accept(e.getMessage());
+                return 0;
+            }
             int place = Math.min(from(), next.length());
             draft.change(next, place, place);
             after();

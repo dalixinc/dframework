@@ -187,15 +187,24 @@ public final class PdfFile {
         }
 
         @Override
-        public void picture(PictureData data, double x, double y, double wide, double high) {
+        public boolean picture(PictureData data, double x, double y, double wide, double high) {
+            PDImageXObject image = data.damaged() ? null : pictures.computeIfAbsent(data, this::image);
+            if (image == null) {
+                return false;
+            }
             put(() -> {
-                PDImageXObject image = pictures.get(data);
-                if (image == null) {
-                    image = PDImageXObject.createFromByteArray(pdf, data.shared(), "picture");
-                    pictures.put(data, image);
-                }
                 out.drawImage(image, (float) x, (float) (height - y - high), (float) wide, (float) high);
             });
+            return true;
+        }
+
+        /** Null if it can't be put in a PDF. */
+        private PDImageXObject image(PictureData data) {
+            try {
+                return PDImageXObject.createFromByteArray(pdf, data.shared(), "picture");
+            } catch (IOException | RuntimeException e) {
+                return null;
+            }
         }
 
         @Override
