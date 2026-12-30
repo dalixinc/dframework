@@ -5852,7 +5852,7 @@ the bar above the cells. <kbd>Esc</kbd> leaves it as it was. The box beside that
 
 #### DNumeri in a browser
 
-- **Opening and saving** use your own computer's files, even when Office runs on another one. Chrome and Edge save over the file you opened. Brave, Firefox and Safari
+- **Opening and saving** use your own computer's files, even when Office runs on another one. In Chrome and Edge, **Save** saves over the file you opened, and **Save As** asks for a name and a kind before you choose where. Brave, Firefox and Safari
   download a copy each time.
 - **Print** opens a PDF of the pages. Print it from there.
 - **On a touch screen**, drag to scroll and tap to select a cell.

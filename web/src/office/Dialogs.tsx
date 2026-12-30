@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from 'react';
 import type { Info, PageSetup } from './api';
-import { bare, ENDINGS, LABELS, type AnyKind } from './files';
+import { bare, canChoose, ENDINGS, LABELS, type AnyKind } from './files';
 
 export function Dialog({ title, onCancel, onSubmit, children }: { title: string; onCancel: () => void; onSubmit?: () => void; children: ReactNode }) {
   return (
@@ -96,8 +96,8 @@ export function NameDialog({ name, kind, kinds, onDone }: { name: string; kind: 
           {kinds.map((each) => <option key={each} value={each}>{LABELS[each]}</option>)}
         </select>
       </label>
-      <p className="muted">It goes in your browser's downloads folder.</p>
-      <Buttons yes="Save" onCancel={() => onDone(null)} />
+      <p className="muted">{canChoose() ? 'Next, choose where it goes.' : "It goes in your browser's downloads folder."}</p>
+      <Buttons yes={canChoose() ? 'Next…' : 'Save'} onCancel={() => onDone(null)} />
     </Dialog>
   );
 }

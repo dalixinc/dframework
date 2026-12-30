@@ -324,14 +324,19 @@ public final class Desk {
                         "Replace It", CANCEL) != 0) {
             return false;
         }
-        return save(sheet, sheet.file, sheet.kind);
+        return save(sheet, sheet.file, sheet.kind, sheet.onlyWords);
     }
 
     public boolean saveAs() {
+        return saveAs(shown.kind);
+    }
+
+    /** @param suggested the kind to suggest, which the name that's chosen can change */
+    private boolean saveAs(Kind suggested) {
         Sheet sheet = shown;
         Path folder = sheet.file == null ? null : sheet.file.getParent();
         String name = sheet.lost.isEmpty() ? sheet.plainName() : sheet.plainName() + " copy";
-        Path file = asks.saveAs(name + sheet.kind.ending(), sheet.kind, folder);
+        Path file = asks.saveAs(name + suggested.ending(), suggested, folder);
         if (file == null) {
             return false;
         }
@@ -340,24 +345,28 @@ public final class Desk {
             asks.problem("Can't Save It There", whole.getFileName() + " is open in another tab. Close that first, or choose another name.");
             return false;
         }
-        sheet.onlyWords &= whole.equals(sheet.file);
-        return save(sheet, whole, Kind.of(whole.getFileName().toString()));
+        return save(sheet, whole, Kind.of(whole.getFileName().toString()), sheet.onlyWords && whole.equals(sheet.file));
     }
 
-    private boolean save(Sheet sheet, Path file, Kind kind) {
+    /**
+     * If this is cancelled or fails, the file that was there and all that's known about it stay as they were.
+     *
+     * @param agreed whether it's been agreed that this file keeps only the words
+     */
+    private boolean save(Sheet sheet, Path file, Kind kind, boolean agreed) {
+        boolean onlyWords = agreed;
         Doc doc = sheet.editor.doc();
-        if (!sheet.onlyWords) {
+        if (!onlyWords) {
             String loses = DocFile.loses(doc, kind).orElse(null);
             if (loses != null) {
                 int chosen = asks.choose("Save as Plain Text?", loses, "Save as Rich Text\u2026", "Save as Plain Text", CANCEL);
                 if (chosen == 0) {
-                    sheet.kind = Kind.RICH;
-                    return saveAs();
+                    return saveAs(Kind.RICH);
                 }
                 if (chosen != 1) {
                     return false;
                 }
-                sheet.onlyWords = true;
+                onlyWords = true;
             }
         }
         TextForm form = sheet.form;
@@ -377,6 +386,7 @@ public final class Desk {
         }
         sheet.file = file;
         sheet.kind = kind;
+        sheet.onlyWords = onlyWords;
         sheet.form = form;
         sheet.lost = List.of();
         sheet.when = Sheet.when(file);

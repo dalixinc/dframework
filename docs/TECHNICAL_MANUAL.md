@@ -585,7 +585,7 @@ third-party dependencies, so the Kunststoff problem doesn't arise there.
   DScribbler and DVisualiser, and sets of equations in files, 4.4.43 DPaint's
   copying, pasting, turning, colour picker, dropped files and recent files, 4.4.44 making
   animated GIFs in DPaint, 4.4.45 its arrows, rounded shapes, soft brush, spray, gradients, wand
-  and lasso, 4.4.46 its pixelate, sepia, shadows and outlined text, 4.4.47 its online help, and 4.4.48 its Admin group and export. 4.4.49 is the online help in Tracker Three, DScribbler and DVisualiser, 4.4.50 the export inside them, 4.4.51 a fix to a test that failed on Windows, 4.4.52 the optional login, 4.4.53 hosted mode and its container, 4.4.54 the engine of Office's DVerba, 4.4.55 Tracker Three's first start on Windows, 4.4.56 Office and DVerba in Swing and JavaFX, 4.4.57 fixes for two tests that failed on a Mac, 4.4.58 Office's place in these manuals' overviews, 4.4.59 Office in a browser, with its help, login, hosted mode and exports, 4.4.60 State of Play brought up to date, 4.4.61 the engine of Office's DNumeri, 4.4.62 DNumeri in Swing and JavaFX, 4.4.63 fixes for two tests that sometimes failed, 4.4.64 two fixes to DVerba's browser version, for its margins and for letters typed just before changing tab, 4.4.65 DNumeri in a browser, and 4.4.66 fixes for two tests that failed on a Mac and on Windows. (Some were set together: 4.4.30 with 4.4.31,
+  and lasso, 4.4.46 its pixelate, sepia, shadows and outlined text, 4.4.47 its online help, and 4.4.48 its Admin group and export. 4.4.49 is the online help in Tracker Three, DScribbler and DVisualiser, 4.4.50 the export inside them, 4.4.51 a fix to a test that failed on Windows, 4.4.52 the optional login, 4.4.53 hosted mode and its container, 4.4.54 the engine of Office's DVerba, 4.4.55 Tracker Three's first start on Windows, 4.4.56 Office and DVerba in Swing and JavaFX, 4.4.57 fixes for two tests that failed on a Mac, 4.4.58 Office's place in these manuals' overviews, 4.4.59 Office in a browser, with its help, login, hosted mode and exports, 4.4.60 State of Play brought up to date, 4.4.61 the engine of Office's DNumeri, 4.4.62 DNumeri in Swing and JavaFX, 4.4.63 fixes for two tests that sometimes failed, 4.4.64 two fixes to DVerba's browser version, for its margins and for letters typed just before changing tab, 4.4.65 DNumeri in a browser, 4.4.66 fixes for two tests that failed on a Mac and on Windows, and 4.4.67 a fix to saving in Office, so that one that's cancelled or fails changes nothing. (Some were set together: 4.4.30 with 4.4.31,
   4.4.32 with 4.4.33, 4.4.35 and 4.4.36 with 4.4.37, 4.4.38 with 4.4.39, and 4.4.42 with 4.4.43. So
   no build says 4.4.30, 4.4.32, 4.4.35, 4.4.36, 4.4.38 or 4.4.42.)
   `-SNAPSHOT` isn't used while the library is only built from source.
@@ -4880,6 +4880,9 @@ LibreOffice 26.8 shows it all as it should. Microsoft Word hasn't been tried.
 - **What's saved can be opened.** `DocFile.save` stops as soon as a file would be larger than the most, before the old one is
   replaced. `DocFile.check` does it earlier, when something is pasted or a picture is added. Characters and paragraphs are checked as they're typed, too.
 - `DocFile.save` writes a file beside the old one, makes sure it's on the disk, and swaps them.
+- **A save that's cancelled or fails changes nothing.** What's known about a file, such as its kind and what's been agreed about it, changes only once a file has been written.
+- In Chrome and Edge, choosing a file that's already there empties it at once, before anything is written. So the page asks everything first, and has the
+  new contents ready, before the browser's window opens. If that last write fails, a file chosen there stays empty. Only the one being replaced is at risk, and the work is still open.
 
 **How fast it is.** A 100-page document of 66,700 words, on Dale's computer: a typed letter 0.1 ms with its page set out again, finding 6 ms,
 opening 46 ms, saving 12 ms, and a PDF 0.2 seconds. Looking for the fonts takes about a second, once, in the background as Office starts.
@@ -4964,8 +4967,8 @@ work them all out for itself, came to the same answers. A test reads the file th
 
 ## 7. Testing strategy
 
-**2432 tests**, all run by `./gradlew build`, at home and on GitHub.
-DFramework Web has 399 more of its own, run by `npm test` in `web/` with
+**2438 tests**, all run by `./gradlew build`, at home and on GitHub.
+DFramework Web has 403 more of its own, run by `npm test` in `web/` with
 Vitest and jsdom.
 
 ### Checks on GitHub

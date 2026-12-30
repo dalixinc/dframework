@@ -230,14 +230,35 @@ describe('DVerba in the browser', () => {
   it('saves back to the file it was given, where the browser can', async () => {
     const wrote: Blob[] = [];
     const handle = { name: 'mine.txt', getFile: vi.fn(), createWritable: () => Promise.resolve({ write: (data: Blob) => { wrote.push(data); return Promise.resolve(); }, close: () => Promise.resolve() }) };
-    Object.assign(window, { showSaveFilePicker: vi.fn(() => Promise.resolve(handle)) });
+    const where = vi.fn(() => Promise.resolve(handle));
+    Object.assign(window, { showSaveFilePicker: where });
     const { api } = await open();
+    const asPlainText = async () => {
+      fireEvent.change(await screen.findByLabelText('Kind'), { target: { value: 'TEXT' } });
+      fireEvent.submit(screen.getByLabelText('Name').closest('form')!);
+      await screen.findByText('Only the words.');
+    };
     click('Save');
+    await asPlainText();
+    click('Cancel');
+    await settle();
+    expect(where).not.toHaveBeenCalled();   // choosing a file empties it, so that's last
+    click('Save');
+    await asPlainText();
     fireEvent.click(await screen.findByRole('button', { name: 'Save as Plain Text' }));
     await screen.findByText('Saved mine.txt.');
+    expect(api.file).toHaveBeenCalledTimes(1);
     expect(api.file).toHaveBeenCalledWith('d1', 'TEXT');
     expect(wrote).toHaveLength(1);
     expect(saved).toEqual([]);
+
+    where.mockResolvedValue({ ...handle, name: 'other.rtf', createWritable: () => Promise.reject(new Error('The disk is full.')) });
+    click('Save As');
+    fireEvent.change(await screen.findByLabelText('Kind'), { target: { value: 'RICH' } });
+    fireEvent.submit(screen.getByLabelText('Name').closest('form')!);
+    await screen.findByText('The disk is full.');
+    expect(api.saved).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('tab', { name: 'mine.txt' })).toBeTruthy();
   });
 
   it('asks before closing something that is not saved', async () => {

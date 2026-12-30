@@ -58,7 +58,20 @@ public final class BookDesk {
     public record Sorting(List<Workbook.Order> by, boolean heading) {
     }
 
-    /** One open workbook. */
+    /**
+     * What's been agreed about a CSV file.
+     *
+     * @param onlyValues the sheet whose values are all that the file has, or null
+     * @param risky      the risky cells that have been answered about
+     * @param guard      and the answer
+     */
+    private record Agreed(String onlyValues, List<Area> risky, Csv.Guard guard) {
+        static final Agreed NOTHING = new Agreed(null, List.of(), Csv.Guard.AS_IS);
+        /** To save it as a spreadsheet instead. */
+        static final Agreed SPREADSHEET = new Agreed(null, List.of(), Csv.Guard.AS_IS);
+    }
+
+    /** One open workbook. Nothing about its file changes until a file has been written. */
     public static final class Tab {
         private final BookEditor editor;
         private final String untitled;
@@ -68,11 +81,7 @@ public final class BookDesk {
         private List<NotKept> lost;
         private FileTime when;
         private BookPages.Setup setup = BookPages.Setup.USUAL;
-        /** The sheet whose values are all that the CSV file has, once that's been agreed, or null. */
-        private String onlyValues;
-        /** The risky cells that have been answered about, and the answer. */
-        private List<Area> risky = List.of();
-        private Csv.Guard guard = Csv.Guard.AS_IS;
+        private Agreed agreed = Agreed.NOTHING;
 
         private Tab(Opened opened, Path file, String untitled) {
             this.editor = new BookEditor(new Workbook(opened.book()));
@@ -323,14 +332,19 @@ public final class BookDesk {
         if (now != null && tab.when != null && !now.equals(tab.when) && ask(Question.changed(tab.name())) != 0) {
             return false;
         }
-        return save(tab, tab.file, tab.kind);
+        return save(tab, tab.file, tab.kind, tab.agreed);
     }
 
     public boolean saveAs() {
+        return saveAs(shown.kind);
+    }
+
+    /** @param suggested the kind to suggest, which the name that's chosen can change */
+    private boolean saveAs(Kind suggested) {
         Tab tab = shown;
         Path folder = tab.file == null ? null : tab.file.getParent();
         String name = tab.lost.isEmpty() ? tab.plainName() : tab.plainName() + " copy";
-        Path file = asks.saveAs(name + tab.kind.ending(), tab.kind, folder);
+        Path file = asks.saveAs(name + suggested.ending(), suggested, folder);
         if (file == null) {
             return false;
         }
@@ -339,14 +353,12 @@ public final class BookDesk {
             asks.problem("Can't Save It There", whole.getFileName() + " is open in another tab. Close that first, or choose another name.");
             return false;
         }
-        if (!whole.equals(tab.file)) {
-            tab.onlyValues = null;
-            tab.risky = List.of();
-        }
-        return save(tab, whole, BookFile.of(whole.getFileName().toString()));
+        return save(tab, whole, BookFile.of(whole.getFileName().toString()), whole.equals(tab.file) ? tab.agreed : Agreed.NOTHING);
     }
 
-    private boolean save(Tab tab, Path file, Kind kind) {
+    /** If this is cancelled or fails, the file that was there and all that's known about it stay as they were. */
+    private boolean save(Tab tab, Path file, Kind kind, Agreed before) {
+        Agreed agreed = before;
         Csv.Form form = tab.form;
         Workbook book = tab.editor.book();
         Book as = book.book();
@@ -355,16 +367,15 @@ public final class BookDesk {
                 BookFile.save(book, file);
             } else {
                 int sheet = tab.editor.sheet();
-                Boolean agreed = agreeCsv(tab, sheet);
-                if (agreed == null) {
-                    tab.kind = Kind.ODS;
-                    return saveAs();
+                agreed = agreeCsv(book, sheet, before);
+                if (agreed == Agreed.SPREADSHEET) {
+                    return saveAs(Kind.ODS);
                 }
-                form = agreed ? encoding(book, sheet, form, tab.guard) : null;
+                form = agreed == null ? null : encoding(book, sheet, form);
                 if (form == null) {
                     return false;
                 }
-                BookFile.saveCsv(book, sheet, file, form, tab.guard);
+                BookFile.saveCsv(book, sheet, file, form, agreed.guard);
             }
         } catch (IOException e) {
             asks.problem("Can't Save " + file.getFileName(), why(e));
@@ -373,6 +384,7 @@ public final class BookDesk {
         tab.file = file;
         tab.kind = kind;
         tab.form = form;
+        tab.agreed = agreed;
         tab.lost = List.of();
         tab.when = Tab.when(file);
         recent.add(file);
@@ -382,34 +394,30 @@ public final class BookDesk {
         return true;
     }
 
-    /** Asks about what CSV can't keep, and what another program could run. Null is to save it as a spreadsheet instead. */
-    private Boolean agreeCsv(Tab tab, int sheet) {
-        Workbook book = tab.editor.book();
+    /** Asks about what CSV can't keep, and what another program could run. Null is not to save it. */
+    private Agreed agreeCsv(Workbook book, int sheet, Agreed before) {
         String name = book.book().sheet(sheet).name();
-        if (!name.equals(tab.onlyValues)) {
+        String onlyValues = before.onlyValues;
+        if (!name.equals(before.onlyValues)) {
             String loses = BookFile.losesAsCsv(book, sheet).orElse(null);
             if (loses != null) {
                 int chosen = ask(Question.onlyValues(loses));
                 if (chosen != 1) {
-                    return chosen == 0 ? null : Boolean.FALSE;
+                    return chosen == 0 ? Agreed.SPREADSHEET : null;
                 }
-                tab.onlyValues = name;
+                onlyValues = name;
             }
         }
         List<Area> risky = BookFile.risky(book, sheet);
-        if (!risky.isEmpty() && !risky.equals(tab.risky)) {
-            int chosen = ask(Question.risky(risky));
-            if (chosen != 0 && chosen != 1) {
-                return Boolean.FALSE;
-            }
-            tab.guard = chosen == 0 ? Csv.Guard.AS_IS : Csv.Guard.QUOTE;
-            tab.risky = risky;
+        if (risky.isEmpty() || risky.equals(before.risky)) {
+            return new Agreed(onlyValues, before.risky, before.guard);
         }
-        return Boolean.TRUE;
+        int chosen = ask(Question.risky(risky));
+        return chosen == 0 || chosen == 1 ? new Agreed(onlyValues, risky, chosen == 0 ? Csv.Guard.AS_IS : Csv.Guard.QUOTE) : null;
     }
 
     /** The same form, or one in UTF-8 if its encoding hasn't got every character and that's agreed, or else null. */
-    private Csv.Form encoding(Workbook book, int sheet, Csv.Form form, Csv.Guard guard) throws SheetException {
+    private Csv.Form encoding(Workbook book, int sheet, Csv.Form form) throws SheetException {
         String cannot = Csv.cannotKeep(book, sheet, form);
         if (cannot == null) {
             return form;
