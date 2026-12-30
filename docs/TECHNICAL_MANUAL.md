@@ -400,7 +400,7 @@ graph LR
 | `dframework-office-core` | Office's engine, a JPMS module (`com.dframework.office`) with no Swing, JavaFX or browser code, requiring PDFBox (automatic modules). Its package `com.dframework.office.verba` is DVerba's: `Doc` (a document, which never changes), `Draft` (one that's being written, with undo), `Finder`, `Counts`, `DocFile` (opening and saving), `RtfReader`, `RtfWriter`, `TextForm`, `PdfFile`, and what every screen shares: `PageLayout`, `Editor`, `Desk` and `Commands`. Its package `com.dframework.office.numeri` is DNumeri's: `Book` and `Sheet` (which never change), `Workbook` (one that's being worked on, with undo), `Formula`, `Functions`, `Calc`, `Csv` and `BookFile` (opening and saving), and what every screen shares: `BookEditor`, `BookDesk`, `BookCommands`, `GridDraw`, `BookPages` and `Sight`. See [§6.49](#649-office-dframework-office-core-dframework-office-dframework-office-fx-dframework-office-web) |
 | `dframework-office` | Office for Swing (`com.dframework.office.swing`, on the class path): the App Deck in its own window, `VerbaCartridge` with DVerba's screen, `VerbaView` and `PageView`, and `NumeriCartridge` with DNumeri's, `NumeriView` and `GridView` |
 | `dframework-office-fx` | Office for JavaFX (`com.dframework.office.fx`, on the class path): the same, started by `OfficeFx`, with `FxVerbaView` and `FxPageView`, and `FxNumeriView` and `FxGridView` |
-| `dframework-office-web` | Office for the web (`com.dframework.office.web`, on the class path): `OfficeWeb`, its server, `VerbaApi`, which answers the page, and `Drawn`, which says what to draw. See [§6.49](#649-office-dframework-office-core-dframework-office-dframework-office-fx-dframework-office-web) |
+| `dframework-office-web` | Office for the web (`com.dframework.office.web`, on the class path): `OfficeWeb`, its server, `VerbaApi` and `NumeriApi`, which answer DVerba's page and DNumeri's, and `Drawn`, which says what to draw. See [§6.49](#649-office-dframework-office-core-dframework-office-dframework-office-fx-dframework-office-web) |
 | `dframework-tracker-core` | Tracker Three's engine, a JPMS module (`com.dframework.tracker`) with no user interface, requiring `com.dframework.core`, `java.sql`, `java.prefs` and JasperReports (an automatic module) transitively: the screens as toolkit-neutral pages, the access flags and templates, the store and its SQLite connector, the sample data, password hashes, settings in Java Preferences, the App Deck file, and seven report designs compiled at build time |
 | `dframework-tracker` | Tracker Three for Swing (`com.dframework.tracker.swing`, on the class path): one renderer for every page, 19 Cartridges, JasperReports' viewer for reports, and `TrackerThreeApp`, the application |
 | `dframework-tracker-fx` | Tracker Three for JavaFX (`com.dframework.tracker.fx`, on the class path): the same, with the reports' pages drawn as pictures, and `TrackerThreeFx`, which starts the application |
@@ -585,7 +585,7 @@ third-party dependencies, so the Kunststoff problem doesn't arise there.
   DScribbler and DVisualiser, and sets of equations in files, 4.4.43 DPaint's
   copying, pasting, turning, colour picker, dropped files and recent files, 4.4.44 making
   animated GIFs in DPaint, 4.4.45 its arrows, rounded shapes, soft brush, spray, gradients, wand
-  and lasso, 4.4.46 its pixelate, sepia, shadows and outlined text, 4.4.47 its online help, and 4.4.48 its Admin group and export. 4.4.49 is the online help in Tracker Three, DScribbler and DVisualiser, 4.4.50 the export inside them, 4.4.51 a fix to a test that failed on Windows, 4.4.52 the optional login, 4.4.53 hosted mode and its container, 4.4.54 the engine of Office's DVerba, 4.4.55 Tracker Three's first start on Windows, 4.4.56 Office and DVerba in Swing and JavaFX, 4.4.57 fixes for two tests that failed on a Mac, 4.4.58 Office's place in these manuals' overviews, 4.4.59 Office in a browser, with its help, login, hosted mode and exports, 4.4.60 State of Play brought up to date, 4.4.61 the engine of Office's DNumeri, 4.4.62 DNumeri in Swing and JavaFX, 4.4.63 fixes for two tests that sometimes failed, and 4.4.64 two fixes to DVerba's browser version, for its margins and for letters typed just before changing tab. (Some were set together: 4.4.30 with 4.4.31,
+  and lasso, 4.4.46 its pixelate, sepia, shadows and outlined text, 4.4.47 its online help, and 4.4.48 its Admin group and export. 4.4.49 is the online help in Tracker Three, DScribbler and DVisualiser, 4.4.50 the export inside them, 4.4.51 a fix to a test that failed on Windows, 4.4.52 the optional login, 4.4.53 hosted mode and its container, 4.4.54 the engine of Office's DVerba, 4.4.55 Tracker Three's first start on Windows, 4.4.56 Office and DVerba in Swing and JavaFX, 4.4.57 fixes for two tests that failed on a Mac, 4.4.58 Office's place in these manuals' overviews, 4.4.59 Office in a browser, with its help, login, hosted mode and exports, 4.4.60 State of Play brought up to date, 4.4.61 the engine of Office's DNumeri, 4.4.62 DNumeri in Swing and JavaFX, 4.4.63 fixes for two tests that sometimes failed, 4.4.64 two fixes to DVerba's browser version, for its margins and for letters typed just before changing tab, and 4.4.65 DNumeri in a browser. (Some were set together: 4.4.30 with 4.4.31,
   4.4.32 with 4.4.33, 4.4.35 and 4.4.36 with 4.4.37, 4.4.38 with 4.4.39, and 4.4.42 with 4.4.43. So
   no build says 4.4.30, 4.4.32, 4.4.35, 4.4.36, 4.4.38 or 4.4.42.)
   `-SNAPSHOT` isn't used while the library is only built from source.
@@ -4787,8 +4787,8 @@ stroke comes out the same in all three versions.
 ### 6.49 Office (`dframework-office-core`, `dframework-office`, `dframework-office-fx`, `dframework-office-web`)
 
 Office is an App Deck with a Cartridge for each program: **DVerba**, the word processor, and
-**DNumeri**, the spreadsheet. In the code they're `verba` and `numeri`. Both are in Swing (`OfficeApp`) and
-JavaFX (`OfficeFx`). DVerba is in a browser too (`OfficeWeb`), and DNumeri's browser version is next. The App Deck meets [the standard](#the-standard-for-a-new-app-deck).
+**DNumeri**, the spreadsheet. In the code they're `verba` and `numeri`. Both are in Swing (`OfficeApp`),
+JavaFX (`OfficeFx`) and a browser (`OfficeWeb`). The App Deck meets [the standard](#the-standard-for-a-new-app-deck).
 
 **The document.** A `Doc` is a page size and margins, how each style looks, and a list of `Paragraph`s.
 
@@ -4944,6 +4944,19 @@ All of it is worked out in 108 ms. Inserting a row takes 322 ms, sorting 453 ms,
 On the screen, with a formula that needs the cell and everything drawn again, a value takes 34 ms in Swing and 45 ms in JavaFX with no graphics card. JavaFX clips the cells on whole
 pixels: on parts of them, it took 75 ms to draw them and not 8.
 
+**DNumeri in a browser.** `NumeriApi` answers `/office-api/book/`, behind the same login and checks as DVerba. `web/src/office/Numeri.tsx` is the page's side.
+
+- **The server has the workbooks**, each a `HeldBook`: a `BookEditor`, and what its file was like. What's asked is in `Question`, so the browser and the desktop ask the same things in the same words.
+- **The page works out where the cells are**, in `sight.ts`, with the sizes that the server sends. So scrolling, selecting and pointing at cells for a formula don't wait for an answer.
+  Tests check that it gives the same places as `Sight`.
+- **Cells are drawn in parts** of 40 rows and 10 columns, by `GridDraw` with the same `Drawn` pen as DVerba's pages. Each part has a key made from what's in it, and only a part whose key
+  has changed is sent.
+- **Typing doesn't wait.** What's typed is sent in order, one request at a time. If something can't be put in its cell, it's given back to be corrected, and what was typed after it isn't done.
+- No browser has a box as tall as a million rows, so past a certain height the scroll bar stands for the sheet rather than measuring it.
+- Someone can have twelve workbooks open, apart from their documents. Saving over a file that another program has changed since it was opened asks first, where the browser can tell.
+
+In Brave, with 100,000 filled cells and 10,000 formulas: opening took 0.86 seconds, an answer to a typed value 47 to 85 ms, and scrolling to new cells 7 to 53 ms.
+
 **Trying it in other programs.** [`docs/office/dnumeri-sample.ods`](office/dnumeri-sample.ods) has a budget, and each function beside its formula. LibreOffice 26.8, made to
 work them all out for itself, came to the same answers. A test reads the file that LibreOffice saved from it. Microsoft Excel hasn't been tried.
 
@@ -4951,8 +4964,8 @@ work them all out for itself, came to the same answers. A test reads the file th
 
 ## 7. Testing strategy
 
-**2411 tests**, all run by `./gradlew build`, at home and on GitHub.
-DFramework Web has 365 more of its own, run by `npm test` in `web/` with
+**2432 tests**, all run by `./gradlew build`, at home and on GitHub.
+DFramework Web has 399 more of its own, run by `npm test` in `web/` with
 Vitest and jsdom.
 
 ### Checks on GitHub
@@ -5364,6 +5377,9 @@ That found two faults that reading our own files back couldn't: no formula could
 DNumeri was used in both toolkits on a hidden 1000×640 screen: typing, pointing at cells, selecting, the sample, a CSV file, find, sort, the menus, and a dark theme. That found a question that didn't
 need asking, about 1,250.50, and that Enter after Tab should go back to the column where the Tabs began. Printing DNumeri's sheets on a real printer hasn't been tried.
 
+DNumeri's browser version was used in Brave at 1000×640 and 400×700: typing, pointing at cells with the mouse, the date question, a refused formula, the sample, the last cell of a sheet, frozen rows, the clipboard,
+sorting, page setup, a PDF, a CSV file in another encoding, and a dark theme. Firefox, Safari and a real touch screen haven't been tried.
+
 Connectors Demo was opened in both Master Studios on a hidden 1000×640 screen. In
 JavaFX, the results table and the Run button were squeezed out of sight
 until Under the hood's content scrolled and the tabs' parts got minimum
@@ -5560,7 +5576,7 @@ colour.
 - **DVerba:** neither a screen nor a PDF shapes text that has to be, such as Arabic or Hindi, or sets it from right to left. It can't use
   OpenType fonts of the PostScript kind (many `.otf` files), and it isn't tagged for screen readers. Multi-level numbers such as 1.1.1,
   tab stops of its own, superscript and tables aren't in the document model yet.
-- **DNumeri** isn't in a browser yet. Its page setup is kept only while a workbook is open, and frozen rows aren't repeated on each page that's printed. It can't keep charts, pictures, comments, merged cells, formatting that depends on what's in a cell, names for cells, or array formulas, and says so. Excel files can't be opened yet.
+- **DNumeri's** page setup is kept only while a workbook is open, and frozen rows aren't repeated on each page that's printed. It can't keep charts, pictures, comments, merged cells, formatting that depends on what's in a cell, names for cells, or array formulas, and says so. Excel files can't be opened yet.
 - **Pure Wayland.** Under native Wayland (as opposed to XWayland),
   programs can't position their own windows, so `WindowMemory` restores
   sizes but positions may be ignored. Today's JDKs run Swing under

@@ -5623,8 +5623,8 @@ your browser. To run it from the repository instead, build the page first:
 - **Your picture stays on this computer.** Its small server, at
   <http://localhost:8500/>, runs on this computer, answers nobody else unless you [start it for them](#a-login-for-dpaint), and
   keeps the picture in memory while the page is open. Nothing is sent anywhere else.
-- **Open and Save use the browser's own file windows.** Chrome, Edge and Brave can
-  save back to the file you opened, and ask you first. Firefox and Safari save to
+- **Open and Save use the browser's own file windows.** Chrome and Edge can
+  save back to the file you opened, and ask you first. Brave, Firefox and Safari save to
   your downloads folder.
 - **Reloading or closing the page loses what isn't saved.** The browser asks first.
 - **Each page has a picture of its own**, up to eight at once.
@@ -5720,8 +5720,8 @@ turned only by quarter turns, and words can't be typed over once they're part of
 ## 47. Office
 
 **Office** is a small office suite, as a standalone App Deck. It's being built in stages. For now it has two
-programs: **DVerba**, a word processor, and **DNumeri**, a spreadsheet. DVerba runs in Swing, in JavaFX and in a browser, with the
-same pages in all three. DNumeri is in Swing and JavaFX, and its browser version is next. The File menu is for whichever one is on the screen.
+programs: **DVerba**, a word processor, and **DNumeri**, a spreadsheet. Both run in Swing, in JavaFX and in a browser, and work the same in all three.
+The File menu, and in a browser the buttons at the top, are for whichever one is on the screen.
 
 Open it from Master Studio: **App Decks › Office › Open Office**, or **Open in browser**. Or start it by itself:
 
@@ -5849,6 +5849,15 @@ the bar above the cells. <kbd>Esc</kbd> leaves it as it was. The box beside that
 | <kbd>Shift</kbd>+<kbd>F11</kbd> | A new sheet |
 | <kbd>Ctrl</kbd>+<kbd>F</kbd>, <kbd>F3</kbd> | Find and replace, find the next one |
 | <kbd>Ctrl</kbd>+<kbd>=</kbd>, <kbd>-</kbd>, <kbd>0</kbd> | Larger, smaller, as it was |
+
+#### DNumeri in a browser
+
+- **Opening and saving** use your own computer's files, even when Office runs on another one. Chrome and Edge save over the file you opened. Brave, Firefox and Safari
+  download a copy each time.
+- **Print** opens a PDF of the pages. Print it from there.
+- **On a touch screen**, drag to scroll and tap to select a cell.
+- **A workbook that isn't saved is lost if Office's server stops.** Closing the page asks first. Save often if Office is on a cloud host.
+- The browser keeps <kbd>Ctrl</kbd>+<kbd>Page Up</kbd> and <kbd>Page Down</kbd> for its own tabs. Click the sheet's name.
 
 ### A login for Office
 

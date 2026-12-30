@@ -72,12 +72,13 @@ through the browser.
 
 ## Office
 
-`office/index.html` is a sixth page: **Office**, with **DVerba**, its word processor. Its server, `dframework-office-web`, has the documents and
-sets out their pages with the desktop's engine. The page draws what it's told and says what was typed and clicked. `npm run build` here, then
+`office/index.html` is a sixth page: **Office**, with **DVerba**, its word processor, and **DNumeri**, its spreadsheet. Its server, `dframework-office-web`, has the documents and
+workbooks, and works them out with the desktop's engine. The page draws what it's told and says what was typed and clicked. `npm run build` here, then
 `./gradlew :dframework-office-web:run --args="--open"` from the top folder, or **App Decks › Office › Open in browser** in
 Master Studio. During `npm run dev`, Vite sends `/office-api/` to that server on port 8600; open
 <http://localhost:5173/office/>. Its code is in `src/office/`: `Verba.tsx` is DVerba's screen, `Pages.tsx` draws the pages and takes the keys and the pointer,
-`Dialogs.tsx` has its windows, and `files.ts` opens and saves through the browser.
+`Dialogs.tsx` has its windows, and `files.ts` opens and saves through the browser. `Numeri.tsx` is DNumeri's screen, `Grid.tsx` draws its cells, `sight.ts` works out
+which cells are where, and `NumeriDialogs.tsx` has its windows.
 
 ## DNS Dig
 

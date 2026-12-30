@@ -10,6 +10,7 @@ import com.dframework.core.login.WebLogin;
 import com.dframework.core.login.Who;
 import com.dframework.host.Callers;
 import com.dframework.office.OfficeInfo;
+import com.dframework.office.numeri.SheetException;
 import com.dframework.office.verba.Clipped;
 import com.dframework.office.verba.Commands;
 import com.dframework.office.verba.Counts;
@@ -54,7 +55,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.UnaryOperator;
 
 /**
- * DVerba's API for the browser, under {@value #PATH}. Each open document is here, with the desktop's own {@link Editor} and
+ * Office's API for the browser, under {@value #PATH}, with DVerba's part of it. DNumeri's part is {@link NumeriApi}. Each open document is here, with the desktop's own {@link Editor} and
  * page layout. The browser says what was typed or clicked, and draws the pages it's given ({@link Drawn}).
  *
  * <ul>
@@ -100,11 +101,13 @@ final class VerbaApi implements HttpHandler {
     private final WebLogin login;
     private final Clock clock;
     private final OwnExport export;
+    private final NumeriApi books;
 
     VerbaApi(Clock clock, WebLogin login, OwnExport export) {
         this.login = login;
         this.clock = clock;
         this.export = export;
+        this.books = new NumeriApi(clock, this::font, this::face);
     }
 
     /** A document, whose it is, and what was written out last, until it's known to be saved. */
@@ -124,7 +127,7 @@ final class VerbaApi implements HttpHandler {
     }
 
     /** A request that can't be done, and why. */
-    private static final class Refused extends Exception {
+    static final class Refused extends Exception {
 
         private static final long serialVersionUID = 1L;
         private final int status;
@@ -137,7 +140,7 @@ final class VerbaApi implements HttpHandler {
 
     /** In hosted mode, what isn't begun when the server's memory is nearly full. */
     static boolean needsRoom(String path) {
-        return List.of("start", "open", "paste", "picture", "pdf", "file").contains(path.substring(path.lastIndexOf('/') + 1));
+        return List.of("start", "open", "look", "paste", "picture", "pdf", "file").contains(path.substring(path.lastIndexOf('/') + 1));
     }
 
     @Override
@@ -152,10 +155,10 @@ final class VerbaApi implements HttpHandler {
                 send(exchange, 401, Map.of("error", e.getMessage()));
             } catch (Refused e) {
                 send(exchange, e.status, Map.of("error", e.getMessage()));
-            } catch (DocException | ExportException e) {
+            } catch (DocException | SheetException | ExportException e) {
                 send(exchange, 422, Map.of("error", e.getMessage()));
             } catch (OutOfMemoryError e) {
-                send(exchange, 507, Map.of("error", "There isn't enough memory for a document this large."));
+                send(exchange, 507, Map.of("error", "There isn't enough memory for a file this large."));
             } catch (IOException | RuntimeException e) {
                 send(exchange, 500, Map.of("error", e.getMessage() == null ? e.toString() : e.getMessage()));
             }
@@ -189,6 +192,10 @@ final class VerbaApi implements HttpHandler {
         letGo();
         String place = who.map(Who::place).orElse("");
         boolean any = who.isEmpty();
+        if (route.startsWith(NumeriApi.PATH)) {
+            books.post(exchange, route.substring(NumeriApi.PATH.length()), query, place, any);
+            return;
+        }
         switch (route) {
             case "start" -> {
                 body(exchange, MOST_TEXT);
@@ -393,7 +400,10 @@ final class VerbaApi implements HttpHandler {
 
     /** On a cloud host, a document is let go once its page has been shut out, for being left, for as long again. */
     private void letGo() {
-        login.hosting().ifPresent(hosting -> letGo(hosting.idle()));
+        login.hosting().ifPresent(hosting -> {
+            letGo(hosting.idle());
+            books.letGo(hosting.idle());
+        });
     }
 
     /** An export is made in a folder of the server's own, and is for whoever has a computer to run it on. */
@@ -512,7 +522,7 @@ final class VerbaApi implements HttpHandler {
         return new Finder(text(asked, "words"), yes(asked, "matchCase"), yes(asked, "wholeWords"));
     }
 
-    private static PageSetup setup(PageSetup now, Map<?, ?> asked) throws Refused {
+    static PageSetup setup(PageSetup now, Map<?, ?> asked) throws Refused {
         PageSetup.Paper paper = Arrays.stream(PageSetup.Paper.values()).filter(each -> each.name().equals(asked.get("paper"))).findFirst().orElse(null);
         List<Double> margins = new ArrayList<>();
         for (Object each : asked.get("margins") instanceof List<?> list ? list : List.of()) {
@@ -559,6 +569,7 @@ final class VerbaApi implements HttpHandler {
         info.put("glyphs", Map.of("colour", Commands.COLOUR, "highlight", Commands.HIGHLIGHT, "spacing", Commands.SPACING));
         info.put("styles", Arrays.stream(Style.values()).map(style -> Map.of("id", style.name(), "label", style.label())).toList());
         info.put("papers", Arrays.stream(PageSetup.Paper.values()).map(paper -> Map.of("id", paper.name(), "label", paper.label())).toList());
+        info.put("numeri", NumeriApi.info());
         return info;
     }
 
@@ -702,34 +713,34 @@ final class VerbaApi implements HttpHandler {
         return numbers;
     }
 
-    private static boolean yes(Map<?, ?> asked, String key) {
+    static boolean yes(Map<?, ?> asked, String key) {
         return Boolean.TRUE.equals(asked.get(key));
     }
 
-    private static <E extends Enum<E>> E one(E[] all, Map<?, ?> asked, String key) throws Refused {
+    static <E extends Enum<E>> E one(E[] all, Map<?, ?> asked, String key) throws Refused {
         return Arrays.stream(all).filter(each -> each.name().equals(asked.get(key))).findFirst()
                 .orElseThrow(() -> new Refused(400, "The request has no such " + key + "."));
     }
 
-    private static String text(Map<?, ?> asked, String key) throws Refused {
+    static String text(Map<?, ?> asked, String key) throws Refused {
         if (asked.get(key) instanceof String text) {
             return text;
         }
         throw new Refused(400, "The request has no " + key + ".");
     }
 
-    private static double number(Map<?, ?> asked, String key) throws Refused {
+    static double number(Map<?, ?> asked, String key) throws Refused {
         if (asked.get(key) instanceof Number number) {
             return number.doubleValue();
         }
         throw new Refused(400, "The request has no " + key + ".");
     }
 
-    private static int whole(Map<?, ?> asked, String key) throws Refused {
+    static int whole(Map<?, ?> asked, String key) throws Refused {
         return (int) Math.round(Math.clamp(number(asked, key), Integer.MIN_VALUE, Integer.MAX_VALUE));
     }
 
-    private static byte[] body(HttpExchange exchange, int most) throws IOException, Refused {
+    static byte[] body(HttpExchange exchange, int most) throws IOException, Refused {
         byte[] data = exchange.getRequestBody().readNBytes(most + 1);
         if (data.length > most) {
             throw new Refused(413, "That is too large. The most is " + (most >> 20) + " MB.");
@@ -737,7 +748,7 @@ final class VerbaApi implements HttpHandler {
         return data;
     }
 
-    private static Map<?, ?> json(byte[] data) throws Refused {
+    static Map<?, ?> json(byte[] data) throws Refused {
         if (data.length == 0) {
             return Map.of();
         }
@@ -760,11 +771,11 @@ final class VerbaApi implements HttpHandler {
         }
     }
 
-    private static void send(HttpExchange exchange, int status, Map<String, ?> answer) throws IOException {
+    static void send(HttpExchange exchange, int status, Map<String, ?> answer) throws IOException {
         bytes(exchange, status, "application/json; charset=utf-8", Json.write(answer).getBytes(StandardCharsets.UTF_8));
     }
 
-    private static void bytes(HttpExchange exchange, int status, String type, byte[] data) throws IOException {
+    static void bytes(HttpExchange exchange, int status, String type, byte[] data) throws IOException {
         exchange.getResponseHeaders().set("Content-Type", type);
         exchange.sendResponseHeaders(status, data.length);
         try (OutputStream out = exchange.getResponseBody()) {

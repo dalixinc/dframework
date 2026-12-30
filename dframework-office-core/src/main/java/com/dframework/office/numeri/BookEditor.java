@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.UnaryOperator;
+import java.util.stream.IntStream;
 
 /**
  * A workbook on a screen: which sheet is shown, what's selected in each, and what the keys and buttons do to it. Every screen
@@ -322,6 +323,12 @@ public final class BookEditor {
                 : doing(() -> typed[0] = book.type(sheet, row(), column(), text, entry)) ? typed[0] : null;
     }
 
+    /** Puts it in a cell that needn't be the one that's selected, as {@link #type} does. */
+    Entry.Typed typeAt(int in, int row, int column, String text) {
+        Entry.Typed[] typed = new Entry.Typed[1];
+        return doing(() -> typed[0] = book.type(in, row, column, text, entry)) ? typed[0] : null;
+    }
+
     public void clear() {
         doing(() -> book.clear(sheet, area()));
     }
@@ -424,6 +431,21 @@ public final class BookEditor {
 
     public void fillRight() {
         doing(() -> book.fillRight(sheet, area()));
+    }
+
+    /** Which cells would be sorted: those that are selected, or all of them if it's only one. Null if there's nothing in them. */
+    public Area sortable() {
+        Area used = shown().grid().used();
+        if (area().size() == 1 || used == null) {
+            return used;
+        }
+        Area in = area();
+        return !in.meets(used) ? null : new Area(in.top(), Math.max(in.left(), used.left()), Math.min(in.bottom(), used.bottom()), Math.min(in.right(), used.right()));
+    }
+
+    /** What's in the first row of these cells, which can be their headings. */
+    public List<String> headings(Area of) {
+        return IntStream.rangeClosed(of.left(), of.right()).mapToObj(column -> book.shown(sheet, of.top(), column, marks())).toList();
     }
 
     public void sort(List<Workbook.Order> by, boolean heading) {

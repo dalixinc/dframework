@@ -56,8 +56,39 @@
 .verba-buttons { display: flex; justify-content: flex-end; gap: 6px; margin-top: 12px; }
 .verba-print { position: fixed; right: 0; bottom: 0; width: 1px; height: 1px; border: 0; }
 
+/* Both programs stay, one behind the other, so that each keeps its place. */
+.verba-app .app-content { position: relative; padding: 0; }
+.office-program { position: absolute; inset: 0; }
+.office-program[aria-hidden='true'] { visibility: hidden; }
+/* On a narrow screen this does what the bar does on a wider one. */
+.office-which { display: none; }
+
+.numeri-formula { display: flex; gap: 4px; padding: 4px; }
+.numeri-place { width: 90px; }
+.numeri-words { flex: 1; min-width: 0; }
+.numeri-shape { width: 170px; }
+.numeri-scroll { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; outline: 0; }
+.numeri-screen { position: sticky; top: 0; left: 0; overflow: hidden; color: var(--fg); background: #fff; cursor: cell; user-select: none; }
+.numeri-screen canvas { display: block; width: 100%; height: 100%; }
+/* What's typed goes here. It's only seen while something is being typed. */
+.numeri-typing { position: absolute; box-sizing: border-box; padding: 0 2px; font-family: sans-serif; color: #000; background: #fff; border: 2px solid #1f6fd6; border-radius: 0; outline: 0; }
+.numeri-typing:focus { outline: 0; box-shadow: none; }
+.numeri-idle { opacity: 0; pointer-events: none; }
+.numeri-sheets { display: flex; gap: 2px; padding: 4px; overflow-x: auto; scrollbar-width: thin; border-top: 1px solid var(--border); }
+.numeri-sheets button { flex: none; }
+.numeri-sheets button[aria-selected='true'] { color: #fff; background: var(--selection); border-color: var(--selection); }
+.numeri-menu { position: fixed; z-index: 6; display: flex; flex-direction: column; max-height: 90vh; overflow: auto; padding: 4px; background: var(--bg); border: 1px solid var(--border); border-radius: 4px; box-shadow: 0 4px 18px var(--shadow); }
+.numeri-menu button, .numeri-list button { display: flex; justify-content: space-between; gap: 18px; width: 100%; text-align: left; background: none; border-color: transparent; white-space: nowrap; }
+.numeri-menu kbd { color: var(--muted); }
+.numeri-preview { max-height: 190px; margin-top: 8px; overflow: auto; border: 1px solid var(--border); }
+.numeri-preview table { border-collapse: collapse; }
+.numeri-preview td, .numeri-preview th { padding: 2px 6px; border: 1px solid var(--border); font-weight: normal; white-space: nowrap; }
+.numeri-tick { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
+
 @media (max-width: 640px) {
   .verba-app .app-body { flex-direction: column; }
   .verba-app .outlook-bar { display: none; }
   .verba-top button img + * { display: none; }
+  .verba-app .office-which { display: block; }
+  .verba-app .app-content { flex: 1; min-height: 0; }
 }

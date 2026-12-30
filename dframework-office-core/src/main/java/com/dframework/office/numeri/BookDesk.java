@@ -13,7 +13,6 @@ import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 /**
@@ -105,7 +104,7 @@ public final class BookDesk {
 
         /** Such as CSV, UTF-8. */
         public String kind() {
-            return kind == Kind.ODS ? kind.label() : kind.label() + ", " + form.encoding().displayName();
+            return BookFile.inWords(kind, form);
         }
 
         private String plainName() {
@@ -124,7 +123,7 @@ public final class BookDesk {
     }
 
     private static final String CANCEL = "Cancel";
-    private static final int MOST_NAMED = 20;
+    public static final String NOTHING_TO_SORT = "There's nothing here to sort.";
 
     private final Asks asks;
     private final Recent recent;
@@ -175,6 +174,10 @@ public final class BookDesk {
     public void startNew() {
         made++;
         add(new Tab(new Opened(Book.blank(), Kind.ODS, Csv.Form.USUAL, List.of(), List.of()), null, made == 1 ? "Untitled" : "Untitled " + made));
+    }
+
+    private int ask(Question question) {
+        return asks.choose(question.title(), question.words(), question.choices().toArray(String[]::new));
     }
 
     private void add(Tab tab) {
@@ -234,7 +237,7 @@ public final class BookDesk {
         }
         add(tab);
         if (!opened.message().isEmpty()) {
-            asks.problem(opened.lost().isEmpty() ? "Some Formulas in " + name + " Can't Be Worked Out" : "Some of " + name + " Can't Be Kept", opened.message());
+            asks.problem(Question.aboutOpened(opened, name), opened.message());
         }
     }
 
@@ -255,15 +258,10 @@ public final class BookDesk {
         BookEditor editor = shown.editor;
         Entry.Typed typed = editor.type(text);
         while (typed != null && typed.ask() != null) {
-            Entry now = editor.entry();
-            boolean date = typed.ask() == Entry.Ask.DATE_ORDER;
-            int chosen = asks.choose(date ? "Which Date Is It?" : "Which Number Is It?", typed.ask().question(text) + " DNumeri remembers the answer until it closes.",
-                    date ? "Day First" : "Decimal Mark", date ? "Month First" : "Sets Thousands Apart", "Leave It as Text");
-            if (chosen != 0 && chosen != 1) {
+            Entry known = Question.known(editor.entry(), typed.ask(), ask(Question.meant(typed.ask(), text)));
+            if (known == null) {
                 return true;
             }
-            Entry known = date ? new Entry(now.marks(), chosen == 0 ? Entry.Order.DAY_FIRST : Entry.Order.MONTH_FIRST)
-                    : new Entry(chosen == 0 ? Marks.COMMA : Marks.POINT, now.order());
             tabs.forEach(each -> each.editor.entry(known));
             typed = editor.type(text);
         }
@@ -272,12 +270,9 @@ public final class BookDesk {
 
     /** @param clipboard the clipboard's text, or null if it has none */
     public void paste(String clipboard, Workbook.Paste what) {
-        int asked = shown.editor.paste(clipboard, what);
-        if (clipboard == null || clipboard.isEmpty()) {
-            asks.note("There's nothing on the clipboard that can be pasted here.");
-        } else if (asked > 0) {
-            asks.note(asked + (asked == 1 ? " value could be" : " values could each be") + " read in two ways, such as 3/4/2026, so " + (asked == 1 ? "it's" : "they're")
-                    + " kept as text. Type one again to say which is meant.");
+        String said = Question.pasted(clipboard, shown.editor.paste(clipboard, what));
+        if (!said.isEmpty()) {
+            asks.note(said);
         }
     }
 
@@ -290,7 +285,7 @@ public final class BookDesk {
 
     public void deleteSheet() {
         BookEditor editor = shown.editor;
-        if (editor.shown().grid().size() == 0 || asks.choose("Delete " + editor.shown().name() + "?", "Everything on this sheet goes. Undo brings it back.", "Delete It", CANCEL) == 0) {
+        if (editor.shown().grid().size() == 0 || ask(Question.deleteSheet(editor.shown().name())) == 0) {
             editor.deleteSheet();
         }
     }
@@ -298,20 +293,12 @@ public final class BookDesk {
     /** Sorts what's selected, or everything round the cell if it's only one. */
     public void sort() {
         BookEditor editor = shown.editor;
-        Area used = editor.shown().grid().used();
-        Area area = editor.area().size() > 1 ? editor.area() : used;
-        if (used == null || area == null || !area.meets(used)) {
-            asks.note("There's nothing here to sort.");
+        Area all = editor.sortable();
+        if (all == null) {
+            asks.note(NOTHING_TO_SORT);
             return;
         }
-        Area sorted = new Area(area.top(), Math.max(area.left(), used.left()), Math.min(area.bottom(), used.bottom()), Math.min(area.right(), used.right()));
-        if (area == used) {
-            sorted = used;
-        }
-        Area all = sorted;
-        List<String> headings = IntStream.rangeClosed(all.left(), all.right())
-                .mapToObj(column -> editor.book().shown(editor.sheet(), all.top(), column, editor.marks())).toList();
-        Sorting by = asks.sort(all, headings);
+        Sorting by = asks.sort(all, editor.headings(all));
         if (by != null) {
             editor.select(all);
             editor.sort(by.by(), by.heading());
@@ -327,15 +314,13 @@ public final class BookDesk {
             return saveAs();
         }
         if (!tab.lost.isEmpty()) {
-            int chosen = asks.choose("Save Over " + tab.name() + "?", NotKept.message(tab.lost), "Save As\u2026", "Save Anyway", CANCEL);
+            int chosen = ask(Question.over(tab.name(), tab.lost));
             if (chosen != 1) {
                 return chosen == 0 && saveAs();
             }
         }
         FileTime now = Tab.when(tab.file);
-        if (now != null && tab.when != null && !now.equals(tab.when)
-                && asks.choose("Replace " + tab.name() + "?", "Another program has changed this file since it was opened here. Saving would lose those changes.",
-                        "Replace It", CANCEL) != 0) {
+        if (now != null && tab.when != null && !now.equals(tab.when) && ask(Question.changed(tab.name())) != 0) {
             return false;
         }
         return save(tab, tab.file, tab.kind);
@@ -404,7 +389,7 @@ public final class BookDesk {
         if (!name.equals(tab.onlyValues)) {
             String loses = BookFile.losesAsCsv(book, sheet).orElse(null);
             if (loses != null) {
-                int chosen = asks.choose("Save as CSV?", loses, "Save as a Spreadsheet\u2026", "Save as CSV", CANCEL);
+                int chosen = ask(Question.onlyValues(loses));
                 if (chosen != 1) {
                     return chosen == 0 ? null : Boolean.FALSE;
                 }
@@ -413,12 +398,7 @@ public final class BookDesk {
         }
         List<Area> risky = BookFile.risky(book, sheet);
         if (!risky.isEmpty() && !risky.equals(tab.risky)) {
-            int chosen = asks.choose("Some Text Looks Like a Formula", (risky.size() == 1 ? "This cell has" : "These cells have")
-                    + " text that starts with = + - or @. Another spreadsheet could take it for a formula, and run it when it opens the file:\n"
-                    + risky.stream().limit(MOST_NAMED).map(Area::name).collect(Collectors.joining(", "))
-                    + (risky.size() > MOST_NAMED ? ", and " + (risky.size() - MOST_NAMED) + " more" : "")
-                    + "\nA ' before each stops that, but the file then has the ' in it. Your workbook stays as it is.",
-                    "Save It Unchanged", "Put a ' Before Each", CANCEL);
+            int chosen = ask(Question.risky(risky));
             if (chosen != 0 && chosen != 1) {
                 return Boolean.FALSE;
             }
@@ -434,7 +414,7 @@ public final class BookDesk {
         if (cannot == null) {
             return form;
         }
-        return asks.choose("Save in UTF-8?", cannot, "Save in UTF-8", CANCEL) == 0 ? form.with(java.nio.charset.StandardCharsets.UTF_8) : null;
+        return ask(Question.unicode(cannot)) == 0 ? form.with(java.nio.charset.StandardCharsets.UTF_8) : null;
     }
 
     // Printing
@@ -452,7 +432,7 @@ public final class BookDesk {
         List<Sheet> sheets = editor.book().book().sheets();
         List<Integer> which = List.of(editor.sheet());
         if (sheets.stream().filter(each -> each.grid().size() > 0).count() > 1) {
-            int chosen = asks.choose("Which Sheets?", "This workbook has more than one sheet.", "Only " + editor.shown().name(), "All of Them", CANCEL);
+            int chosen = ask(Question.whichSheets(editor.shown().name()));
             if (chosen != 0 && chosen != 1) {
                 return null;
             }
@@ -477,8 +457,7 @@ public final class BookDesk {
             DocFile.save(file, out -> PdfFile.write(pages, tab.plainName(), "DNumeri", out));
             asks.note("Saved " + file.getFileName() + ", " + pages.pages() + (pages.pages() == 1 ? " page." : " pages."));
             if (!pages.missing().isEmpty()) {
-                asks.problem("Some Characters Are Missing", "No font on this computer has these, so there's a question mark for each:\n"
-                        + pages.missing().stream().limit(MOST_NAMED).collect(Collectors.joining(" ")));
+                asks.problem("Some Characters Are Missing", Question.missing(pages.missing()));
             }
         } catch (IOException | RuntimeException e) {   // a damaged font can do anything
             asks.problem("Can't Save " + file.getFileName(), e instanceof IOException io ? why(io) : "Something in it can't be put in a PDF.");

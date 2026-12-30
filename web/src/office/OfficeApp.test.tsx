@@ -7,6 +7,7 @@ import type { Action, Info, OfficeApi, State } from './api';
 import { bare, kindOf, named } from './files';
 import { OfficeApp } from './OfficeApp';
 import { draw, moveFor, Stock } from './Pages';
+import { BOOKS, sampleBooks } from './sampleBooks';
 import { pressed } from './Verba';
 
 const button = (label: string, keys = '') => ({ label, keys, glyph: 'M1 1' });
@@ -16,7 +17,7 @@ const INFO: Info = {
   aligns: [button('Left', 'Shortcut+L'), button('Centre', 'Shortcut+E'), button('Right', 'Shortcut+R'), button('Justified', 'Shortcut+J')],
   lists: [button('Bulleted List', 'Shortcut+Shift+L'), button('Numbered List'), button('Indent Less'), button('Indent More')],
   glyphs: { colour: 'M1 1', highlight: 'M1 1', spacing: 'M1 1' },
-  styles: [{ id: 'NORMAL', label: 'Normal Text' }, { id: 'HEADING_1', label: 'Heading 1' }], papers: [{ id: 'A4', label: 'A4' }, { id: 'LETTER', label: 'US Letter' }],
+  styles: [{ id: 'NORMAL', label: 'Normal Text' }, { id: 'HEADING_1', label: 'Heading 1' }], papers: [{ id: 'A4', label: 'A4' }, { id: 'LETTER', label: 'US Letter' }], numeri: BOOKS,
 };
 
 function server() {
@@ -46,6 +47,7 @@ function server() {
     help: () => Promise.resolve({ title: 'Office Help', guideTitle: 'User Guide', topics: [{ kind: 'paragraph', text: [{ kind: 'text', text: 'Writing in DVerba.' }] }], guide: [] }),
     exports: () => Promise.resolve({ title: 'Export Office', intro: 'Make Office into one zip.', kinds: [] }),
     export: () => Promise.resolve(new Blob()),
+    books: sampleBooks().api,
     fonts: () => Promise.resolve(['Arial', 'Serif']),
     fontUrl: (n) => `font${n}`, pictureUrl: (id, n) => `${id}/${n}`,
     start: vi.fn((name: string) => Promise.resolve(make(name))),
@@ -105,6 +107,27 @@ async function type(text: string) {
   await settle();
 }
 const pasted = (data: Record<string, string>, files: File[] = []) => ({ clipboardData: { files, getData: (kind: string) => data[kind] ?? '' } });
+
+describe('Office in the browser', () => {
+  it('has both programs, and each keeps what is open in it', async () => {
+    const { api } = await open();
+    await type('a');
+    expect(api.books.start).not.toHaveBeenCalled();   // until it's wanted
+    click('DNumeri');
+    await screen.findByRole('textbox', { name: 'Formula' });
+    await settle();
+    expect(document.title).toBe('Untitled - DNumeri');
+    expect(screen.queryByRole('textbox', { name: 'Document' })).toBeNull();
+    fireEvent.change(screen.getByLabelText('Program'), { target: { value: 'verba' } });
+    await settle();
+    expect(document.title).toBe('• Untitled - DVerba');
+    expect(document.activeElement).toBe(page());
+    click('DNumeri');
+    await settle();
+    expect(api.start).toHaveBeenCalledTimes(1);
+    expect(api.books.start).toHaveBeenCalledTimes(1);
+  });
+});
 
 describe('DVerba in the browser', () => {
   it('sends what is typed, and says that it is not saved', async () => {

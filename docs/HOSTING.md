@@ -21,7 +21,7 @@ Part 4 isn't tested at all. The steps for Railway, AWS and Azure come from each 
 
 - **One container image has all five App Decks.** A setting, `DFRAMEWORK_APP_DECK`, says which one it runs. To host two, run two
   services, each with its own web address and its own storage.
-- **Run one copy of each service, never more.** People's logins, their screens, DPaint's pictures and Office's documents are in that copy's memory, so a second copy
+- **Run one copy of each service, never more.** People's logins, their screens, DPaint's pictures and Office's documents and workbooks are in that copy's memory, so a second copy
   wouldn't know them. A second copy that's given the same storage refuses to start, and says why.
 - **It always asks for a login**, and won't start without an owner's name and password.
 - **It needs storage that lasts**, in all five App Decks, as the users and their passwords are kept there. Without it, it refuses to start and says why.
@@ -41,6 +41,8 @@ Measured in the container on 29 December 2026, in MB, with the made-up sample da
 | DVisualiser | 89 | 105 | 126 with 10 more | 512 MB | `256` |
 | DPaint | 67 | 128 | 456 with 6 more, each painting on 4 layers of 1920 × 1080 | **1 GB** | `512` |
 | Office | 103 | 241 with a 116-page document | 320 with eight of them, each made into a PDF | **1 GB** | `512` |
+
+DNumeri was measured on 30 December on a computer, not in the container, with the same settings for Java: 267 MB with a workbook of 100,000 filled cells, and 441 MB with eight of them, each saved.
 
 `DFRAMEWORK_MEMORY_MB` is the most that Java may use for people's work, and Java needs about 100 to 150 MB besides. So give the
 container about twice that setting. For larger pictures or more people in DPaint, use 2 GB and `1400`.
@@ -377,13 +379,13 @@ stops the charges, and deletes everyone's work.
 | Memory, and `DFRAMEWORK_MEMORY_MB` | 1 GB, `512` | 512 MB, `256` | 512 MB, `256` | 512 MB, `256` | 1 GB, `512` |
 | Who can log in | The owner, and those they add | The owner, and those they add | **Only the owner** | Tracker Three's own users | The owner, and those they add |
 | What lasts, in `/data` | Its users | Its users | Its users, and the notes | The database, with its users and calls, and its settings | Its users |
-| What a restart or an update loses | **Every picture that isn't saved** | Equations that aren't saved | Nothing | Nothing that was saved | **Every document that isn't saved** |
+| What a restart or an update loses | **Every picture that isn't saved** | Equations that aren't saved | Nothing | Nothing that was saved | **Every document and workbook that isn't saved** |
 | Back it up | If you've added many users | If you've added many users | **Yes** | **Yes** | If you've added many users |
 
 - **DPaint keeps pictures only in memory.** A restart, an update, or being left for two hours (`DFRAMEWORK_IDLE_MINUTES`) loses what isn't saved. Save often: **Save** puts the picture on the person's own
   computer. The login page warns of this.
-- **Office keeps open documents only in memory**, as DPaint does its pictures, and the same things lose them. Each person can have twelve
-  open at once. A key is seen once the server has answered, so choose a region near the people who'll use it. PDFs use the container's fonts:
+- **Office keeps open documents and workbooks only in memory**, as DPaint does its pictures, and the same things lose them. Each person can have twelve
+  of each open at once. A key is seen once the server has answered, so choose a region near the people who'll use it. PDFs use the container's fonts:
   Liberation's in place of Arial, Times New Roman and Courier New, whose widths are the same.
 - **DVisualiser keeps no equations or graphs on the server.** They're in the page, and in the files people save to their own computers.
 - **DScribbler's notes are one person's**, so only the owner logs in. For two people, run two services.

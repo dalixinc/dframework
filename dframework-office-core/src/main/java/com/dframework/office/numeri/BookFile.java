@@ -39,6 +39,11 @@ public final class BookFile {
         }
     }
 
+    /** Such as CSV, UTF-8. */
+    static String inWords(Kind kind, Csv.Form form) {
+        return kind == Kind.ODS ? kind.label : kind.label + ", " + form.encoding().displayName();
+    }
+
     /** The largest file, to open or to save. */
     public static final int MOST_BYTES = 256 << 20;
 
