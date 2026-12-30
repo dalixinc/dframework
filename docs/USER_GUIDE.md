@@ -5789,7 +5789,7 @@ A browser keeps a few keys for itself, such as <kbd>Ctrl</kbd>+<kbd>N</kbd> and 
   text: about 30 photos from a phone. Make some smaller, or take some out.
 - **"Damaged picture"** is in the place of a picture whose file was cut short. The rest of the document isn't affected.
 - **A file had something DVerba can't keep**, such as a table. It says so when it opens, and asks before it saves over that file.
-- Arabic, Hebrew and Hindi aren't set out properly yet, and Word documents (`.docx`) come in the next stage.
+- Arabic, Hebrew and Hindi aren't set out properly yet, and it can't open Word documents (`.docx`) yet.
 
 ### A login for Office
 
