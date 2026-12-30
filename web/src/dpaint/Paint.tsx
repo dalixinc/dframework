@@ -6,7 +6,8 @@ import { flatUrl } from '../core/icons';
 import { PaintError, type Brush, type Gradient, type Info, type PaintApi, type Shadow, type Shown, type State, type Timing, type Words } from './api';
 import { useLogin } from '../login/LoginGate';
 import { hasWords, NO_PICTURE, readPictures, writePicture } from './clipboard';
-import { best, canChoose, chooseToOpen, chooseWhereToSave, kindOf, named, write, type Handle } from './files';
+import { canChoose, write, type Handle } from '../core/saving';
+import { best, chooseToOpen, chooseWhereToSave, ENDINGS, kindOf, named } from './files';
 import { download } from '../export/export';
 import { FiltersDialog, GradientDialog, hex, NameDialog, Question, ShadowDialog, SizeDialog, TimingDialog, WordsDialog } from './Dialogs';
 import { Frames, Layers } from './Layers';
@@ -160,49 +161,51 @@ export function Paint({ api, info, dark }: { api: PaintApi; info: Info; dark: bo
 
   /** Saves it, and says whether it's saved now. */
   const save = async (asNew: boolean): Promise<boolean> => {
-    let to = asNew ? null : handle.current;
-    let called = name;
-    try {
-      if (!to && canChoose()) {
-        to = await chooseWhereToSave(name || 'picture', best(latest.current, name));
-        if (!to) {
-          return false;
-        }
-      } else if (!to && (asNew || !name || kindOf(name) === null)) {
-        const typed = await new Promise<string | null>((done) => {
-          setDialog(<NameDialog name={name} best={best(latest.current, name)} onDone={(now) => {
-            setDialog(null);
-            done(now);
-          }} />);
-        });
-        if (!typed) {
-          return false;
-        }
-        called = typed;
+    let target = asNew ? null : handle.current;
+    let called = target?.name ?? name;
+    if (!target && (canChoose() || asNew || !name || kindOf(name) === null)) {
+      const typed = await new Promise<string | null>((done) => {
+        setDialog(<NameDialog name={name} best={best(latest.current, name)} onDone={(now) => {
+          setDialog(null);
+          done(now);
+        }} />);
+      });
+      if (!typed) {
+        return false;
       }
-    } catch (e) {
-      say("Can't Save")((e as Error).message);
-      return false;
+      called = typed;
     }
-    const target = to;
-    const kind = kindOf(target?.name ?? called) ?? 'PNG';
+    const kind = kindOf(called) ?? 'PNG';
+    let cancelled = false;
+    // All in one turn, so that anything painted meanwhile comes after it, and still counts as not saved.
     const done = await inTurn(async () => {
       const data = await api.file(id.current, kind);
+      if (!target && canChoose()) {   // only now, as choosing a file empties it
+        target = await chooseWhereToSave(called, kind, async () => await ask('Ready to Save', `${called} is ready.`, 'Choose Where…', 'Cancel') === 'Choose Where…');
+        if (!target) {
+          cancelled = true;
+          throw new Error('Cancelled');
+        }
+        if (kindOf(target.name) !== kind) {
+          throw new Error(`The name has to end in ${ENDINGS[kind]}, and ${target.name} doesn't. Nothing was saved.`);
+        }
+      }
       if (target) {
         await write(target, data);
-        handle.current = target;
-        setName(target.name);
+        called = target.name;
       } else {
-        download(named(called, kind), data);
-        setName(named(called, kind));
+        called = named(called, kind);
+        download(called, data);
       }
+      handle.current = target;
+      setName(called);
       return api.act(id.current, 'saved', { kind });
-    }, say("Can't Save"));
+    }, (why) => cancelled || say("Can't Save")(why));
     const lost = done ? latest.current?.notice ?? '' : '';
     if (done && lost !== told.current) {
       told.current = lost;
       if (lost) {
-        await ask(target?.name ?? named(called, kind), lost, 'OK');
+        await ask(called, lost, 'OK');
       }
     }
     return done;

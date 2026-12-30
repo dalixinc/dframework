@@ -5624,7 +5624,7 @@ your browser. To run it from the repository instead, build the page first:
   <http://localhost:8500/>, runs on this computer, answers nobody else unless you [start it for them](#a-login-for-dpaint), and
   keeps the picture in memory while the page is open. Nothing is sent anywhere else.
 - **Open and Save use the browser's own file windows.** Chrome and Edge can
-  save back to the file you opened, and ask you first. Brave, Firefox and Safari save to
+  save back to the file you opened, and ask you first. **Save as** asks for a name and a kind there before you choose where. Brave, Firefox and Safari save to
   your downloads folder.
 - **Reloading or closing the page loses what isn't saved.** The browser asks first.
 - **Each page has a picture of its own**, up to eight at once.
