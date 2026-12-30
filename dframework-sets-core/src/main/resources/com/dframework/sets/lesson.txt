@@ -1,0 +1,292 @@
+# Sets and Numbers: every word and exercise that the desktop and the web show. Each line is "name: words".
+# A step or an exercise may have a setup, which says how the picture starts.
+
+part 1: What is a set?
+part 2: Venn diagrams
+
+# ---- Part 1 ------------------------------------------------------------------------------
+
+step 1.1 title: A set is a collection of things
+step 1.1: Drag some fruit into the ring, or press it. Whatever is inside is the set, and we've called it A. We write a set by listing what's in it between curly brackets.
+step 1.1 setup: in apple pear
+step 1.2 title: In, or not in
+step 1.2: Each thing in a set is a member of it. The sign ∈ means "is a member of", and ∉ means "is not a member of". There's no halfway: a thing is in, or it isn't. Choose a fruit and see which sign it gets.
+step 1.2 setup: in apple pear | choose plum
+step 1.3 title: Repeats don't count
+step 1.3: There are two apples here. Put the second one in too. The set doesn't change, because a set only says whether apple is in it, not how many times.
+step 1.3 setup: in apple pear | choose apple2
+step 1.4 title: Order doesn't matter
+step 1.4: Press Another order. The list looks different, but the same things are in it, so it's the same set. Two sets are equal when they have exactly the same members.
+step 1.4 setup: in apple pear plum fig
+step 1.5 title: A set with nothing in it
+step 1.5: Take everything out. What's left is still a set, like a bag with nothing in it. It's called the empty set, and written { } or ∅.
+step 1.5 setup: in kiwi | choose kiwi
+step 1.6 title: A set inside a set
+step 1.6: Here's a second set, B. If every member of B is in A too, B is a subset of A, written B ⊆ A. One thing is missing from A. Put it in and watch the sign change.
+step 1.6 setup: in apple pear | b apple plum | choose plum
+step 1.7 title: Two subsets that people forget
+step 1.7: Every set is a subset of itself, because all its members are in it. The empty set is a subset of every set, because it has no member that could be missing. B is empty here, so B ⊆ A whatever you do.
+step 1.7 setup: in apple pear | b
+
+exercise: 1 start
+setup: in
+ask: Make a set with exactly two members.
+answer: size 2
+yes: That's right. Your set has two different things in it, so it has two members.
+hint: Count the different fruits in the ring.
+why: Any two different fruits will do, such as {apple, pear}.
+wrong repeat: Two apples are only one member, because repeats don't count.
+
+exercise: 1 start
+setup: in apple fig
+ask: Make A the set {fig, kiwi}.
+answer: set fig kiwi
+yes: That's right. It has just those two members, in any order.
+hint: A needs everything in the list, and nothing else.
+why: Take out anything that isn't a fig or a kiwi, and put in whichever of those two is missing.
+
+exercise: 1 start
+setup: in pear plum
+ask: Make A the empty set.
+answer: set
+yes: That's right. A = { }, or ∅. It has no members, but it's still a set.
+hint: What does a set look like with nothing in it?
+why: The empty set has no members, so everything has to come out of the ring.
+
+exercise: 1 stretch
+setup: in pear | b apple plum
+ask: Make B a subset of A, with A as small as it can be.
+answer: set apple plum
+yes: That's right. Now A = B, and every set is a subset of itself.
+hint: A must have every member of B. Does it need anything else?
+why: A needs the apple and the plum, which are B's members. Anything more makes A bigger than it has to be.
+
+exercise: 1 stretch
+setup: in apple | b pear plum fig
+ask: Make A a subset of B, with exactly two members.
+answer: inside 2
+yes: That's right. Both members of A are in B, so A ⊆ B.
+hint: This time A goes inside B, so A can only have things that B has.
+why: Any two of pear, plum and fig will do. Apple and kiwi aren't in B, so they can't be in a subset of B.
+
+exercise: 1 stretch
+setup: in
+ask: How many members does {apple, apple, pear, apple} have?
+answer: number 2
+yes: That's right. The members are apple and pear. Writing apple three times doesn't change that.
+hint: Put both apples and a pear in the ring, and see what it says.
+why: It has 2 members, apple and pear, because repeats don't count.
+wrong 4: 4 is how many words are in the list, not how many different things.
+wrong 3: 3 is how many times apple is written.
+
+exercise: 1 challenge
+setup: in
+ask: How many subsets does {apple, pear, plum} have?
+answer: number 8
+yes: That's right. Each fruit is either in or out, which is 2 × 2 × 2 = 8.
+hint: Count the ways to fill the ring using only those three. Remember the empty set, and all three together.
+why: There are 8: one with nothing, three with one fruit, three with two, and one with all three.
+wrong 3: 3 counts only the subsets with one member.
+wrong 6: 6 leaves out the empty set and the whole set.
+wrong 7: 7 leaves one out: the empty set, or the whole set.
+
+exercise: 1 challenge
+setup: in
+ask: The set {∅} has the empty set inside it. How many members does {∅} have?
+answer: number 1
+yes: That's right. Its one member is the empty set. A bag with an empty bag inside it isn't empty.
+hint: Think of a bag with an empty bag inside it.
+why: It has 1 member, which is the empty set itself. A set can be a member of another set.
+wrong 0: The set inside has no members, but it's still a thing, and it's in there.
+
+exercise: 1 challenge
+setup: in
+ask: A set has five members. How many subsets does it have?
+answer: number 32
+yes: That's right. Each member is in or out, so it's 2 × 2 × 2 × 2 × 2 = 32.
+hint: One more member doubles the number of subsets, because each old one can have the new member or not.
+why: Each of the five is in or out, which is 2 × 2 × 2 × 2 × 2 = 32.
+wrong 10: 10 is 2 × 5. The choices multiply, because each one can go with every other.
+wrong 25: 25 is 5 × 5. There are 2 choices for each of 5 members, not 5 for each of 2.
+wrong 31: 31 leaves one out: the empty set, or the whole set.
+
+---
+
+# ---- Part 2 ------------------------------------------------------------------------------
+
+step 2.1 title: Two sets in one picture
+step 2.1: Ring A holds everyone who likes tea, and ring B everyone who likes coffee. The rings cross, so there's a place for people who like both. This is a Venn diagram. Drag people to where they belong.
+step 2.1 setup: circles 2
+step 2.2 title: In both
+step 2.2: The coloured part is everyone who likes tea and coffee. It's called the intersection of A and B, and written A ∩ B. To be in it, someone has to be in both sets.
+step 2.2 setup: circles 2 | colour A ∩ B
+step 2.3 title: In one or the other, or both
+step 2.3: This is everyone who likes tea or coffee. It's the union, written A ∪ B. In everyday talk, "tea or coffee?" means choose one. In mathematics, "or" includes both, so the middle is coloured too.
+step 2.3 setup: circles 2 | colour A ∪ B
+step 2.4 title: In one, but not the other
+step 2.4: This is everyone who likes tea but not coffee. It's the difference, written A ∖ B: start with A, and take away anyone who's in B. The order matters, because B ∖ A is the other side.
+step 2.4 setup: circles 2 | colour A ∖ B
+step 2.5 title: Not in it
+step 2.5: This is everyone who doesn't like tea. It's the complement of A, written A′. "Everyone" has to mean something, so the box is everyone we're talking about. It's called the universal set, U.
+step 2.5 setup: circles 2 | colour A′
+step 2.6 title: Now colour your own
+step 2.6: Press any part of the picture to colour it, and press again to clear it. The name of what you've made appears beside it. There are 16 ways to colour this picture, and every one has a name.
+step 2.6 setup: circles 2 | colour (A ∖ B) ∪ (B ∖ A)
+step 2.7 title: One picture, two names
+step 2.7: This is everyone who likes neither. You can say "not (tea or coffee)", or "not tea, and not coffee". Both colour the same people, so (A ∪ B)′ = A′ ∩ B′. It's one of two rules named after Augustus De Morgan.
+step 2.7 setup: circles 2 | colour (A ∪ B)′
+step 2.8 title: Three sets
+step 2.8: Ring C is everyone who likes cake. Three rings make eight parts, one for each mix of yes and no. The middle is everyone who likes all three. There are 256 ways to colour this picture, and every one has a name.
+step 2.8 setup: circles 3 | colour A ∩ B ∩ C
+
+exercise: 2 start
+setup: circles 2
+ask: Colour everyone who likes both tea and coffee.
+answer: region A ∩ B
+yes: That's right. It's the intersection, A ∩ B.
+hint: Look for the part that's inside both rings.
+why: Only the middle is inside both rings, so only the middle is coloured.
+wrong A ∪ B: That's everyone who likes at least one of them, so it has people who like only tea, or only coffee.
+
+exercise: 2 start
+setup: circles 2
+ask: Colour everyone who likes tea or coffee.
+answer: region A ∪ B
+yes: That's right. It's the union, A ∪ B, and it includes people who like both.
+hint: In mathematics, does "or" leave out people who like both?
+why: Colour all of both rings, with the middle, because "or" includes both.
+wrong (A ∖ B) ∪ (B ∖ A): You left out the people who like both. They do like tea or coffee.
+wrong A ∩ B: That's only the people who like both. Liking one is enough.
+
+exercise: 2 start
+setup: circles 2
+ask: Eve has started to like coffee, but still not tea. Put Eve in the right place.
+answer: put Eve B ∖ A
+yes: That's right. Eve is in B but not in A.
+hint: Which ring is for coffee? Should Eve be inside the other one too?
+why: Eve goes inside ring B, for coffee, but outside ring A, for tea.
+wrong A ∩ B: In the middle, Eve would like tea as well.
+wrong A ∖ B: There, Eve would like tea but not coffee.
+
+exercise: 2 stretch
+setup: circles 2
+ask: Colour B′.
+answer: region B′
+yes: That's right. B′ is everyone who doesn't like coffee, including people who like neither.
+hint: B′ is everyone who isn't in B. Look outside the rings too.
+why: Colour everything outside ring B: the part of A that isn't in B, and the space outside both rings.
+wrong A ∖ B: You left out the people outside both rings. They're not in B either.
+wrong B: That's B itself. The mark ′ means everyone who isn't in it.
+
+exercise: 2 stretch
+setup: circles 2
+ask: Colour everyone who likes coffee but not tea.
+answer: region B ∖ A
+yes: That's right. It's the difference B ∖ A.
+hint: Start with everyone who likes coffee, then take some away.
+why: Start with ring B, and take away the middle, because those people like tea too.
+wrong B: That has the middle in it, and those people like tea as well.
+wrong A ∖ B: That's the other way round: tea but not coffee.
+
+exercise: 2 stretch
+setup: circles 2
+ask: A has 4 members and B has 3, and 2 of them are in both. How many members does A ∪ B have?
+answer: number 5
+yes: That's right. 4 + 3 counts the 2 in the middle twice, so take them away once: 4 + 3 − 2 = 5.
+hint: Count the people in the picture who are inside at least one ring.
+why: There are 5. Adding 4 and 3 counts the 2 in the middle twice, so take 2 away.
+wrong 7: 4 + 3 = 7 counts the 2 people in the middle twice.
+wrong 9: 4 + 3 + 2 counts the 2 people in the middle three times.
+wrong 2: 2 is how many are in both, which is A ∩ B.
+wrong 3: 3 leaves out the people in the middle, who are in A ∪ B too.
+
+exercise: 2 challenge
+setup: circles 2
+ask: Colour A′ ∩ B′.
+answer: region A′ ∩ B′
+yes: That's right. It's the same as (A ∪ B)′, which is one of De Morgan's rules.
+hint: Find A′ and B′ one at a time. Which part is in both?
+why: A′ is everything outside ring A, and B′ is everything outside ring B. Only the space outside both rings is in both.
+wrong (A ∩ B)′: That's A′ ∪ B′, which is anyone who dislikes at least one of them.
+
+exercise: 2 challenge
+setup: circles 3
+ask: Colour everyone who likes exactly one of tea, coffee and cake.
+answer: region (A ∖ (B ∪ C)) ∪ (B ∖ (A ∪ C)) ∪ (C ∖ (A ∪ B))
+yes: That's right. Three parts are inside one ring only.
+hint: Look for the parts that are inside one ring, and outside the other two.
+why: Colour the outer part of each ring. Everywhere the rings cross, people like two or three things.
+wrong A ∪ B ∪ C: That's everyone who likes at least one, so it has people who like two or three.
+
+exercise: 2 challenge
+setup: circles 3
+ask: Colour A ∩ (B ∪ C).
+answer: region A ∩ (B ∪ C)
+yes: That's right. It's the same as (A ∩ B) ∪ (A ∩ C): people who like tea, with coffee or cake or both.
+hint: Do the brackets first. Find B ∪ C, then keep only the part that's in A too.
+why: B ∪ C is all of rings B and C. The part of that inside ring A is the three places where A crosses them.
+wrong (A ∩ B) ∪ C: The brackets go round B ∪ C, so everyone has to be in A. You have people who like cake but not tea.
+wrong A ∩ B ∩ C: That's only the people who like all three. Liking tea, with one of the others, is enough.
+
+---
+
+# ---- The picture and what's beside it -------------------------------------------------------
+
+outside: The fruit
+fruits: apple, apple, pear, plum, fig, kiwi
+people: Ana, Ben, Cleo, Dan, Eve, Femi
+thing 0: tea
+thing 1: coffee
+thing 2: cake
+ring: {0}: likes {1}
+likes: likes {0}
+likes not: doesn't like {0}
+likes but: likes {0}, but not {1}
+everyone: U: everyone
+same repeats: Written {0}, it's still the same set.
+same order: {0} is the same set too.
+members none: It has no members. It's the empty set, written { } or ∅.
+members one: It has 1 member.
+members: It has {0} members.
+is in: {0} ∈ A: {0} is in A.
+not in: {0} ∉ A: {0} isn't in A.
+equal: B = A, so B ⊆ A: they have the same members.
+subset: B ⊆ A: every member of B is in A.
+not subset: B ⊈ A: {0} is in B but not in A.
+nothing coloured: Nothing is coloured. That's the empty set, ∅.
+everything coloured: That's everyone.
+coloured one: Everyone who {0}.
+coloured many: Everyone in any of these:
+same as: It's the same as {0}.
+in it: In it: {0}
+no one: no one here
+person: {0} {1}.
+order: Another order
+order help: Write the same set with its members in another order
+empty: Take everything out
+empty help: Take everything out of A
+two: Two rings
+three: Three rings
+rings help: Start again with this many rings
+colour help: Colour {0}
+clear: Clear colours
+clear help: Take all the colour away
+keys 1: Drag a fruit or press it. Keys: ← → choose, Space moves it.
+keys 2: Drag people, press parts. Keys: ← → person, ↑ ↓ part, Space moves, Enter colours.
+
+# ---- The screen --------------------------------------------------------------------------
+
+back: Back
+next: Next
+step of: {0} of {1}
+ideas: Ideas
+exercises: Exercises
+try: {0}, {1}. Do it in the picture, then press Check.
+try number: {0}, {1}. Type a number, then press Check.
+check: Check
+answer: Your answer
+unread: Type a whole number, such as 3.
+reset: Reset
+reset help: Put this part back to how it started
+part help: Each part keeps its place while this lesson is open
+exercise help: Press again for the next one

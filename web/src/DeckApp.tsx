@@ -28,6 +28,7 @@ import { OrbitsScreen } from './screens/OrbitsScreen';
 import { GravityScreen } from './screens/GravityScreen';
 import { ProcessorScreen } from './screens/ProcessorScreen';
 import { RelativityScreen } from './screens/RelativityScreen';
+import { SetsScreen } from './screens/SetsScreen';
 import { PluginPreview } from './screens/DiskDoctor';
 import type { ScreenProps } from './screens/screen';
 
@@ -42,6 +43,7 @@ const LIVE: Record<string, (props: ScreenProps) => ReactNode> = {
   'com.dframework.orbits': (props) => <OrbitsScreen {...props} />,
   'com.dframework.gravity': (props) => <GravityScreen {...props} />,
   'com.dframework.processor': (props) => <ProcessorScreen {...props} />,
+  'com.dframework.sets': (props) => <SetsScreen {...props} />,
 };
 
 const ADMIN_ITEMS: Record<AdminId, { title: string; iconId: string }> = {

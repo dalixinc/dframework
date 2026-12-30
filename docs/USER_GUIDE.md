@@ -75,6 +75,7 @@ containing a sortable, searchable table with a live row count.
 45. [DVisualiser](#45-dvisualiser)
 46. [DPaint](#46-dpaint)
 47. [Office](#47-office)
+48. [The Learning System: Sets and Numbers](#48-the-learning-system-sets-and-numbers)
 
 ---
 
@@ -208,6 +209,7 @@ Spectrum Jewels ([§35](#icons-dicons-swingicons-fxicons)):
 | | Orbits | A visual tutorial of orbits: choose Earth, the Moon or Mars, a height and the sideways speed a rocket has when its engines stop, and see it fall back, go round in a circle or an ellipse, or leave on a parabola or a hyperbola, with both speeds marked |
 | | General Relativity | A visual tutorial of general relativity, in four parts that each keep their place: a ball dropped in a closed lift, on Earth or sped up by a rocket; a grid dipped by the Moon, Earth, Jupiter or the Sun; starlight bent past the Sun; and clocks running faster higher up |
 | | How a Processor Works | A visual tutorial of how a processor carries out a program: step through fetch, decode and execute for the whole program or one instruction, with the parts at work lit, arrows for what moves, a line saying what just happened, and How it works |
+| **Learning System** | Sets and Numbers | Mathematics, lesson 1, for someone starting from nothing: what a set is, by dragging fruit in and out of a ring, and Venn diagrams, by colouring any part and seeing its name, with ideas to go through in order and exercises at three levels (both Master Studios) |
 | **Web** | DFramework Web | The browser version, in the repository's `web/` folder: served on this computer and opened in your browser (both Master Studios) |
 
 Tracker Three, the call tracker rebuilt from Tracker Two, runs on its own,
@@ -367,6 +369,9 @@ Things to try:
   stages light up one by one. Choose **Add** and step to **Execute**: 4 from
   memory and the 6 in register A go through the arithmetic unit, and 10
   comes back. Choose **Whole program** again: it's where you left it.
+- **Learning System › Sets and Numbers**: drag the second apple into the
+  ring, and see that the set hasn't changed. In **2. Venn diagrams**, press
+  any parts of the picture, and read the name of what you've coloured.
 - **Web › DFramework Web**, then **Cartridges › Certificate Inspector**: with
   **Local**, inspect `github.com` as the desktop does. Switch to
   **In-browser** and paste a certificate instead. On **Signature Manager**'s
@@ -4683,6 +4688,7 @@ some can do more on this computer when a Master Studio serves the page: see
 | | Orbits | The desktop's tutorial: the planet, the height and sideways speed, both speeds, the path round the planet, the height graph and How it works |
 | | General Relativity | The desktop's tutorial: the four parts, each keeping its place, the lift, the mass, the starlight and the clocks, both pictures for each, and How it works |
 | | How a Processor Works | The desktop's tutorial: the whole program or one instruction, the picture to step through stage by stage, and How it works |
+| Learning System | Sets and Numbers | The desktop's lesson: both parts, the ideas in order, things to drag, pictures to colour, the exercises and How it works |
 | App Decks | Disk Doctor | `applets/disk-doctor.json`, the same file the Master Studios run, read-only, with sample data |
 
 ### Build it
@@ -4710,7 +4716,7 @@ else, it says it can't find a lock file.
   If it was built before the latest changes, after a `git pull` say, the
   screen says so: the page would be the old version. That includes a change
   to Special Relativity's, Escape Velocity's, Orbits', General Relativity's
-  or How a Processor Works' background, or to Spring and Spring Boot's tour
+  or How a Processor Works' background, to Sets and Numbers' words, or to Spring and Spring Boot's tour
   or background, which the build reads from the desktop's engines. Run `npm run build` again. The version on the page's status bar, such as **DFramework Web
   4.4.25**, shows which build you have.
 - **While changing it:** `npm run dev` in `web/`, then open the address Vite
@@ -5906,6 +5912,60 @@ other computers can connect, there's always a login: see [Using it from other co
 
 **Export Office…**, in the File menu and the **Admin** group, makes Office into one zip that someone else can run. It has the same window
 and the same three kinds as [DPaint's](#exporting-dpaint). None of your documents, latest files, settings or passwords go in it.
+
+---
+
+## 48. The Learning System: Sets and Numbers
+
+The **Image 7 Learning System** is a series of lessons for someone starting from nothing: mathematics first, then physics and computer science. It has its own
+group on the Outlook bar, **Learning System**. Each lesson is its own Cartridge, so you can mix them in an App Deck and export it. Each one says its subject and its
+place, such as *Mathematics, lesson 1*, and lessons are listed in that order.
+
+**Sets and Numbers** is the first. It will have eight parts. These two are ready:
+
+1. **What is a set?** Put fruit in a ring and take it out. It shows what a member is, that repeats and order don't matter, the empty set, and subsets.
+2. **Venn diagrams.** Two rings, then three, with people who like tea, coffee and cake. It shows "both", "or", "but not" and "not", and what they're called.
+
+### Going through a part
+
+- **Back** and **Next** go through the part's ideas in order. Each one sets up the picture it talks about, and then you can change it.
+- **The picture** is for playing with. In part 1, drag a fruit in or out of the ring, or press it. In part 2, drag people to where they belong, and press any part of the
+  picture to colour it. Press again to clear it.
+- **Beside the picture**, the lesson says what you've made. In part 2, whatever you colour has a name: there are 16 ways to colour two rings, and 256 to colour three.
+  It gives the simplest name, and there are often others that are just as right.
+- **Reset** puts the part back to how it started.
+- Each part **keeps its place** while the lesson is open. Nothing is kept once it's closed.
+
+**With the keyboard**, press Tab until you reach the picture. In part 1, ← and → choose a fruit, and Space moves it in or out. In part 2, ← and → choose a person, ↑ and
+↓ choose a part of the picture, Space moves the person there, and Enter colours it.
+
+### Exercises
+
+Each part has **Start**, **Stretch** and **Challenge**, with three exercises in each. Press the same button again for the next one. Do what it asks, in the picture or by
+typing a number, and press **Check**. If it isn't right, the first time you get a hint, and the next time the answer and why, with what was wrong with yours if the
+lesson knows. Nothing is locked, and nothing is scored. **Back** or **Next** goes back to the ideas.
+
+Any right answer is accepted. If you colour the right parts, it doesn't matter what you'd have called them.
+
+### Presenting it
+
+The words and pictures are bigger than in the rest of DFramework, with thick lines, so they can be read in a recording. Everything is on one screen, and the picture
+never moves or changes size. The rings have different kinds of line, and what's coloured is striped, so nothing depends on colour. **Reset** gets a part ready again.
+
+The command palette has **Next Part of Sets and Numbers**, **Next Idea in Sets and Numbers**, **Reset This Part of Sets and Numbers** and **How Sets Work**.
+
+It comes for Swing (`dframework-sets`), JavaFX (`dframework-sets-fx`) and **DFramework Web**, and works live in a web App Deck. All three read the same words and
+exercises. Its icon is `packages`, until it has a jewel of its own.
+
+```java
+// The engine, without a user interface.
+int coloured = Venn.read("A′ ∩ B′", 2);                  // what an expression colours, with two rings
+System.out.println(Venn.name(coloured, 2).text());         // "(A ∪ B)′", the simplest name for the same thing
+Board board = Board.all().get(1);                          // part 2
+board.next();                                              // its second idea
+System.out.println(board.words().title());                 // "In both"
+System.out.println(board.describe());                      // "A ∩ B Everyone who likes tea and coffee. ..."
+```
 
 ---
 

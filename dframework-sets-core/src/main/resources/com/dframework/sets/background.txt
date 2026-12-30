@@ -1,0 +1,28 @@
+# What a set is
+A set is a collection of things, called its members. The things can be anything: fruit, people, numbers, or other sets. All a set says about a thing is whether it's in or not.
+- ∈ means "is a member of", and ∉ means "is not a member of"
+- { } or ∅ is the empty set, which has no members
+- repeats don't count, so {apple, apple} = {apple}
+- order doesn't matter, so {apple, pear} = {pear, apple}
+Two sets are equal when they have exactly the same members. That one rule is why repeats and order make no difference.
+
+# Subsets
+B is a subset of A when every member of B is also a member of A.
+= B ⊆ A
+Every set is a subset of itself, and the empty set is a subset of every set. If B is a subset of A but isn't equal to it, B is called a proper subset.
+Books don't all use the same signs. Some write ⊂ for any subset, and others keep it for proper subsets. This lesson uses ⊆, which always allows the two to be equal.
+A set with n members has 2 × 2 × 2 and so on, n times, subsets, because each member is either in or out.
+
+# Putting sets together
+- A ∩ B, the intersection, is everything in both
+- A ∪ B, the union, is everything in A or B, including anything in both
+- A ∖ B, the difference, is everything in A that isn't in B. Some books write A − B
+- A′, the complement, is everything that isn't in A. Some books write Aᶜ, or put a line over the A
+A complement only makes sense once you've said what "everything" is. That's called the universal set, U, and the box round the rings stands for it.
+
+# Venn diagrams
+John Venn, an English logician, wrote about these pictures in 1880. The rings must cross in every possible way. Two rings make four parts and three make eight, one for every mix of in and out. Four circles can't make all sixteen parts, so four sets need other shapes, such as ovals.
+
+# How this lesson finds a name
+Each part can be coloured or not. Two rings make four parts, so there are 2 × 2 × 2 × 2 = 16 ways to colour them. Three rings make eight parts, and 256 ways.
+The program builds names from the shortest up: first A, B and C, then pairs of those with a sign between them, and so on. It works out exactly what each one colours, and keeps the shortest it finds. Other names can be just as right, so exercises look at what you coloured, not at what it's called.

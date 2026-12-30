@@ -615,11 +615,12 @@ table.dig-answers td:last-child { word-break: break-all; }
 /* Special Relativity: everything on one screen. The pictures take what the words leave. */
 /* The screen takes the height the breadcrumbs above it leave, so the pictures can share it. */
 .app-content:has(> .relativity-screen), .app-content:has(> .escape-screen), .app-content:has(> .spring-screen),
-.app-content:has(> .orbits-screen), .app-content:has(> .gravity-screen), .app-content:has(> .processor-screen) {
+.app-content:has(> .orbits-screen), .app-content:has(> .gravity-screen), .app-content:has(> .processor-screen),
+.app-content:has(> .sets-screen) {
   display: flex;
   flex-direction: column;
 }
-.relativity-screen, .escape-screen, .spring-screen, .orbits-screen, .gravity-screen, .processor-screen {
+.relativity-screen, .escape-screen, .spring-screen, .orbits-screen, .gravity-screen, .processor-screen, .sets-screen {
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -700,3 +701,23 @@ table.dig-answers td:last-child { word-break: break-all; }
 .relativity-background-text ul { margin: 2px 0; padding-left: 22px; }
 .relativity-equation { margin: 6px 0 6px 24px !important; font-weight: 600; font-size: 1.15em; color: var(--link); }
 .relativity-background-buttons { display: flex; justify-content: flex-end; padding: 8px 16px 12px; }
+
+/* Sets and Numbers: as the other tutorials, with bigger words and pictures, so it can be read in a recording. */
+.sets-ideas, .sets-commands { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.sets-exercises { margin-left: 14px; }
+.sets-ideas button[aria-pressed='true'], .sets-commands button[aria-pressed='true'] { background: var(--item-selected); font-weight: 600; }
+.sets-words { font-size: 1.25em; line-height: 1.3; }
+.sets-words strong { font-size: 1.1em; }
+.sets-pictures {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 62fr) minmax(0, 38fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 0 18px;
+  font-size: 1.25em;
+}
+/* It takes the pointer, so a finger drags what's in it, and not the page. */
+.sets-picture { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); touch-action: none; user-select: none; cursor: pointer; }
+.sets-read { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }

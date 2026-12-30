@@ -270,6 +270,15 @@ graph LR
     pcfx["dframework-processor-fx<br/><i>How a Processor Works for JavaFX</i>"] --> pccore
     pcfx --> srfx
     fxdemo -. "runtime (ServiceLoader)" .-> pcfx
+    lncore["dframework-learning-core<br/><i>what the Learning System's lessons share</i>"]
+    stcore["dframework-sets-core<br/><i>Sets and Numbers' engine, words and drawings</i>"] --> lncore
+    stcore --> srcore
+    st["dframework-sets<br/><i>Sets and Numbers for Swing</i>"] --> stcore
+    st --> sr
+    demo -. "runtime (ServiceLoader)" .-> st
+    stfx["dframework-sets-fx<br/><i>Sets and Numbers for JavaFX</i>"] --> stcore
+    stfx --> srfx
+    fxdemo -. "runtime (ServiceLoader)" .-> stfx
     tcore["dframework-tracker-core<br/><i>Tracker Three's engine, database and reports</i>"] --> core
     t["dframework-tracker<br/><i>Tracker Three for Swing, its own app</i>"] --> tcore
     t --> swing
@@ -385,6 +394,10 @@ graph LR
 | `dframework-processor-core` | How a Processor Works' engine, a JPMS module (`com.dframework.processor`) with no user interface, requiring `com.dframework.relativity` transitively for the pen and the How it works format: the processor, its program and every stage of it, the place in each choice, the words, the background and the picture |
 | `dframework-processor` | How a Processor Works for Swing (`com.dframework.processor.swing`), using Special Relativity's `Drawing`, `WrappedText` and `BackgroundWindow` |
 | `dframework-processor-fx` | How a Processor Works for JavaFX (`com.dframework.processor.fx`), a JPMS module that `provides` an `FxPlugin`, using Special Relativity's `FxDrawing` and `BackgroundWindow` |
+| `dframework-learning-core` | What the Learning System's lessons share, a JPMS module (`com.dframework.learning`) with no user interface that needs nothing else: `Lesson`, `LessonFile`, `Exercise` and `Practice` |
+| `dframework-sets-core` | Sets and Numbers' engine, a JPMS module (`com.dframework.sets`) with no user interface, requiring `com.dframework.learning` and `com.dframework.relativity` transitively: its parts as `Board`s, the names of colourings, the words and exercises, the background and the pictures |
+| `dframework-sets` | Sets and Numbers for Swing (`com.dframework.sets.swing`), using Special Relativity's `Drawing`, `WrappedText` and `BackgroundWindow` |
+| `dframework-sets-fx` | Sets and Numbers for JavaFX (`com.dframework.sets.fx`), a JPMS module that `provides` an `FxPlugin`, using Special Relativity's `FxDrawing` and `BackgroundWindow` |
 | `dframework-dscribbler-core` | DScribbler's engine, a JPMS module (`com.dframework.dscribbler`) with no user interface: `Notes` (the files, the lock and search) and `NotesDesk` (what's chosen and typed), and its App Deck file |
 | `dframework-dscribbler` | DScribbler for Swing (`com.dframework.dscribbler.swing`, on the class path): `NotesCartridge`, `NotesView` and `DScribblerApp`, which starts it |
 | `dframework-dscribbler-fx` | DScribbler for JavaFX (`com.dframework.dscribbler.fx`, on the class path): the same, started by `DScribblerFx` |
@@ -585,7 +598,7 @@ third-party dependencies, so the Kunststoff problem doesn't arise there.
   DScribbler and DVisualiser, and sets of equations in files, 4.4.43 DPaint's
   copying, pasting, turning, colour picker, dropped files and recent files, 4.4.44 making
   animated GIFs in DPaint, 4.4.45 its arrows, rounded shapes, soft brush, spray, gradients, wand
-  and lasso, 4.4.46 its pixelate, sepia, shadows and outlined text, 4.4.47 its online help, and 4.4.48 its Admin group and export. 4.4.49 is the online help in Tracker Three, DScribbler and DVisualiser, 4.4.50 the export inside them, 4.4.51 a fix to a test that failed on Windows, 4.4.52 the optional login, 4.4.53 hosted mode and its container, 4.4.54 the engine of Office's DVerba, 4.4.55 Tracker Three's first start on Windows, 4.4.56 Office and DVerba in Swing and JavaFX, 4.4.57 fixes for two tests that failed on a Mac, 4.4.58 Office's place in these manuals' overviews, 4.4.59 Office in a browser, with its help, login, hosted mode and exports, 4.4.60 State of Play brought up to date, 4.4.61 the engine of Office's DNumeri, 4.4.62 DNumeri in Swing and JavaFX, 4.4.63 fixes for two tests that sometimes failed, 4.4.64 two fixes to DVerba's browser version, for its margins and for letters typed just before changing tab, 4.4.65 DNumeri in a browser, 4.4.66 fixes for two tests that failed on a Mac and on Windows, 4.4.67 a fix to saving in Office, so that one that's cancelled or fails changes nothing, 4.4.68 the same care in DPaint's browser version, 4.4.69 recovery copies in Office on the desktop, and 4.4.70 a page that says where Office is while it's paused. (Some were set together: 4.4.30 with 4.4.31,
+  and lasso, 4.4.46 its pixelate, sepia, shadows and outlined text, 4.4.47 its online help, and 4.4.48 its Admin group and export. 4.4.49 is the online help in Tracker Three, DScribbler and DVisualiser, 4.4.50 the export inside them, 4.4.51 a fix to a test that failed on Windows, 4.4.52 the optional login, 4.4.53 hosted mode and its container, 4.4.54 the engine of Office's DVerba, 4.4.55 Tracker Three's first start on Windows, 4.4.56 Office and DVerba in Swing and JavaFX, 4.4.57 fixes for two tests that failed on a Mac, 4.4.58 Office's place in these manuals' overviews, 4.4.59 Office in a browser, with its help, login, hosted mode and exports, 4.4.60 State of Play brought up to date, 4.4.61 the engine of Office's DNumeri, 4.4.62 DNumeri in Swing and JavaFX, 4.4.63 fixes for two tests that sometimes failed, 4.4.64 two fixes to DVerba's browser version, for its margins and for letters typed just before changing tab, 4.4.65 DNumeri in a browser, 4.4.66 fixes for two tests that failed on a Mac and on Windows, 4.4.67 a fix to saving in Office, so that one that's cancelled or fails changes nothing, 4.4.68 the same care in DPaint's browser version, 4.4.69 recovery copies in Office on the desktop, 4.4.70 a page that says where Office is while it's paused, and 4.4.71 the Learning System and the first two parts of Sets and Numbers. (Some were set together: 4.4.30 with 4.4.31,
   4.4.32 with 4.4.33, 4.4.35 and 4.4.36 with 4.4.37, 4.4.38 with 4.4.39, and 4.4.42 with 4.4.43. So
   no build says 4.4.30, 4.4.32, 4.4.35, 4.4.36, 4.4.38 or 4.4.42.)
   `-SNAPSHOT` isn't used while the library is only built from source.
@@ -4996,12 +5009,45 @@ In Brave, with 100,000 filled cells and 10,000 formulas: opening took 0.86 secon
 **Trying it in other programs.** [`docs/office/dnumeri-sample.ods`](office/dnumeri-sample.ods) has a budget, and each function beside its formula. LibreOffice 26.8, made to
 work them all out for itself, came to the same answers. A test reads the file that LibreOffice saved from it. Microsoft Excel hasn't been tried.
 
+
+### 6.50 The Learning System, and Sets and Numbers (`dframework-learning-core`, `dframework-sets-core`, `dframework-sets`, `dframework-sets-fx`)
+
+From Dale's and Quartus's brief: a series of lessons, each its own Cartridge, in an Outlook bar group of their own. Sets and Numbers is the first, and has parts 1 and 2 of
+its eight.
+
+**What lessons share** is `dframework-learning-core`, a JPMS module (`com.dframework.learning`) that needs nothing else, with only what the next lessons will want:
+
+- `Lesson`: a subject and a place in its series. Its `order()` puts lessons on the Outlook bar by subject, then place. `Lesson.GROUP` is *Learning System*.
+- `LessonFile`: a lesson's words and exercises, from one text file of `name: words` lines, which Swing, JavaFX and the web all read. An `exercise:` line starts an
+  exercise, and `---` ends it. A name given twice, or an exercise with something missing, is an error, so a mistake can't reach the screen.
+- `Exercise`, and `Practice`, which picks exercises and answers them: a hint first, then why the answer given is wrong, if the file says, and then the right one and why.
+  Numbers are compared as `BigInteger`s. Something that isn't a number doesn't count as a try.
+
+**A `Board` is a part of the lesson.** `SetBoard` and `VennBoard` hold where the person is, set the picture up for each idea or exercise from its `setup` line, draw it, take
+presses, drags and keys, judge answers, and list the part's buttons as `Command`s. The Swing and JavaFX `SetsView`s only lay it out and pass on what's pressed, so they
+can't differ. A new part is a new `Board`, and its words.
+
+**Names for colourings.** In `Venn`, a part of the picture is a number whose bits say which rings it's inside, and a colouring is a number with a bit for each part. The
+names are found by building every expression from simpler ones, shortest first, and keeping the first that makes each colouring. That gives a shortest name for all 16 with two
+rings and all 256 with three, in about 0.15 seconds, once. `terms` finds the fewest plain descriptions, such as "likes tea, but not coffee", that together say the same. Exercises
+compare colourings, not names, so any equal answer is right.
+
+**Drawing.** It uses Special Relativity's `Pen`, with nothing added. The stripes are lines clipped exactly: each is cut where it meets a ring or a name, and only the pieces inside
+coloured parts are drawn. Names of people are placed by trying places inside the part, with the most room first. The rings stop at the names, so no line runs through one.
+`Drawing`, Swing's shared picture, now has an accessible name and description, which it didn't, so a screen reader can read any tutorial's picture that sets them.
+
+**How it works** is `background.txt`, in the same format as the tutorials'.
+
+**DFramework Web** has it as `SetsScreen`, with `web/src/cartridges/learning` and `web/src/cartridges/sets`, ported class for class. Vite builds the lesson's words and background
+in from the desktop's files. The port was compared with the desktop once: every idea, every exercise and all 272 colourings, 323 pictures with their words, drew the same lines
+in the same places. In a browser, the picture takes the pointer, so a finger drags what's in it.
+
 ---
 
 ## 7. Testing strategy
 
-**2472 tests**, all run by `./gradlew build`, at home and on GitHub.
-DFramework Web has 404 more of its own, run by `npm test` in `web/` with
+**2502 tests**, all run by `./gradlew build`, at home and on GitHub.
+DFramework Web has 417 more of its own, run by `npm test` in `web/` with
 Vitest and jsdom.
 
 ### Checks on GitHub
@@ -5233,6 +5279,10 @@ static void requireDisplay() {
 | How a Processor Works' engine | `ProcessorTest`: the six choices; the program adds and subtracts, stores 10 and 7, and stops with the program counter at 6, leaving the program itself unchanged; every instruction goes fetch, decode, execute, move on; what each stage reads, lights, moves and says; *Add* starts as the program reaches it. `ProcessorPlaceTest`: each choice keeps its step. `ProcessorTextTest`: headings, the screen reader's label, no part named by letters alone, How it works and where you are. `ProcessorDrawingsTest`: every step of every choice at five sizes inside the picture with nothing cut short; the parts at work lit; and no arrow crossing a box |
 | How a Processor Works' screens | `ProcessorPluginTest` (Swing and JavaFX): sixth under *Tutorials*, found by the host; at 1000 × 640, and in Swing at four other widths, for every choice, the picture tall enough and inside the screen, no sentence cut short and no button off the edge; every step drawn with the real font with nothing cut short; Back, Next and the picture in the same place at every step; each choice keeping its step; How it works opening, following and closing |
 | How a Processor Works on the web | `processor.test.ts`: every word checked against `ProcessorText.java` and `ProcessorBackground.java`, the program, stages and sentences, the place, and the background from the desktop's own file; `drawings.test.ts`: every step at five sizes inside the picture with nothing cut short, the parts lit, and no arrow crossing a box; `ProcessorScreen.test.tsx` and `DeckApp.test.tsx`: the choices, stepping, each choice keeping its step, How it works, and the tutorial live in an App Deck |
+| what lessons share | `LearningTest`: lessons in order of subject and place; the file read, and its mistakes refused; a hint and then the reason; numbers compared exactly. `sets.test.ts` has the same for the web |
+| Sets and Numbers' engine | `VennTest`: the name of each of the 272 colourings means exactly that, worked out again from true and false; the names people know; the rules in the lesson, De Morgan's among them; the words mean what's coloured. `BoardTest`: fruit and people moved by dragging, pressing and keys; what's said of all 64 ways to fill the ring; only what's coloured is striped, for all 272; everyone fits in any part; every exercise can be answered, and each known wrong answer gets its reason; the numbers counted out |
+| Sets and Numbers' screens | `SetsPluginTest` (Swing and JavaFX): first under *Learning System*, found by the host; for every idea and some exercises, the picture stays the same size and place, no sentence is cut short and no button is off the edge, in Swing at four widths; dragging, typing an answer and the buttons |
+| Sets and Numbers on the web | `sets.test.ts` and `SetsScreen.test.tsx`: the names, the exercises, dragging, keys, each part keeping its place, and How it works. `DeckApp.test.tsx` shows it live in an App Deck |
 | exporting Connectors Demo | `AppDeckExportTest` (both Master Studios) makes Swing and JavaFX zips and native app images of it and runs `DriverCheck` with only the export's own jars, on the class path and on the module path; the app images' runtimes must hold `java.sql`, `java.net.http` and `jdk.httpserver` |
 | Port Watch's views | `PortsPluginTest` (Swing and JavaFX) puts Port Watch on an Outlook bar beside a stand-in App Manager with the same id, which records the requests it hears, and hands the view canned scans through `show` |
 | looking at computers we don't have | `TestSystems` describes Zorin, Arch and Windows 11 machines for `FakeComputer`, a `Probe`. `CommanderTest` gives operations sample output and checks the tables; `OperationLibraryTest` checks every bundled file, including that no read-only command contains a word that changes a system |
@@ -5757,6 +5807,8 @@ colour.
 - **An App Deck's login doesn't encrypt anything.** It keeps other people out of the App Deck, not out of its files. The servers speak plain
   HTTP and keep who's logged in in memory, so put HTTPS in front, and a restart logs everyone out. There's no reset by e-mail: the owner sets a
   new password, and a forgotten owner's means deleting `login.json`. The clipboard buttons need HTTPS or `localhost`, as browsers insist.
+- **Sets and Numbers has two of its eight parts.** Where someone has got to isn't kept once the lesson closes. Names are worked out for up to three rings: four sets
+  would have 65,536 colourings, and can't be drawn with circles. If a lot of people are put in a small part of three rings, their names overlap.
 - **How a Processor Works' processor is a sketch.** Two registers, five
   instructions written in words, one program, and no jumps, comparisons,
   bus, caches or clock; the background says what's left out. The program
