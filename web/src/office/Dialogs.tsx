@@ -57,16 +57,13 @@ export function LinkDialog({ words, address, onDone }: { words: string; address:
   );
 }
 
-const MM = 25.4 / 72;
-const SIDES = ['Top', 'Right', 'Bottom', 'Left'];
+const SIDES = ['Top', 'Bottom', 'Left', 'Right'];
 
 export function PageDialog({ info, was, onDone }: { info: Info; was: PageSetup; onDone: (page: { paper: string; sideways: boolean; margins: number[] } | null) => void }) {
   const [page, setPage] = useState({ paper: was.paper, sideways: was.sideways });
-  const [typed, setTyped] = useState(was.margins.map((margin) => String(Math.round(margin * MM * 10) / 10)));
+  const [typed, setTyped] = useState(was.margins.map(String));
   return (
-    <Dialog title="Page Setup" onCancel={() => onDone(null)} onSubmit={() => onDone({
-      ...page, margins: typed.map((each, i) => each === String(Math.round(was.margins[i] * MM * 10) / 10) ? was.margins[i] : Number(each) / MM),
-    })}>
+    <Dialog title="Page Setup" onCancel={() => onDone(null)} onSubmit={() => onDone({ ...page, margins: typed.map(Number) })}>
       <label className="verba-row">Paper
         <select autoFocus value={page.paper} onChange={(e) => setPage({ ...page, paper: e.target.value })}>
           {!was.paper && <option value="">As it is</option>}
@@ -76,8 +73,8 @@ export function PageDialog({ info, was, onDone }: { info: Info; was: PageSetup; 
       <label className="verba-row">Sideways <input type="checkbox" checked={page.sideways} onChange={(e) => setPage({ ...page, sideways: e.target.checked })} /></label>
       {SIDES.map((side, i) => (
         <label key={side} className="verba-row">{side} margin
-          <span><input type="number" min={0} max={150} step="any" required value={typed[i]}
-            onChange={(e) => setTyped(typed.map((each, j) => j === i ? e.target.value : each))} /> mm</span>
+          <span><input type="number" min={0} max={20} step="any" required value={typed[i]}
+            onChange={(e) => setTyped(typed.map((each, j) => j === i ? e.target.value : each))} /> cm</span>
         </label>
       ))}
       <Buttons yes="OK" onCancel={() => onDone(null)} />

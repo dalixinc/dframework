@@ -19,6 +19,7 @@ export interface Face { n: number; family: string; thicken: boolean; lean: boole
 
 export type Box = [number, number, number, number];
 
+/** The margins are the top, bottom, left and right ones, in centimetres. The rest is in points. */
 export interface PageSetup { width: number; height: number; paper: string; sideways: boolean; margins: number[] }
 
 export type Kind = 'RICH' | 'TEXT';

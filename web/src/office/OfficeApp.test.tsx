@@ -27,7 +27,7 @@ function server() {
   let hold: Promise<void> | null = null;
   const make = (name: string, more: Partial<State> = {}): State => {
     const state: State = {
-      id: `d${++made}`, name, named: false, kind: 'RICH', unsaved: false, page: { width: 595, height: 842, paper: 'A4', sideways: false, margins: [72, 72, 72, 72] }, pages: 1,
+      id: `d${++made}`, name, named: false, kind: 'RICH', unsaved: false, page: { width: 595, height: 842, paper: 'A4', sideways: false, margins: [2.5, 2, 3, 1.5] }, pages: 1,
       caret: { page: 0, x: 72, y: 72, height: 14 }, selected: false, status: 'Page 1 of 1', counted: '', drawn: [{ n: 0, key: 'k0', ops: [['w', 0, 11, 0, 84, 72, 'Hi']] }],
       now: { style: 'NORMAL', font: 'Arial', size: 11, colour: 0, effects: [], align: 'LEFT', spacing: 1, list: '', undo: false, redo: false, link: '' },
       fonts: [{ n: 0, family: 'Liberation Sans', thicken: false, lean: false, index: 0 }], marked: [], note: '', full: '', ...more,
@@ -116,6 +116,24 @@ describe('DVerba in the browser', () => {
     expect(asked).toEqual([{ do: 'type', text: 'a' }, { do: 'enter' }, { do: 'delete', forward: false, word: false }]);
     expect((page() as HTMLTextAreaElement).value).toBe('');
     expect(screen.getByRole('tab', { name: '• Untitled' })).toBeTruthy();
+  });
+
+  it('keeps what was typed just before another tab was chosen', async () => {
+    const it = await open();
+    click('New');
+    await screen.findByRole('tab', { name: 'Untitled 2' });
+    await settle();
+    it.asked.length = 0;
+    let go = () => {};
+    it.wait(new Promise((done) => { go = done; }));
+    await type('a');
+    await type('b');   // waits, as the answer about the first is on its way
+    fireEvent.click(screen.getByRole('tab', { name: 'Untitled' }));
+    go();
+    await settle();
+    expect(it.asked).toEqual([{ do: 'type', text: 'a' }, { do: 'type', text: 'b' }]);
+    const act = vi.mocked(it.api.act).mock.calls.filter(([, actions]) => actions.length);
+    expect(act.map(([id]) => id)).toEqual(['d2', 'd2']);
   });
 
   it('puts keys together while an answer is on its way, in the order they were typed', async () => {
@@ -240,12 +258,15 @@ describe('DVerba in the browser', () => {
     click('Close Find');
     click('Page');
     fireEvent.change(screen.getByLabelText('Paper'), { target: { value: 'LETTER' } });
-    fireEvent.change(screen.getByLabelText(/Top margin/), { target: { value: '12.7' } });
+    // The server's order and units, which are the desktop's too.
+    expect(['Top', 'Bottom', 'Left', 'Right'].map((side) => (screen.getByLabelText(new RegExp(`${side} margin`)) as HTMLInputElement).value)).toEqual(['2.5', '2', '3', '1.5']);
+    expect(screen.getAllByText(/cm/)).toHaveLength(4);
+    fireEvent.change(screen.getByLabelText(/Top margin/), { target: { value: '1.3' } });
     fireEvent.submit(screen.getByLabelText('Paper').closest('form')!);
     await settle();
     expect(asked[0]).toEqual({ do: 'find', words: 'one', matchCase: false, wholeWords: false, back: false });
     expect(asked[1]).toEqual({ do: 'replaceAll', words: 'one', with: 'two', matchCase: false, wholeWords: false });
-    expect(asked[2]).toEqual({ do: 'page', paper: 'LETTER', sideways: false, margins: [expect.closeTo(36, 5), 72, 72, 72] });
+    expect(asked[2]).toEqual({ do: 'page', paper: 'LETTER', sideways: false, margins: [1.3, 2, 3, 1.5] });
   });
 
   it('selects a word with two clicks, and by dragging', async () => {

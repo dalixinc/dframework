@@ -168,6 +168,16 @@ class OfficeWebTest {
         assertThat(URLDecoder.decode(pdf.headers().firstValue("X-Notes").orElseThrow(), StandardCharsets.UTF_8)).isNotNull();
     }
 
+    /** The page shows them just as they come, and sends them back the same way. */
+    @Test
+    void marginsAreInCentimetresTopBottomLeftRight() throws Exception {
+        String id = blank();
+        assertThat(((Map<?, ?>) act(id).get("page")).get("margins")).hasToString("[2.5, 2.5, 2.5, 2.5]");
+        Map<?, ?> state = act(id, action("page", "paper", "A4", "sideways", false, "margins", List.of(2, 1, 4, 3)));
+        assertThat(((Map<?, ?>) state.get("page")).get("margins").toString().replace(".0", "")).isEqualTo("[2, 1, 4, 3]");
+        assertThat(((Number) ((Map<?, ?>) state.get("caret")).get("x")).doubleValue()).as("the left one, in points").isCloseTo(4 * 72 / 2.54, org.assertj.core.data.Offset.offset(0.1));
+    }
+
     @Test
     void nonsenseIsRefusedAndTheDocumentStays() throws Exception {
         String id = blank();
