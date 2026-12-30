@@ -257,7 +257,9 @@ class NumeriWebTest {
         for (String all : List.of("", "&all=yes")) {
             HttpResponse<byte[]> pdf = post("pdf?id=" + id + all, new byte[0]);
             assertThat(new String(pdf.body(), 0, 5, StandardCharsets.ISO_8859_1)).isEqualTo("%PDF-");
-            assertThat(URLDecoder.decode(pdf.headers().firstValue("X-Notes").orElseThrow(), StandardCharsets.UTF_8)).isEmpty();
+            // A Mac's own emoji can't go in a PDF, and then DNumeri says so.
+            assertThat(URLDecoder.decode(pdf.headers().firstValue("X-Notes").orElseThrow(), StandardCharsets.UTF_8))
+                    .isIn("", "No font on this computer has these, so there's a question mark for each:\n\uD83D\uDE00");
         }
         assertThat(act(id, action("page", "paper", "A3", "sideways", true, "margins", List.of(1, 1, 1, 1), "fit", false, "lines", true)).get("page").toString())
                 .contains("paper=A3", "sideways=true", "lines=true", "fit=false");
