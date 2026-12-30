@@ -22,6 +22,7 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.KeyStroke;
+import javax.swing.SwingUtilities;
 
 /** The Recover Documents window: what a crash left, and whether copies are kept at all. */
 final class RecoverDialog extends JDialog {
@@ -166,10 +167,20 @@ final class RecoverDialog extends JDialog {
         return frame;
     }
 
-    /** Opens it only if there's something to recover. */
+    /** Looks again. */
+    void again() {
+        recovering.look();
+        fill();
+    }
+
+    /** Opens it only if there's something to recover, now or soon after. If it's open already, it lists that too. */
     static void offer(DApplet applet) {
-        if (!OfficeInfo.recovery().found().isEmpty()) {
-            show(applet);
-        }
+        OfficeInfo.recovery().offer(() -> SwingUtilities.invokeLater(() -> {
+            if (front(applet.frame()) instanceof RecoverDialog open) {
+                open.again();
+            } else if (applet.frame().isShowing() && !OfficeInfo.recovery().found().isEmpty()) {
+                show(applet);
+            }
+        }));
     }
 }

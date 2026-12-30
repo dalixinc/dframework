@@ -5893,7 +5893,8 @@ own account on the computer can read them. **They aren't encrypted.** They never
 - **The disk is full, or Office can't write in the folder.** Office keeps trying, and the words go once it can.
 - **The copies have reached their limit of 2 GB.** Work that already has a copy goes on being copied, but nothing new is. Office never deletes old copies by itself, so delete the ones you don't want.
 
-A copy that's **damaged**, or is **from another version of Office**, is listed as that, and left as it is until you delete it.
+A copy that's **damaged**, or is **from another version of Office**, is left as it is until you delete it. The list says which they are, though Office sometimes finds
+damage only when you press **Open**. If you start Office again very quickly after a crash, a copy can take a few seconds to be listed.
 
 ### A login for Office
 

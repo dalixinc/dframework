@@ -10,10 +10,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.dframework.office.recovery.Found.State;
 import com.dframework.office.recovery.Recovery.Kept;
 import java.io.IOException;
+import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.FileStore;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.nio.file.attribute.PosixFilePermissions;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -198,6 +200,54 @@ class RecoveryTest {
         assertThat(words(recovery, recovery.found().getFirst())).isEqualTo("fine");
         recovery.take(recovery.found().getFirst());
         assertThat(recovery.found()).isEmpty();
+    }
+
+    @Test
+    void whatIsLetGoSoonAfterItStartsIsOfferedToo() throws Exception {
+        Recovery one = start();
+        one.keep().changed(copy("a", "mine"));
+        until("a copy", () -> copies(folder()).size() == 1);
+        leave(folder());
+        leave(folder());
+        List<Path> dead = one.found().stream().map(each -> each.path().getParent()).distinct().toList();
+        Recovery two = start();
+        List<Integer> offered = java.util.Collections.synchronizedList(new ArrayList<>());
+        FileChannel first = FileChannel.open(dead.getFirst().resolve("in-use.lock"), StandardOpenOption.CREATE, StandardOpenOption.WRITE);
+        FileChannel second = FileChannel.open(dead.getLast().resolve("in-use.lock"), StandardOpenOption.CREATE, StandardOpenOption.WRITE);
+        try (first; second) {
+            first.lock();
+            second.lock();
+            two.offer(Duration.ofMillis(20), 500, () -> offered.add(two.found().size()));
+            Thread.sleep(200);
+            assertThat(offered).as("both are held still, and so is what's open").isEmpty();
+            first.close();
+            until("one is offered", () -> offered.size() == 1);
+            second.close();
+            until("the other is too", () -> offered.size() == 2);
+            Thread.sleep(200);
+            assertThat(offered).as("each is offered once").hasSize(2);
+        }
+    }
+
+    @Test
+    void oneThatIsHeldForAMomentCanBeOpened() throws Exception {
+        Recovery recovery = start();
+        recovery.keep().changed(copy("a", "mine"));
+        until("a copy", () -> copies(folder()).size() == 1);
+        leave(folder());
+        Found found = recovery.found().getFirst();
+        FileChannel looking = FileChannel.open(found.path().resolveSibling("in-use.lock"), StandardOpenOption.CREATE, StandardOpenOption.WRITE);
+        looking.lock();
+        Thread other = Thread.ofVirtual().start(() -> {
+            try {
+                Thread.sleep(60);
+                looking.close();
+            } catch (IOException | InterruptedException e) {
+                throw new AssertionError(e);
+            }
+        });
+        assertThat(words(recovery, found)).isEqualTo("mine");
+        other.join();
     }
 
     @Test

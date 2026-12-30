@@ -162,6 +162,25 @@ class FxRecoverWindowTest {
     }
 
     @Test
+    void whatIsFoundLaterIsListedToo() throws Exception {
+        start();
+        Recovery other = new Recovery("Office", folder(), Recovery.MOST, QUICK);
+        new Desk(answers, new Recent(null), other).shown().editor().type("one");
+        onFx(() -> {
+            FxRecoverWindow dialog = dialog();
+            try {
+                assertThat(buttons(dialog.list, "Open")).isEmpty();
+                other.close();
+                dialog.again();
+                assertThat(buttons(dialog.list, "Open")).hasSize(1);
+                assertThat(dialog.later.getText()).isEqualTo("Decide Later");
+            } finally {
+                dialog.close();
+            }
+        });
+    }
+
+    @Test
     void turningItOffKeepsWhatThereIsUnlessToldNotTo() throws Exception {
         left("one");
         onFx(() -> {

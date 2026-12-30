@@ -1,11 +1,12 @@
 # Trying Office's recovery with a real loss of power
 
-This turns a virtual machine off with no warning, which can damage files on it. **Do it only on a clone, never on the machine you work in.** It takes about half an hour, most of it copying.
+This turns a virtual machine off with no warning, which can damage files on it. **Do it only on a clone, never on the machine you work in.** It takes about 20 minutes.
 
 ## Make the clone
 
 1. Shut down the Zorin virtual machine properly. In VirtualBox, right-click it and choose **Clone…**.
-2. Call it `Zorin power test`. Choose **Full clone**, and **Generate new MAC addresses for all network adapters**. It needs as much free disk space as the original uses.
+2. Call it `Zorin power test`, and choose **Generate new MAC addresses for all network adapters**. A **Linked clone** is enough: it's quick, and takes little disk space. **It needs the original.** VirtualBox makes a
+   snapshot in the original for it, so keep both the original and that snapshot until you've removed the clone. A **Full clone** works too, but takes as much space as the original.
 3. Start **the clone**, and check its name in the window's title before you go on.
 
 ## Turn off the power
@@ -28,4 +29,5 @@ This turns a virtual machine off with no warning, which can damage files on it. 
 Write down the last number you typed and the last that came back. More than about ten seconds lost, a missing document, or a copy listed as damaged is worth reporting, with the files in
 `~/.dframework/office/recovery`. Those files hold what you typed, so use words you don't mind sharing.
 
-When you've finished, delete the clone in VirtualBox: right-click it, **Remove…**, then **Delete all files**. Check its name first.
+When you've finished, delete the clone in VirtualBox: right-click it, **Remove…**, then **Delete all files**. Check its name first. Only after that can you delete the
+snapshot that VirtualBox made in the original for a linked clone, if you like.

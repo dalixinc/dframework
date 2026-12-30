@@ -5,6 +5,7 @@ import com.dframework.office.OfficeInfo;
 import com.dframework.office.Recovering;
 import com.dframework.office.recovery.Found;
 import com.dframework.office.recovery.Recovery;
+import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -139,10 +140,21 @@ final class FxRecoverWindow extends Stage {
         window[0].showAndWait();
     }
 
-    /** Opens it only if there's something to recover. */
+    /** Looks again. */
+    void again() {
+        recovering.look();
+        fill();
+    }
+
+    /** Opens it only if there's something to recover, now or soon after. If it's open already, it lists that too. */
     static void offer(FxApplet applet) {
-        if (!OfficeInfo.recovery().found().isEmpty()) {
-            show(applet);
-        }
+        OfficeInfo.recovery().offer(() -> Platform.runLater(() -> {
+            FxRecoverWindow open = Window.getWindows().stream().filter(FxRecoverWindow.class::isInstance).map(FxRecoverWindow.class::cast).findFirst().orElse(null);
+            if (open != null) {
+                open.again();
+            } else if (applet.stage().isShowing() && !OfficeInfo.recovery().found().isEmpty()) {
+                show(applet);
+            }
+        }));
     }
 }

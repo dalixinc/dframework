@@ -13,6 +13,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -72,11 +73,13 @@ class KilledTest {
                 typing.destroyForcibly();
                 assertThat(typing.waitFor(20, TimeUnit.SECONDS)).isTrue();
             }
-            // Windows says that it can take a moment to let go of what a program that was ended had locked.
+            // As Office does when it starts, with no time for Windows to let go of what the program that was ended had locked.
             long ended = System.nanoTime();
             int atOnce = recovery.found().size();
-            Crash.until("both copies found, of " + Crash.copies(folder), () -> recovery.found().size() == 2);
-            System.out.println("Found " + atOnce + " at once, and both after " + (System.nanoTime() - ended) / 1_000_000 + " ms");
+            AtomicInteger offered = new AtomicInteger();
+            recovery.offer(() -> offered.set(recovery.found().size()));
+            Crash.until("both copies offered, of " + Crash.copies(folder), () -> offered.get() == 2);
+            System.out.println("Found " + atOnce + " at once, and offered both after " + (System.nanoTime() - ended) / 1_000_000 + " ms");
             assertThat(recovery.found()).hasSize(2).allMatch(each -> each.state() == Found.State.GOOD);
             Desk desk = new Desk(new Answers(), new Recent(null), recovery);
             Found document = recovery.found().stream().filter(each -> each.program().equals(Desk.PROGRAM)).findFirst().orElseThrow();
@@ -93,6 +96,13 @@ class KilledTest {
             }
             recovery.mayGo();
             recovery.close();
+            Crash.until("the file it wrote being let go", () -> {
+                try {
+                    return Files.deleteIfExists(said) || !Files.exists(said);
+                } catch (IOException e) {
+                    return false;
+                }
+            });
         }
     }
 }

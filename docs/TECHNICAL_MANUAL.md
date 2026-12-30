@@ -4907,6 +4907,10 @@ due.
   next typing, or in 60 seconds.
 - **The file** (`RecoveryFile`) is a line of text, a format number, the details and their SHA-256, the work, and a SHA-256 of everything. A file with another format number is listed and left alone. Change `FORMAT`
   if the layout ever changes. It's written as `.part`, forced to the disk, then swapped in.
+- **The list checks only the details.** Reading all of every copy would make a start slow with large ones. So a copy whose work is damaged is listed as a good one until someone presses Open. Then
+  its SHA-256 doesn't match, so Office says that it's damaged, opens nothing, and leaves the file where it is.
+- **Windows can let go late.** It can take a moment after a program is ended to release its locks and files. So `offer` looks as Office starts, and then once a second for half a minute while
+  there's any other program's folder. What turns up is offered then, or added to the list if that's open. A half-written file that can't be deleted yet is left for next time.
 - **Opening one moves it** into this program's folder, so two can't open it, and it stays until that work is saved or closed. Don't Save deletes nothing until the tab has really closed.
 - **The most** is 2 GB in all. At the most, new work isn't copied, and work that has a copy still is. `unprotected()` says what has none, for the status line.
 - Files are untrusted: the details can be 8 MB, the work 600 MB, and each is then read with the same limits as any file.
@@ -4995,7 +4999,7 @@ work them all out for itself, came to the same answers. A test reads the file th
 
 ## 7. Testing strategy
 
-**2468 tests**, all run by `./gradlew build`, at home and on GitHub.
+**2472 tests**, all run by `./gradlew build`, at home and on GitHub.
 DFramework Web has 404 more of its own, run by `npm test` in `web/` with
 Vitest and jsdom.
 

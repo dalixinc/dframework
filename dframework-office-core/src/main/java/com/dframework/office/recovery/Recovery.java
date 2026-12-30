@@ -19,6 +19,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -54,6 +55,11 @@ public final class Recovery implements AutoCloseable {
     /** How often to try for a folder of its own. */
     private static final int TRIES = 5;
     private static final Duration LAST_COPIES = Duration.ofSeconds(20);
+    /** How often, and how many times, to look again for what a program that has only just stopped left. */
+    private static final Duration LOOK_AGAIN = Duration.ofSeconds(1);
+    private static final int LOOKS = 30;
+    /** How often to try for a copy that's held only for a moment. */
+    private static final Duration MOMENT = Duration.ofMillis(50);
 
     /**
      * Open work that has no copy, or an old one.
@@ -70,6 +76,8 @@ public final class Recovery implements AutoCloseable {
     private final ScheduledThreadPoolExecutor writer;
     private final Set<Kept> all = new LinkedHashSet<>();
     private final List<Runnable> watchers = new ArrayList<>();
+    /** Held while this looks in another folder, so that two threads here don't take each other for another program. */
+    private final Object looking = new Object();
     private Path own;
     private FileChannel held;
     private boolean closed;
@@ -481,6 +489,12 @@ public final class Recovery implements AutoCloseable {
 
     /** Runs this if no program has that folder, or answers null. */
     private <T> T alone(Path in, Alone<T> work) throws IOException {
+        synchronized (looking) {
+            return aloneNow(in, work);
+        }
+    }
+
+    private <T> T aloneNow(Path in, Alone<T> work) throws IOException {
         synchronized (this) {
             if (in.equals(own)) {
                 return null;
@@ -540,17 +554,68 @@ public final class Recovery implements AutoCloseable {
         return found;
     }
 
+    /**
+     * Runs this if there's something to offer, and again if there's more within half a minute. It's on another thread.
+     *
+     * <p>Windows can take a moment to let go of what a program that was ended had locked, so someone who starts this again at
+     * once might otherwise not be offered their work.
+     */
+    public void offer(Runnable more) {
+        offer(LOOK_AGAIN, LOOKS, more);
+    }
+
+    void offer(Duration every, int looks, Runnable more) {
+        soon(() -> look(new HashSet<>(), every, looks, more));
+    }
+
+    private void look(Set<Path> offered, Duration every, int looks, Runnable more) {
+        List<Path> now = found().stream().map(Found::path).toList();
+        if (offered.addAll(now)) {
+            more.run();
+        }
+        boolean others;
+        synchronized (this) {
+            others = folders().stream().anyMatch(each -> !each.equals(own));
+        }
+        if (others && looks > 1) {   // it's another that's running, or one that has just stopped
+            try {
+                writer.schedule(() -> look(offered, every, looks - 1, more), every.toMillis(), TimeUnit.MILLISECONDS);
+            } catch (RejectedExecutionException e) {
+                // It's closed.
+            }
+        }
+    }
+
     private <T> T taking(Found found, Alone<T> work) throws IOException {
-        T answer = alone(found.path().getParent(), () -> {
+        for (int i = 1; i < TRIES; i++) {   // another program that's only looking has it for a moment
+            T answer = takingNow(found, work);
+            if (answer != null) {
+                return answer;
+            }
+            if (!Files.exists(found.path())) {
+                break;
+            }
+            try {
+                Thread.sleep(MOMENT);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                break;
+            }
+        }
+        T answer = takingNow(found, work);
+        if (answer == null) {
+            throw new IOException(Files.exists(found.path()) ? "Another copy of " + program + " has it open." : "It isn't there any more. Another copy of " + program + " may have opened it.");
+        }
+        return answer;
+    }
+
+    private <T> T takingNow(Found found, Alone<T> work) throws IOException {
+        return alone(found.path().getParent(), () -> {
             if (!Files.exists(found.path())) {
                 throw new NoSuchFileException(found.path().toString());
             }
             return work.run();
         });
-        if (answer == null) {
-            throw new IOException(Files.exists(found.path()) ? "Another copy of " + program + " has it open." : "It isn't there any more. Another copy of " + program + " may have opened it.");
-        }
-        return answer;
     }
 
     /** The work in it. If it can't be opened, nothing has changed. */
