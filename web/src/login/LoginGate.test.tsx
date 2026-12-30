@@ -54,6 +54,7 @@ describe('LoginGate', () => {
     const { press, next } = start(shut('Sketch'));
     expect(await screen.findByRole('heading', { name: 'Log in to Sketch' })).toBeTruthy();
     expect(made).not.toHaveBeenCalled();
+    await act(async () => { /* the page listens for keys a moment after it's drawn */ });
     await act(async () => { fireEvent.keyDown(window, { key: 'F1' }); });
     expect(await screen.findByRole('dialog', { name: 'Sketch Help' }, { timeout: 4000 })).toBeTruthy();
 
