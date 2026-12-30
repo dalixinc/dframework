@@ -115,7 +115,11 @@ public final class BookEditor {
         return spots.getOrDefault(shown().name(), Spot.FIRST);
     }
 
+    /** The column that Tab started in, or -1. */
+    private int tabbedFrom = -1;
+
     private void spot(Spot now) {
+        tabbedFrom = -1;
         spots.put(shown().name(), now);
         changed();
     }
@@ -264,13 +268,16 @@ public final class BookEditor {
         select(used == null ? 0 : used.bottom(), used == null ? 0 : used.right(), more);
     }
 
-    /** The next cell after typing: within what's selected, if that's more than one, or else beside this one. */
+    /** The next cell after typing. It's within what's selected, if that's more than one, or else beside this one. */
     public void next(boolean across, boolean back) {
         Spot was = spot();
         Area in = was.area;
         int step = back ? -1 : 1;
         if (in.size() == 1) {
-            select(Math.clamp(was.row + (across ? 0 : step), 0, Area.ROWS - 1), Math.clamp(was.column + (across ? step : 0), 0, Area.COLUMNS - 1), false);
+            // Tab along a row, and then Enter starts the next one below where the first Tab was.
+            int from = tabbedFrom < 0 ? was.column : tabbedFrom;
+            select(Math.clamp(was.row + (across ? 0 : step), 0, Area.ROWS - 1), across ? Math.clamp(was.column + step, 0, Area.COLUMNS - 1) : from, false);
+            tabbedFrom = across ? from : -1;
             return;
         }
         long along = across ? in.width() : in.height();
@@ -368,6 +375,20 @@ public final class BookEditor {
 
     public void width(int first, int last, Double points) {
         doing(() -> book.width(sheet, first, last, points));
+    }
+
+    /** Makes columns as wide as what's in them. An empty one stays as it is. */
+    public void fit(int first, int last) {
+        Area used = shown().grid().used();
+        GridDraw draw = new GridDraw(book, sheet, marks());
+        Map<Integer, Double> widths = new HashMap<>();
+        for (int column = first; used != null && column <= Math.min(last, used.right()); column++) {
+            Double fitting = draw.fitting(column, used);
+            if (fitting != null) {
+                widths.put(column, fitting);
+            }
+        }
+        doing(() -> book.widths(sheet, widths));
     }
 
     public void height(int first, int last, Double points) {

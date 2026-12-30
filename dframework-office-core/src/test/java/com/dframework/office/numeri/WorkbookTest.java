@@ -37,6 +37,10 @@ class WorkbookTest {
         assertEquals(Entry.Ask.DATE_ORDER, Entry.UNSAID.read("3/4/2026", CellFormat.USUAL).ask());
         assertEquals(new Value.Text("3/4/2026"), Entry.UNSAID.read("3/4/2026", CellFormat.USUAL).content());
         assertEquals(Entry.Ask.DECIMAL_MARK, Entry.UNSAID.read("1,234", CellFormat.USUAL).ask());
+        assertEquals(Entry.Ask.DECIMAL_MARK, Entry.UNSAID.read("1,5", CellFormat.USUAL).ask());
+        assertEquals(Entry.Ask.DECIMAL_MARK, Entry.UNSAID.read("1.250,50", CellFormat.USUAL).ask());
+        assertEquals(new Value.Number(new java.math.BigDecimal("1250.5")), Entry.UNSAID.read("1,250.50", CellFormat.USUAL).content());
+        assertEquals(new Value.Number(new java.math.BigDecimal("1234567")), Entry.UNSAID.read("1,234,567", CellFormat.USUAL).content());
         assertNull(Entry.UNSAID.read("Smith, J", CellFormat.USUAL).ask());
         assertNull(Entry.UNSAID.read("1.5", CellFormat.USUAL).ask());
         Entry american = new Entry(Marks.POINT, Entry.Order.MONTH_FIRST);

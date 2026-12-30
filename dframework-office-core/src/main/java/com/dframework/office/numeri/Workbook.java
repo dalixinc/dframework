@@ -9,6 +9,7 @@ import java.time.Clock;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.Deque;
 import java.util.List;
@@ -324,6 +325,16 @@ public final class Workbook {
     public void width(int sheet, int first, int lastColumn, Double points) throws SheetException {
         Sheet before = book.sheet(sheet);
         show(book.with(sheet, before.sized(sized(before.widths(), first, lastColumn, points), before.heights())), sheet, Area.columns(first, lastColumn), 1);
+    }
+
+    /** A width for each of some columns, as one change. */
+    void widths(int sheet, Map<Integer, Double> points) throws SheetException {
+        Sheet before = book.sheet(sheet);
+        Map<Integer, Double> now = new TreeMap<>(before.widths());
+        now.putAll(points);
+        if (!points.isEmpty()) {
+            show(book.with(sheet, before.sized(now, before.heights())), sheet, Area.columns(Collections.min(points.keySet()), Collections.max(points.keySet())), 1);
+        }
     }
 
     public void height(int sheet, int first, int lastRow, Double points) throws SheetException {

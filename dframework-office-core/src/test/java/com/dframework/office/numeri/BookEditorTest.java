@@ -202,4 +202,17 @@ class BookEditorTest {
         assertThat(editor.find(cat, false)).isFalse();
         assertThat(shown("A9")).isEqualTo("a dog");
     }
+
+    @Test
+    void enterAfterTabStartsTheNextRow() {
+        editor.select(2, 1, false);
+        editor.next(true, false);
+        editor.next(true, false);
+        editor.next(false, false);
+        assertThat(BookCommands.place(editor)).isEqualTo("B4");
+        editor.next(true, false);
+        editor.select(8, 5, false);
+        editor.next(false, false);
+        assertThat(BookCommands.place(editor)).isEqualTo("F10");
+    }
 }
