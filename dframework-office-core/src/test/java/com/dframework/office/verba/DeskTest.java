@@ -177,4 +177,39 @@ class DeskTest {
         assertThat(answers.said).anyMatch(each -> each.startsWith("Saved a.pdf, 1 page."));
         assertThat(editor().unsaved()).isTrue();   // the document itself isn't
     }
+
+    @Test
+    void cancellingSaveAsLeavesAPlainTextFileAndItsKind() throws IOException {
+        Path file = file("a.txt", "one");
+        desk.open(file);
+        editor().selectAll();
+        editor().toggle(Editor.Effect.BOLD);
+        answers.said.clear();
+        answers.choices.add(0);   // save it as rich text, and then no file is chosen
+        assertThat(desk.save()).isFalse();
+        assertThat(answers.said).contains("save as a.rtf");
+        assertThat(Files.readString(file)).isEqualTo("one");
+        assertThat(editor().unsaved()).isTrue();
+        answers.choices.add(2);   // so it asks again
+        assertThat(desk.save()).isFalse();
+        assertThat(Files.readString(file)).isEqualTo("one");
+    }
+
+    @Test
+    void aFailedSaveAsLeavesAPlainTextFileAndItsKind() throws IOException {
+        Path file = file("a.txt", "one");
+        desk.open(file);
+        editor().selectAll();
+        editor().toggle(Editor.Effect.BOLD);
+        answers.choices.add(0);
+        answers.files.add(folder.resolve("missing/a.rtf"));
+        assertThat(desk.save()).isFalse();
+        answers.choices.add(1);   // only the words, but in a file that can't be written
+        answers.files.add(folder.resolve("missing/b.txt"));
+        assertThat(desk.saveAs()).isFalse();
+        assertThat(desk.shown().file()).isEqualTo(file);
+        answers.choices.add(2);   // that wasn't agreed for this file
+        assertThat(desk.save()).isFalse();
+        assertThat(Files.readString(file)).isEqualTo("one");
+    }
 }

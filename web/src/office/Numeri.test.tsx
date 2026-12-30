@@ -3,6 +3,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Info } from './api';
+import type { Asking } from './books';
 import { bare, bookKindOf, named } from './files';
 import { Numeri } from './Numeri';
 import { BOOKS, sampleBooks } from './sampleBooks';
@@ -28,6 +29,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   Reflect.deleteProperty(window, 'showSaveFilePicker');
+  Reflect.deleteProperty(window, 'showOpenFilePicker');
   Reflect.deleteProperty(navigator, 'clipboard');
 });
 
@@ -390,6 +392,7 @@ describe("DNumeri's files", () => {
     const handle = { name: 'mine.ods', getFile: () => Promise.resolve({ lastModified: when } as File), createWritable: () => Promise.resolve({ write: written, close: () => Promise.resolve() }) };
     Object.defineProperty(window, 'showSaveFilePicker', { value: () => Promise.resolve(handle), configurable: true });
     click('Save');
+    fireEvent.submit(await dialog('Save As'));
     await screen.findByText('Saved mine.ods.');
     click('Save');
     await waitFor(() => expect(written).toHaveBeenCalledTimes(2));
@@ -406,8 +409,107 @@ describe("DNumeri's files", () => {
     const it = await open();
     Object.defineProperty(window, 'showSaveFilePicker', { value: () => Promise.resolve({ name: 'mine.xlsx' }), configurable: true });
     click('Save');
-    expect((await dialog("Can't Save")).textContent).toContain('.ods or .csv');
+    fireEvent.submit(await dialog('Save As'));
+    expect((await dialog("Can't Save")).textContent).toContain('has to end in .ods');
+    expect(it.api.saved).not.toHaveBeenCalled();
+  });
+
+  /** A CSV file that's open, and can be saved over. What's in each file is kept, and choosing one empties it, as a browser does. */
+  const openCsv = async () => {
+    const it = await open();
+    const files = new Map([['list.csv', 'Item,Price'], ['other.csv', 'precious'], ['book.ods', 'precious too']]);
+    const full = { now: false };
+    const handle = (name: string) => ({
+      name, getFile: () => Promise.resolve(new File([files.get(name)!], name, { lastModified: 5 })),
+      createWritable: () => Promise.resolve({
+        write: () => full.now ? Promise.reject(new Error('The disk is full.')) : Promise.resolve(),
+        close: () => { files.set(name, 'saved'); return Promise.resolve(); }, abort: () => Promise.resolve(),
+      }),
+    });
+    const where = vi.fn((_options: { suggestedName: string }) => Promise.resolve(handle('book.ods')));
+    Object.defineProperty(window, 'showOpenFilePicker', { value: () => Promise.resolve([handle('list.csv')]), configurable: true });
+    Object.defineProperty(window, 'showSaveFilePicker', { value: where, configurable: true });
+    click('Open');
+    fireEvent.submit(await dialog('Open list.csv'));
+    await screen.findByRole('tab', { name: 'list.csv' });
+    await settle();
+    const choose = (name: string) => where.mockImplementation(() => {
+      files.set(name, '');
+      return Promise.resolve(handle(name));
+    });
+    return { ...it, files, full, where, choose };
+  };
+  const VALUES: Asking = { id: 'values', title: 'Save as CSV?', words: '', choices: ['Save as a Spreadsheet…', 'Save as CSV', 'Cancel'] };
+
+  it('leaves a CSV file, and its kind, when saving it as a spreadsheet is cancelled', async () => {
+    const it = await openCsv();
+    it.api.questions.mockResolvedValue([VALUES]);
+    click('Save');
+    fireEvent.click(within(await dialog('Save as CSV?')).getByRole('button', { name: 'Save as a Spreadsheet…' }));
+    const name = await dialog('Save As');
+    expect(within(name).getByLabelText<HTMLSelectElement>('Kind').value).toBe('ODS');
+    fireEvent.click(within(name).getByRole('button', { name: 'Cancel' }));
+    await settle();
     expect(it.api.file).not.toHaveBeenCalled();
+    click('Save');   // it's still CSV, and asks again
+    fireEvent.click(within(await dialog('Save as CSV?')).getByRole('button', { name: 'Save as CSV' }));
+    await screen.findByText('Saved list.csv.');
+    expect(it.api.file.mock.calls).toEqual([['b2', 'CSV', '']]);
+    expect(it.where).not.toHaveBeenCalled();
+  });
+
+  it('has asked everything before a file is chosen, as choosing one empties it', async () => {
+    const it = await openCsv();
+    it.choose('other.csv');
+    it.api.questions.mockResolvedValue([VALUES]);
+    click('Save As');
+    fireEvent.submit(await dialog('Save As'));
+    fireEvent.click(within(await dialog('Save as CSV?')).getByRole('button', { name: 'Cancel' }));
+    await settle();
+    it.api.questions.mockResolvedValue([]);
+    it.api.file.mockRejectedValueOnce(new Error('It is too large.'));
+    click('Save As');
+    fireEvent.submit(await dialog('Save As'));
+    await dialog("Can't Save");
+    await settle();
+    expect(it.where).not.toHaveBeenCalled();
+    expect(it.files.get('other.csv')).toBe('precious');
+  });
+
+  it('leaves the file that was open when a write fails', async () => {
+    const it = await openCsv();
+    it.full.now = true;
+    click('Save');
+    const said = await dialog("Can't Save");
+    expect(said.textContent).toContain('The disk is full.');
+    fireEvent.click(within(said).getByRole('button', { name: 'OK' }));
+    expect(it.files.get('list.csv')).toBe('Item,Price');
+    click('Save As');
+    const name = await dialog('Save As');
+    fireEvent.change(within(name).getByLabelText('Kind'), { target: { value: 'ODS' } });
+    fireEvent.submit(name);
+    fireEvent.click(within(await dialog("Can't Save")).getByRole('button', { name: 'OK' }));
+    await settle();
+    expect(it.api.saved).not.toHaveBeenCalled();
+    expect(screen.getByRole('tab', { name: 'list.csv' })).toBeTruthy();
+    it.full.now = false;
+    click('Save');
+    await screen.findByText('Saved list.csv.');
+    expect(it.api.file.mock.lastCall).toEqual(['b2', 'CSV', '']);
+    expect(it.files.get('list.csv')).toBe('saved');
+  });
+
+  it('asks for another click if the browser wants one before it shows its window', async () => {
+    const it = await openCsv();
+    it.where.mockRejectedValueOnce(Object.assign(new Error('no'), { name: 'SecurityError' }));
+    click('Save As');
+    const name = await dialog('Save As');
+    fireEvent.change(within(name).getByLabelText('Kind'), { target: { value: 'ODS' } });
+    fireEvent.submit(name);
+    fireEvent.click(within(await dialog('Ready to Save')).getByRole('button', { name: 'Choose Where…' }));
+    await screen.findByText('Saved book.ods.');
+    expect(it.where.mock.lastCall![0]).toMatchObject({ suggestedName: 'list.ods' });
+    expect(it.api.file).toHaveBeenCalledTimes(1);
   });
 
   it('asks which sheets go in a PDF', async () => {

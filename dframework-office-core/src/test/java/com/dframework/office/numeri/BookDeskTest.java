@@ -209,4 +209,72 @@ class BookDeskTest {
         desk.deleteSheet();
         assertThat(desk.shown().editor().book().book().sheets()).hasSize(2);
     }
+
+    /** Opens a CSV file and makes a formula in it, which CSV can't keep. */
+    private Path csvWithAFormula() throws Exception {
+        Path file = csv("1,2\n");
+        desk.open(file);
+        put("C1", "=A1+B1");
+        answers.said.clear();
+        return file;
+    }
+
+    @Test
+    void cancellingSaveAsLeavesACsvFileAndItsKind() throws Exception {
+        Path file = csvWithAFormula();
+        answers.choices.add(0);   // save it as a spreadsheet, and then no file is chosen
+        assertThat(desk.save()).isFalse();
+        assertThat(answers.said).contains("save as in.ods");
+        assertThat(Files.readString(file)).isEqualTo("1,2\n");
+        assertThat(desk.shown().kind()).startsWith("CSV");
+        assertThat(desk.shown().file()).isEqualTo(file);
+        assertThat(desk.shown().unsaved()).isTrue();
+
+        answers.choices.add(1);   // it asks again, and this time CSV will do
+        assertThat(desk.save()).isTrue();
+        assertThat(Files.readString(file)).isEqualTo("1,2,3\n");
+    }
+
+    @Test
+    void aFailedSaveAsLeavesACsvFileAndItsKind() throws Exception {
+        Path file = csvWithAFormula();
+        answers.choices.add(0);
+        answers.files.add(folder.resolve("missing/out.ods"));
+        assertThat(desk.save()).isFalse();
+        assertThat(answers.said).anyMatch(each -> each.startsWith("Can't Save out.ods"));
+        assertThat(Files.readString(file)).isEqualTo("1,2\n");
+        assertThat(desk.shown().kind()).startsWith("CSV");
+        assertThat(desk.shown().file()).isEqualTo(file);
+
+        answers.choices.add(2);
+        assertThat(desk.save()).isFalse();
+        assertThat(Files.readString(file)).isEqualTo("1,2\n");
+    }
+
+    @Test
+    void whatWasAgreedForAFileThatWasntSavedIsntAgreedForAnother() throws Exception {
+        Path file = csvWithAFormula();
+        put("A2", "'=go");
+        answers.choices.addAll(List.of(1, 1));   // only values, and a ' before each
+        answers.files.add(folder.resolve("missing/out.csv"));
+        assertThat(desk.saveAs()).isFalse();
+        answers.said.clear();
+        answers.choices.addAll(List.of(1, 0));   // both are asked again, and this time it's left as it is
+        assertThat(desk.save()).isTrue();
+        assertThat(answers.said).anyMatch(each -> each.startsWith("Save as CSV?")).anyMatch(each -> each.startsWith("Some Text Looks Like"));
+        assertThat(Files.readString(file)).contains("=go").doesNotContain("'=go");
+        put("C1", "=A1+B1+1");
+        assertThat(desk.save()).as("asked once for the same file").isTrue();
+    }
+
+    @Test
+    void aFailedSaveLeavesTheFileThatWasThere() throws Exception {
+        Path folderNamedLikeAFile = Files.createDirectory(folder.resolve("full.ods"));
+        put("A1", "1");
+        answers.files.add(folderNamedLikeAFile);
+        assertThat(desk.save()).isFalse();
+        assertThat(desk.shown().file()).isNull();
+        assertThat(desk.shown().unsaved()).isTrue();
+        assertThat(folderNamedLikeAFile).isEmptyDirectory();
+    }
 }

@@ -6,7 +6,7 @@ import { flatUrl } from '../core/icons';
 import { download } from '../export/export';
 import type { Action, Button, Info, Kind, OfficeApi, PageDrawn, State } from './api';
 import { Ask, LinkDialog, NameDialog, PageDialog } from './Dialogs';
-import { bare, canChoose, chooseToOpen, chooseWhereToSave, kindOf, write, type Handle } from './files';
+import { bare, canChoose, chooseToOpen, chooseWhereToSave, ENDINGS, kindOf, write, type Handle } from './files';
 import { css, Pages, Stock } from './Pages';
 import { printPdf } from './printing';
 
@@ -259,33 +259,21 @@ export function Verba({ api, info, dark, active, leaving, onShow }: {
       return false;
     }
     const { id } = now;
-    let to = asNew ? null : handles.current.get(id) ?? null;
-    let name = now.name;
-    try {
-      if (!to && canChoose()) {
-        to = await chooseWhereToSave(name, wanted ?? now.kind);
-        if (!to) {
-          return false;
-        }
-      } else if (!to && (asNew || !now.named)) {
-        const typed = await new Promise<string | null>((done) => {
-          setDialog(<NameDialog name={name} kind={wanted ?? now.kind} kinds={['RICH', 'TEXT']} onDone={(chosen) => {
-            setDialog(null);
-            toPage();
-            done(chosen);
-          }} />);
-        });
-        if (!typed) {
-          return false;
-        }
-        name = typed;
+    let target = asNew ? null : handles.current.get(id) ?? null;
+    let name = target?.name ?? now.name;
+    if (!target && (canChoose() || asNew || !now.named)) {
+      const typed = await new Promise<string | null>((done) => {
+        setDialog(<NameDialog name={name} kind={wanted ?? now.kind} kinds={['RICH', 'TEXT']} onDone={(chosen) => {
+          setDialog(null);
+          toPage();
+          done(chosen);
+        }} />);
+      });
+      if (!typed) {
+        return false;
       }
-    } catch (e) {
-      await say("Can't Save", (e as Error).message);
-      return false;
+      name = typed;
     }
-    const target = to;
-    name = target?.name ?? name;
     const kind = kindOf(name);
     const questions = await inTurn(() => api.questions(id, kind, !asNew && now.named), "Can't Save");
     if (!questions) {
@@ -300,8 +288,26 @@ export function Verba({ api, info, dark, active, leaving, onShow }: {
         return false;
       }
     }
+    const data = await inTurn(() => api.file(id, kind), "Can't Save");
+    if (!data) {
+      return false;
+    }
+    if (!target && canChoose()) {   // last, as choosing a file empties it
+      try {
+        target = await chooseWhereToSave(name, kind, async () => await ask('Ready to Save', `${name} is ready.`, 'Choose Where…', 'Cancel') === 'Choose Where…');
+      } catch (e) {
+        await say("Can't Save", (e as Error).message);
+      }
+      if (!target) {
+        return false;
+      }
+      name = target.name;
+      if (kindOf(name) !== kind) {
+        await say("Can't Save", `The name has to end in ${ENDINGS[kind]}, and ${name} doesn't. Nothing was saved.`);
+        return false;
+      }
+    }
     const saved = await inTurn(async () => {
-      const data = await api.file(id, kind);
       if (target) {
         await write(target, data);
       } else {

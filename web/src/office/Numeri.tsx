@@ -7,7 +7,7 @@ import { download } from '../export/export';
 import type { Action, Button, Info } from './api';
 import type { Asking, BookApi, BookKind, BookPage, BookState, CsvForm, InSight, Looked, Meant } from './books';
 import { Ask, NameDialog } from './Dialogs';
-import { bare, bookKindOf, canChoose, chooseToOpen, chooseWhereToSave, write, type Handle } from './files';
+import { bare, bookKindOf, canChoose, chooseToOpen, chooseWhereToSave, ENDINGS, write, type Handle } from './files';
 import { Grid, type Drawn, type Typing } from './Grid';
 import { BookPageDialog, CsvDialog, SheetDialog, SortDialog } from './NumeriDialogs';
 import { css, Stock } from './Pages';
@@ -411,30 +411,18 @@ export function Numeri({ api, fontUrl, info, dark, active, leaving, onShow }: {
     }
     const { id } = now;
     const own = handles.current.get(id);
-    let to = asNew ? null : own?.handle ?? null;
+    let target = asNew ? null : own?.handle ?? null;
     let { name } = now;
-    try {
-      if (!to && canChoose()) {
-        to = await chooseWhereToSave(name, wanted ?? now.kind);
-        if (!to) {
-          return false;
-        }
-        name = to.name;
-      } else if (!to && (asNew || !now.named)) {
-        const chosen = await nameFor(name, wanted ?? now.kind);
-        if (!chosen) {
-          return false;
-        }
-        name = chosen;
-      }
-      if (to && to === own?.handle && await changedElsewhere(own) && await put(filled(numeri.changed, name)) !== 0) {
+    if (!target && (canChoose() || asNew || !now.named)) {
+      const chosen = await nameFor(name, wanted ?? now.kind);
+      if (!chosen) {
         return false;
       }
-    } catch (e) {
-      await say("Can't Save", (e as Error).message);
+      name = chosen;
+    }
+    if (target && own && await changedElsewhere(own) && await put(filled(numeri.changed, name)) !== 0) {
       return false;
     }
-    const target = to;
     const kind = bookKindOf(name);
     if (!kind) {
       await say("Can't Save", `DNumeri saves files whose names end in .ods or .csv, and ${name} doesn't.`);
@@ -457,8 +445,26 @@ export function Numeri({ api, fontUrl, info, dark, active, leaving, onShow }: {
         guard = chosen === 1 ? 'QUOTE' : 'AS_IS';
       }
     }
+    const data = await inTurn(() => api.file(id, kind, guard), "Can't Save");
+    if (!data) {
+      return false;
+    }
+    if (!target && canChoose()) {   // last, as choosing a file empties it
+      try {
+        target = await chooseWhereToSave(name, kind, async () => await ask('Ready to Save', `${name} is ready.`, 'Choose Where…', 'Cancel') === 0);
+      } catch (e) {
+        await say("Can't Save", (e as Error).message);
+      }
+      if (!target) {
+        return false;
+      }
+      name = target.name;
+      if (bookKindOf(name) !== kind) {
+        await say("Can't Save", `The name has to end in ${ENDINGS[kind]}, and ${name} doesn't. Nothing was saved.`);
+        return false;
+      }
+    }
     const saved = await inTurn(async () => {
-      const data = await api.file(id, kind, guard);
       if (target) {
         await write(target, data);
       } else {

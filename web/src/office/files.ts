@@ -1,4 +1,4 @@
-// Opening and saving through the browser's own file choice. Chrome, Edge and Brave can save back to the file that was
+// Opening and saving through the browser's own file choice. Chrome and Edge can save back to the file that was
 // opened. In the others, a document is saved to the downloads folder.
 
 import type { Kind } from './api';
@@ -10,7 +10,7 @@ export type AnyKind = Kind | BookKind;
 export interface Handle {
   name: string;
   getFile(): Promise<File>;
-  createWritable(): Promise<{ write(data: Blob): Promise<void>; close(): Promise<void> }>;
+  createWritable(): Promise<{ write(data: Blob): Promise<void>; close(): Promise<void>; abort?(): Promise<void> }>;
 }
 
 interface Pickers {
@@ -81,14 +81,32 @@ export async function chooseToOpen(what: keyof typeof OPENS): Promise<{ file: Fi
   });
 }
 
-const OTHER: Record<AnyKind, AnyKind> = { RICH: 'TEXT', TEXT: 'RICH', ODS: 'CSV', CSV: 'ODS' };
-
-export function chooseWhereToSave(name: string, kind: AnyKind): Promise<Handle | null> {
-  return chosen(pickers().showSaveFilePicker!.call(window, { suggestedName: named(name, kind), types: [KINDS[kind], KINDS[OTHER[kind]]] }));
+/**
+ * Where to save it. A browser empties a file that's already there as soon as it's chosen, so by now everything has been asked, and
+ * what's to go in the file is ready.
+ *
+ * @param again a browser only shows its window soon after a click, so if it's been too long, this asks for another
+ */
+export async function chooseWhereToSave(name: string, kind: AnyKind, again: () => Promise<boolean>): Promise<Handle | null> {
+  const choose = () => chosen(pickers().showSaveFilePicker!.call(window, { suggestedName: named(name, kind), types: [KINDS[kind]], excludeAcceptAllOption: true }));
+  try {
+    return await choose();
+  } catch (e) {
+    if ((e as Error).name !== 'SecurityError') {
+      throw e;
+    }
+    return await again() ? choose() : null;
+  }
 }
 
+/** Writes it all, or leaves the file as it was. */
 export async function write(handle: Handle, data: Blob): Promise<void> {
   const out = await handle.createWritable();
-  await out.write(data);
-  await out.close();
+  try {
+    await out.write(data);
+    await out.close();
+  } catch (e) {
+    await out.abort?.().catch(() => { /* it's given up already */ });
+    throw e;
+  }
 }
