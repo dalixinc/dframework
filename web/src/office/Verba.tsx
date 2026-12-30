@@ -4,11 +4,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { flatUrl } from '../core/icons';
 import { download } from '../export/export';
-import { useLogin } from '../login/LoginGate';
 import type { Action, Button, Info, Kind, OfficeApi, PageDrawn, State } from './api';
 import { Ask, LinkDialog, NameDialog, PageDialog } from './Dialogs';
 import { bare, canChoose, chooseToOpen, chooseWhereToSave, kindOf, write, type Handle } from './files';
 import { css, Pages, Stock } from './Pages';
+import { printPdf } from './printing';
 
 /** The icons are at the top of the site, a folder up from this page. */
 const UP = '../';
@@ -21,8 +21,8 @@ const ALIGNS = ['LEFT', 'CENTRE', 'RIGHT', 'JUSTIFIED'];
 /** An open document: what the server last said, and the pages that have come so far. */
 interface Tab { id: string; state: State; pages: Map<number, PageDrawn> }
 
-const Glyph = ({ path }: { path: string }) => <svg viewBox="0 0 20 20" width={18} height={18} aria-hidden="true"><path d={path} /></svg>;
-const keysOf = (keys: string) => keys ? ` (${keys.replace('Shortcut', MAC ? 'Cmd' : 'Ctrl')})` : '';
+export const Glyph = ({ path }: { path: string }) => <svg viewBox="0 0 20 20" width={18} height={18} aria-hidden="true"><path d={path} /></svg>;
+export const keysOf = (keys: string) => keys ? ` (${keys.replace('Shortcut', MAC ? 'Cmd' : 'Ctrl')})` : '';
 
 /** Whether a key is the one that a button names, such as Shortcut+Shift+L. */
 export function pressed(keys: string, e: { key: string; code: string; ctrlKey: boolean; metaKey: boolean; shiftKey: boolean; altKey: boolean }, mac = MAC) {
@@ -33,7 +33,14 @@ export function pressed(keys: string, e: { key: string; code: string; ctrlKey: b
     && (e.key.toUpperCase() === name || e.code === `Key${name}` || e.code === `Digit${name}`);
 }
 
-export function Verba({ api, info, dark }: { api: OfficeApi; info: Info; dark: boolean }) {
+/** Asks about what isn't saved, and answers whether the page can be left. */
+export interface Leaving { current: (() => Promise<boolean>) | null }
+
+export function Verba({ api, info, dark, active, leaving, onShow }: {
+  api: OfficeApi; info: Info; dark: boolean; active: boolean; leaving: Leaving;
+  /** Brings DVerba to the front, as it has something to ask. */
+  onShow: () => void;
+}) {
   const [tabs, setTabs] = useState<Tab[]>([]);
   const [shownId, setShownId] = useState('');
   const [fonts, setFonts] = useState<string[]>([]);
@@ -46,7 +53,6 @@ export function Verba({ api, info, dark }: { api: OfficeApi; info: Info; dark: b
   const [size, setSize] = useState<string | null>(null);
   const [menu, setMenu] = useState('');
   const [dialog, setDialog] = useState<ReactNode>(null);
-  const login = useLogin();
 
   const latest = useRef<Tab[]>([]);
   const shown = useRef('');
@@ -193,10 +199,15 @@ export function Verba({ api, info, dark }: { api: OfficeApi; info: Info; dark: b
   const tab = tabs.find((each) => each.id === shownId);
   const state = tab?.state;
   useEffect(() => {
-    if (state) {
+    if (state && active) {
       document.title = `${state.unsaved ? '• ' : ''}${state.name} - DVerba`;
     }
-  }, [state]);
+  }, [active, state]);
+  useEffect(() => {
+    if (active) {
+      toPage();
+    }
+  }, [active]);
 
   // ---- files -------------------------------------------------------------------------------
 
@@ -231,7 +242,7 @@ export function Verba({ api, info, dark }: { api: OfficeApi; info: Info; dark: b
 
   const open = async (pictures: boolean) => {
     try {
-      const chosen = await chooseToOpen(pictures);
+      const chosen = await chooseToOpen(pictures ? 'pictures' : 'documents');
       if (chosen) {
         await (pictures ? insert(chosen.file) : load(chosen.file, chosen.handle));
       }
@@ -258,7 +269,7 @@ export function Verba({ api, info, dark }: { api: OfficeApi; info: Info; dark: b
         }
       } else if (!to && (asNew || !now.named)) {
         const typed = await new Promise<string | null>((done) => {
-          setDialog(<NameDialog name={name} kind={wanted ?? now.kind} onDone={(chosen) => {
+          setDialog(<NameDialog name={name} kind={wanted ?? now.kind} kinds={['RICH', 'TEXT']} onDone={(chosen) => {
             setDialog(null);
             toPage();
             done(chosen);
@@ -327,21 +338,7 @@ export function Verba({ api, info, dark }: { api: OfficeApi; info: Info; dark: b
     }
     const made = await inTurn(() => api.pdf(state.id), "Can't Print");
     if (made) {
-      const url = URL.createObjectURL(made.file);
-      const frame = document.createElement('iframe');
-      frame.className = 'verba-print';
-      frame.title = 'Print';
-      frame.onload = () => {
-        try {
-          frame.contentWindow!.focus();
-          frame.contentWindow!.print();
-        } catch {
-          window.open(url);   // some browsers only print a PDF from a tab of its own
-        }
-      };
-      document.querySelectorAll('.verba-print').forEach((each) => each.remove());
-      frame.src = url;
-      document.body.append(frame);
+      printPdf(made.file);
     }
   };
 
@@ -352,6 +349,7 @@ export function Verba({ api, info, dark }: { api: OfficeApi; info: Info; dark: b
     if (!each?.state.unsaved) {
       return true;
     }
+    onShow();
     choose(id);
     const answer = await ask('Not Saved', `Save the changes to ${each.state.name}?`, 'Save', "Don't Save", 'Cancel');
     return answer === 'Save' ? save(false) : answer === "Don't Save";
@@ -373,7 +371,7 @@ export function Verba({ api, info, dark }: { api: OfficeApi; info: Info; dark: b
   };
 
   useEffect(() => {
-    login.leaving.current = async () => {
+    leaving.current = async () => {
       for (const each of latest.current) {
         if (!await mayClose(each.id)) {
           return false;
@@ -381,7 +379,7 @@ export function Verba({ api, info, dark }: { api: OfficeApi; info: Info; dark: b
       }
       return true;
     };
-    return () => { login.leaving.current = null; };
+    return () => { leaving.current = null; };
   });
 
   // ---- the clipboard, links and the page ---------------------------------------------------

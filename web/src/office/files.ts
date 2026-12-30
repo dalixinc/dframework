@@ -2,6 +2,10 @@
 // opened. In the others, a document is saved to the downloads folder.
 
 import type { Kind } from './api';
+import type { BookKind } from './books';
+
+/** Every kind of file that Office saves. */
+export type AnyKind = Kind | BookKind;
 
 export interface Handle {
   name: string;
@@ -15,11 +19,17 @@ interface Pickers {
 }
 
 const pickers = () => window as unknown as Pickers;
-const KINDS: Record<Kind, { description: string; accept: Record<string, string[]> }> = {
+const KINDS: Record<AnyKind, { description: string; accept: Record<string, string[]> }> = {
   RICH: { description: 'Rich Text', accept: { 'application/rtf': ['.rtf'] } },
   TEXT: { description: 'Plain Text', accept: { 'text/plain': ['.txt'] } },
+  ODS: { description: 'OpenDocument spreadsheet', accept: { 'application/vnd.oasis.opendocument.spreadsheet': ['.ods'] } },
+  CSV: { description: "CSV, one sheet's values", accept: { 'text/csv': ['.csv'] } },
 };
-export const ENDINGS: Record<Kind, string> = { RICH: '.rtf', TEXT: '.txt' };
+export const ENDINGS: Record<AnyKind, string> = { RICH: '.rtf', TEXT: '.txt', ODS: '.ods', CSV: '.csv' };
+/** What each is called where there's a list to choose from. */
+export const LABELS: Record<AnyKind, string> = {
+  RICH: 'Rich Text (.rtf)', TEXT: 'Plain Text (.txt)', ODS: 'OpenDocument spreadsheet (.ods)', CSV: "CSV, one sheet's values (.csv)",
+};
 
 /** Whether a file can be saved where the person chooses. */
 export const canChoose = () => pickers().showSaveFilePicker !== undefined;
@@ -27,10 +37,13 @@ export const canChoose = () => pickers().showSaveFilePicker !== undefined;
 /** The kind that a file's name says, by the server's own rule. */
 export const kindOf = (name: string): Kind => name.toLowerCase().endsWith('.rtf') ? 'RICH' : 'TEXT';
 
-/** The name without its ending. */
-export const bare = (name: string) => name.replace(/\.(rtf|txt)$/i, '');
+/** The kind of workbook that a name says, or null if it's neither. */
+export const bookKindOf = (name: string): BookKind | null => /\.ods$/i.test(name) ? 'ODS' : /\.(csv|tsv|txt)$/i.test(name) ? 'CSV' : null;
 
-export const named = (name: string, kind: Kind) => bare(name) + ENDINGS[kind];
+/** The name without its ending: a document's, or a workbook's if it's to be that kind. */
+export const bare = (name: string, kind?: AnyKind) => name.replace(kind === 'ODS' || kind === 'CSV' ? /\.(ods|csv|tsv|txt)$/i : /\.(rtf|txt)$/i, '');
+
+export const named = (name: string, kind: AnyKind) => bare(name, kind) + ENDINGS[kind];
 
 /** Null is for when the person cancels. */
 async function chosen<T>(choice: Promise<T>): Promise<T | null> {
@@ -44,27 +57,34 @@ async function chosen<T>(choice: Promise<T>): Promise<T | null> {
   }
 }
 
-/** A file to open: a document, or a picture to insert. */
-export async function chooseToOpen(pictures: boolean): Promise<{ file: File; handle: Handle | null } | null> {
+const OPENS = {
+  documents: { description: 'Documents', accept: { ...KINDS.RICH.accept, ...KINDS.TEXT.accept } },
+  pictures: { description: 'Pictures', accept: { 'image/*': ['.png', '.jpg', '.jpeg', '.jfif', '.gif', '.bmp'] } },
+  workbooks: { description: 'Spreadsheets', accept: { ...KINDS.ODS.accept, 'text/csv': ['.csv', '.tsv', '.txt'] } },
+};
+
+/** A file to open: a document, a picture to insert, or a workbook. */
+export async function chooseToOpen(what: keyof typeof OPENS): Promise<{ file: File; handle: Handle | null } | null> {
   const picker = pickers().showOpenFilePicker;
-  const accept = pictures ? { 'image/*': ['.png', '.jpg', '.jpeg', '.jfif', '.gif', '.bmp'] } : { ...KINDS.RICH.accept, ...KINDS.TEXT.accept };
+  const { description, accept } = OPENS[what];
   if (picker) {
-    const handles = await chosen(picker.call(window, { types: [{ description: pictures ? 'Pictures' : 'Documents', accept }] }));
+    const handles = await chosen(picker.call(window, { types: [{ description, accept }] }));
     return handles && { file: await handles[0].getFile(), handle: handles[0] };
   }
   return new Promise((done) => {
     const input = document.createElement('input');
     input.type = 'file';
-    input.accept = pictures ? 'image/png,image/jpeg,image/gif,image/bmp' : Object.values(accept).flat().join();
+    input.accept = what === 'pictures' ? 'image/png,image/jpeg,image/gif,image/bmp' : Object.values(accept).flat().join();
     input.addEventListener('change', () => done(input.files?.[0] ? { file: input.files[0], handle: null } : null));
     input.addEventListener('cancel', () => done(null));
     input.click();
   });
 }
 
-export function chooseWhereToSave(name: string, kind: Kind): Promise<Handle | null> {
-  const other: Kind = kind === 'RICH' ? 'TEXT' : 'RICH';
-  return chosen(pickers().showSaveFilePicker!.call(window, { suggestedName: named(name, kind), types: [KINDS[kind], KINDS[other]] }));
+const OTHER: Record<AnyKind, AnyKind> = { RICH: 'TEXT', TEXT: 'RICH', ODS: 'CSV', CSV: 'ODS' };
+
+export function chooseWhereToSave(name: string, kind: AnyKind): Promise<Handle | null> {
+  return chosen(pickers().showSaveFilePicker!.call(window, { suggestedName: named(name, kind), types: [KINDS[kind], KINDS[OTHER[kind]]] }));
 }
 
 export async function write(handle: Handle, data: Blob): Promise<void> {

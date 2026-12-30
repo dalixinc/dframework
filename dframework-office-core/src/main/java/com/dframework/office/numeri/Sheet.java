@@ -95,6 +95,11 @@ public record Sheet(String name, Grid grid, Map<Integer, Double> widths, Map<Int
         return ofRow != null ? ofRow : columnFormats.getOrDefault(column, CellFormat.USUAL);
     }
 
+    /** Its name as a formula writes it, with quotes if it needs them. */
+    public String quoted() {
+        return Ref.quoted(name);
+    }
+
     public double width(int column) {
         return widths.getOrDefault(column, USUAL_WIDTH);
     }

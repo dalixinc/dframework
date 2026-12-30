@@ -4,6 +4,7 @@
 
 import { fetchZip, type ExportApi, type Exports } from '../export/export';
 import type { HelpPages } from '../help/help';
+import { bookApi, type BookApi, type BookInfo } from './books';
 import { loginApi, loginEnded, type LoginApi } from '../login/login';
 
 /** Something to draw, in points from the paper's top left corner. See Drawn.java. */
@@ -61,7 +62,7 @@ export interface State {
 
 export interface Choice { id: string; label: string }
 
-export interface Button { label: string; keys: string; glyph: string }
+export interface Button { label: string; keys: string; glyph: string; hint?: string }
 
 export interface Info {
   name: string;
@@ -79,6 +80,7 @@ export interface Info {
   glyphs: { colour: string; highlight: string; spacing: string };
   styles: Choice[];
   papers: Choice[];
+  numeri: BookInfo;
 }
 
 /** One thing to do to a document, such as { do: 'type', text: 'a' }. See act in VerbaApi.java. */
@@ -99,6 +101,8 @@ export interface OfficeApi extends ExportApi, LoginApi {
   fonts(): Promise<string[]>;
   fontUrl(n: number): string;
   pictureUrl(id: string, n: string): string;
+  /** DNumeri's. The rest from here is DVerba's. */
+  books: BookApi;
   start(name: string): Promise<State>;
   open(name: string, file: Blob): Promise<State>;
   act(id: string, actions: Action[], showing: Showing): Promise<State>;
@@ -143,6 +147,7 @@ export function serverApi(base = '../office-api/'): OfficeApi {
     fonts: async () => (await json<{ fonts: string[] }>(ask('fonts'))).fonts,
     fontUrl: (n) => `${base}font?n=${n}`,
     pictureUrl: (id, n) => `${base}picture?id=${id}&n=${n}`,
+    books: bookApi(post),
     start: (name) => json(post(`start?name=${encodeURIComponent(name)}`, '{}')),
     open: (name, file) => json(post(`open?name=${encodeURIComponent(name)}`, file)),
     act: (id, actions, showing) => json(post(`do?id=${id}`, JSON.stringify({ actions, ...showing }))),

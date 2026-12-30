@@ -79,6 +79,10 @@ class WebExportTest {
             assertThat(Files.readString(output)).contains("Open " + url + " (this computer only)");
             assertThat(send(HttpRequest.newBuilder(URI.create(url + "office/"))).body()).contains("office-1.js");
             assertThat(send(HttpRequest.newBuilder(URI.create(url + "office-api/help"))).body()).contains("Office Help");
+            HttpResponse<String> book = send(HttpRequest.newBuilder(URI.create(url + "office-api/book/start?name=Untitled"))
+                    .header(VerbaApi.HEADER, "1").POST(HttpRequest.BodyPublishers.ofString("{}")));
+            assertThat(book.statusCode()).as(book.body()).isEqualTo(200);
+            assertThat(book.body()).contains("Sheet1");
             Map<?, ?> kinds = (Map<?, ?>) Json.parse(send(HttpRequest.newBuilder(URI.create(url + "office-api/export"))).body());
             // The copy can make another copy of itself, and says why it can't make the others.
             assertThat((List<?>) kinds.get("kinds")).extracting(kind -> ((Map<?, ?>) kind).get("cannot").toString().isEmpty())

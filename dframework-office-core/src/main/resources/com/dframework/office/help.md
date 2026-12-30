@@ -1,6 +1,6 @@
 # Office Help
 
-Office has two programs so far: **DVerba**, a word processor, and **DNumeri**, a spreadsheet. If something isn't what you wanted, press **Undo**. DNumeri isn't in the browser version yet.
+Office has two programs so far: **DVerba**, a word processor, and **DNumeri**, a spreadsheet. If something isn't what you wanted, press **Undo**.
 
 Each topic has a link to the same subject in the User Guide, which says more. **F1** opens this help. On a Mac, use Cmd where it says Ctrl.
 

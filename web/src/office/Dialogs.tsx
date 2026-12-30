@@ -1,8 +1,8 @@
-// DVerba's windows: questions and messages, a link, the page, and a name to save under.
+// Office's windows: questions and messages, a link, the page, and a name to save under.
 
 import { useState, type ReactNode } from 'react';
-import type { Info, Kind, PageSetup } from './api';
-import { bare, ENDINGS } from './files';
+import type { Info, PageSetup } from './api';
+import { bare, ENDINGS, LABELS, type AnyKind } from './files';
 
 export function Dialog({ title, onCancel, onSubmit, children }: { title: string; onCancel: () => void; onSubmit?: () => void; children: ReactNode }) {
   return (
@@ -23,7 +23,7 @@ export function Dialog({ title, onCancel, onSubmit, children }: { title: string;
   );
 }
 
-function Buttons({ yes, onCancel }: { yes: string; onCancel: () => void }) {
+export function Buttons({ yes, onCancel }: { yes: string; onCancel: () => void }) {
   return (
     <div className="verba-buttons">
       <button type="submit">{yes}</button>
@@ -59,7 +59,8 @@ export function LinkDialog({ words, address, onDone }: { words: string; address:
 
 const SIDES = ['Top', 'Bottom', 'Left', 'Right'];
 
-export function PageDialog({ info, was, onDone }: { info: Info; was: PageSetup; onDone: (page: { paper: string; sideways: boolean; margins: number[] } | null) => void }) {
+/** @param more what else there is to choose, below the margins */
+export function PageDialog({ info, was, more, onDone }: { info: Info; was: Pick<PageSetup, 'paper' | 'sideways' | 'margins'>; more?: ReactNode; onDone: (page: { paper: string; sideways: boolean; margins: number[] } | null) => void }) {
   const [page, setPage] = useState({ paper: was.paper, sideways: was.sideways });
   const [typed, setTyped] = useState(was.margins.map(String));
   return (
@@ -77,22 +78,22 @@ export function PageDialog({ info, was, onDone }: { info: Info; was: PageSetup; 
             onChange={(e) => setTyped(typed.map((each, j) => j === i ? e.target.value : each))} /> cm</span>
         </label>
       ))}
+      {more}
       <Buttons yes="OK" onCancel={() => onDone(null)} />
     </Dialog>
   );
 }
 
 /** For a browser that saves to its downloads folder, and doesn't ask for a name. */
-export function NameDialog({ name, kind, onDone }: { name: string; kind: Kind; onDone: (name: string | null) => void }) {
-  const [typed, setTyped] = useState(bare(name));
+export function NameDialog({ name, kind, kinds, onDone }: { name: string; kind: AnyKind; kinds: AnyKind[]; onDone: (name: string | null) => void }) {
+  const [typed, setTyped] = useState(bare(name, kind));
   const [as, setAs] = useState(kind);
   return (
-    <Dialog title="Save As" onCancel={() => onDone(null)} onSubmit={() => typed.trim() && onDone(bare(typed.trim()) + ENDINGS[as])}>
+    <Dialog title="Save As" onCancel={() => onDone(null)} onSubmit={() => typed.trim() && onDone(bare(typed.trim(), as) + ENDINGS[as])}>
       <label className="verba-row">Name <input type="text" required autoFocus value={typed} onFocus={(e) => e.target.select()} onChange={(e) => setTyped(e.target.value)} /></label>
       <label className="verba-row">Kind
-        <select value={as} onChange={(e) => setAs(e.target.value as Kind)}>
-          <option value="RICH">Rich Text (.rtf)</option>
-          <option value="TEXT">Plain Text (.txt)</option>
+        <select value={as} onChange={(e) => setAs(e.target.value as AnyKind)}>
+          {kinds.map((each) => <option key={each} value={each}>{LABELS[each]}</option>)}
         </select>
       </label>
       <p className="muted">It goes in your browser's downloads folder.</p>

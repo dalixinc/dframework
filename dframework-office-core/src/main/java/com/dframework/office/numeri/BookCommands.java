@@ -244,14 +244,18 @@ public final class BookCommands {
 
     /** What the status line says of what's selected, or of what's wrong in the cell. */
     public static String status(BookDesk.Tab tab) {
-        BookEditor editor = tab.editor();
+        return status(tab.editor(), tab.kind());
+    }
+
+    /** @param kind what kind of file it's from, which is said when there's nothing else to say */
+    public static String status(BookEditor editor, String kind) {
         String problem = editor.book().problem(editor.sheet(), editor.row(), editor.column());
         if (problem != null) {
             return problem;
         }
         Area area = editor.area();
         if (area.size() == 1) {
-            return tab.kind();
+            return kind;
         }
         Summary summary = editor.book().summary(editor.sheet(), List.of(area));
         String filled = String.format("Count %,d", summary.filled());
