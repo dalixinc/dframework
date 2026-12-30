@@ -20,7 +20,7 @@ public final class GridDraw {
 
     public static final String FONT = "Liberation Sans";
     public static final double SIZE = 10;
-    private static final int LINE = 0xD9D9D9;
+    static final int LINE = 0xD9D9D9;
     /** Between a cell's side and its text. */
     private static final double PAD = 2;
     /** How far the letters stand above the bottom of the cell. */

@@ -104,9 +104,9 @@ build (`UserGuideExamplesTest`), so they can't drift from the API.
 | `dframework-dpaint-fx` | **DPaint** for JavaFX: the same App Deck, painting with the same engine (`DPaintFx`) |
 | `dframework-dpaint-web` | **DPaint** for the web: a server for this computer only, on the JDK's own HTTP server, that paints with the same engine and serves the browser version built from `web/dpaint/index.html`. Both Master Studios start it with **Open in browser** |
 | `dframework-office-core` | The engine of Office, a small office suite that's being built, with no user interface. DVerba's part, the word processor's, is one model of a document, its pages, undo, find and replace, plain text and rich text files, and saving as PDF. DNumeri's, the spreadsheet's, is sheets, formulas, undo, and OpenDocument and CSV files |
-| `dframework-office` | **Office** for Swing, a small office suite as a standalone App Deck. For now it has DVerba, the word processor (`./gradlew :dframework-office:run`) |
+| `dframework-office` | **Office** for Swing, a small office suite as a standalone App Deck: DVerba, the word processor, and DNumeri, the spreadsheet (`./gradlew :dframework-office:run`) |
 | `dframework-office-fx` | **Office** for JavaFX: the same App Deck, with the same engine (`./gradlew :dframework-office-fx:run`) |
-| `dframework-office-web` | **Office** for the web: a server for this computer only, on the JDK's own HTTP server, that keeps the documents and sets out their pages with the same engine, and serves the browser version built from `web/office/index.html`. Both Master Studios start it with **Open in browser** |
+| `dframework-office-web` | **Office** for the web: a server for this computer only, on the JDK's own HTTP server, that keeps DVerba's documents and sets out their pages with the same engine, and serves the browser version built from `web/office/index.html`. Both Master Studios start it with **Open in browser** |
 | `dframework-tracker-core` | Tracker Three's engine, with no user interface: Tracker Two's call tracker rebuilt from its Visual Basic 6 source. The 19 screens as pages either toolkit draws, the access levels, the SQLite database behind one connector, the sample data, password hashes, Java Preferences for settings, and seven JasperReports reports |
 | `dframework-tracker` | **Tracker Three** for Swing, a standalone App Deck: the splash, the login, then the Logging, Reports and Admin groups, each item a Cartridge, showing only what the user's access level allows (`TrackerThreeApp`) |
 | `dframework-tracker-fx` | **Tracker Three** for JavaFX: the same App Deck (`TrackerThreeFx`) |
@@ -450,7 +450,7 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   DPaint › Open in browser** in either Master Studio.
   **Office** is a small office suite that's being built. For now it has **DVerba**, a word processor: formatting,
   headings, lists, links and pictures, several documents in tabs, find and replace, printing, plain and rich text files, and
-  PDFs. **DNumeri**, a spreadsheet, is next: its engine is done, and its screens are to come. Office runs on its own, in Swing (`./gradlew :dframework-office:run`), in JavaFX
+  PDFs. **DNumeri** is a spreadsheet, in Swing and JavaFX: formulas, several sheets, formats, sorting, and OpenDocument, CSV and PDF files. Its browser version is next. Office runs on its own, in Swing (`./gradlew :dframework-office:run`), in JavaFX
   (`./gradlew :dframework-office-fx:run`) and in a browser, with the same pages in all three: **App Decks ›
   Office › Open in browser** in either Master Studio.
   **Export…**, beside Open and Open in browser on each of these five's screens in
@@ -521,7 +521,7 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   and plugins name theirs with `iconId()`. Both Master Studios have it under
   *Theme › Icon Set*.
 - **`DFramework.version()`**: the library's version, stamped by the build
-  from `gradle.properties` (now 4.4.61). Both Master Studios show it at the right of
+  from `gradle.properties` (now 4.4.62). Both Master Studios show it at the right of
   the status bar, and so does DFramework Web's and in *Help › About DFramework*.
 
 ## DFramework Web

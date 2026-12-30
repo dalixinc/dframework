@@ -109,7 +109,14 @@ public final class BookPages implements Pages {
         Page on = pages.get(page);
         double left = setup.page.left() - on.draw.columns().start(on.area.left()) * on.scale;
         double top = setup.page.top() - on.draw.rows().start(on.area.top()) * on.scale;
-        on.draw.draw(on.area, setup.lines, new Placed(pen, left, top, on.scale));
+        Pen placed = new Placed(pen, left, top, on.scale);
+        if (setup.lines) {   // each cell has the lines below it and to its right, so these are the two that are left
+            double x = on.draw.columns().start(on.area.left());
+            double y = on.draw.rows().start(on.area.top());
+            placed.box(x - 0.5, y - 0.5, on.draw.columns().end(on.area.right()) - x + 0.5, 0.5, GridDraw.LINE);
+            placed.box(x - 0.5, y - 0.5, 0.5, on.draw.rows().end(on.area.bottom()) - y + 0.5, GridDraw.LINE);
+        }
+        on.draw.draw(on.area, setup.lines, placed);
     }
 
     /** Only what's been drawn is known. */
