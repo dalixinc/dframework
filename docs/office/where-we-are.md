@@ -25,8 +25,9 @@ Office is a small office suite in its own App Deck, with two programs: **DVerba*
 
 ## What's still to be tried
 
+The final version of #139 has passed on Linux, Windows and a Mac, in the build on `main`. These haven't been tried:
+
 - **A real loss of power.** Dale is making clones of a Zorin and a Windows machine for it. The steps are in [`power-cut-test.md`](power-cut-test.md).
-- **The final version of #139 on a Mac.** An earlier version passed there, but GitHub had no Mac free for the last one before it was merged. The build on `main` tries it again.
 - Recovery with a disk that's really full, and the recovery windows on a real Windows or Mac screen.
 - Replacing a file with **Save As** in real Chrome or Edge.
 - `dverba-sample.rtf` in Microsoft Word, and `dnumeri-sample.ods` in Microsoft Excel. LibreOffice opens both properly.
