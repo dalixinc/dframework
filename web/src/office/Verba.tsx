@@ -118,15 +118,6 @@ export function Verba({ api, info, dark }: { api: OfficeApi; info: Info; dark: b
     return turn;
   }, [say]);
 
-  const flush = useCallback(() => inTurn(async () => {
-    const now = waiting.current;
-    waiting.current = null;
-    if (now && latest.current.some((tab) => tab.id === now.id)) {
-      const have = Object.fromEntries([...latest.current.find((tab) => tab.id === now.id)!.pages].map(([n, page]) => [n, page.key]));
-      take(await api.act(now.id, now.actions, { ...showing.current, have }));
-    }
-  }), [api, inTurn, take]);
-
   const send = useCallback((...actions: Action[]) => {
     const id = shown.current;
     if (!id) {
@@ -146,9 +137,19 @@ export function Verba({ api, info, dark }: { api: OfficeApi; info: Info; dark: b
     if (actions.length && actions[0].do !== 'move' && actions[0].do !== 'click') {
       setNote('');
     }
-    waiting.current = { id, actions: [...actions] };
-    void flush();
-  }, [flush]);
+    const now = { id, actions: [...actions] };
+    waiting.current = now;
+    void inTurn(async () => {
+      // Another tab may have been chosen since, and have its own waiting. These still go to the one they were for.
+      if (waiting.current === now) {
+        waiting.current = null;
+      }
+      const tab = latest.current.find((each) => each.id === id);
+      if (tab) {
+        take(await api.act(id, now.actions, { ...showing.current, have: Object.fromEntries([...tab.pages].map(([n, page]) => [n, page.key])) }));
+      }
+    });
+  }, [api, inTurn, take]);
 
   const onShowing = useCallback((first: number, last: number) => {
     showing.current = { first, last };

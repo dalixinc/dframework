@@ -118,6 +118,24 @@ describe('DVerba in the browser', () => {
     expect(screen.getByRole('tab', { name: '• Untitled' })).toBeTruthy();
   });
 
+  it('keeps what was typed just before another tab was chosen', async () => {
+    const it = await open();
+    click('New');
+    await screen.findByRole('tab', { name: 'Untitled 2' });
+    await settle();
+    it.asked.length = 0;
+    let go = () => {};
+    it.wait(new Promise((done) => { go = done; }));
+    await type('a');
+    await type('b');   // waits, as the answer about the first is on its way
+    fireEvent.click(screen.getByRole('tab', { name: 'Untitled' }));
+    go();
+    await settle();
+    expect(it.asked).toEqual([{ do: 'type', text: 'a' }, { do: 'type', text: 'b' }]);
+    const act = vi.mocked(it.api.act).mock.calls.filter(([, actions]) => actions.length);
+    expect(act.map(([id]) => id)).toEqual(['d2', 'd2']);
+  });
+
   it('puts keys together while an answer is on its way, in the order they were typed', async () => {
     const it = await open();
     let go = () => {};
