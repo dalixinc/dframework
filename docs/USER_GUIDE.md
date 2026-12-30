@@ -5623,8 +5623,8 @@ your browser. To run it from the repository instead, build the page first:
 - **Your picture stays on this computer.** Its small server, at
   <http://localhost:8500/>, runs on this computer, answers nobody else unless you [start it for them](#a-login-for-dpaint), and
   keeps the picture in memory while the page is open. Nothing is sent anywhere else.
-- **Open and Save use the browser's own file windows.** Chrome, Edge and Brave can
-  save back to the file you opened, and ask you first. Firefox and Safari save to
+- **Open and Save use the browser's own file windows.** Chrome and Edge can
+  save back to the file you opened, and ask you first. Brave, Firefox and Safari save to
   your downloads folder.
 - **Reloading or closing the page loses what isn't saved.** The browser asks first.
 - **Each page has a picture of its own**, up to eight at once.
@@ -5852,7 +5852,7 @@ the bar above the cells. <kbd>Esc</kbd> leaves it as it was. The box beside that
 
 #### DNumeri in a browser
 
-- **Opening and saving** use your own computer's files, even when Office runs on another one. Chrome, Edge and Brave save over the file you opened. Firefox and Safari
+- **Opening and saving** use your own computer's files, even when Office runs on another one. Chrome and Edge save over the file you opened. Brave, Firefox and Safari
   download a copy each time.
 - **Print** opens a PDF of the pages. Print it from there.
 - **On a touch screen**, drag to scroll and tap to select a cell.
