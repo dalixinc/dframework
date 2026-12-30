@@ -64,6 +64,10 @@ An OpenDocument file (.ods) keeps everything. A CSV file keeps one sheet's value
 
 ## Office itself
 
+### If Office stops before you save
+
+On the desktop, Office keeps a recovery copy of work that isn't saved, a couple of seconds after you stop typing. If it stops suddenly, it offers that work when you next start it. **File > Recover Documents** lists the copies, deletes them, and turns this off. They stay on this computer and aren't encrypted. Very large files can lose more than a few seconds, and undo doesn't come back. In a browser there are no copies yet, so save often. [More in the User Guide](guide#if-office-stops-before-you-save)
+
 ### Login
 
 Office opens without a login. To have it ask for one, choose **Login** in the Admin group. A login doesn't encrypt your files. [More in the User Guide](guide#a-login-for-office)

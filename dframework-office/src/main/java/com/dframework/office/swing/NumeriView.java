@@ -7,6 +7,7 @@ import static com.dframework.office.swing.Bars.item;
 
 import com.dframework.kb.swing.HelpWindow;
 import com.dframework.office.Help;
+import com.dframework.office.Recovering;
 import com.dframework.office.numeri.BookCommands;
 import com.dframework.office.numeri.BookCommands.Command;
 import com.dframework.office.numeri.BookDesk;
@@ -17,6 +18,7 @@ import com.dframework.office.numeri.CellFormat;
 import com.dframework.office.numeri.Seek;
 import com.dframework.office.numeri.Sheet;
 import com.dframework.office.numeri.Workbook;
+import com.dframework.office.recovery.Found;
 import com.dframework.swing.menu.DContextMenu;
 import com.dframework.swing.util.SwingIcons;
 import java.awt.BorderLayout;
@@ -78,6 +80,8 @@ final class NumeriView extends JPanel implements BookCommands.Screen {
     final JCheckBox whole = new JCheckBox("Whole cell");
     final JLabel status = new JLabel(" ");
     final JLabel note = new JLabel(" ");
+    /** What has no recovery copy, if anything. */
+    final JLabel sign = new JLabel("");
     private final JButton percent = new JButton("100%");
     private final transient Set<BookEditor> watched = new HashSet<>();
     private transient List<String> sheetsShown = List.of();
@@ -131,6 +135,9 @@ final class NumeriView extends JPanel implements BookCommands.Screen {
             }
         });
         desk.onChange(this::deskChanged);
+        if (desk.recovery() != null) {
+            desk.recovery().onChange(() -> SwingUtilities.invokeLater(this::showSign));
+        }
         deskChanged();
     }
 
@@ -157,6 +164,11 @@ final class NumeriView extends JPanel implements BookCommands.Screen {
         if (grid.finish()) {
             command.run().run();
         }
+    }
+
+    /** Opens a recovery copy, once what's being typed is in its cell. */
+    boolean recover(Found found) {
+        return grid.finish() && desk.recover(found);
     }
 
     /** Whether the program can close. */
@@ -337,6 +349,8 @@ final class NumeriView extends JPanel implements BookCommands.Screen {
         note.setHorizontalAlignment(JLabel.TRAILING);
         bar.add(status, BorderLayout.WEST);
         bar.add(note, BorderLayout.CENTER);
+        sign.setName("sign");
+        bar.add(sign, BorderLayout.EAST);
         return bar;
     }
 
@@ -426,7 +440,7 @@ final class NumeriView extends JPanel implements BookCommands.Screen {
 
         void show(Tab now) {
             tab = now;
-            String words = (now.unsaved() ? "\u2022 " : "") + now.name();
+            String words = now.title();
             if (!words.equals(name.getText())) {
                 name.setText(words);
                 int at = tabs.indexOfTabComponent(this);
@@ -512,6 +526,16 @@ final class NumeriView extends JPanel implements BookCommands.Screen {
             }
         }
         refresh();
+    }
+
+    /** Shows, for as long as it's so, that something open has no recovery copy, and says why once. */
+    private void showSign() {
+        String now = Recovering.sign(desk.recovery());
+        if (!now.equals(sign.getText())) {
+            sign.setText(now);
+            sign.setToolTipText(now.isEmpty() ? null : Recovering.why(desk.recovery()));
+            say(now.isEmpty() ? Recovering.AGAIN : Recovering.why(desk.recovery()));
+        }
     }
 
     private void say(String words) {

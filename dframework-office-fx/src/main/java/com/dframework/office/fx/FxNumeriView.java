@@ -12,6 +12,7 @@ import com.dframework.fx.FxIcons;
 import com.dframework.fx.menu.DContextMenu;
 import com.dframework.kb.fx.FxHelpWindow;
 import com.dframework.office.Help;
+import com.dframework.office.Recovering;
 import com.dframework.office.numeri.BookCommands;
 import com.dframework.office.numeri.BookCommands.Command;
 import com.dframework.office.numeri.BookDesk;
@@ -21,6 +22,7 @@ import com.dframework.office.numeri.CellFormat;
 import com.dframework.office.numeri.Seek;
 import com.dframework.office.numeri.Sheet;
 import com.dframework.office.numeri.Workbook;
+import com.dframework.office.recovery.Found;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -77,6 +79,8 @@ final class FxNumeriView extends BorderPane implements BookCommands.Screen {
     final CheckBox whole = new CheckBox("Whole cell");
     final Label status = new Label();
     final Label note = new Label();
+    /** What has no recovery copy, if anything. */
+    final Label sign = new Label();
     private final Button percent = new Button("100%");
     private final Set<BookEditor> watched = new HashSet<>();
     private List<String> sheetsShown = List.of();
@@ -126,6 +130,9 @@ final class FxNumeriView extends BorderPane implements BookCommands.Screen {
             }
         });
         desk.onChange(this::deskChanged);
+        if (desk.recovery() != null) {
+            desk.recovery().onChange(() -> Platform.runLater(this::showSign));
+        }
         deskChanged();
         Platform.runLater(grid::requestFocus);
     }
@@ -151,6 +158,11 @@ final class FxNumeriView extends BorderPane implements BookCommands.Screen {
         if (grid.finish()) {
             command.run().run();
         }
+    }
+
+    /** Opens a recovery copy, once what's being typed is in its cell. */
+    boolean recover(Found found) {
+        return grid.finish() && desk.recover(found);
     }
 
     /** Whether the program can close. */
@@ -333,7 +345,9 @@ final class FxNumeriView extends BorderPane implements BookCommands.Screen {
         note.setMaxWidth(Double.MAX_VALUE);
         note.setAlignment(Pos.CENTER_RIGHT);
         HBox.setHgrow(note, Priority.ALWAYS);
-        HBox bar = new HBox(12, status, note);
+        HBox bar = new HBox(12, status, note, sign);
+        sign.setId("sign");
+        sign.setMinWidth(Region.USE_PREF_SIZE);
         bar.setPadding(new Insets(3, 8, 3, 8));
         return bar;
     }
@@ -380,7 +394,7 @@ final class FxNumeriView extends BorderPane implements BookCommands.Screen {
 
     private static void name(Tab tab) {
         BookDesk.Tab book = book(tab);
-        String words = (book.unsaved() ? "\u2022 " : "") + book.name();
+        String words = book.title();
         if (!words.equals(tab.getText())) {
             tab.setText(words);
             tab.setTooltip(new Tooltip(book.file() == null ? "Not saved yet" : book.file().toString()));
@@ -453,6 +467,16 @@ final class FxNumeriView extends BorderPane implements BookCommands.Screen {
             }
         }
         refresh();
+    }
+
+    /** Shows, for as long as it's so, that something open has no recovery copy, and says why once. */
+    private void showSign() {
+        String now = Recovering.sign(desk.recovery());
+        if (!now.equals(sign.getText())) {
+            sign.setText(now);
+            sign.setTooltip(now.isEmpty() ? null : new Tooltip(Recovering.why(desk.recovery())));
+            say(now.isEmpty() ? Recovering.AGAIN : Recovering.why(desk.recovery()));
+        }
     }
 
     private void say(String words) {

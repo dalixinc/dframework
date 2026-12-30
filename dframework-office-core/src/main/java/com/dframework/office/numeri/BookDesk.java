@@ -2,6 +2,9 @@ package com.dframework.office.numeri;
 
 import com.dframework.core.applet.Recent;
 import com.dframework.office.numeri.BookFile.Kind;
+import com.dframework.office.recovery.Found;
+import com.dframework.office.recovery.Recovery;
+import com.dframework.office.recovery.Recovery.Kept;
 import com.dframework.office.verba.DocFile;
 import com.dframework.office.verba.PdfFile;
 import java.io.IOException;
@@ -82,6 +85,9 @@ public final class BookDesk {
         private FileTime when;
         private BookPages.Setup setup = BookPages.Setup.USUAL;
         private Agreed agreed = Agreed.NOTHING;
+        /** From a recovery copy, and not saved since. */
+        private boolean recovered;
+        private Kept kept;
 
         private Tab(Opened opened, Path file, String untitled) {
             this.editor = new BookEditor(new Workbook(opened.book()));
@@ -100,6 +106,16 @@ public final class BookDesk {
         /** The file's name, or what it's called until it has one. */
         public String name() {
             return file == null ? untitled : file.getFileName().toString();
+        }
+
+        /** Its name for a tab, with a dot if it isn't saved. */
+        public String title() {
+            return (unsaved() ? "\u2022 " : "") + name() + (recovered ? " (recovered)" : "");
+        }
+
+        /** Whether it's from a recovery copy, and hasn't been saved since. */
+        public boolean recovered() {
+            return recovered;
         }
 
         /** Where it is, or null. */
@@ -131,19 +147,28 @@ public final class BookDesk {
         }
     }
 
+    /** What a recovery copy says can open it. */
+    public static final String PROGRAM = "numeri";
     private static final String CANCEL = "Cancel";
     public static final String NOTHING_TO_SORT = "There's nothing here to sort.";
 
     private final Asks asks;
     private final Recent recent;
+    private final Recovery recovery;
     private final List<Tab> tabs = new ArrayList<>();
     private final List<Runnable> watchers = new ArrayList<>();
     private Tab shown;
     private int made;
 
     public BookDesk(Asks asks, Recent recent) {
+        this(asks, recent, null);
+    }
+
+    /** @param recovery keeps copies of what isn't saved, or null if nothing does */
+    public BookDesk(Asks asks, Recent recent, Recovery recovery) {
         this.asks = asks;
         this.recent = recent;
+        this.recovery = recovery;
         startNew();
     }
 
@@ -162,6 +187,11 @@ public final class BookDesk {
 
     public Tab shown() {
         return shown;
+    }
+
+    /** What keeps copies of what isn't saved, or null if nothing does. */
+    public Recovery recovery() {
+        return recovery;
     }
 
     public Recent recent() {
@@ -194,6 +224,13 @@ public final class BookDesk {
         if (shown != null) {   // how this person writes numbers and dates is the same in all of them
             tab.editor.entry(shown.editor.entry());
         }
+        if (recovery != null) {
+            if (tab.kept == null) {
+                tab.kept = recovery.keep();
+            }
+            tab.editor.onChange(() -> keep(tab));
+            keep(tab);
+        }
         tabs.add(tab);
         shown = tab;
         changed();
@@ -212,7 +249,7 @@ public final class BookDesk {
     public void open(Path file) {
         Path whole = file.toAbsolutePath().normalize();
         for (Tab each : tabs) {
-            if (whole.equals(each.file)) {
+            if (whole.equals(each.file) && !each.recovered) {   // the original can be looked at beside one that's recovered
                 show(each);
                 return;
             }
@@ -238,16 +275,67 @@ public final class BookDesk {
             return;
         }
         recent.add(whole);
-        // A blank one that was never touched makes way.
-        Tab blank = shown.file == null && !shown.unsaved() && !shown.editor.book().canUndo() ? shown : null;
-        Tab tab = new Tab(opened, whole, null);
-        if (blank != null) {
-            tabs.remove(blank);
-        }
-        add(tab);
+        inPlaceOfBlank(new Tab(opened, whole, null));
         if (!opened.message().isEmpty()) {
             asks.problem(Question.aboutOpened(opened, name), opened.message());
         }
+    }
+
+    /** Adds it. A blank one that was never touched makes way. */
+    private void inPlaceOfBlank(Tab tab) {
+        if (shown.file == null && !shown.unsaved() && !shown.editor.book().canUndo()) {
+            tabs.remove(shown);
+            discard(shown);
+        }
+        add(tab);
+    }
+
+    // Recovery copies
+
+    /** Says how a workbook is now, for its recovery copy. */
+    private void keep(Tab tab) {
+        if (tab.kept != null) {
+            tab.kept.changed(!tab.unsaved() ? null : BookCopy.of(tab.editor.book().book(), tab.name(), tab.file, tab.when,
+                    new BookCopy.About(tab.kind, tab.form, tab.lost, tab.agreed.onlyValues, tab.agreed.guard, tab.setup, tab.editor.entry())));
+        }
+    }
+
+    private static void discard(Tab tab) {
+        if (tab.kept != null) {
+            tab.kept.discard();
+        }
+    }
+
+    /** Opens a recovery copy in a tab, not saved. Its own file isn't touched. Answers whether it's open. */
+    public boolean recover(Found found) {
+        BookCopy.Back back;
+        Kept kept;
+        try {
+            back = BookCopy.read(recovery.read(found), found);
+            kept = recovery.take(found);
+        } catch (IOException e) {
+            asks.problem("Can't Recover " + found.name(), why(e));
+            return false;
+        }
+        BookCopy.About about = back.about();
+        Tab tab = new Tab(new Opened(back.book(), about.kind(), about.form(), about.lost(), List.of()), found.original(), found.name());
+        tab.when = found.when();
+        tab.setup = about.setup();
+        // It asks again about text that looks like a formula, as there can be more of it by now.
+        tab.agreed = new Agreed(about.onlyValues(), List.of(), about.guard());
+        tab.recovered = true;
+        tab.kept = kept;
+        tab.editor.book().saved(null);
+        if (shown.editor.entry().equals(Entry.UNSAID)) {
+            tabs.forEach(each -> each.editor.entry(about.entry()));
+        }
+        inPlaceOfBlank(tab);
+        asks.note("Recovered " + tab.name() + ". It isn't saved yet.");
+        String differs = found.differs();
+        if (!differs.isEmpty()) {
+            asks.problem("About the Original of " + tab.name(), differs);
+        }
+        return true;
     }
 
     /** What to tell someone about it. Java's own messages often say only the file's name. */
@@ -328,8 +416,16 @@ public final class BookDesk {
                 return chosen == 0 && saveAs();
             }
         }
+        if (tab.recovered && tabs.stream().anyMatch(each -> each != tab && tab.file.equals(each.file))) {
+            return asks.choose("Save " + tab.name() + "?", Found.OPEN_TOO, "Save As\u2026", CANCEL) == 0 && saveAs();
+        }
         FileTime now = Tab.when(tab.file);
-        if (now != null && tab.when != null && !now.equals(tab.when) && ask(Question.changed(tab.name())) != 0) {
+        if (tab.recovered && now != null && !now.equals(tab.when)) {
+            int chosen = asks.choose("Replace " + tab.name() + "?", Found.CHANGED, "Save As\u2026", "Replace It", CANCEL);
+            if (chosen != 1) {
+                return chosen == 0 && saveAs();
+            }
+        } else if (now != null && tab.when != null && !now.equals(tab.when) && ask(Question.changed(tab.name())) != 0) {
             return false;
         }
         return save(tab, tab.file, tab.kind, tab.agreed);
@@ -387,8 +483,10 @@ public final class BookDesk {
         tab.agreed = agreed;
         tab.lost = List.of();
         tab.when = Tab.when(file);
+        tab.recovered = false;
         recent.add(file);
         book.saved(as);
+        keep(tab);
         asks.note("Saved " + file.getFileName() + ".");
         changed();
         return true;
@@ -481,6 +579,7 @@ public final class BookDesk {
         }
         int at = tabs.indexOf(tab);
         tabs.remove(tab);
+        discard(tab);
         if (tabs.isEmpty()) {
             startNew();
             return true;

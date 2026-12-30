@@ -9,7 +9,9 @@ import com.dframework.kb.DeckHelp;
 import com.dframework.kb.swing.HelpWindow;
 import com.dframework.office.Help;
 import com.dframework.office.OfficeInfo;
+import com.dframework.office.Recovering;
 import com.dframework.office.numeri.BookCommands;
+import com.dframework.office.recovery.Recovery;
 import com.dframework.office.verba.Commands;
 import com.dframework.office.verba.Commands.Command;
 import com.dframework.office.verba.Typefaces;
@@ -55,6 +57,7 @@ public final class OfficeApp {
     public static void main(String[] args) {
         Path deck = OfficeInfo.deckArgument(List.of(args));
         Thread.ofVirtual().start(Typefaces::here);   // looking for the fonts takes a moment, so it starts now
+        Runtime.getRuntime().addShutdownHook(new Thread(OfficeInfo::closeRecovery, "office-recovery"));
         SwingUtilities.invokeLater(() -> start(deck));
     }
 
@@ -72,6 +75,7 @@ public final class OfficeApp {
             System.exit(0);
         }
         try {
+            Recovery recovery = OfficeInfo.recovery();   // theirs, even if someone else has logged in by the time this closes
             AppletConfig config = OfficeInfo.deck(deck);
             DApplet applet = DApplet.create(config);
             OwnExport export = export(config);
@@ -81,7 +85,10 @@ public final class OfficeApp {
             fillFileMenu(applet, export);
             fillHelpMenu(applet);
             fillAdmin(applet, export);
-            login.addTo(applet, OfficeInfo.ADMIN, () -> mayLeave(frame), () -> enter(deck, login));
+            login.addTo(applet, OfficeInfo.ADMIN, () -> mayLeave(frame, recovery), () -> {
+                OfficeInfo.closeRecovery();
+                enter(deck, login);
+            });
             // The page takes what's dropped on it. This is for the rest of the window.
             frame.getRootPane().setTransferHandler(new PageTransfer(() -> null, clipped -> {
                 if (clipped.files() != null) {
@@ -90,9 +97,10 @@ public final class OfficeApp {
             }, true));
             // Closing the window ends the program.
             Runtime.getRuntime().addShutdownHook(new Thread(applet::dispose, "office-shutdown"));
-            askBeforeClosing(frame);
+            askBeforeClosing(frame, recovery);
             comeToTheFront(frame);
             frame.setVisible(true);
+            SwingUtilities.invokeLater(() -> RecoverDialog.offer(applet));
         } catch (AppletException e) {
             fail(e);
         }
@@ -117,21 +125,25 @@ public final class OfficeApp {
     }
 
     /** Each document that isn't saved is asked about first, and the window stays if that's cancelled. */
-    private static void askBeforeClosing(JFrame frame) {
+    private static void askBeforeClosing(JFrame frame, Recovery recovery) {
         frame.setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
         frame.addWindowListener(new WindowAdapter() {
             @Override
             public void windowClosing(WindowEvent e) {
-                if (mayLeave(frame)) {
+                if (mayLeave(frame, recovery)) {
                     System.exit(0);
                 }
             }
         });
     }
 
-    private static boolean mayLeave(JFrame frame) {
-        return views(frame.getContentPane(), VerbaView.class).allMatch(view -> view.desk().mayLeave())
+    private static boolean mayLeave(JFrame frame, Recovery recovery) {
+        boolean may = views(frame.getContentPane(), VerbaView.class).allMatch(view -> view.desk().mayLeave())
                 && views(frame.getContentPane(), NumeriView.class).allMatch(NumeriView::mayLeave);
+        if (may) {
+            recovery.mayGo();
+        }
+        return may;
     }
 
     private static <T> Stream<T> views(Container container, Class<T> kind) {
@@ -145,6 +157,7 @@ public final class OfficeApp {
         add(applet, "Open...", "Shortcut+O", commands -> commands.open, commands -> commands.open);
         applet.addFileList("Open Recent", menu -> use(applet, view -> fillRecent(menu, view.desk().recent(), view.desk()::open),
                 view -> fillRecent(menu, view.desk().recent(), view.desk()::open)));
+        applet.addFileCommand(Recovering.TITLE + "...", null, () -> RecoverDialog.show(applet));
         add(applet, "Save", "Shortcut+S", commands -> commands.save, commands -> commands.save);
         add(applet, "Save As...", "Shortcut+Shift+S", commands -> commands.saveAs, commands -> commands.saveAs);
         add(applet, "Save as PDF...", "Shortcut+Shift+E", commands -> commands.savePdf, commands -> commands.savePdf);

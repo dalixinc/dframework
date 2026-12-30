@@ -7,6 +7,7 @@ import static com.dframework.office.swing.Bars.item;
 
 import com.dframework.kb.swing.HelpWindow;
 import com.dframework.office.Help;
+import com.dframework.office.Recovering;
 import com.dframework.office.verba.Clipped;
 import com.dframework.office.verba.Commands;
 import com.dframework.office.verba.Commands.Command;
@@ -80,6 +81,8 @@ final class VerbaView extends JPanel implements Commands.Screen {
     final JCheckBox wholeWords = new JCheckBox("Whole words");
     final JLabel status = new JLabel(" ");
     final JLabel note = new JLabel(" ");
+    /** What has no recovery copy, if anything. */
+    final JLabel sign = new JLabel("");
     private final JButton percent = new JButton("100%");
     private final Timer counting = new Timer(250, e -> count());
     private final transient Map<Sheet, Point> scrolled = new WeakHashMap<>();
@@ -140,6 +143,9 @@ final class VerbaView extends JPanel implements Commands.Screen {
         });
         counting.setRepeats(false);
         desk.onChange(this::deskChanged);
+        if (desk.recovery() != null) {
+            desk.recovery().onChange(() -> SwingUtilities.invokeLater(this::showSign));
+        }
         deskChanged();
         Thread.ofVirtual().start(() -> {
             List<String> families = Typefaces.here().families();
@@ -322,6 +328,8 @@ final class VerbaView extends JPanel implements Commands.Screen {
         note.setName("note");
         bar.add(status, BorderLayout.WEST);
         bar.add(note, BorderLayout.CENTER);
+        sign.setName("sign");
+        bar.add(sign, BorderLayout.EAST);
         note.setHorizontalAlignment(JLabel.TRAILING);
         return bar;
     }
@@ -412,7 +420,7 @@ final class VerbaView extends JPanel implements Commands.Screen {
 
         void show(Sheet now) {
             sheet = now;
-            String words = (now.editor().unsaved() ? "\u2022 " : "") + now.name();
+            String words = now.title();
             if (!words.equals(name.getText())) {
                 name.setText(words);
                 int at = tabs.indexOfTabComponent(this);
@@ -456,6 +464,16 @@ final class VerbaView extends JPanel implements Commands.Screen {
     void count() {
         status.setText(Commands.status(desk.shown()));
         status.setToolTipText(Commands.counted(editor().counts()));
+    }
+
+    /** Shows, for as long as it's so, that something open has no recovery copy, and says why once. */
+    private void showSign() {
+        String now = Recovering.sign(desk.recovery());
+        if (!now.equals(sign.getText())) {
+            sign.setText(now);
+            sign.setToolTipText(now.isEmpty() ? null : Recovering.why(desk.recovery()));
+            say(now.isEmpty() ? Recovering.AGAIN : Recovering.why(desk.recovery()));
+        }
     }
 
     private void say(String words) {

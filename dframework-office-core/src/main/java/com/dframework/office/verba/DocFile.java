@@ -208,6 +208,11 @@ public final class DocFile {
         }
     }
 
+    /** Writes rich text, for a recovery copy. */
+    static void rich(Doc doc, OutputStream out) throws IOException {
+        write(doc, Kind.RICH, TextForm.USUAL, out);
+    }
+
     private static String plain(Doc doc) {
         List<String> marks = doc.marks();
         StringBuilder text = new StringBuilder(doc.length());

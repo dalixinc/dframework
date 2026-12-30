@@ -106,6 +106,11 @@ public final class Editor {
         return draft.changed();
     }
 
+    void neverSaved() {
+        draft.neverSaved();
+        changed();
+    }
+
     void saved() {
         draft.saved();
         changed();

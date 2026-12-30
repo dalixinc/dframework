@@ -42,7 +42,7 @@ public final class VerbaCartridge implements DPlugin {
     @Override
     public JComponent createView(PluginContext context) {
         SwingAsks asks = new SwingAsks(context::component);
-        VerbaView view = new VerbaView(new Desk(asks, OfficeInfo.recentFiles()), asks);
+        VerbaView view = new VerbaView(new Desk(asks, OfficeInfo.recentFiles(), OfficeInfo.recovery()), asks);
         view.commands().all().stream().filter(command -> !command.hint().isEmpty())
                 .forEach(command -> context.addCommand(OfficeInfo.VERBA_NAME, command.words(), command.run()));
         return view;

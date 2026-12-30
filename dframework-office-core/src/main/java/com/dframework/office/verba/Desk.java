@@ -1,6 +1,9 @@
 package com.dframework.office.verba;
 
 import com.dframework.core.applet.Recent;
+import com.dframework.office.recovery.Found;
+import com.dframework.office.recovery.Recovery;
+import com.dframework.office.recovery.Recovery.Kept;
 import com.dframework.office.verba.DocFile.Kind;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -64,6 +67,9 @@ public final class Desk {
         private FileTime when;
         /** Whether it's been agreed that this file is only words. */
         private boolean onlyWords;
+        /** From a recovery copy, and not saved since. */
+        private boolean recovered;
+        private Kept kept;
 
         private Sheet(Opened opened, Path file, String untitled) {
             this.editor = new Editor(opened.doc());
@@ -82,6 +88,16 @@ public final class Desk {
         /** The file's name, or what it's called until it has one. */
         public String name() {
             return file == null ? untitled : file.getFileName().toString();
+        }
+
+        /** Its name for a tab, with a dot if it isn't saved. */
+        public String title() {
+            return (editor.unsaved() ? "\u2022 " : "") + name() + (recovered ? " (recovered)" : "");
+        }
+
+        /** Whether it's from a recovery copy, and hasn't been saved since. */
+        public boolean recovered() {
+            return recovered;
         }
 
         /** Where it is, or null. */
@@ -109,18 +125,27 @@ public final class Desk {
         }
     }
 
+    /** What a recovery copy says can open it. */
+    public static final String PROGRAM = "verba";
     private static final String CANCEL = "Cancel";
 
     private final Asks asks;
     private final Recent recent;
+    private final Recovery recovery;
     private final List<Sheet> sheets = new ArrayList<>();
     private final List<Runnable> watchers = new ArrayList<>();
     private Sheet shown;
     private int made;
 
     public Desk(Asks asks, Recent recent) {
+        this(asks, recent, null);
+    }
+
+    /** @param recovery keeps copies of what isn't saved, or null if nothing does */
+    public Desk(Asks asks, Recent recent, Recovery recovery) {
         this.asks = asks;
         this.recent = recent;
+        this.recovery = recovery;
         startNew();
     }
 
@@ -139,6 +164,11 @@ public final class Desk {
 
     public Sheet shown() {
         return shown;
+    }
+
+    /** What keeps copies of what isn't saved, or null if nothing does. */
+    public Recovery recovery() {
+        return recovery;
     }
 
     public Recent recent() {
@@ -164,6 +194,13 @@ public final class Desk {
 
     private void add(Sheet sheet) {
         sheet.editor.whenFull(why -> asks.problem("There Isn't Room", why));
+        if (recovery != null) {
+            if (sheet.kept == null) {
+                sheet.kept = recovery.keep();
+            }
+            sheet.editor.onChange(() -> keep(sheet));
+            keep(sheet);
+        }
         sheets.add(sheet);
         shown = sheet;
         changed();
@@ -182,7 +219,7 @@ public final class Desk {
     public void open(Path file) {
         Path whole = file.toAbsolutePath().normalize();
         for (Sheet each : sheets) {
-            if (whole.equals(each.file)) {
+            if (whole.equals(each.file) && !each.recovered) {   // the original can be looked at beside one that's recovered
                 show(each);
                 return;
             }
@@ -198,16 +235,62 @@ public final class Desk {
             return;
         }
         recent.add(whole);
-        // A blank one that was never touched makes way.
-        Sheet blank = shown.file == null && !shown.editor.unsaved() && shown.editor.doc().length() == 0 ? shown : null;
         Sheet sheet = new Sheet(opened, whole, null);
-        if (blank != null) {
-            sheets.remove(blank);
-        }
-        add(sheet);
+        inPlaceOfBlank(sheet);
         if (!opened.lost().isEmpty()) {
             asks.problem("Some of " + sheet.name() + " Can't Be Kept", Lost.message(opened.lost()));
         }
+    }
+
+    /** Adds it. A blank one that was never touched makes way. */
+    private void inPlaceOfBlank(Sheet sheet) {
+        if (shown.file == null && !shown.editor.unsaved() && shown.editor.doc().length() == 0) {
+            sheets.remove(shown);
+            discard(shown);
+        }
+        add(sheet);
+    }
+
+    // ---- recovery copies --------------------------------------------------------------------
+
+    /** Says how a document is now, for its recovery copy. */
+    private void keep(Sheet sheet) {
+        if (sheet.kept != null) {
+            sheet.kept.changed(!sheet.editor.unsaved() ? null
+                    : VerbaCopy.of(sheet.editor.doc(), sheet.name(), sheet.file, sheet.when, sheet.kind, sheet.form, sheet.lost, sheet.onlyWords));
+        }
+    }
+
+    private static void discard(Sheet sheet) {
+        if (sheet.kept != null) {
+            sheet.kept.discard();
+        }
+    }
+
+    /** Opens a recovery copy in a tab, not saved. Its own file isn't touched. Answers whether it's open. */
+    public boolean recover(Found found) {
+        VerbaCopy.Back back;
+        Kept kept;
+        try {
+            back = VerbaCopy.read(recovery.read(found), found);
+            kept = recovery.take(found);
+        } catch (IOException e) {
+            asks.problem("Can't Recover " + found.name(), why(e));
+            return false;
+        }
+        Sheet sheet = new Sheet(back.opened(), found.original(), found.name());
+        sheet.when = found.when();
+        sheet.onlyWords = back.onlyWords();
+        sheet.recovered = true;
+        sheet.kept = kept;
+        sheet.editor.neverSaved();
+        inPlaceOfBlank(sheet);
+        asks.note("Recovered " + sheet.name() + ". It isn't saved yet.");
+        String differs = found.differs();
+        if (!differs.isEmpty()) {
+            asks.problem("About the Original of " + sheet.name(), differs);
+        }
+        return true;
     }
 
     /** What to tell someone about it. Java's own messages often say only the file's name. */
@@ -318,8 +401,16 @@ public final class Desk {
                 return chosen == 0 && saveAs();
             }
         }
+        if (sheet.recovered && sheets.stream().anyMatch(each -> each != sheet && sheet.file.equals(each.file))) {
+            return asks.choose("Save " + sheet.name() + "?", Found.OPEN_TOO, "Save As\u2026", CANCEL) == 0 && saveAs();
+        }
         FileTime now = Sheet.when(sheet.file);
-        if (now != null && sheet.when != null && !now.equals(sheet.when)
+        if (sheet.recovered && now != null && !now.equals(sheet.when)) {
+            int chosen = asks.choose("Replace " + sheet.name() + "?", Found.CHANGED, "Save As\u2026", "Replace It", CANCEL);
+            if (chosen != 1) {
+                return chosen == 0 && saveAs();
+            }
+        } else if (now != null && sheet.when != null && !now.equals(sheet.when)
                 && asks.choose("Replace " + sheet.name() + "?", "Another program has changed this file since it was opened here. Saving would lose those changes.",
                         "Replace It", CANCEL) != 0) {
             return false;
@@ -390,8 +481,10 @@ public final class Desk {
         sheet.form = form;
         sheet.lost = List.of();
         sheet.when = Sheet.when(file);
+        sheet.recovered = false;
         recent.add(file);
         sheet.editor.saved();
+        keep(sheet);
         asks.note("Saved " + file.getFileName() + ".");
         changed();
         return true;
@@ -429,6 +522,7 @@ public final class Desk {
         }
         int at = sheets.indexOf(sheet);
         sheets.remove(sheet);
+        discard(sheet);
         if (sheets.isEmpty()) {
             shown = sheet;
             startNew();

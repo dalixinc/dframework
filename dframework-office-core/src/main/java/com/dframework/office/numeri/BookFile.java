@@ -199,7 +199,7 @@ public final class BookFile {
         return Csv.write(book, sheet, form, guard);
     }
 
-    private static void write(Workbook book, OutputStream to) throws IOException {
+    static void write(Workbook book, OutputStream to) throws IOException {
         book.book().check();
         OdsWriter.write(book, new FilterOutputStream(to) {
             private long left = MOST_BYTES;

@@ -14,7 +14,9 @@ import com.dframework.kb.DeckHelp;
 import com.dframework.kb.fx.FxHelpWindow;
 import com.dframework.office.Help;
 import com.dframework.office.OfficeInfo;
+import com.dframework.office.Recovering;
 import com.dframework.office.numeri.BookCommands;
+import com.dframework.office.recovery.Recovery;
 import com.dframework.office.verba.Commands;
 import com.dframework.office.verba.Commands.Command;
 import com.dframework.office.verba.Typefaces;
@@ -61,6 +63,7 @@ public final class OfficeFxApp extends Application {
 
     @Override
     public void start(Stage ignored) {
+        Runtime.getRuntime().addShutdownHook(new Thread(OfficeInfo::closeRecovery, "office-recovery"));
         FxThemeManager.apply(FxTheme.PRIMER_LIGHT);
         Platform.setImplicitExit(false);   // the login closes before the window opens
         enter(FxLogin.of(OfficeInfo.PROGRAM, icons(), scene -> {
@@ -79,6 +82,7 @@ public final class OfficeFxApp extends Application {
             Platform.exit();
             return;
         }
+        Recovery recovery = OfficeInfo.recovery();   // theirs, even if someone else has logged in by the time this closes
         FxApplet applet;
         OwnExport export;
         try {
@@ -102,7 +106,10 @@ public final class OfficeFxApp extends Application {
         fillFileMenu(applet, export);
         fillHelpMenu(applet);
         fillAdmin(applet, export);
-        login.addTo(applet, OfficeInfo.ADMIN, () -> mayLeave(stage), () -> enter(login));
+        login.addTo(applet, OfficeInfo.ADMIN, () -> mayLeave(stage, recovery), () -> {
+            OfficeInfo.closeRecovery();
+            enter(login);
+        });
         stage.setAlwaysOnTop(true);   // Windows can open a program started from another one behind it
         PauseTransition front = new PauseTransition(FRONT);
         front.setOnFinished(e -> stage.setAlwaysOnTop(false));
@@ -112,17 +119,22 @@ public final class OfficeFxApp extends Application {
         });
         // Each document that isn't saved is asked about first, and the window stays if that's cancelled.
         stage.addEventFilter(WindowEvent.WINDOW_CLOSE_REQUEST, e -> {
-            if (!mayLeave(stage)) {
+            if (!mayLeave(stage, recovery)) {
                 e.consume();
             }
         });
         stage.setOnHidden(e -> Platform.exit());
         stage.show();
+        Platform.runLater(() -> FxRecoverWindow.offer(applet));
     }
 
-    private static boolean mayLeave(Stage stage) {
-        return views(stage.getScene().getRoot(), FxVerbaView.class).allMatch(view -> view.desk().mayLeave())
+    private static boolean mayLeave(Stage stage, Recovery recovery) {
+        boolean may = views(stage.getScene().getRoot(), FxVerbaView.class).allMatch(view -> view.desk().mayLeave())
                 && views(stage.getScene().getRoot(), FxNumeriView.class).allMatch(FxNumeriView::mayLeave);
+        if (may) {
+            recovery.mayGo();
+        }
+        return may;
     }
 
     private static <T> Stream<T> views(Node node, Class<T> kind) {
@@ -136,6 +148,7 @@ public final class OfficeFxApp extends Application {
         add(applet, "Open...", "Shortcut+O", commands -> commands.open, commands -> commands.open);
         applet.addFileList("Open Recent", menu -> use(applet, view -> fillRecent(menu, view.desk().recent(), view.desk()::open),
                 view -> fillRecent(menu, view.desk().recent(), view.desk()::open)));
+        applet.addFileCommand(Recovering.TITLE + "...", null, () -> FxRecoverWindow.show(applet));
         add(applet, "Save", "Shortcut+S", commands -> commands.save, commands -> commands.save);
         add(applet, "Save As...", "Shortcut+Shift+S", commands -> commands.saveAs, commands -> commands.saveAs);
         add(applet, "Save as PDF...", "Shortcut+Shift+E", commands -> commands.savePdf, commands -> commands.savePdf);

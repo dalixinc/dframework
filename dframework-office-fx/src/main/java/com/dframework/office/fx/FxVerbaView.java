@@ -12,6 +12,7 @@ import com.dframework.fx.FxIcons;
 import com.dframework.fx.menu.DContextMenu;
 import com.dframework.kb.fx.FxHelpWindow;
 import com.dframework.office.Help;
+import com.dframework.office.Recovering;
 import com.dframework.office.verba.Clipped;
 import com.dframework.office.verba.Commands;
 import com.dframework.office.verba.Commands.Command;
@@ -79,6 +80,8 @@ final class FxVerbaView extends BorderPane implements Commands.Screen {
     final CheckBox wholeWords = new CheckBox("Whole words");
     final Label status = new Label();
     final Label note = new Label();
+    /** What has no recovery copy, if anything. */
+    final Label sign = new Label();
     private final Button percent = new Button("100%");
     private final PauseTransition counting = new PauseTransition(Duration.millis(250));
     private final Set<Editor> watched = new HashSet<>();
@@ -123,6 +126,9 @@ final class FxVerbaView extends BorderPane implements Commands.Screen {
         });
         counting.setOnFinished(e -> count());
         desk.onChange(this::deskChanged);
+        if (desk.recovery() != null) {
+            desk.recovery().onChange(() -> Platform.runLater(this::showSign));
+        }
         deskChanged();
         Thread.ofVirtual().start(() -> {
             List<String> families = Typefaces.here().families();
@@ -295,7 +301,9 @@ final class FxVerbaView extends BorderPane implements Commands.Screen {
         note.setMaxWidth(Double.MAX_VALUE);
         note.setAlignment(Pos.CENTER_RIGHT);
         HBox.setHgrow(note, Priority.ALWAYS);
-        HBox bar = new HBox(12, status, note);
+        HBox bar = new HBox(12, status, note, sign);
+        sign.setId("sign");
+        sign.setMinWidth(Region.USE_PREF_SIZE);
         bar.setPadding(new Insets(3, 8, 3, 8));
         return bar;
     }
@@ -355,7 +363,7 @@ final class FxVerbaView extends BorderPane implements Commands.Screen {
 
     private static void name(Tab tab) {
         Sheet sheet = sheet(tab);
-        String words = (sheet.editor().unsaved() ? "\u2022 " : "") + sheet.name();
+        String words = sheet.title();
         if (!words.equals(tab.getText())) {
             tab.setText(words);
             tab.setTooltip(new Tooltip(sheet.file() == null ? "Not saved yet" : sheet.file().toString()));
@@ -394,6 +402,16 @@ final class FxVerbaView extends BorderPane implements Commands.Screen {
     void count() {
         status.setText(Commands.status(desk.shown()));
         status.setTooltip(new Tooltip(Commands.counted(editor().counts())));
+    }
+
+    /** Shows, for as long as it's so, that something open has no recovery copy, and says why once. */
+    private void showSign() {
+        String now = Recovering.sign(desk.recovery());
+        if (!now.equals(sign.getText())) {
+            sign.setText(now);
+            sign.setTooltip(now.isEmpty() ? null : new Tooltip(Recovering.why(desk.recovery())));
+            say(now.isEmpty() ? Recovering.AGAIN : Recovering.why(desk.recovery()));
+        }
     }
 
     private void say(String words) {
