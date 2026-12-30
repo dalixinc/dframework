@@ -104,6 +104,21 @@ public final class OwnPrograms {
                     Your pictures are kept only in the files you save, where you choose to save them. The theme
                     and icons you choose, and where your recent files are, are remembered on this computer.""", DeckLogin.OFFERED, loginTopics("DPaint"));
 
+    /** Office, whose first program is DVerba, for documents. */
+    public static final OwnProgram OFFICE = new OwnProgram("office", "Office", "file",
+            "A small office suite. For now it has DVerba, a word processor: write with headings, fonts, colours, lists, "
+                    + "links and pictures, on pages that look as they will print. It opens and saves rich text and plain text, and saves "
+                    + "as PDF. It opens in its own window and carries on if Master Studio closes. Open in browser starts the web version, "
+                    + "with the same pages in your browser. Your documents stay on this computer.",
+            Map.of(Toolkit.SWING, "com.dframework.office.swing.OfficeApp", Toolkit.JAVAFX, "com.dframework.office.fx.OfficeFx"),
+            "Office's window opens, with a blank document in DVerba to write on. Press F1 for help.",
+            Optional.of(new OwnProgram.Server("com.dframework.office.web.OfficeWeb", "office", 8600, "sets out the pages",
+                    "It has your documents only in its memory, so a restart, an update or a long time away loses any that you haven't "
+                            + "saved. Save them to your own computer often.")),
+            """
+                    Your documents are kept only in the files you save, where you choose to save them. The theme
+                    and icons you choose, and where your recent files are, are remembered on this computer.""", DeckLogin.OFFERED, loginTopics("Office"));
+
     /** What README.txt says about the login that's off at first, the same for every App Deck that has it. */
     private static List<OwnProgram.Topic> loginTopics(String name) {
         return List.of(new OwnProgram.Topic("Asking for a login", """
@@ -122,7 +137,7 @@ public final class OwnPrograms {
                         --proxy instead of --network.""".formatted(name, OwnerSetting.PASSWORD), true));
     }
 
-    private static final List<OwnProgram> ALL = List.of(TRACKER_THREE, DSCRIBBLER, DVISUALISER, DPAINT);
+    private static final List<OwnProgram> ALL = List.of(TRACKER_THREE, DSCRIBBLER, DVISUALISER, DPAINT, OFFICE);
 
     private OwnPrograms() {
     }

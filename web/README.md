@@ -70,6 +70,15 @@ Master Studio. During `npm run dev`, Vite sends `/dpaint-api/` to that server on
 <http://localhost:5173/dpaint/>. Its code is in `src/dpaint/`: `Paint.tsx` is its screen, `Layers.tsx` has its layers and frames, `Dialogs.tsx` its windows, `Menu.tsx` its menus, `clipboard.ts` copies and pastes, `ExportPanel.tsx` downloads DPaint itself as a zip, and `files.ts` opens and saves
 through the browser.
 
+## Office
+
+`office/index.html` is a sixth page: **Office**, with **DVerba**, its word processor. Its server, `dframework-office-web`, has the documents and
+sets out their pages with the desktop's engine. The page draws what it's told and says what was typed and clicked. `npm run build` here, then
+`./gradlew :dframework-office-web:run --args="--open"` from the top folder, or **App Decks › Office › Open in browser** in
+Master Studio. During `npm run dev`, Vite sends `/office-api/` to that server on port 8600; open
+<http://localhost:5173/office/>. Its code is in `src/office/`: `Verba.tsx` is DVerba's screen, `Pages.tsx` draws the pages and takes the keys and the pointer,
+`Dialogs.tsx` has its windows, and `files.ts` opens and saves through the browser.
+
 ## DNS Dig
 
 The screen is the desktop DNS Dig's: Name, Type, **Dig** and **Stop**, then the server, the timeout and the
@@ -204,6 +213,7 @@ web/
   dscribbler/index.html DScribbler's page, served by its own server (dframework-dscribbler-web)
   dvisualiser/index.html DVisualiser's page, served by its own server (dframework-dvisualiser-web)
   dpaint/index.html     DPaint's page, served by its own server (dframework-dpaint-web)
+  office/index.html     Office's page, served by its own server (dframework-office-web)
   scripts/
     sync-assets.mjs     copies Erin's icons and Disk Doctor in from the rest of the repository
   src/

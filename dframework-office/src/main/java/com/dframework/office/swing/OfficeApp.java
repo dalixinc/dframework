@@ -1,13 +1,20 @@
 package com.dframework.office.swing;
 
+import com.dframework.core.applet.AppletConfig;
 import com.dframework.core.applet.AppletException;
 import com.dframework.core.applet.Recent;
+import com.dframework.core.export.OwnExport;
 import com.dframework.core.icon.DIcons;
+import com.dframework.kb.DeckHelp;
+import com.dframework.kb.swing.HelpWindow;
+import com.dframework.office.Help;
 import com.dframework.office.OfficeInfo;
 import com.dframework.office.verba.Commands;
 import com.dframework.office.verba.Commands.Command;
 import com.dframework.office.verba.Typefaces;
 import com.dframework.swing.applet.DApplet;
+import com.dframework.swing.plugin.DLogin;
+import com.dframework.swing.plugin.DOwnExportDialog;
 import com.dframework.swing.theme.DTheme;
 import com.dframework.swing.theme.ThemeManager;
 import java.awt.Container;
@@ -39,8 +46,6 @@ public final class OfficeApp {
 
     /** How long the window is kept in front of every other as it opens. */
     private static final int FRONT_MILLIS = 1000;
-    /** What the Admin group's About has. */
-    private static final String ABOUT_ICON = "about";
 
     private OfficeApp() {
     }
@@ -53,13 +58,28 @@ public final class OfficeApp {
 
     private static void start(Path deck) {
         ThemeManager.applyOrFallback(DTheme.FLAT_LIGHT, DTheme.METAL);
+        enter(deck, DLogin.of(OfficeInfo.PROGRAM, icons(), dialog -> {
+            HelpWindow.openWithF1(dialog, Help.DECK);
+            return HelpWindow.button(Help.DECK);
+        }));
+    }
+
+    /** Opens the window, once whoever it is has logged in, if they have to. */
+    private static void enter(Path deck, DLogin login) {
+        if (!login.enter()) {
+            System.exit(0);
+        }
         try {
-            DApplet applet = DApplet.create(OfficeInfo.deck(deck));
+            AppletConfig config = OfficeInfo.deck(deck);
+            DApplet applet = DApplet.create(config);
+            OwnExport export = export(config);
             JFrame frame = applet.frame();
             frame.setIconImages(icons());
             applet.setAbout(() -> Branding.showAbout(frame));
-            fillFileMenu(applet);
-            fillAdmin(applet);
+            fillFileMenu(applet, export);
+            fillHelpMenu(applet);
+            fillAdmin(applet, export);
+            login.addTo(applet, OfficeInfo.ADMIN, () -> mayLeave(frame), () -> enter(deck, login));
             // The page takes what's dropped on it. This is for the rest of the window.
             frame.getRootPane().setTransferHandler(new PageTransfer(() -> null, clipped -> {
                 if (clipped.files() != null) {
@@ -100,11 +120,15 @@ public final class OfficeApp {
         frame.addWindowListener(new WindowAdapter() {
             @Override
             public void windowClosing(WindowEvent e) {
-                if (views(frame.getContentPane()).allMatch(view -> view.desk().mayLeave())) {
+                if (mayLeave(frame)) {
                     System.exit(0);
                 }
             }
         });
+    }
+
+    private static boolean mayLeave(JFrame frame) {
+        return views(frame.getContentPane()).allMatch(view -> view.desk().mayLeave());
     }
 
     private static Stream<VerbaView> views(Container container) {
@@ -112,8 +136,8 @@ public final class OfficeApp {
                 : each instanceof Container inside ? views(inside) : Stream.empty());
     }
 
-    /** What the toolbar has too, with the same keys. */
-    static void fillFileMenu(DApplet applet) {
+    /** What the toolbar has too, with the same keys, and the export. */
+    static void fillFileMenu(DApplet applet, OwnExport export) {
         add(applet, "New", "Shortcut+N", commands -> commands.startNew);
         add(applet, "Open...", "Shortcut+O", commands -> commands.open);
         applet.addFileList("Open Recent", menu -> verba(applet, view -> fillRecent(menu, view)));
@@ -123,6 +147,17 @@ public final class OfficeApp {
         add(applet, "Page Setup...", "", commands -> commands.pageSetup);
         add(applet, "Print...", "Shortcut+P", commands -> commands.print);
         add(applet, "Close Document", "Shortcut+W", commands -> commands.close);
+        DOwnExportDialog.addToMenu(applet, export);
+    }
+
+    /** The help, with F1, above About Office. */
+    static void fillHelpMenu(DApplet applet) {
+        HelpWindow.addToMenu(applet, Help.DECK);
+    }
+
+    /** Exports Office with the App Deck it's showing. */
+    static OwnExport export(AppletConfig deck) {
+        return DOwnExportDialog.of(OfficeInfo.PROGRAM, OfficeApp.class, deck);
     }
 
     private static void add(DApplet applet, String words, String keys, Function<Commands, Command> which) {
@@ -130,8 +165,10 @@ public final class OfficeApp {
     }
 
     /** The Outlook bar's Admin group. What it opens leaves the document on screen. */
-    static void fillAdmin(DApplet applet) {
-        applet.addBarCommand(OfficeInfo.ADMIN, "About " + OfficeInfo.NAME, ABOUT_ICON, () -> Branding.showAbout(applet.frame()));
+    static void fillAdmin(DApplet applet, OwnExport export) {
+        HelpWindow.addToBar(applet, OfficeInfo.ADMIN, Help.DECK);
+        DOwnExportDialog.addToBar(applet, OfficeInfo.ADMIN, export);
+        applet.addBarCommand(OfficeInfo.ADMIN, Help.DECK.about(), DeckHelp.ABOUT_ICON, () -> Branding.showAbout(applet.frame()));
     }
 
     private static void fillRecent(JMenu menu, VerbaView view) {

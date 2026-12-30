@@ -5,6 +5,7 @@
 @SuppressWarnings("requires-automatic")   // PDFBox has only its name in its manifest
 module com.dframework.office {
     requires transitive com.dframework.core;
+    requires transitive com.dframework.kb;
     requires transitive java.desktop;   // reads a picture's size, and takes one from the clipboard
     requires org.apache.fontbox;
     requires org.apache.pdfbox;

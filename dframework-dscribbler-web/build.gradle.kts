@@ -25,7 +25,7 @@ distributions.main {
     contents {
         from(rootProject.layout.projectDirectory.dir("web/dist")) {
             into("site")
-            exclude("index.html", "tracker/**", "dvisualiser/**", "dpaint/**", "applets/**")
+            exclude("index.html", "tracker/**", "dvisualiser/**", "dpaint/**", "office/**", "applets/**")
         }
     }
 }

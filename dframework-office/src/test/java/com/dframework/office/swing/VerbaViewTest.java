@@ -303,14 +303,18 @@ class VerbaViewTest {
             DApplet applet = new DApplet(OfficeInfo.deck(null), () -> java.util.List.of(new VerbaCartridge()), AuditLog.inMemory(),
                     Preferences.userRoot().node("dframework-test/" + UUID.randomUUID()));
             try {
-                OfficeApp.fillFileMenu(applet);
-                OfficeApp.fillAdmin(applet);
+                var export = OfficeApp.export(OfficeInfo.deck(null));
+                OfficeApp.fillFileMenu(applet, export);
+                OfficeApp.fillHelpMenu(applet);
+                OfficeApp.fillAdmin(applet, export);
                 assertThat(applet.bar().getGroups()).extracting(DOutlookBar.Group::getTitle).containsExactly("Office", "Admin");
-                assertThat(applet.bar().getGroups()).allSatisfy(group -> assertThat(group.getItems()).singleElement()
-                        .satisfies(item -> assertThat(item.getIcon()).isNotNull()));
+                assertThat(applet.bar().getGroups().getLast().getItems()).extracting(DOutlookBar.Item::getText)
+                        .containsExactly("Office Help", "Export Office", "About Office");
+                assertThat(applet.bar().getGroups()).allSatisfy(group -> assertThat(group.getItems()).isNotEmpty()
+                        .allSatisfy(item -> assertThat(item.getIcon()).isNotNull()));
                 JMenu file = applet.frame().getJMenuBar().getMenu(0);
                 assertThat(Arrays.stream(file.getMenuComponents()).filter(javax.swing.JMenuItem.class::isInstance).map(each -> ((javax.swing.JMenuItem) each).getText()))
-                        .contains("New", "Open...", "Open Recent", "Save", "Save As...", "Save as PDF...", "Print...", "Close Document");
+                        .contains("New", "Open...", "Open Recent", "Save", "Save As...", "Save as PDF...", "Print...", "Close Document", "Export Office\u2026");
             } finally {
                 applet.dispose();
             }

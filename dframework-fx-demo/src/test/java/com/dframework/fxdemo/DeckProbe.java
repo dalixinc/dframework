@@ -25,6 +25,7 @@ import javafx.scene.control.Labeled;
 import javafx.scene.control.Menu;
 import javafx.scene.control.MenuBar;
 import javafx.scene.control.MenuItem;
+import javafx.scene.control.TabPane;
 import javafx.scene.control.TextInputControl;
 import javafx.scene.image.WritableImage;
 import javafx.scene.input.KeyCode;
@@ -296,6 +297,7 @@ final class DeckProbe implements Runnable {
             case "dscribbler" -> write(stage);
             case "dvisualiser" -> draw(stage);
             case "dpaint" -> paint(stage);
+            case "office" -> writeAndSave(stage);
             default -> saw("no job is known for " + id);
         }
         MenuItem help = menus.getMenus().stream().flatMap(menu -> menu.getItems().stream())
@@ -445,6 +447,40 @@ final class DeckProbe implements Runnable {
         Point2D place = on.localToScene(at, at);
         return new MouseEvent(type, place.getX(), place.getY(), place.getX(), place.getY(), MouseButton.PRIMARY, 1, false, false, false, false, true, false, false, false, false,
                 true, null);
+    }
+
+    /** Opens the letter that's on the list of recent documents, writes in it, and saves it. */
+    private static void writeAndSave(Stage stage) throws Exception {
+        MenuBar menus = part(stage, MenuBar.class);
+        Menu file = menus.getMenus().getFirst();
+        Menu recent = (Menu) file.getItems().stream().filter(each -> "Open Recent".equals(each.getText())).findFirst().orElseThrow();
+        onFx(() -> {
+            Event.fireEvent(file, new Event(Menu.ON_SHOWING));   // which fills it
+            Event.fireEvent(recent, new Event(Menu.ON_SHOWING));
+            recent.getItems().stream().filter(each -> each.getText() != null && each.getText().startsWith("letter.rtf")).findFirst().orElseThrow().fire();
+            return null;
+        });
+        soon(() -> all(stage.getScene().getRoot()).filter(TabPane.class::isInstance).map(TabPane.class::cast)
+                .filter(tabs -> tabs.getTabs().toString().contains("letter.rtf") || tabs.getTabs().stream().anyMatch(tab -> String.valueOf(tab.getText()).contains("letter.rtf")
+                        || tab.getGraphic() instanceof Labeled label && label.getText().contains("letter.rtf"))).findFirst(), "letter");
+        typeOnThePage(stage, "Written in the exported copy. ");
+        onFx(() -> {
+            file.getItems().stream().filter(each -> "Save".equals(each.getText())).findFirst().orElseThrow().fire();
+            return null;
+        });
+        saw("did save");
+        typeOnThePage(stage, "Not saved. ");
+        asksBeforeClosing(stage);
+    }
+
+    private static void typeOnThePage(Stage stage, String text) throws Exception {
+        Node page = named(stage, Node.class, "Document");
+        onFx(() -> {
+            for (char each : text.toCharArray()) {
+                Event.fireEvent(page, new KeyEvent(KeyEvent.KEY_TYPED, String.valueOf(each), "", KeyCode.UNDEFINED, false, false, false, false));
+            }
+            return null;
+        });
     }
 
     private static void asksBeforeClosing(Stage stage) throws Exception {

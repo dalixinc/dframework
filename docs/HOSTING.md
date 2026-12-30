@@ -1,6 +1,6 @@
 # Putting an App Deck on a cloud host
 
-Choose one of the four App Decks, put it on a cloud host, and people open a link, log in and use it with only a browser.
+Choose one of the five App Decks, put it on a cloud host, and people open a link, log in and use it with only a browser.
 Java runs on the host. This guide uses **DPaint** as its example, and then says [what differs for the others](#5-what-differs-for-each-app-deck).
 
 - [Before you start](#before-you-start)
@@ -19,12 +19,12 @@ Part 4 isn't tested at all. The steps for Railway, AWS and Azure come from each 
 
 ## Before you start
 
-- **One container image has all four App Decks.** A setting, `DFRAMEWORK_APP_DECK`, says which one it runs. To host two, run two
+- **One container image has all five App Decks.** A setting, `DFRAMEWORK_APP_DECK`, says which one it runs. To host two, run two
   services, each with its own web address and its own storage.
-- **Run one copy of each service, never more.** People's logins, their screens and DPaint's pictures are in that copy's memory, so a second copy
+- **Run one copy of each service, never more.** People's logins, their screens, DPaint's pictures and Office's documents are in that copy's memory, so a second copy
   wouldn't know them. A second copy that's given the same storage refuses to start, and says why.
 - **It always asks for a login**, and won't start without an owner's name and password.
-- **It needs storage that lasts**, in all four App Decks, as the users and their passwords are kept there. Without it, it refuses to start and says why.
+- **It needs storage that lasts**, in all five App Decks, as the users and their passwords are kept there. Without it, it refuses to start and says why.
 - **Everyone's work is sent to your server.** The login page says so. Whoever runs the server can read what's kept on it, so tell people that,
   and don't put real customers in Tracker Three without thinking about it first.
 - **Export isn't offered on a host.** To give someone a copy of an App Deck, export it from Master Studio.
@@ -40,6 +40,7 @@ Measured in the container on 29 December 2026, in MB, with the made-up sample da
 | DScribbler | 64 | 69 | 73 with 10 more windows | 512 MB | `256` |
 | DVisualiser | 89 | 105 | 126 with 10 more | 512 MB | `256` |
 | DPaint | 67 | 128 | 456 with 6 more, each painting on 4 layers of 1920 × 1080 | **1 GB** | `512` |
+| Office | 103 | 241 with a 116-page document | 320 with eight of them, each made into a PDF | **1 GB** | `512` |
 
 `DFRAMEWORK_MEMORY_MB` is the most that Java may use for people's work, and Java needs about 100 to 150 MB besides. So give the
 container about twice that setting. For larger pictures or more people in DPaint, use 2 GB and `1400`.
@@ -84,7 +85,7 @@ You need [Docker](https://docs.docker.com/engine/install/) and about 5 GB of fre
    docker volume rm dpaint-try
    ```
 
-`localhost` is the only address that works without HTTPS. To check the image as the project does, for all four App Decks, run
+`localhost` is the only address that works without HTTPS. To check the image as the project does, for all five App Decks, run
 `./container/check.sh image7-app-decks`. It takes about a minute, and removes everything it makes.
 
 ## 2. Railway
@@ -156,7 +157,7 @@ If it fails, open the deployment's logs. DPaint says there what's wrong with the
 
 **App Runner** is [closed to new customers](https://docs.aws.amazon.com/apprunner/latest/dg/what-is-apprunner.html).
 
-**Amazon ECS Express Mode isn't safe for any of the four App Decks**, though it's the simplest to start:
+**Amazon ECS Express Mode isn't safe for any of the five App Decks**, though it's the simplest to start:
 
 - It [always updates with a canary deployment](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/express-service-work.html), and that can't be changed. The
   old and new copies run together, and visitors are shared between them. People's logins and DPaint's pictures are in only one of the two.
@@ -370,17 +371,20 @@ stops the charges, and deletes everyone's work.
 
 ## 5. What differs for each App Deck
 
-| | DPaint | DVisualiser | DScribbler | Tracker Three |
-|---|---|---|---|---|
-| `DFRAMEWORK_APP_DECK` | `dpaint` | `dvisualiser` | `dscribbler` | `tracker-three` |
-| Memory, and `DFRAMEWORK_MEMORY_MB` | 1 GB, `512` | 512 MB, `256` | 512 MB, `256` | 512 MB, `256` |
-| Who can log in | The owner, and those they add | The owner, and those they add | **Only the owner** | Tracker Three's own users |
-| What lasts, in `/data` | Its users | Its users | Its users, and the notes | The database, with its users and calls, and its settings |
-| What a restart or an update loses | **Every picture that isn't saved** | Equations that aren't saved | Nothing | Nothing that was saved |
-| Back it up | If you've added many users | If you've added many users | **Yes** | **Yes** |
+| | DPaint | DVisualiser | DScribbler | Tracker Three | Office |
+|---|---|---|---|---|---|
+| `DFRAMEWORK_APP_DECK` | `dpaint` | `dvisualiser` | `dscribbler` | `tracker-three` | `office` |
+| Memory, and `DFRAMEWORK_MEMORY_MB` | 1 GB, `512` | 512 MB, `256` | 512 MB, `256` | 512 MB, `256` | 1 GB, `512` |
+| Who can log in | The owner, and those they add | The owner, and those they add | **Only the owner** | Tracker Three's own users | The owner, and those they add |
+| What lasts, in `/data` | Its users | Its users | Its users, and the notes | The database, with its users and calls, and its settings | Its users |
+| What a restart or an update loses | **Every picture that isn't saved** | Equations that aren't saved | Nothing | Nothing that was saved | **Every document that isn't saved** |
+| Back it up | If you've added many users | If you've added many users | **Yes** | **Yes** | If you've added many users |
 
 - **DPaint keeps pictures only in memory.** A restart, an update, or being left for two hours (`DFRAMEWORK_IDLE_MINUTES`) loses what isn't saved. Save often: **Save** puts the picture on the person's own
   computer. The login page warns of this.
+- **Office keeps open documents only in memory**, as DPaint does its pictures, and the same things lose them. Each person can have twelve
+  open at once. A key is seen once the server has answered, so choose a region near the people who'll use it. PDFs use the container's fonts:
+  Liberation's in place of Arial, Times New Roman and Courier New, whose widths are the same.
 - **DVisualiser keeps no equations or graphs on the server.** They're in the page, and in the files people save to their own computers.
 - **DScribbler's notes are one person's**, so only the owner logs in. For two people, run two services.
 - **Tracker Three starts with made-up calls and users.** The first user who can add others, `alex`, gets the name in `DFRAMEWORK_OWNER_NAME`, with the
@@ -393,7 +397,7 @@ All of them are environment variables. The first five have to be there. If any i
 
 | Setting | What it's for |
 |---|---|
-| `DFRAMEWORK_APP_DECK` | Which App Deck the container runs: `tracker-three`, `dscribbler`, `dvisualiser` or `dpaint` |
+| `DFRAMEWORK_APP_DECK` | Which App Deck the container runs: `tracker-three`, `dscribbler`, `dvisualiser`, `dpaint` or `office` |
 | `DFRAMEWORK_ADDRESSES` | The web addresses it answers, with commas between them, such as `paint.example.com`. It refuses any other |
 | `DFRAMEWORK_OWNER_NAME` | The owner's user name |
 | `DFRAMEWORK_OWNER_PASSWORD` or `DFRAMEWORK_OWNER_PASSWORD_FILE` | The owner's first password, or a file with it in. At least 8 characters |

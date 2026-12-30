@@ -55,6 +55,7 @@ one() {
     dscribbler) api=/dscribbler-api header=X-DScribbler page=/dscribbler/ ;;
     dvisualiser) api=/dvisualiser-api header=X-DVisualiser page=/dvisualiser/ ;;
     dpaint) api=/dpaint-api header=X-DPaint page=/dpaint/ ;;
+    office) api=/office-api header=X-Office page=/office/ ;;
   esac
   enter() {
     if [ "$deck" = tracker-three ]; then
@@ -73,7 +74,7 @@ one() {
   [ "$(curl -s "http://127.0.0.1:$port/health")" = OK ] || fail "the health check says more than OK"
   [ "$(status "$page")" = 421 ] || fail "it answers an address that isn't its own"
   has "$(ask "$page")" '<div id="root">' "its page"
-  case "$deck" in tracker-three) work=bar ;; dscribbler) work=notes ;; dvisualiser) work=graph ;; dpaint) work=fonts ;; esac
+  case "$deck" in tracker-three) work=bar ;; dscribbler) work=notes ;; dvisualiser) work=graph ;; dpaint|office) work=fonts ;; esac
   [ "$(ask "$api/$work" -o /dev/null -w '%{http_code}')" = 401 ] || fail "it answers someone who isn't logged in"
   docker top "$name" -o pid,uid,comm | grep -Eq '^ *[0-9]+ +10001 +java' || fail "it doesn't run as the ordinary user: $(docker top "$name" -o pid,uid,comm)"
   refuses 'Another copy' -v "$volume:/data" -e "DFRAMEWORK_OWNER_PASSWORD=$password" "${settings[@]}"
@@ -98,6 +99,13 @@ one() {
       as "$api/write?id=$id" --data '{"words":"Hello","font":"DejaVu Sans","size":40,"bold":false,"italic":false,"outline":0,"outlineColour":-16777216,"colour":-65536,"x":20,"y":20}' -o /dev/null -w '%{http_code}' | grep -q '^200' || fail "words"
       [ "$(as "$api/file?id=$id&kind=PNG" --data '{}' | head -c 4 | tail -c 3)" = PNG ] || fail "saving a picture"
       ;;
+    office)
+      id="$(as "$api/start?name=Kept" --data '{}' | grep -o '"id":"[0-9a-f-]*"' | head -1 | cut -d'"' -f4)"
+      [ -n "$id" ] || fail "no document"
+      has "$(as "$api/do?id=$id" --data '{"actions":[{"do":"type","text":"Written on a host"}],"first":0,"last":0,"have":{}}')" 'Written' "typing"
+      has "$(as "$api/file?id=$id&as=RICH" --data '{}')" 'Written on a host' "saving a document"
+      [ "$(as "$api/pdf?id=$id" --data '{}' | head -c 4)" = %PDF ] || fail "a PDF"
+      ;;
   esac
   [ "$(as "$api/export" -o /dev/null -w '%{http_code}')" = 403 ] || fail "it offers an export"
   used="$(docker exec "$name" cat /sys/fs/cgroup/memory.peak 2>/dev/null || echo 0)"
@@ -121,7 +129,7 @@ if [ -n "$only" ]; then
 fi
 failed=0
 running=()
-for deck in tracker-three dscribbler dvisualiser dpaint; do
+for deck in tracker-three dscribbler dvisualiser dpaint office; do
   "$0" "$image" "$deck" & running+=($!)
 done
 for each in "${running[@]}"; do

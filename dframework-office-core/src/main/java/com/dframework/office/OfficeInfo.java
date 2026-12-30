@@ -6,6 +6,8 @@ import com.dframework.core.applet.AppletException;
 import com.dframework.core.applet.AppletReader;
 import com.dframework.core.applet.Recent;
 import com.dframework.core.export.AppDeckFile;
+import com.dframework.core.export.OwnProgram;
+import com.dframework.core.export.OwnPrograms;
 import com.dframework.core.login.LoginNow;
 import java.io.IOException;
 import java.io.InputStream;
@@ -37,6 +39,9 @@ public final class OfficeInfo {
 
     /** The Outlook bar's group for what's about Office itself. */
     public static final String ADMIN = "Admin";
+
+    /** How it starts and is exported, and its login. */
+    public static final OwnProgram PROGRAM = OwnPrograms.OFFICE;
 
     private OfficeInfo() {
     }

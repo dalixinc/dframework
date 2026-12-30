@@ -9,6 +9,7 @@ import com.dframework.dpaint.exported.ProbeAgent;
 import com.dframework.swing.nav.DOutlookBar;
 import java.awt.Component;
 import java.awt.Container;
+import java.awt.KeyboardFocusManager;
 import java.awt.Window;
 import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
@@ -29,8 +30,10 @@ import javax.swing.JComboBox;
 import javax.swing.JDialog;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
+import javax.swing.JMenu;
 import javax.swing.JMenuItem;
 import javax.swing.JPanel;
+import javax.swing.JTabbedPane;
 import javax.swing.JTextField;
 import javax.swing.JTextPane;
 import javax.swing.MenuElement;
@@ -281,6 +284,7 @@ final class DeckProbe implements Runnable {
             case "dscribbler" -> write(frame);
             case "dvisualiser" -> draw(frame);
             case "dpaint" -> paint(frame);
+            case "office" -> writeAndSave(frame);
             default -> saw("no job is known for " + id);
         }
         JMenuItem help = items(frame.getJMenuBar()).filter(item -> item.getText() != null && item.getText().endsWith(" Help"))
@@ -421,6 +425,39 @@ final class DeckProbe implements Runnable {
         });
         saw("did draw " + !Arrays.equals(before, picture(canvas)));
         asksBeforeClosing(frame);
+    }
+
+    /** Opens the letter that's on the list of recent documents, writes in it, and saves it. */
+    private static void writeAndSave(JFrame frame) throws Exception {
+        JMenu recent = (JMenu) items(frame.getJMenuBar()).filter(each -> "Open Recent".equals(each.getText())).findFirst().orElseThrow();
+        onSwing(() -> {
+            recent.setSelected(true);   // which fills it
+            items(recent).filter(each -> each.getText().startsWith("letter.rtf")).findFirst().orElseThrow().doClick(0);
+            recent.setSelected(false);
+            return null;
+        });
+        soon(() -> Optional.of(frame.getTitle() + all(frame).filter(JTabbedPane.class::isInstance).map(tabs -> ((JTabbedPane) tabs).getTitleAt(0))
+                .findFirst().orElse("")).filter(title -> title.contains("letter.rtf")), "letter");
+        typeOnThePage(frame, "Written in the exported copy. ");
+        JMenuItem save = items(frame.getJMenuBar()).filter(each -> "Save".equals(each.getText())).findFirst().orElseThrow();
+        onSwing(() -> {
+            save.doClick(0);
+            return null;
+        });
+        saw("did save");
+        typeOnThePage(frame, "Not saved. ");
+        asksBeforeClosing(frame);
+    }
+
+    private static void typeOnThePage(JFrame frame, String text) throws Exception {
+        Component page = named(frame, Component.class, "Document");
+        onSwing(() -> {
+            for (char each : text.toCharArray()) {
+                KeyboardFocusManager.getCurrentKeyboardFocusManager().redispatchEvent(page, new KeyEvent(page, KeyEvent.KEY_TYPED,
+                        System.currentTimeMillis(), 0, KeyEvent.VK_UNDEFINED, each));
+            }
+            return null;
+        });
     }
 
     private static void asksBeforeClosing(JFrame frame) throws Exception {

@@ -2,6 +2,8 @@ package com.dframework.office.fx;
 
 import com.dframework.fx.FxIcons;
 import com.dframework.fx.menu.DContextMenu;
+import com.dframework.kb.fx.FxHelpWindow;
+import com.dframework.office.Help;
 import com.dframework.office.verba.Clipped;
 import com.dframework.office.verba.Commands;
 import com.dframework.office.verba.Commands.Command;
@@ -202,7 +204,9 @@ final class FxVerbaView extends BorderPane implements Commands.Screen {
             PageStack.ZOOMS.forEach(each -> items.add(item(each + "%", () -> page.zoom(each))));
             below(percent, items);
         });
-        bar.getChildren().addAll(gap(), out, percent, in);
+        Button help = compact(new Button("Help"), "How to write, format and save a document (F1)");
+        help.setOnAction(e -> FxHelpWindow.open(getScene().getWindow(), Help.DECK));
+        bar.getChildren().addAll(gap(), out, percent, in, gap(), help);
         return bar;
     }
 
