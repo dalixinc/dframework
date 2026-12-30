@@ -42,7 +42,7 @@ public final class FxNumeriCartridge implements FxPlugin {
     @Override
     public Node createView(FxPluginContext context) {
         FxAsks asks = new FxAsks(() -> context.node().getScene().getWindow());
-        FxNumeriView view = new FxNumeriView(new BookDesk(new FxNumeriAsks(asks), OfficeInfo.recentWorkbooks()), asks);
+        FxNumeriView view = new FxNumeriView(new BookDesk(new FxNumeriAsks(asks), OfficeInfo.recentWorkbooks(), OfficeInfo.recovery()), asks);
         view.commands().all().stream().filter(command -> !command.hint().isEmpty())
                 .forEach(command -> context.addCommand(OfficeInfo.NUMERI_NAME, command.words(), () -> view.run(command)));
         return view;

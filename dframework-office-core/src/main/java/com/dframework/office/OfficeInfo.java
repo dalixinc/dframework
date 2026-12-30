@@ -9,6 +9,7 @@ import com.dframework.core.export.AppDeckFile;
 import com.dframework.core.export.OwnProgram;
 import com.dframework.core.export.OwnPrograms;
 import com.dframework.core.login.LoginNow;
+import com.dframework.office.recovery.Recovery;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -78,6 +79,26 @@ public final class OfficeInfo {
     /** Their latest workbooks. */
     public static Recent recentWorkbooks() {
         return new Recent(LoginNow.folder(deckFolder()).resolve("workbooks.txt"));
+    }
+
+    private static Recovery recovery;
+
+    /** The recovery copies of whoever is using it. DVerba and DNumeri share them. */
+    public static synchronized Recovery recovery() {
+        Path folder = LoginNow.folder(deckFolder()).resolve("recovery");
+        if (recovery == null || !recovery.folder().equals(folder)) {
+            closeRecovery();
+            recovery = new Recovery(NAME, folder);
+        }
+        return recovery;
+    }
+
+    /** The program is ending, or someone else is about to use it. What isn't saved gets a last copy. */
+    public static synchronized void closeRecovery() {
+        if (recovery != null) {
+            recovery.close();
+            recovery = null;
+        }
     }
 
     /**

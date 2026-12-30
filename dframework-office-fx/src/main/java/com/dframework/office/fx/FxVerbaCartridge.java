@@ -42,7 +42,7 @@ public final class FxVerbaCartridge implements FxPlugin {
     @Override
     public Node createView(FxPluginContext context) {
         FxAsks asks = new FxAsks(() -> context.node().getScene().getWindow());
-        FxVerbaView view = new FxVerbaView(new Desk(asks, OfficeInfo.recentFiles()), asks);
+        FxVerbaView view = new FxVerbaView(new Desk(asks, OfficeInfo.recentFiles(), OfficeInfo.recovery()), asks);
         view.commands().all().stream().filter(command -> !command.hint().isEmpty())
                 .forEach(command -> context.addCommand(OfficeInfo.VERBA_NAME, command.words(), command.run()));
         return view;

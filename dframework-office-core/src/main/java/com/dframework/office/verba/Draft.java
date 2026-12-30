@@ -230,6 +230,11 @@ public final class Draft {
         return now.doc() != saved && !now.doc().equals(saved);
     }
 
+    /** It isn't in a file, though nothing here has changed it: it came from a recovery copy. */
+    void neverSaved() {
+        saved = null;
+    }
+
     /** What's there now is in a file. */
     public void saved() {
         saved = doc();

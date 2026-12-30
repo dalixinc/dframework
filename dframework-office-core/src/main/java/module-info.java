@@ -13,6 +13,7 @@ module com.dframework.office {
 
     exports com.dframework.office;
     exports com.dframework.office.numeri;
+    exports com.dframework.office.recovery;
     exports com.dframework.office.verba;
 
     // The logo is read as a resource by every version.

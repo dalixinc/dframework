@@ -42,7 +42,7 @@ public final class NumeriCartridge implements DPlugin {
     @Override
     public JComponent createView(PluginContext context) {
         SwingAsks asks = new SwingAsks(context::component);
-        NumeriView view = new NumeriView(new BookDesk(new NumeriAsks(asks), OfficeInfo.recentWorkbooks()), asks);
+        NumeriView view = new NumeriView(new BookDesk(new NumeriAsks(asks), OfficeInfo.recentWorkbooks(), OfficeInfo.recovery()), asks);
         view.commands().all().stream().filter(command -> !command.hint().isEmpty())
                 .forEach(command -> context.addCommand(OfficeInfo.NUMERI_NAME, command.words(), () -> view.run(command)));
         return view;

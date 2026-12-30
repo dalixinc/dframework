@@ -5856,8 +5856,45 @@ the bar above the cells. <kbd>Esc</kbd> leaves it as it was. The box beside that
   download a copy each time.
 - **Print** opens a PDF of the pages. Print it from there.
 - **On a touch screen**, drag to scroll and tap to select a cell.
-- **A workbook that isn't saved is lost if Office's server stops.** Closing the page asks first. Save often if Office is on a cloud host.
+- **A workbook that isn't saved is lost if Office's server stops.** [Recovery copies](#if-office-stops-before-you-save) are only on the desktop so far. Closing the page asks first. Save often if Office is on a cloud host.
 - The browser keeps <kbd>Ctrl</kbd>+<kbd>Page Up</kbd> and <kbd>Page Down</kbd> for its own tabs. Click the sheet's name.
+
+### If Office stops before you save
+
+If Office crashes, or the power goes, you get back what you had, less the last few seconds. This is for Office on the desktop, in Swing and JavaFX. **In a browser there are no
+recovery copies yet**, so save often there.
+
+While something isn't saved, Office keeps a **recovery copy** of it: two seconds after you stop typing, and at least every ten seconds while you go on. It never
+writes to your own file. Documents and workbooks that you've never saved are covered too.
+
+When Office next starts, it lists what it found, with when each copy was made and where the original is:
+
+- **Open** shows it in a tab marked **(recovered)**. Your original stays as it was until you save. If the original has changed since, or has gone, Office says so, and suggests **Save As**.
+- **Decide Later** leaves the copies where they are. **File › Recover Documents…** lists them again whenever you like.
+- **Delete…** deletes one, and **Delete All…** all of them, after asking.
+
+A copy goes once you save that work, or close it with **Don't Save**. Until then it stays, even after you've opened it, so a second crash loses nothing.
+Work that's open in another running Office isn't listed, and can't be deleted from here.
+
+**What doesn't come back:**
+
+- The last few seconds. **Very large files can lose more**, because copying them takes longer: a workbook of a million cells is copied about every 15 seconds, and the largest files
+  about once a minute.
+- What you're still typing in a cell, until you press <kbd>Enter</kbd>.
+- Undo. You can't undo what was done before the crash.
+
+**Where the copies are.** In the folder `.dframework/office/recovery` in your home folder, or, if you log in to Office and aren't its owner, in a folder of your own beside it. On Linux and macOS, only your
+own account on the computer can read them. **They aren't encrypted.** They never go in an export.
+
+**Turning it off.** Take the tick from **Keep recovery copies of work that isn't saved**, in **File › Recover Documents…**. Office asks whether to delete the copies there are.
+
+**If you see "Not protected"** at the bottom of the window, that work has no up-to-date copy. Rest the pointer on it to see why. Save your work, and then:
+
+- **The disk is full, or Office can't write in the folder.** Office keeps trying, and the words go once it can.
+- **The copies have reached their limit of 2 GB.** Work that already has a copy goes on being copied, but nothing new is. Office never deletes old copies by itself, so delete the ones you don't want.
+
+A copy that's **damaged**, or is **from another version of Office**, is left as it is until you delete it. The list says which they are, though Office sometimes finds
+damage only when you press **Open**. If you start Office again very quickly after a crash, a copy can take a few seconds to be listed.
 
 ### A login for Office
 

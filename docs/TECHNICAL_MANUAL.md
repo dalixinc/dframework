@@ -585,7 +585,7 @@ third-party dependencies, so the Kunststoff problem doesn't arise there.
   DScribbler and DVisualiser, and sets of equations in files, 4.4.43 DPaint's
   copying, pasting, turning, colour picker, dropped files and recent files, 4.4.44 making
   animated GIFs in DPaint, 4.4.45 its arrows, rounded shapes, soft brush, spray, gradients, wand
-  and lasso, 4.4.46 its pixelate, sepia, shadows and outlined text, 4.4.47 its online help, and 4.4.48 its Admin group and export. 4.4.49 is the online help in Tracker Three, DScribbler and DVisualiser, 4.4.50 the export inside them, 4.4.51 a fix to a test that failed on Windows, 4.4.52 the optional login, 4.4.53 hosted mode and its container, 4.4.54 the engine of Office's DVerba, 4.4.55 Tracker Three's first start on Windows, 4.4.56 Office and DVerba in Swing and JavaFX, 4.4.57 fixes for two tests that failed on a Mac, 4.4.58 Office's place in these manuals' overviews, 4.4.59 Office in a browser, with its help, login, hosted mode and exports, 4.4.60 State of Play brought up to date, 4.4.61 the engine of Office's DNumeri, 4.4.62 DNumeri in Swing and JavaFX, 4.4.63 fixes for two tests that sometimes failed, 4.4.64 two fixes to DVerba's browser version, for its margins and for letters typed just before changing tab, 4.4.65 DNumeri in a browser, 4.4.66 fixes for two tests that failed on a Mac and on Windows, 4.4.67 a fix to saving in Office, so that one that's cancelled or fails changes nothing, and 4.4.68 the same care in DPaint's browser version. (Some were set together: 4.4.30 with 4.4.31,
+  and lasso, 4.4.46 its pixelate, sepia, shadows and outlined text, 4.4.47 its online help, and 4.4.48 its Admin group and export. 4.4.49 is the online help in Tracker Three, DScribbler and DVisualiser, 4.4.50 the export inside them, 4.4.51 a fix to a test that failed on Windows, 4.4.52 the optional login, 4.4.53 hosted mode and its container, 4.4.54 the engine of Office's DVerba, 4.4.55 Tracker Three's first start on Windows, 4.4.56 Office and DVerba in Swing and JavaFX, 4.4.57 fixes for two tests that failed on a Mac, 4.4.58 Office's place in these manuals' overviews, 4.4.59 Office in a browser, with its help, login, hosted mode and exports, 4.4.60 State of Play brought up to date, 4.4.61 the engine of Office's DNumeri, 4.4.62 DNumeri in Swing and JavaFX, 4.4.63 fixes for two tests that sometimes failed, 4.4.64 two fixes to DVerba's browser version, for its margins and for letters typed just before changing tab, 4.4.65 DNumeri in a browser, 4.4.66 fixes for two tests that failed on a Mac and on Windows, 4.4.67 a fix to saving in Office, so that one that's cancelled or fails changes nothing, 4.4.68 the same care in DPaint's browser version, and 4.4.69 recovery copies in Office on the desktop. (Some were set together: 4.4.30 with 4.4.31,
   4.4.32 with 4.4.33, 4.4.35 and 4.4.36 with 4.4.37, 4.4.38 with 4.4.39, and 4.4.42 with 4.4.43. So
   no build says 4.4.30, 4.4.32, 4.4.35, 4.4.36, 4.4.38 or 4.4.42.)
   `-SNAPSHOT` isn't used while the library is only built from source.
@@ -4897,6 +4897,37 @@ In a browser on the same computer (Brave, no graphics card), in 116 pages with 2
 32 ms. With 120 ms added to each answer, as a distant cloud host might, a key shows after 66 ms on average and 133 ms at worst, as some go with an answer that's already
 due.
 
+**Recovery copies.** `com.dframework.office.recovery` keeps copies of unsaved work, on the desktop so far. It knows nothing of documents, so another App Deck could use it.
+
+- `Recovery` has a folder for each person, and in it one for each running program, which holds an operating system's lock on `in-use.lock`. The system lets go of the lock however the program ends, so work
+  in a folder that isn't locked is work that was left. A folder that can't be locked gets no copies.
+- `Desk` and `BookDesk` give it a `Copy` with each change. A `Doc` and a `Book` never change, so that costs only a reference, and the copy is written on a thread of its own. `VerbaCopy` always writes
+  rich text and `BookCopy` OpenDocument, whatever the file was, with its path, kind and settings beside them.
+- `Timing` says when: 2 seconds after a pause, and every 10 while typing goes on. After a copy it waits ten times as long as that one took, up to 60 seconds. After a failure it tries again with the
+  next typing, or in 60 seconds.
+- **The file** (`RecoveryFile`) is a line of text, a format number, the details and their SHA-256, the work, and a SHA-256 of everything. A file with another format number is listed and left alone. Change `FORMAT`
+  if the layout ever changes. It's written as `.part`, forced to the disk, then swapped in.
+- **The list checks only the details.** Reading all of every copy would make a start slow with large ones. So a copy whose work is damaged is listed as a good one until someone presses Open. Then
+  its SHA-256 doesn't match, so Office says that it's damaged, opens nothing, and leaves the file where it is.
+- **Windows can let go late.** It can take a moment after a program is ended to release its locks and files. So `offer` looks as Office starts, and then once a second for half a minute while
+  there's any other program's folder. What turns up is offered then, or added to the list if that's open. A half-written file that can't be deleted yet is left for next time.
+- **Opening one moves it** into this program's folder, so two can't open it, and it stays until that work is saved or closed. Don't Save deletes nothing until the tab has really closed.
+- **The most** is 2 GB in all. At the most, new work isn't copied, and work that has a copy still is. `unprotected()` says what has none, for the status line.
+- Files are untrusted: the details can be 8 MB, the work 600 MB, and each is then read with the same limits as any file.
+- `Recovering` is the window's lists, words and questions. `RecoverDialog` and `FxRecoverWindow` only draw it.
+
+Copies take 13 ms for a 116-page document, 0.3 seconds for 100,000 cells with 10,000 formulas, 1.5 for a million cells, and 1.9 for 120 MB of photos, though one of those took 10.
+Typing was timed on a hidden screen, from a key to its being drawn, with a copy about every second, many times more often than usual. These are the middle times, with one in twenty over the second figure:
+
+| | Recovery off | Recovery on |
+|---|---|---|
+| Swing, 116 pages | 3.9 ms, 7.7 | 4.0 ms, 7.9 |
+| Swing, 100,000 cells | 26.0 ms, 37.6 | 26.4 ms, 38.2 |
+| JavaFX, 116 pages | 2.7 ms, 4.6 | 2.6 ms, 5.0 |
+| JavaFX, 100,000 cells | 31.7 ms, 41.8 | 35.7 ms, 47.7 |
+
+[`docs/office/power-cut-test.md`](office/power-cut-test.md) has the steps for trying it with a real loss of power, on a copy of a virtual machine.
+
 **DNumeri's engine** is the package `com.dframework.office.numeri`.
 
 - A `Book` is some `Sheet`s, and neither ever changes, so undo keeps whole workbooks that share what's the same. A `Workbook` is one that's being
@@ -4968,7 +4999,7 @@ work them all out for itself, came to the same answers. A test reads the file th
 
 ## 7. Testing strategy
 
-**2438 tests**, all run by `./gradlew build`, at home and on GitHub.
+**2472 tests**, all run by `./gradlew build`, at home and on GitHub.
 DFramework Web has 404 more of its own, run by `npm test` in `web/` with
 Vitest and jsdom.
 
@@ -5214,6 +5245,7 @@ static void requireDisplay() {
 | calling Claude | a local fake Messages API serving server-sent events (`ClaudeAssistantTest`), and stand-in assistants (`DExplainPaneTest`, `FxExplainPaneTest`, which streams, stops and sends nothing without credentials) |
 | calling OpenRouter | a fake OpenRouter on this computer answering the Messages API and the model list (`OpenRouterAssistantTest`), with a made-up key; stand-in assistants with a choice of models drive the Model row (`DExplainPaneTest`, `FxExplainPaneTest`) |
 | DVerba's questions | `Answers`, from `dframework-office-core`'s test fixtures, in place of `Desk.Asks`: the files, choices, links and page setup a person would give, and what they were told |
+| Office's recovery | `KilledTest` starts another Java program that types in a document and a workbook, ends it with no warning at four different moments, and reads back what it left. `RecoveryTest` and `RecoverWorkTest` use short timings, damaged files, a file in the folder's place, and a second `Recovery` on the same folder |
 | DVerba's clipboard | Swing's view takes a `Clipboard` of the test's own. JavaFX's test reads what would be put on it, and leaves the computer's alone |
 | JavaFX toasts | `DToast.setAnimated(false)`, then checks where each toast sits on screen (`DToastTest`) |
 | JavaFX Git Browser | `GitPluginTest` mounts the plugin in a real `FxPluginHost`, builds a two-commit repository in a temporary folder, and waits until the view is idle (chained commands included) before checking the output, graph, trail and audit records |
