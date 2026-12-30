@@ -633,14 +633,13 @@ final class NumeriView extends JPanel implements BookCommands.Screen {
             find();
             return;
         }
-        boolean found = editor().find(seek(), forward);
-        say(found ? "" : "There's no \u201c" + findWords.getText() + "\u201d in this workbook.");
+        say(editor().find(seek(), forward) ? "" : BookCommands.notFound(findWords.getText()));
         grid.reveal();
     }
 
     void replace() {
         if (!findWords.getText().isEmpty()) {
-            say(editor().replace(seek(), replaceWith.getText()) ? "" : "This cell doesn't have it, so nothing was replaced here.");
+            say(editor().replace(seek(), replaceWith.getText()) ? "" : BookCommands.NOT_HERE);
             grid.reveal();
         }
     }
@@ -649,8 +648,7 @@ final class NumeriView extends JPanel implements BookCommands.Screen {
         if (!findWords.getText().isEmpty()) {
             Workbook.Done done = editor().replaceAll(seek(), replaceWith.getText());
             if (done != null) {
-                say((done.count() == 0 ? "There are none to replace." : "Replaced it in " + done.count() + (done.count() == 1 ? " cell." : " cells."))
-                        + (done.skipped() == 0 ? "" : " " + done.skipped() + " left as " + (done.skipped() == 1 ? "it was" : "they were") + ", as replacing would break " + (done.skipped() == 1 ? "it." : "them.")));
+                say(BookCommands.replaced(done));
             }
         }
     }

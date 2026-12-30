@@ -185,6 +185,7 @@ final class NumeriAsks implements BookDesk.Asks {
     /** How to read a CSV file, with its first rows. */
     static final class CsvForm {
         private static final int ROWS = 12;
+        private static final int COLUMNS = 60;
         final JPanel panel = new JPanel(new BorderLayout(0, 8));
         final JComboBox<String> separator = new JComboBox<>();
         final JComboBox<String> encoding = new JComboBox<>();
@@ -231,7 +232,7 @@ final class NumeriAsks implements BookDesk.Asks {
             dates.setEnabled(values.getSelectedIndex() == 0);
             try {
                 Csv.Preview now = Csv.preview(file, form(), ROWS);
-                int wide = now.rows().stream().mapToInt(List::size).max().orElse(1);
+                int wide = Math.min(COLUMNS, now.rows().stream().mapToInt(List::size).max().orElse(1));
                 preview.setDataVector(now.rows().stream().map(List::toArray).toArray(Object[][]::new), IntStream.range(0, wide).mapToObj(Area::column).toArray());
                 say(now.damaged() ? "Some characters can't be read this way. Try another encoding." : " ");
             } catch (SheetException e) {

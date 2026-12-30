@@ -14,6 +14,7 @@ import com.dframework.kb.DeckHelp;
 import com.dframework.kb.fx.FxHelpWindow;
 import com.dframework.office.Help;
 import com.dframework.office.OfficeInfo;
+import com.dframework.office.numeri.BookCommands;
 import com.dframework.office.verba.Commands;
 import com.dframework.office.verba.Commands.Command;
 import com.dframework.office.verba.Typefaces;
@@ -120,25 +121,27 @@ public final class OfficeFxApp extends Application {
     }
 
     private static boolean mayLeave(Stage stage) {
-        return views(stage.getScene().getRoot()).allMatch(view -> view.desk().mayLeave());
+        return views(stage.getScene().getRoot(), FxVerbaView.class).allMatch(view -> view.desk().mayLeave())
+                && views(stage.getScene().getRoot(), FxNumeriView.class).allMatch(FxNumeriView::mayLeave);
     }
 
-    private static Stream<FxVerbaView> views(Node node) {
-        return node instanceof FxVerbaView view ? Stream.of(view)
-                : node instanceof Parent parent ? parent.getChildrenUnmodifiable().stream().flatMap(OfficeFxApp::views) : Stream.empty();
+    private static <T> Stream<T> views(Node node, Class<T> kind) {
+        return kind.isInstance(node) ? Stream.of(kind.cast(node))
+                : node instanceof Parent parent ? parent.getChildrenUnmodifiable().stream().flatMap(each -> views(each, kind)) : Stream.empty();
     }
 
     /** What the toolbar has too, with the same keys, and the export. */
     static void fillFileMenu(FxApplet applet, OwnExport export) {
-        add(applet, "New", "Shortcut+N", commands -> commands.startNew);
-        add(applet, "Open...", "Shortcut+O", commands -> commands.open);
-        applet.addFileList("Open Recent", menu -> verba(applet, view -> fillRecent(menu, view)));
-        add(applet, "Save", "Shortcut+S", commands -> commands.save);
-        add(applet, "Save As...", "Shortcut+Shift+S", commands -> commands.saveAs);
-        add(applet, "Save as PDF...", "Shortcut+Shift+E", commands -> commands.savePdf);
-        add(applet, "Page Setup...", "", commands -> commands.pageSetup);
-        add(applet, "Print...", "Shortcut+P", commands -> commands.print);
-        add(applet, "Close Document", "Shortcut+W", commands -> commands.close);
+        add(applet, "New", "Shortcut+N", commands -> commands.startNew, commands -> commands.startNew);
+        add(applet, "Open...", "Shortcut+O", commands -> commands.open, commands -> commands.open);
+        applet.addFileList("Open Recent", menu -> use(applet, view -> fillRecent(menu, view.desk().recent(), view.desk()::open),
+                view -> fillRecent(menu, view.desk().recent(), view.desk()::open)));
+        add(applet, "Save", "Shortcut+S", commands -> commands.save, commands -> commands.save);
+        add(applet, "Save As...", "Shortcut+Shift+S", commands -> commands.saveAs, commands -> commands.saveAs);
+        add(applet, "Save as PDF...", "Shortcut+Shift+E", commands -> commands.savePdf, commands -> commands.savePdf);
+        add(applet, "Page Setup...", "", commands -> commands.pageSetup, commands -> commands.pageSetup);
+        add(applet, "Print...", "Shortcut+P", commands -> commands.print, commands -> commands.print);
+        add(applet, "Close Document", "Shortcut+W", commands -> commands.close, commands -> commands.close);
         FxOwnExportDialog.addToMenu(applet, export);
     }
 
@@ -152,8 +155,9 @@ public final class OfficeFxApp extends Application {
         return FxOwnExportDialog.of(OfficeInfo.PROGRAM, OfficeFxApp.class, deck);
     }
 
-    private static void add(FxApplet applet, String words, String keys, Function<Commands, Command> which) {
-        applet.addFileCommand(words, keys.isEmpty() ? null : KeyCombination.valueOf(keys), () -> verba(applet, view -> which.apply(view.commands()).run().run()));
+    private static void add(FxApplet applet, String words, String keys, Function<Commands, Command> verba, Function<BookCommands, BookCommands.Command> numeri) {
+        applet.addFileCommand(words, keys.isEmpty() ? null : KeyCombination.valueOf(keys),
+                () -> use(applet, view -> verba.apply(view.commands()).run().run(), view -> view.run(numeri.apply(view.commands()))));
     }
 
     /** The Outlook bar's Admin group. What it opens leaves the document on screen. */
@@ -163,12 +167,11 @@ public final class OfficeFxApp extends Application {
         applet.addBarCommand(OfficeInfo.ADMIN, Help.DECK.about(), DeckHelp.ABOUT_ICON, () -> FxBranding.showAbout(applet.stage()));
     }
 
-    private static void fillRecent(Menu menu, FxVerbaView view) {
-        Recent recent = view.desk().recent();
+    private static void fillRecent(Menu menu, Recent recent, Consumer<Path> open) {
         for (Path file : recent.files()) {
             MenuItem item = new MenuItem(Recent.label(file));
             item.setMnemonicParsing(false);   // a name can have a _ in it
-            item.setOnAction(e -> view.desk().open(file));
+            item.setOnAction(e -> open.accept(file));
             menu.getItems().add(item);
         }
         if (menu.getItems().isEmpty()) {
@@ -182,7 +185,23 @@ public final class OfficeFxApp extends Application {
         menu.getItems().addAll(new SeparatorMenuItem(), clear);
     }
 
-    private static void verba(FxApplet applet, Consumer<FxVerbaView> run) {
-        applet.goTo(FxVerbaView.class).ifPresent(run);
+    /** Runs it in whichever is on the screen, or in DVerba if neither is. */
+    static void use(FxApplet applet, Consumer<FxVerbaView> verba, Consumer<FxNumeriView> numeri) {
+        boolean sheets = views(applet.stage().getScene().getRoot(), FxNumeriView.class).anyMatch(OfficeFxApp::onScreen);
+        if (sheets || applet.goTo(FxVerbaView.class).map(view -> {
+            verba.accept(view);
+            return view;
+        }).isEmpty()) {
+            applet.goTo(FxNumeriView.class).ifPresent(numeri);
+        }
+    }
+
+    private static boolean onScreen(Node view) {
+        for (Node each = view; each != null; each = each.getParent()) {
+            if (!each.isVisible()) {
+                return false;
+            }
+        }
+        return true;
     }
 }

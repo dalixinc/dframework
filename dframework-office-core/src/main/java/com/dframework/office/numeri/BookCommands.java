@@ -262,6 +262,21 @@ public final class BookCommands {
         return NumberFormat.GENERAL.show(number, editor.marks());
     }
 
+    /** What to say after trying to replace what isn't in the cell. */
+    public static final String NOT_HERE = "This cell doesn't have it, so nothing was replaced here.";
+
+    /** What to say when there's none of it. */
+    public static String notFound(String words) {
+        return "There's no \u201c" + words + "\u201d in this workbook.";
+    }
+
+    /** What to say after replacing every one. */
+    public static String replaced(Workbook.Done done) {
+        String many = done.count() == 0 ? "There are none to replace." : "Replaced it in " + done.count() + (done.count() == 1 ? " cell." : " cells.");
+        boolean one = done.skipped() == 1;
+        return done.skipped() == 0 ? many : many + " " + done.skipped() + " left as " + (one ? "it was" : "they were") + ", as replacing would break " + (one ? "it." : "them.");
+    }
+
     /** What the formula bar calls what's selected, such as B7 or B7:C9. */
     public static String place(BookEditor editor) {
         return editor.area().size() == 1 ? Area.name(editor.row(), editor.column()) : editor.area().name();

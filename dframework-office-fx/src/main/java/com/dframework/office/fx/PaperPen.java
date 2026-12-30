@@ -1,8 +1,8 @@
 package com.dframework.office.fx;
 
 import com.dframework.office.verba.Look;
-import com.dframework.office.verba.PageLayout;
 import com.dframework.office.verba.PageSetup;
+import com.dframework.office.verba.Pages;
 import com.dframework.office.verba.Pen;
 import com.dframework.office.verba.PictureCache;
 import com.dframework.office.verba.PictureData;
@@ -26,9 +26,9 @@ final class PaperPen implements Pen {
     private PaperPen() {
     }
 
-    static Group page(PageLayout layout, int number) {
+    static Group page(Pages layout, int number) {
         PaperPen pen = new PaperPen();
-        PageSetup setup = layout.doc().page();
+        PageSetup setup = layout.paper();
         Rectangle paper = new Rectangle(setup.width(), setup.height(), CanvasPen.colour(0xFFFFFF));   // so that the page is as large as the paper
         pen.page.getChildren().add(paper);
         layout.draw(number, pen);

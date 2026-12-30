@@ -55,7 +55,7 @@ final class FxAsks implements Desk.Asks {
         return owner.get();
     }
 
-    private FileChooser chooser(String title, Path start, ExtensionFilter... filters) {
+    FileChooser chooser(String title, Path start, ExtensionFilter... filters) {
         FileChooser chooser = new FileChooser();
         chooser.setTitle(title);
         File from = start == null ? folder : start.toFile();
@@ -67,7 +67,7 @@ final class FxAsks implements Desk.Asks {
     }
 
     /** Some computers tell capitals apart in a file's ending. */
-    private static ExtensionFilter filter(String words, String... endings) {
+    static ExtensionFilter filter(String words, String... endings) {
         List<String> all = new ArrayList<>();
         for (String each : endings) {
             all.add("*." + each);
@@ -76,7 +76,7 @@ final class FxAsks implements Desk.Asks {
         return new ExtensionFilter(words, all);
     }
 
-    private Path open(FileChooser chooser) {
+    Path open(FileChooser chooser) {
         File chosen = chooser.showOpenDialog(owner.get());
         if (chosen == null) {
             return null;
@@ -119,11 +119,11 @@ final class FxAsks implements Desk.Asks {
         return saved(chooser, chosen -> chosen.toLowerCase(Locale.ROOT).endsWith(".pdf") ? chosen : chosen + ".pdf");
     }
 
-    private interface Naming {
+    interface Naming {
         String of(String chosen);
     }
 
-    private Path saved(FileChooser chooser, Naming naming) {
+    Path saved(FileChooser chooser, Naming naming) {
         File chosen = chooser.showSaveDialog(owner.get());
         if (chosen == null) {
             return null;
@@ -143,7 +143,7 @@ final class FxAsks implements Desk.Asks {
         return alert;
     }
 
-    private ButtonType ask(Dialog<ButtonType> dialog) {
+    ButtonType ask(Dialog<ButtonType> dialog) {
         dialog.initOwner(owner.get());
         return dialog.showAndWait().orElse(null);
     }
@@ -168,7 +168,7 @@ final class FxAsks implements Desk.Asks {
         notes.accept(words);
     }
 
-    private static GridPane form(Object... labelsAndFields) {
+    static GridPane form(Object... labelsAndFields) {
         GridPane form = new GridPane(10, 8);
         for (int i = 0; i < labelsAndFields.length; i += 2) {
             Label label = new Label(labelsAndFields[i].toString());
@@ -178,7 +178,7 @@ final class FxAsks implements Desk.Asks {
         return form;
     }
 
-    private static Dialog<ButtonType> dialog(String title, Node content, ButtonType... buttons) {
+    static Dialog<ButtonType> dialog(String title, Node content, ButtonType... buttons) {
         Dialog<ButtonType> dialog = new Dialog<>();
         dialog.setTitle(title);
         dialog.getDialogPane().setContent(content);
