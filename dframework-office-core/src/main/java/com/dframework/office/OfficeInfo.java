@@ -37,6 +37,13 @@ public final class OfficeInfo {
     public static final String VERBA_DESCRIPTION = "Write documents, with formatting and pictures, and save them as rich text, plain text or PDF. Part of "
             + NAME + ".";
 
+    /** The spreadsheet's id, name, icon, and what it is. */
+    public static final String NUMERI_ID = "com.dframework.office.dnumeri";
+    public static final String NUMERI_NAME = "DNumeri";
+    public static final String NUMERI_ICON = "table";
+    public static final String NUMERI_DESCRIPTION = "Work with numbers and formulas in sheets, and save them as OpenDocument, CSV or PDF. Part of "
+            + NAME + ".";
+
     /** The Outlook bar's group for what's about Office itself. */
     public static final String ADMIN = "Admin";
 
@@ -54,7 +61,8 @@ public final class OfficeInfo {
     /** What About Office says, under the logo. */
     public static String about() {
         return nameAndVersion() + "\n\nBuilt by " + BUILT_BY + ".\n\n"
-                + "DVerba is the word processor. Verba is Latin for \u201cwords\u201d."
+                + "DVerba is the word processor. Verba is Latin for \u201cwords\u201d. "
+                + "DNumeri is the spreadsheet. Numeri is Latin for \u201cnumbers\u201d."
                 + "\n\nMade with " + DFramework.nameAndVersion() + ". Java " + Runtime.version() + ".";
     }
 
@@ -65,6 +73,11 @@ public final class OfficeInfo {
     /** The latest documents of whoever is using it. */
     public static Recent recentFiles() {
         return Recent.in(deckFolder());
+    }
+
+    /** Their latest workbooks. */
+    public static Recent recentWorkbooks() {
+        return new Recent(LoginNow.folder(deckFolder()).resolve("workbooks.txt"));
     }
 
     /**
