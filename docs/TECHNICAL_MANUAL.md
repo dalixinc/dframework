@@ -294,7 +294,7 @@ graph LR
     dpcore["dframework-dpaint-core<br/><i>DPaint's engine</i>"] --> core
     dp["dframework-dpaint<br/><i>DPaint for Swing, its own app</i>"] --> dpcore
     dpcore --> kbcore
-    offcore["dframework-office-core<br/><i>Office's engine: DVerba's documents</i>"] --> core
+    offcore["dframework-office-core<br/><i>Office's engine: DVerba's documents, DNumeri's workbooks</i>"] --> core
     off["dframework-office<br/><i>Office for Swing, its own app</i>"] --> offcore
     off --> swing
     off -. runtime .-> kunst
@@ -397,7 +397,7 @@ graph LR
 | `dframework-dpaint` | DPaint for Swing (`com.dframework.dpaint.swing`, on the class path): `PaintCartridge`, `PaintView`, and `DPaintApp`, which starts it |
 | `dframework-dpaint-fx` | DPaint for JavaFX (`com.dframework.dpaint.fx`, on the class path): the same, started by `DPaintFx` |
 | `dframework-dpaint-web` | DPaint for the web (`com.dframework.dpaint.web`, on the class path): `DPaintWeb`, a server for this computer only, and `PaintApi`, which answers `/dpaint-api/`. Its browser side is `web/src/dpaint/` |
-| `dframework-office-core` | Office's engine, a JPMS module (`com.dframework.office`) with no Swing, JavaFX or browser code, requiring PDFBox (automatic modules). Its package `com.dframework.office.verba` is DVerba's: `Doc` (a document, which never changes), `Draft` (one that's being written, with undo), `Finder`, `Counts`, `DocFile` (opening and saving), `RtfReader`, `RtfWriter`, `TextForm`, `PdfFile`, and what every screen shares: `PageLayout`, `Editor`, `Desk` and `Commands`. See [§6.49](#649-office-dframework-office-core-dframework-office-dframework-office-fx-dframework-office-web) |
+| `dframework-office-core` | Office's engine, a JPMS module (`com.dframework.office`) with no Swing, JavaFX or browser code, requiring PDFBox (automatic modules). Its package `com.dframework.office.verba` is DVerba's: `Doc` (a document, which never changes), `Draft` (one that's being written, with undo), `Finder`, `Counts`, `DocFile` (opening and saving), `RtfReader`, `RtfWriter`, `TextForm`, `PdfFile`, and what every screen shares: `PageLayout`, `Editor`, `Desk` and `Commands`. Its package `com.dframework.office.numeri` is DNumeri's: `Book` and `Sheet` (which never change), `Workbook` (one that's being worked on, with undo), `Formula`, `Functions`, `Calc`, `Csv` and `BookFile` (opening and saving). See [§6.49](#649-office-dframework-office-core-dframework-office-dframework-office-fx-dframework-office-web) |
 | `dframework-office` | Office for Swing (`com.dframework.office.swing`, on the class path): the App Deck in its own window, `VerbaCartridge`, and DVerba's screen, `VerbaView` and `PageView` |
 | `dframework-office-fx` | Office for JavaFX (`com.dframework.office.fx`, on the class path): the same, started by `OfficeFx`, with `FxVerbaView` and `FxPageView` |
 | `dframework-office-web` | Office for the web (`com.dframework.office.web`, on the class path): `OfficeWeb`, its server, `VerbaApi`, which answers the page, and `Drawn`, which says what to draw. See [§6.49](#649-office-dframework-office-core-dframework-office-dframework-office-fx-dframework-office-web) |
@@ -585,7 +585,7 @@ third-party dependencies, so the Kunststoff problem doesn't arise there.
   DScribbler and DVisualiser, and sets of equations in files, 4.4.43 DPaint's
   copying, pasting, turning, colour picker, dropped files and recent files, 4.4.44 making
   animated GIFs in DPaint, 4.4.45 its arrows, rounded shapes, soft brush, spray, gradients, wand
-  and lasso, 4.4.46 its pixelate, sepia, shadows and outlined text, 4.4.47 its online help, and 4.4.48 its Admin group and export. 4.4.49 is the online help in Tracker Three, DScribbler and DVisualiser, 4.4.50 the export inside them, 4.4.51 a fix to a test that failed on Windows, 4.4.52 the optional login, 4.4.53 hosted mode and its container, 4.4.54 the engine of Office's DVerba, 4.4.55 Tracker Three's first start on Windows, 4.4.56 Office and DVerba in Swing and JavaFX, 4.4.57 fixes for two tests that failed on a Mac, 4.4.58 Office's place in these manuals' overviews, 4.4.59 Office in a browser, with its help, login, hosted mode and exports, and 4.4.60 State of Play brought up to date. (Some were set together: 4.4.30 with 4.4.31,
+  and lasso, 4.4.46 its pixelate, sepia, shadows and outlined text, 4.4.47 its online help, and 4.4.48 its Admin group and export. 4.4.49 is the online help in Tracker Three, DScribbler and DVisualiser, 4.4.50 the export inside them, 4.4.51 a fix to a test that failed on Windows, 4.4.52 the optional login, 4.4.53 hosted mode and its container, 4.4.54 the engine of Office's DVerba, 4.4.55 Tracker Three's first start on Windows, 4.4.56 Office and DVerba in Swing and JavaFX, 4.4.57 fixes for two tests that failed on a Mac, 4.4.58 Office's place in these manuals' overviews, 4.4.59 Office in a browser, with its help, login, hosted mode and exports, 4.4.60 State of Play brought up to date, and 4.4.61 the engine of Office's DNumeri. (Some were set together: 4.4.30 with 4.4.31,
   4.4.32 with 4.4.33, 4.4.35 and 4.4.36 with 4.4.37, 4.4.38 with 4.4.39, and 4.4.42 with 4.4.43. So
   no build says 4.4.30, 4.4.32, 4.4.35, 4.4.36, 4.4.38 or 4.4.42.)
   `-SNAPSHOT` isn't used while the library is only built from source.
@@ -4787,7 +4787,7 @@ stroke comes out the same in all three versions.
 ### 6.49 Office (`dframework-office-core`, `dframework-office`, `dframework-office-fx`, `dframework-office-web`)
 
 Office is an App Deck with a Cartridge for each program: **DVerba**, the word processor, and
-later **DNumeri**, the spreadsheet. In the code they're `verba` and `numeri`. It has DVerba, in Swing (`OfficeApp`),
+**DNumeri**, the spreadsheet, whose engine is done and whose screens are to come. In the code they're `verba` and `numeri`. DVerba is in Swing (`OfficeApp`),
 JavaFX (`OfficeFx`) and a browser (`OfficeWeb`), and meets [the standard](#the-standard-for-a-new-app-deck).
 
 **The document.** A `Doc` is a page size and margins, how each style looks, and a list of `Paragraph`s.
@@ -4893,11 +4893,52 @@ In a browser on the same computer (Brave, no graphics card), in 116 pages with 2
 32 ms. With 120 ms added to each answer, as a distant cloud host might, a key shows after 66 ms on average and 133 ms at worst, as some go with an answer that's already
 due.
 
+**DNumeri's engine** is the package `com.dframework.office.numeri`. It has no screen yet: that's the next part.
+
+- A `Book` is some `Sheet`s, and neither ever changes, so undo keeps whole workbooks that share what's the same. A `Workbook` is one that's being
+  worked on: typing, pasting, filling, inserting, sorting, finding, undo, and what each cell comes to.
+- A `Formula` is kept as its pieces, with its references as `Ref`s, so they can be moved without reading it again. A function is one entry in
+  `Functions`: its name, how it's written, what it does, and its code. That's all it takes to add one.
+- **Working it out.** `Calc` knows what each formula refers to. After a change, it works out only what depends on it, each formula once and after
+  what it needs. A formula that needs itself shows `#CIRCLE!`, and those that only need one of those are still worked out, as `IFERROR` may not mind. No step
+  calls itself for each link in a chain, and a change that would take more than 1.5 billion looks at cells is given up as `#TOOMUCH!`.
+- **Problems** are `#DIV/0!`, `#VALUE!`, `#REF!`, `#NAME?`, `#CIRCLE!`, `#N/A`, `#NUM!` and `#TOOMUCH!`. `Workbook.problem` says what's wrong in plain words, and where it began.
+
+**How numbers are held.** As exact decimals of up to 34 digits (`BigDecimal`), not the binary numbers most spreadsheets use, because 0.1 can't be written exactly in
+binary. So 0.1 + 0.2 is 0.3, `=0.1+0.2=0.3` is true, a thousand lots of £0.10 are £100.00, and 2.675 rounds to 2.68. Two numbers are the same if their first 30
+digits are, so a third times three is 1. Half is rounded away from nought. A power that isn't a whole number is worked out in binary, to 15 digits. Other
+spreadsheets keep about 15 digits, so a longer number loses its last ones if it's opened in one of them.
+
+**How dates are held.** As days since 30 December 1899, with the time as part of a day, to a thousandth of a second. LibreOffice does the same, and Excel does from 1 March 1900. A date is a
+number whose format says it's one, for the years 1 to 9999. There are no time zones.
+
+**Nothing is guessed.** `3/4/2026` and `1,234` can each mean two things. Until someone says which, they stay as text, and `Entry.Typed.ask` says what to ask. Dates such as
+2026-04-03 and 3 Apr 2026 can only be read one way. Text that starts with a nought, such as 00123, stays text. In a formula, the decimal mark is always a point.
+
+**OpenDocument files** (`.ods`) are its usual kind, read and written with the JDK's own zip and XML, in `OdsReader` and `OdsWriter`.
+What can't be kept (`NotKept`) is said when a file is opened, and so are functions that DNumeri doesn't have, whose formulas are kept.
+A file must declare the names `of` and `ooo`, though it uses them only inside values: without the first LibreOffice can't read a formula, and without the second it doesn't freeze rows.
+
+**CSV.** `Csv.guess` suggests the separator and encoding, and `Csv.preview` shows what they'd give. A field becomes a number only if it would be written the same again, so
+00123 and a 16-digit card number stay text, and one that starts with `=` is never a formula. `BookFile.losesAsCsv` says what a CSV file can't keep.
+Text that starts with `=`, `+`, `-` or `@` could be run by another spreadsheet as a formula: `BookFile.risky` finds it, and `Csv.Guard` saves it as it is, or with a `'` before it.
+The screen will ask. Nobody's data is changed without their being told.
+
+**Its files are untrusted too.** The most is 256 MB, or 1 GB unzipped; 256 sheets; 2 million filled cells; 100,000 characters in a cell; and formulas of 8,192 characters,
+64 deep. A file with a document type is refused, so there are no entities. Macros aren't run, and links to other files aren't followed. Excel files, PDFs, files with passwords and files with their end missing are refused.
+A save that would pass a limit stops before the old file is replaced.
+
+**How fast DNumeri is.** With 100,000 filled cells and 10,000 formulas, on Dale's computer: typing in a cell that nothing needs 0.08 ms, in one that formulas need 14 ms, and in one that 4,000 need 26 ms.
+All of it is worked out in 108 ms. Inserting a row takes 322 ms, sorting 453 ms, saving 387 ms and opening 648 ms. That's the engine alone, with no drawing. `SpeedTest` measures it, and prints the numbers.
+
+**Trying it in other programs.** [`docs/office/dnumeri-sample.ods`](office/dnumeri-sample.ods) has a budget, and each function beside its formula. LibreOffice 26.8, made to
+work them all out for itself, came to the same answers. A test reads the file that LibreOffice saved from it. Microsoft Excel hasn't been tried.
+
 ---
 
 ## 7. Testing strategy
 
-**2111 tests**, all run by `./gradlew build`, at home and on GitHub.
+**2347 tests**, all run by `./gradlew build`, at home and on GitHub.
 DFramework Web has 364 more of its own, run by `npm test` in `web/` with
 Vitest and jsdom.
 
@@ -5304,6 +5345,9 @@ as slow with no graphics card, so what goes past the paper is wiped instead.
 In a browser, DVerba was used at 1000×640 and 400×700: typing, headings, lists, selecting by dragging and two clicks, copying and pasting, resizing a
 picture, find and replace, links, page setup, saving as rich text, plain text and PDF, a 116-page document, and a slow connection.
 
+DNumeri's sample was opened in LibreOffice 26.8, with and without the answers saved in it, and in a window on a hidden screen to see its first row and column frozen.
+That found two faults that reading our own files back couldn't: no formula could be read, and nothing was frozen.
+
 Connectors Demo was opened in both Master Studios on a hidden 1000×640 screen. In
 JavaFX, the results table and the Run button were squeezed out of sight
 until Under the hood's content scrolled and the tabs' parts got minimum
@@ -5500,6 +5544,7 @@ colour.
 - **DVerba:** neither a screen nor a PDF shapes text that has to be, such as Arabic or Hindi, or sets it from right to left. It can't use
   OpenType fonts of the PostScript kind (many `.otf` files), and it isn't tagged for screen readers. Multi-level numbers such as 1.1.1,
   tab stops of its own, superscript and tables aren't in the document model yet.
+- **DNumeri** has no screens yet. It can't keep charts, pictures, comments, merged cells, formatting that depends on what's in a cell, names for cells, or array formulas, and says so. Excel files can't be opened yet.
 - **Pure Wayland.** Under native Wayland (as opposed to XWayland),
   programs can't position their own windows, so `WindowMemory` restores
   sizes but positions may be ignored. Today's JDKs run Swing under
