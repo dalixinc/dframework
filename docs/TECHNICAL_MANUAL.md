@@ -4995,7 +4995,7 @@ work them all out for itself, came to the same answers. A test reads the file th
 
 ## 7. Testing strategy
 
-**2467 tests**, all run by `./gradlew build`, at home and on GitHub.
+**2468 tests**, all run by `./gradlew build`, at home and on GitHub.
 DFramework Web has 404 more of its own, run by `npm test` in `web/` with
 Vitest and jsdom.
 

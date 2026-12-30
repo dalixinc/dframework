@@ -188,6 +188,19 @@ class RecoveryTest {
     }
 
     @Test
+    void aHalfWrittenOneThatCannotBeDeletedHidesNothing() throws IOException {
+        Recovery recovery = start();
+        recovery.keep().changed(copy("a", "fine"));
+        until("a copy", () -> copies(folder()).size() == 1);
+        leave(folder());
+        Path dead = recovery.found().getFirst().path().getParent();
+        Files.createDirectories(dead.resolve("half.part").resolve("in the way"));   // can't be deleted on any system
+        assertThat(words(recovery, recovery.found().getFirst())).isEqualTo("fine");
+        recovery.take(recovery.found().getFirst());
+        assertThat(recovery.found()).isEmpty();
+    }
+
+    @Test
     void atTheLimitWorkThatHasACopyIsStillKept() throws IOException {
         Recovery recovery = start(2000);
         Kept one = recovery.keep();

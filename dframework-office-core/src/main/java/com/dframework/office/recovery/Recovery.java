@@ -495,10 +495,14 @@ public final class Recovery implements AutoCloseable {
                 return null;
             }
             for (Path part : in(in, PART)) {   // it was being written when the program stopped
-                Files.deleteIfExists(part);
+                try {
+                    Files.deleteIfExists(part);
+                } catch (IOException e) {
+                    // Windows can have hold of it still. The copies beside it are what matters, and it's tried again next time.
+                }
             }
             T answer = work.run();
-            if (in(in, ENDING).isEmpty()) {
+            if (in(in, ENDING).isEmpty() && in(in, PART).isEmpty()) {
                 tidy(in);
             }
             return answer;

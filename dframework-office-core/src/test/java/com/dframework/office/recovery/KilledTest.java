@@ -72,6 +72,11 @@ class KilledTest {
                 typing.destroyForcibly();
                 assertThat(typing.waitFor(20, TimeUnit.SECONDS)).isTrue();
             }
+            // Windows says that it can take a moment to let go of what a program that was ended had locked.
+            long ended = System.nanoTime();
+            int atOnce = recovery.found().size();
+            Crash.until("both copies found, of " + Crash.copies(folder), () -> recovery.found().size() == 2);
+            System.out.println("Found " + atOnce + " at once, and both after " + (System.nanoTime() - ended) / 1_000_000 + " ms");
             assertThat(recovery.found()).hasSize(2).allMatch(each -> each.state() == Found.State.GOOD);
             Desk desk = new Desk(new Answers(), new Recent(null), recovery);
             Found document = recovery.found().stream().filter(each -> each.program().equals(Desk.PROGRAM)).findFirst().orElseThrow();
