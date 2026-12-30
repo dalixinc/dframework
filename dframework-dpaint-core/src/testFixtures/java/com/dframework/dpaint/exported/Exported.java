@@ -126,16 +126,29 @@ public final class Exported {
     /**
      * Stops a program that {@link #start} started, then deletes what it said and what it was given to read. On Windows something
      * can go on holding those two for a moment after the program has ended, so this tries for a while. If they're still held,
-     * it says what has started since, as one of those has them.
+     * it says what has started since, as one of those has them. The program's jars can be held in the same way, so it waits for
+     * those too, but leaves them where they are.
      */
     public static void stop(Process process, Path output) throws IOException, InterruptedException {
         Instant started = process.info().startInstant().orElse(Instant.now()).minusSeconds(1);
         stop(process);
         long end = System.nanoTime() + TimeUnit.SECONDS.toNanos(MOST_SECONDS);
-        for (Path file : List.of(output, given(output))) {
+        List<Path> jars;
+        try (Stream<Path> all = Files.walk(output.toAbsolutePath().getParent())) {
+            jars = all.filter(each -> each.toString().endsWith(".jar")).toList();
+        }
+        for (Path file : Stream.concat(Stream.of(output, given(output)), jars.stream()).toList()) {
+            Path aside = file.resolveSibling(file.getFileName() + ".aside");
             while (true) {
                 try {
-                    Files.deleteIfExists(file);
+                    if (jars.contains(file)) {   // what can be renamed can be deleted
+                        if (Files.exists(file)) {
+                            Files.move(file, aside);
+                        }
+                        Files.move(aside, file);
+                    } else {
+                        Files.deleteIfExists(file);
+                    }
                     break;
                 } catch (IOException held) {
                     if (System.nanoTime() > end) {
