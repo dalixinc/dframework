@@ -57,6 +57,15 @@ class KilledTest {
         }
     }
 
+    private static List<Path> parts(Path in) throws IOException {
+        if (!Files.exists(in)) {
+            return List.of();
+        }
+        try (Stream<Path> all = Files.walk(in)) {
+            return all.filter(each -> each.toString().endsWith(".part")).toList();
+        }
+    }
+
     @Test
     void whatWasTypedComesBack() throws Exception {
         for (int round = 0; round < 4; round++) {
@@ -83,6 +92,7 @@ class KilledTest {
             assertThat(recovery.found()).hasSize(2).allMatch(each -> each.state() == Found.State.GOOD);
             Desk desk = new Desk(new Answers(), new Recent(null), recovery);
             Found document = recovery.found().stream().filter(each -> each.program().equals(Desk.PROGRAM)).findFirst().orElseThrow();
+            Path killed = document.path().getParent();
             assertThat(desk.recover(document)).isTrue();
             String text = desk.shown().editor().doc().text();
             int last = Integer.parseInt(text.substring(text.lastIndexOf('n') + 1).strip().isEmpty() || !text.contains(" n1") ? "0" : text.substring(text.lastIndexOf('n') + 1).strip());
@@ -91,11 +101,11 @@ class KilledTest {
             assertThat(typed - last).as("how many letters were lost, of " + typed).isLessThan(typed);
             System.out.println("Ended after " + typed + ", and " + last + " came back");
             assertThat(last).isPositive();
-            try (Stream<Path> all = Files.walk(folder)) {
-                assertThat(all.filter(each -> each.toString().endsWith(".part"))).isEmpty();
-            }
+            // Only in the folder of the program that was ended. This one is writing a new copy of its own about now.
+            assertThat(parts(killed)).as("half-written copies it left").isEmpty();
             recovery.mayGo();
             recovery.close();
+            assertThat(parts(folder)).as("half-written copies once this one has closed too").isEmpty();
             Crash.until("the file it wrote being let go", () -> {
                 try {
                     return Files.deleteIfExists(said) || !Files.exists(said);
