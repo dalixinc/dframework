@@ -48,6 +48,7 @@ class DServerTest {
             HttpResponse<String> page = get(server, "/");
             assertThat(page.statusCode()).isEqualTo(200);
             assertThat(page.body()).isEqualTo("<h1>Hello</h1>");
+            awaitHeard(1);   // each is reported on a thread of its own, so the second could be reported first
             assertThat(get(server, "/missing.png").statusCode()).isEqualTo(404);
 
             awaitHeard(2);
