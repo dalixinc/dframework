@@ -197,6 +197,18 @@ public final class FractionBoard extends Board {
         return commands;
     }
 
+    @Override
+    public List<List<String>> everyCommands() {
+        View now = view;
+        List<List<String>> every = new ArrayList<>();
+        for (View each : View.values()) {
+            view = each;
+            every.addAll(super.everyCommands());
+        }
+        view = now;
+        return every;
+    }
+
     /** As it is, and not in its lowest terms. */
     private String written() {
         return (top + "/" + bottom).replace('-', '−');

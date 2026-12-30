@@ -105,6 +105,25 @@ class SetsPluginTest {
         assertThat(DPluginHost.discover()).extracting(DPlugin::id).contains(SetsInfo.ID);
     }
 
+    /** Some looks have roomier buttons than others, whatever margin they're given. The Mac's own is one. */
+    @Test
+    void everythingFitsWithRoomyButtons() throws Exception {
+        javax.swing.LookAndFeel before = UIManager.getLookAndFeel();
+        onEdt(() -> {
+            UIManager.setLookAndFeel("javax.swing.plaf.nimbus.NimbusLookAndFeel");
+            return null;
+        });
+        try {
+            everythingFitsAndThePictureNeverChangesSize();
+            everythingFitsWithWideFonts();
+        } finally {
+            onEdt(() -> {
+                UIManager.setLookAndFeel(before);
+                return null;
+            });
+        }
+    }
+
     /** Fonts aren't the same width on every computer, so it's tried with wide ones too. */
     @Test
     void everythingFitsWithWideFonts() throws Exception {
@@ -171,7 +190,7 @@ class SetsPluginTest {
                 }
             }
             assertThat(places.stream().distinct()).as("at " + width).hasSize(1);
-            assertThat(places.get(0).height).as("at " + width).isGreaterThanOrEqualTo(170);
+            assertThat(places.get(0).height).as("at " + width).isGreaterThanOrEqualTo(width < 830 ? 110 : 170);
         }
     }
 

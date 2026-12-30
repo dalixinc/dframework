@@ -66,7 +66,8 @@ final class SetsView extends JPanel {
     private final transient Map<Level, JToggleButton> levelButtons = new EnumMap<>(Level.class);
     private final JPanel parts = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
     private final JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
-    private final JPanel ideas = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
+    private final Row ideas = new Row();
+    private final DTextField narrowest = new DTextField(LEAST_COLUMNS);
     /** Room for a short fraction. A longer answer scrolls as it's typed. */
     private static final int COLUMNS = 8;
     private static final int LEAST_COLUMNS = 3;
@@ -82,7 +83,7 @@ final class SetsView extends JPanel {
     private final WrappedText measureText = new WrappedText("", Pen.Ink.TEXT);
     private final Drawing picture = new Drawing((pen, w, h) -> board.paint(pen, w, h));
     private final Drawing side = new Drawing((pen, w, h) -> board.paintSide(pen, w, h));
-    private final JPanel commands = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
+    private final Row commands = new Row();
     private final WrappedText keys = new WrappedText("", Pen.Ink.MUTED);
     private final WrappedText measureKeys = new WrappedText("", Pen.Ink.MUTED);
 
@@ -274,13 +275,65 @@ final class SetsView extends JPanel {
         if (ideas.getPreferredSize().width > width) {
             stepLabel.setVisible(false);
         }
+        ideas.rows = rows(width, List.of(back, next, Box.createHorizontalStrut(14), levelButtons.get(Level.START), levelButtons.get(Level.STRETCH),
+                levelButtons.get(Level.CHALLENGE), Box.createHorizontalStrut(8), narrowest, check));
+
+        Insets margin = commandRows(width, null) > 1 ? new Insets(2, 4, 2, 4) : null;
+        commands.rows = commandRows(width, margin);
         for (AbstractButton each : commandButtons()) {
-            each.setMargin(null);
+            each.setMargin(margin);
         }
-        if (commands.getPreferredSize().width > width) {
-            for (AbstractButton each : commandButtons()) {
-                each.setMargin(new Insets(2, 4, 2, 4));
+    }
+
+    /** How many rows the longest set of buttons under the picture takes, whichever part is open. */
+    private int commandRows(int width, Insets margin) {
+        int most = 1;
+        for (Board each : boards) {
+            for (List<String> labels : each.everyCommands()) {
+                most = Math.max(most, rows(width, labels.stream().map(label -> {
+                    JToggleButton button = new JToggleButton(label);
+                    button.setMargin(margin);
+                    return (Component) button;
+                }).toList()));
             }
+        }
+        return most;
+    }
+
+    /** How many rows a {@link Row} would lay these out in. */
+    private static int rows(int width, List<Component> each) {
+        int rows = 1;
+        int x = 0;
+        for (Component one : each) {
+            int wide = one.getPreferredSize().width;
+            if (x > 0 && x + wide > width - 2 * Row.GAP) {
+                rows++;
+                x = 0;
+            }
+            x += (x > 0 ? Row.GAP : 0) + wide;
+        }
+        return rows;
+    }
+
+    /**
+     * Buttons in a row. Some looks have such wide ones that they need a second, in a narrow window. The room for it is always kept, so
+     * the picture never changes size.
+     */
+    private static final class Row extends JPanel {
+
+        private static final long serialVersionUID = 1L;
+        private static final int GAP = 6;
+
+        private int rows = 1;
+
+        Row() {
+            super(new FlowLayout(FlowLayout.LEFT, GAP, 0));
+        }
+
+        @Override
+        public Dimension getPreferredSize() {
+            Dimension one = super.getPreferredSize();
+            return new Dimension(one.width, one.height * rows);
         }
     }
 

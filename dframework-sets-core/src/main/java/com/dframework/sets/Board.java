@@ -193,6 +193,11 @@ public abstract class Board {
 
     public abstract List<Command> commands();
 
+    /** The labels of every set of buttons this part can have, so a screen can leave room for the longest. */
+    public List<List<String>> everyCommands() {
+        return List.of(commands().stream().map(Command::label).toList());
+    }
+
     /** Draws the picture, and remembers where everything is, for {@link #press}. */
     public abstract void paint(Pen pen, double width, double height);
 
