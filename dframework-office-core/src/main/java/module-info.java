@@ -12,6 +12,7 @@ module com.dframework.office {
     requires org.apache.pdfbox.io;
 
     exports com.dframework.office;
+    exports com.dframework.office.numeri;
     exports com.dframework.office.verba;
 
     // The logo is read as a resource by every version.
