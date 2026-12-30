@@ -22,7 +22,7 @@ import java.util.TreeSet;
  *
  * <p>Text that has to be shaped as it's written, such as Arabic, isn't.
  */
-public final class PageLayout {
+public final class PageLayout implements Pages {
 
     /** Where the cursor is, in points from the top left of its page. */
     public record Place(int page, double x, double top, double height) {
@@ -171,11 +171,18 @@ public final class PageLayout {
         return doc;
     }
 
+    @Override
     public int pages() {
         return pages;
     }
 
+    @Override
+    public PageSetup paper() {
+        return setup;
+    }
+
     /** The characters that no font here has. There's a question mark for each. */
+    @Override
     public Set<String> missing() {
         Set<String> all = new TreeSet<>();
         laid.forEach(each -> all.addAll(each.text().missing));
@@ -728,6 +735,7 @@ public final class PageLayout {
         }
     }
 
+    @Override
     public void draw(int page, Pen pen) {
         draw(page, 0, setup.height(), pen);
     }

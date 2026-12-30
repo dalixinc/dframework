@@ -293,6 +293,19 @@ public final class Csv {
         return file;
     }
 
+    /** What to say about the first cell with a character that this encoding hasn't got, or null if it has them all. */
+    static String cannotKeep(Workbook from, int sheet, Form form) {
+        CharsetEncoder can = form.encoding.newEncoder();
+        String[] cannot = new String[1];
+        from.book().sheet(sheet).grid().each((row, column, cell) -> {
+            if (cannot[0] == null && from.value(sheet, row, column) instanceof Value.Text text && !can.canEncode(text.text())) {
+                cannot[0] = Area.name(row, column) + " has a character that " + form.encoding.displayName(Locale.ROOT) + " can't keep. UTF-8 keeps them all, "
+                        + "and nearly every program reads it.";
+            }
+        });
+        return cannot[0];
+    }
+
     /** A value as it's written. A number has all its digits, and a date has its year first, so that nobody has to guess. */
     private static String field(Value value, NumberFormat how, Form form) {
         if (!(value instanceof Value.Number number)) {
