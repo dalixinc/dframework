@@ -9,6 +9,8 @@ const GAP = 14;
 /** How many pixels a point is at 100%. */
 export const FULL = 96 / 72;
 const HOLD = 9;
+/** How many points a centimetre is. */
+const CM = 72 / 2.54;
 const MAC = navigator.platform.startsWith('Mac');
 
 export const css = (rgb: number) => `#${(rgb & 0xffffff).toString(16).padStart(6, '0')}`;
@@ -243,7 +245,8 @@ export function Pages({ state, pages, zoom, stock, arrivals, send, onShowing, on
       // It keeps its shape, and goes by whichever way it's been taken further.
       const across = right ? x - left : left + wide - x;
       const down = below ? y - top : top + high - y;
-      const most = width - state.page.margins[1] - state.page.margins[3];
+      const [, , leftSide, rightSide] = state.page.margins;
+      const most = width - (leftSide + rightSide) * CM;
       const now = Math.min(most, Math.max(10, across, down * wide / high));
       const tall = now * high / wide;
       setOutline([right ? left : left + wide - now, below ? top : top + high - tall, now, tall]);
