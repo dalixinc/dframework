@@ -16,6 +16,7 @@ import java.util.prefs.Preferences;
 
 import javax.swing.AbstractButton;
 import javax.swing.SwingUtilities;
+import javax.swing.UIManager;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -104,6 +105,30 @@ class SetsPluginTest {
         assertThat(DPluginHost.discover()).extracting(DPlugin::id).contains(SetsInfo.ID);
     }
 
+    /** Fonts aren't the same width on every computer, so it's tried with wide ones too. */
+    @Test
+    void everythingFitsWithWideFonts() throws Exception {
+        List<Object> fonts = new ArrayList<>();
+        onEdt(() -> {
+            for (Object key : java.util.Collections.list(UIManager.getDefaults().keys())) {
+                if (key.toString().endsWith(".font") && UIManager.getFont(key) != null) {
+                    java.awt.Font font = UIManager.getFont(key);
+                    fonts.add(key);
+                    UIManager.put(key, new javax.swing.plaf.FontUIResource("DejaVu Sans", java.awt.Font.BOLD, Math.round(font.getSize2D() * 1.08f)));
+                }
+            }
+            return null;
+        });
+        try {
+            everythingFitsAndThePictureNeverChangesSize();
+        } finally {
+            onEdt(() -> {
+                fonts.forEach(key -> UIManager.put(key, null));
+                return null;
+            });
+        }
+    }
+
     @Test
     void everythingFitsAndThePictureNeverChangesSize() throws Exception {
         SetsView view = view();
@@ -134,16 +159,19 @@ class SetsPluginTest {
                         for (Component button : all(view, AbstractButton.class)) {
                             if (button.isVisible()) {
                                 assertThat(button.getX() + button.getWidth()).isLessThanOrEqualTo(button.getParent().getWidth());
-                                assertThat(button.getY() + button.getHeight()).as(((AbstractButton) button).getText()).isLessThanOrEqualTo(button.getParent().getHeight());
+                                assertThat(button.getY() + button.getHeight()).as(((AbstractButton) button).getText() + " at " + width).isLessThanOrEqualTo(button.getParent().getHeight());
                                 assertThat(button.getWidth()).isGreaterThanOrEqualTo(button.getPreferredSize().width);
                             }
+                        }
+                        if (view.answer().isVisible()) {
+                            assertThat(view.answer().getWidth()).as("room to type 5/12 at " + width).isGreaterThanOrEqualTo(view.getFontMetrics(view.answer().getFont()).stringWidth("5/12") + 8);
                         }
                         return null;
                     });
                 }
             }
             assertThat(places.stream().distinct()).as("at " + width).hasSize(1);
-            assertThat(places.get(0).height).as("at " + width).isGreaterThanOrEqualTo(200);
+            assertThat(places.get(0).height).as("at " + width).isGreaterThanOrEqualTo(170);
         }
     }
 

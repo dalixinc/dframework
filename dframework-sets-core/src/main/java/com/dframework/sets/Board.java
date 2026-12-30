@@ -181,6 +181,11 @@ public abstract class Board {
         return WORDS.say("keys " + part);
     }
 
+    /** Everything {@link #keys} could say, so a screen can leave room for the longest. */
+    public List<String> everyKeys() {
+        return List.of(keys());
+    }
+
     /** Sets the picture up, such as {@code in apple pear | b apple plum}. */
     abstract void arrange(String setup);
 

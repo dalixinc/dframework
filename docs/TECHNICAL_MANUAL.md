@@ -5043,7 +5043,7 @@ end, from one side and then the other, and zooms in; it stops after 40, and says
 comes round again, and gives the ring of remainders that's drawn. `NumberMap` draws ℕ, ℤ and ℚ inside each other, each with its own kind of line, and puts a number in the
 smallest it belongs to. Part 5 will add to it.
 
-**In a narrow window**, the parts that aren't open are only their numbers on the buttons, in all three versions, and the desktop leaves out a label beside the answer. The
+**In a narrow window**, the parts that aren't open are only their numbers on the buttons, in all three versions, and the desktop leaves out a label beside the answer. If that's not enough, Swing gives the answer box and the buttons less room too. The
 picture is never made smaller by a row that wraps.
 
 **Drawing.** It uses Special Relativity's `Pen`, with nothing added. The stripes are lines clipped exactly: each is cut where it meets a ring or a name, and only the pieces inside
@@ -5060,7 +5060,7 @@ in the same places. Parts 3 and 4 were compared the same way: every walk and eve
 
 ## 7. Testing strategy
 
-**2518 tests**, all run by `./gradlew build`, at home and on GitHub.
+**2519 tests**, all run by `./gradlew build`, at home and on GitHub.
 DFramework Web has 425 more of its own, run by `npm test` in `web/` with
 Vitest and jsdom.
 
@@ -5295,7 +5295,7 @@ static void requireDisplay() {
 | How a Processor Works on the web | `processor.test.ts`: every word checked against `ProcessorText.java` and `ProcessorBackground.java`, the program, stages and sentences, the place, and the background from the desktop's own file; `drawings.test.ts`: every step at five sizes inside the picture with nothing cut short, the parts lit, and no arrow crossing a box; `ProcessorScreen.test.tsx` and `DeckApp.test.tsx`: the choices, stepping, each choice keeping its step, How it works, and the tutorial live in an App Deck |
 | what lessons share | `LearningTest`: lessons in order of subject and place; the file read, and its mistakes refused; a hint and then the reason; numbers compared exactly, however they're written; each kind of answer; marks on a line, zoomed right in too. `sets.test.ts` has the same for the web |
 | Sets and Numbers' engine | `VennTest`: the name of each of the 272 colourings means exactly that, worked out again from true and false; the names people know; the rules in the lesson, De Morgan's among them; the words mean what's coloured. `BoardTest`: fruit and people moved by dragging, pressing and keys; what's said of all 64 ways to fill the ring; only what's coloured is striped, for all 272; everyone fits in any part; every exercise can be answered, and each known wrong answer gets its reason; the numbers counted out. `NumbersTest`: where every walk lands, with each set of numbers; every decimal, for bottoms up to 100, is exactly its fraction, stops only when it should, and agrees with `BigDecimal`; every fraction in every view; 41 numbers found between, each new; dragging and keys; the exercises' numbers worked out again |
-| Sets and Numbers' screens | `SetsPluginTest` (Swing and JavaFX): first under *Learning System*, found by the host; for every idea and some exercises, the picture stays the same size and place, no sentence is cut short and no button is off the edge, in Swing at five widths and in JavaFX at two; dragging, typing an answer and the buttons |
+| Sets and Numbers' screens | `SetsPluginTest` (Swing and JavaFX): first under *Learning System*, found by the host; for every idea and some exercises, the picture stays the same size and place, no sentence is cut short and no button is off the edge, in Swing at five widths and in JavaFX at two, and again with wider fonts, because they differ between computers; dragging, typing an answer and the buttons |
 | Sets and Numbers on the web | `sets.test.ts` and `SetsScreen.test.tsx`: the names, the exercises, dragging, keys, each part keeping its place, and How it works. `DeckApp.test.tsx` shows it live in an App Deck |
 | every JavaFX Cartridge, as modules | `AppDeckExportTest` (JavaFX) exports a deck holding every Cartridge, then `OpenEveryCartridge` opens each one's screen from the export's own jars, in a Java of its own with modules on, as Master Studio has them. The other tests run without modules, where a file that's hidden from another module can still be read |
 | exporting Connectors Demo | `AppDeckExportTest` (both Master Studios) makes Swing and JavaFX zips and native app images of it and runs `DriverCheck` with only the export's own jars, on the class path and on the module path; the app images' runtimes must hold `java.sql`, `java.net.http` and `jdk.httpserver` |

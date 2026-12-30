@@ -168,6 +168,11 @@ public final class FractionBoard extends Board {
     }
 
     @Override
+    public List<String> everyKeys() {
+        return java.util.Arrays.stream(View.values()).map(each -> WORDS.say("keys 4 " + each.name().toLowerCase(java.util.Locale.ROOT))).toList();
+    }
+
+    @Override
     public List<Command> commands() {
         List<Command> commands = new ArrayList<>();
         for (View each : View.values()) {

@@ -17,6 +17,7 @@ import java.awt.Component;
 import java.awt.Container;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
+import java.awt.Insets;
 import java.awt.Font;
 import java.awt.event.ActionEvent;
 import java.awt.event.FocusAdapter;
@@ -66,9 +67,13 @@ final class SetsView extends JPanel {
     private final JPanel parts = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
     private final JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
     private final JPanel ideas = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
+    /** Room for a short fraction. A longer answer scrolls as it's typed. */
+    private static final int COLUMNS = 8;
+    private static final int LEAST_COLUMNS = 3;
+
     private final JLabel exercisesLabel = new JLabel(say("exercises") + ":");
     private final JLabel answerLabel = new JLabel(say("answer") + ":");
-    private final DTextField answer = new DTextField(8);
+    private final DTextField answer = new DTextField(COLUMNS);
     private final JButton check = new JButton(say("check"));
     private final WrappedText title = new WrappedText("", Pen.Ink.TEXT);
     private final WrappedText text = new WrappedText("", Pen.Ink.TEXT);
@@ -79,6 +84,7 @@ final class SetsView extends JPanel {
     private final Drawing side = new Drawing((pen, w, h) -> board.paintSide(pen, w, h));
     private final JPanel commands = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
     private final WrappedText keys = new WrappedText("", Pen.Ink.MUTED);
+    private final WrappedText measureKeys = new WrappedText("", Pen.Ink.MUTED);
 
     private transient BackgroundWindow background;
     private boolean updating;
@@ -212,7 +218,25 @@ final class SetsView extends JPanel {
     private JComponent foot() {
         JPanel foot = new JPanel(new BorderLayout(0, 6));
         foot.add(commands, BorderLayout.NORTH);
-        foot.add(keys, BorderLayout.SOUTH);
+        JPanel below = new JPanel(new BorderLayout()) {
+            private static final long serialVersionUID = 1L;
+
+            /** As tall as the longest line of keys at this width, for the same reason. */
+            @Override
+            public Dimension getPreferredSize() {
+                int width = SetsView.this.getWidth() - 24;
+                int most = 0;
+                for (Board each : boards) {
+                    for (String line : each.everyKeys()) {
+                        measureKeys.show(line, null);
+                        most = Math.max(most, measureKeys.heightAt(width));
+                    }
+                }
+                return width > 0 ? new Dimension(super.getPreferredSize().width, most) : super.getPreferredSize();
+            }
+        };
+        below.add(keys, BorderLayout.NORTH);
+        foot.add(below, BorderLayout.SOUTH);
         return foot;
     }
 
@@ -220,7 +244,7 @@ final class SetsView extends JPanel {
         return part + 1 + ". " + boards.get(part).title();
     }
 
-    /** In a narrow window, the parts that aren't open are only their numbers, and the row below leaves out its labels. */
+    /** In a narrow window, the parts that aren't open are only their numbers, and the rows of buttons take less room. */
     private void fitRows() {
         int width = getWidth() - 24;
         for (int i = 0; i < partButtons.size(); i++) {
@@ -233,13 +257,30 @@ final class SetsView extends JPanel {
                 }
             }
         }
+        for (JLabel label : List.of(exercisesLabel, stepLabel)) {
+            label.setVisible(true);
+        }
         answerLabel.setVisible(answer.isVisible());
-        exercisesLabel.setVisible(true);
-        answer.setColumns(8);
+        answer.setColumns(COLUMNS);
+        // Fonts are wider on some computers, so this gives way a little at a time, and stops as soon as the row fits.
+        for (JLabel label : List.of(answerLabel, exercisesLabel)) {
+            if (ideas.getPreferredSize().width > width) {
+                label.setVisible(false);
+            }
+        }
+        for (int columns = COLUMNS - 1; columns >= LEAST_COLUMNS && ideas.getPreferredSize().width > width; columns--) {
+            answer.setColumns(columns);
+        }
         if (ideas.getPreferredSize().width > width) {
-            answerLabel.setVisible(false);
-            exercisesLabel.setVisible(false);
-            answer.setColumns(5);
+            stepLabel.setVisible(false);
+        }
+        for (AbstractButton each : commandButtons()) {
+            each.setMargin(null);
+        }
+        if (commands.getPreferredSize().width > width) {
+            for (AbstractButton each : commandButtons()) {
+                each.setMargin(new Insets(2, 4, 2, 4));
+            }
         }
     }
 

@@ -204,6 +204,15 @@ final class SetsView extends BorderPane {
             }
         }
         showWords();
+        double keysMost = 0;
+        for (Board each : boards) {
+            for (String line : each.everyKeys()) {
+                keys.setText(line);
+                keysMost = Math.max(keysMost, keys.prefHeight(width));
+            }
+        }
+        keys.setText(board.keys());
+        keys.setMinHeight(Math.ceil(keysMost));
         return Math.ceil(most) + 1;
     }
 

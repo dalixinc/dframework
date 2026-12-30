@@ -60,6 +60,8 @@ class SetsPluginTest {
         settings.removeNode();
     }
 
+    private String style = "";
+
     /** The screen in a scene the size it has in a 1000 × 640 window, laid out. */
     private SetsView view() throws Exception {
         return view(830);
@@ -72,6 +74,7 @@ class SetsPluginTest {
             assertThat(pane.isFailed()).as("view built").isFalse();
             SetsView view = (SetsView) pane.getView().orElseThrow();
             Scene scene = new Scene(new javafx.scene.layout.StackPane(view), width, 500);
+            scene.getRoot().setStyle(style);
             scene.getRoot().applyCss();
             scene.getRoot().layout();
             scene.getRoot().layout();
@@ -116,6 +119,10 @@ class SetsPluginTest {
 
     @Test
     void everythingFitsAndThePictureNeverChangesSize() throws Exception {
+        everythingFits(830);
+        everythingFits(680);
+        // Fonts are wider on some computers.
+        style = "-fx-font-size: 14px;";
         everythingFits(830);
         everythingFits(680);
     }
