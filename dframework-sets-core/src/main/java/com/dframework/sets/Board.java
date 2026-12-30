@@ -17,7 +17,7 @@ import java.util.List;
 public abstract class Board {
 
     /** Every word of the lesson. */
-    public static final LessonFile WORDS = LessonFile.parse(LessonFile.read(Board.class, "lesson.txt"));
+    public static final LessonFile WORDS = LessonFile.parse(LessonFile.read(Board.class.getResourceAsStream("lesson.txt")));
 
     /** The keys that work in the picture. */
     public enum Key {
@@ -55,7 +55,7 @@ public abstract class Board {
 
     /** How it works. */
     public static List<RelativityBackground.Section> background() {
-        return RelativityBackground.parse(LessonFile.read(Board.class, "background.txt"));
+        return RelativityBackground.parse(LessonFile.read(Board.class.getResourceAsStream("background.txt")));
     }
 
     private static boolean has(String name) {

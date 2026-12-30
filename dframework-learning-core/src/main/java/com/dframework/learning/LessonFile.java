@@ -58,11 +58,14 @@ public final class LessonFile {
         return file;
     }
 
-    /** A file beside a class. */
-    public static String read(Class<?> beside, String name) {
-        try (InputStream in = beside.getResourceAsStream(name)) {
+    /**
+     * All of a lesson's file, which the lesson must open itself, with its own class's {@code getResourceAsStream}. A module's files are
+     * hidden from code in other modules, and this is another module.
+     */
+    public static String read(InputStream file) {
+        try (InputStream in = file) {
             if (in == null) {
-                throw new IllegalStateException(name + " is missing");
+                throw new IllegalStateException("A lesson's file is missing");
             }
             return new String(in.readAllBytes(), StandardCharsets.UTF_8);
         } catch (IOException e) {

@@ -5019,7 +5019,7 @@ its eight.
 
 - `Lesson`: a subject and a place in its series. Its `order()` puts lessons on the Outlook bar by subject, then place. `Lesson.GROUP` is *Learning System*.
 - `LessonFile`: a lesson's words and exercises, from one text file of `name: words` lines, which Swing, JavaFX and the web all read. An `exercise:` line starts an
-  exercise, and `---` ends it. A name given twice, or an exercise with something missing, is an error, so a mistake can't reach the screen.
+  exercise, and `---` ends it. The lesson opens the file with its own class and passes it on, because a module's files are hidden from other modules. A name given twice, or an exercise with something missing, is an error, so a mistake can't reach the screen.
 - `Exercise`, and `Practice`, which picks exercises and answers them: a hint first, then why the answer given is wrong, if the file says, and then the right one and why.
   Numbers are compared as `BigInteger`s. Something that isn't a number doesn't count as a try.
 
@@ -5283,6 +5283,7 @@ static void requireDisplay() {
 | Sets and Numbers' engine | `VennTest`: the name of each of the 272 colourings means exactly that, worked out again from true and false; the names people know; the rules in the lesson, De Morgan's among them; the words mean what's coloured. `BoardTest`: fruit and people moved by dragging, pressing and keys; what's said of all 64 ways to fill the ring; only what's coloured is striped, for all 272; everyone fits in any part; every exercise can be answered, and each known wrong answer gets its reason; the numbers counted out |
 | Sets and Numbers' screens | `SetsPluginTest` (Swing and JavaFX): first under *Learning System*, found by the host; for every idea and some exercises, the picture stays the same size and place, no sentence is cut short and no button is off the edge, in Swing at four widths; dragging, typing an answer and the buttons |
 | Sets and Numbers on the web | `sets.test.ts` and `SetsScreen.test.tsx`: the names, the exercises, dragging, keys, each part keeping its place, and How it works. `DeckApp.test.tsx` shows it live in an App Deck |
+| every JavaFX Cartridge, as modules | `AppDeckExportTest` (JavaFX) exports a deck holding every Cartridge, then `OpenEveryCartridge` opens each one's screen from the export's own jars, in a Java of its own with modules on, as Master Studio has them. The other tests run without modules, where a file that's hidden from another module can still be read |
 | exporting Connectors Demo | `AppDeckExportTest` (both Master Studios) makes Swing and JavaFX zips and native app images of it and runs `DriverCheck` with only the export's own jars, on the class path and on the module path; the app images' runtimes must hold `java.sql`, `java.net.http` and `jdk.httpserver` |
 | Port Watch's views | `PortsPluginTest` (Swing and JavaFX) puts Port Watch on an Outlook bar beside a stand-in App Manager with the same id, which records the requests it hears, and hands the view canned scans through `show` |
 | looking at computers we don't have | `TestSystems` describes Zorin, Arch and Windows 11 machines for `FakeComputer`, a `Probe`. `CommanderTest` gives operations sample output and checks the tables; `OperationLibraryTest` checks every bundled file, including that no read-only command contains a word that changes a system |
