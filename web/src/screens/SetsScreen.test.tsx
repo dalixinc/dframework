@@ -73,6 +73,6 @@ describe('Sets and Numbers', () => {
   it('opens How it works', () => {
     render(<SetsScreen {...props} />);
     click('How it works');
-    expect(screen.getByRole('dialog', { name: 'How sets work' })).toBeTruthy();
+    expect(screen.getByRole('dialog', { name: 'How sets and numbers work' })).toBeTruthy();
   });
 });

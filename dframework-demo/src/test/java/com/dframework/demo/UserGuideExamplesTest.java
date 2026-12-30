@@ -55,6 +55,7 @@ class UserGuideExamplesTest {
             import com.dframework.gravity.*;
             import com.dframework.processor.*;
             import com.dframework.sets.*;
+            import com.dframework.learning.Fraction;
             import com.dframework.builder.*;
             import com.dframework.tracker.*;
             import com.dframework.tracker.data.LoginResult;

@@ -62,12 +62,16 @@ class SetsPluginTest {
 
     /** The screen in a scene the size it has in a 1000 × 640 window, laid out. */
     private SetsView view() throws Exception {
+        return view(830);
+    }
+
+    private SetsView view(double width) throws Exception {
         return onFx(() -> {
             FxPluginPane pane = host.mount(plugin);
             pane.start();
             assertThat(pane.isFailed()).as("view built").isFalse();
             SetsView view = (SetsView) pane.getView().orElseThrow();
-            Scene scene = new Scene(new javafx.scene.layout.StackPane(view), 830, 500);
+            Scene scene = new Scene(new javafx.scene.layout.StackPane(view), width, 500);
             scene.getRoot().applyCss();
             scene.getRoot().layout();
             scene.getRoot().layout();
@@ -112,9 +116,14 @@ class SetsPluginTest {
 
     @Test
     void everythingFitsAndThePictureNeverChangesSize() throws Exception {
-        SetsView view = view();
+        everythingFits(830);
+        everythingFits(680);
+    }
+
+    private void everythingFits(double width) throws Exception {
+        SetsView view = view(width);
         java.util.Set<Bounds> places = new java.util.HashSet<>();
-        for (int part = 0; part < 2; part++) {
+        for (int part = 0; part < 4; part++) {
             int which = part;
             onFx(() -> {
                 view.choose(which);
@@ -136,7 +145,7 @@ class SetsPluginTest {
                     }
                     for (Node each : all(view, ButtonBase.class)) {
                         if (each.isVisible()) {
-                            assertThat(each.localToScene(each.getBoundsInLocal()).getMaxX()).isLessThanOrEqualTo(831);
+                            assertThat(each.localToScene(each.getBoundsInLocal()).getMaxX()).isLessThanOrEqualTo(width + 1);
                         }
                     }
                 }
@@ -167,8 +176,9 @@ class SetsPluginTest {
             mouse(view, MouseEvent.MOUSE_DRAGGED, w * 0.7, h / 2);
             mouse(view, MouseEvent.MOUSE_RELEASED, w * 0.7, h / 2);
             assertThat(view.board().describe()).contains("A = {apple, pear, fig}");
-            view.nextPart();
-            view.nextPart();
+            for (int i = 0; i < 4; i++) {
+                view.nextPart();
+            }
             assertThat(view.board().describe()).as("each part keeps its place").contains("A = {apple, pear, fig}");
             view.reset();
             assertThat(view.board().describe()).contains("A = {apple, pear}");

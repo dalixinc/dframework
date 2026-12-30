@@ -44,6 +44,6 @@ public record Exercise(int part, Level level, String setup, String ask, String a
 
     /** Whether it's answered by typing, rather than with the picture. */
     public boolean typed() {
-        return kind().equals("number") || kind().equals("word");
+        return Answer.isTyped(kind());
     }
 }

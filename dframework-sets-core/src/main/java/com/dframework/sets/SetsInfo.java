@@ -15,8 +15,8 @@ public final class SetsInfo {
     public static final String CATEGORY = Lesson.GROUP;
     /** An icon that DFramework already has, until this lesson has its own. */
     public static final String ICON_ID = "packages";
-    public static final String DESCRIPTION = "Mathematics, lesson 1: what a set is, and how sets fit together, with things to drag, pictures to colour, and exercises.";
-    public static final String BACKGROUND_TITLE = "How sets work";
+    public static final String DESCRIPTION = "Mathematics, lesson 1: what a set is, and the numbers from counting to fractions, with things to drag, and exercises.";
+    public static final String BACKGROUND_TITLE = "How sets and numbers work";
 
     private SetsInfo() {
     }

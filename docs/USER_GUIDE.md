@@ -209,7 +209,7 @@ Spectrum Jewels ([§35](#icons-dicons-swingicons-fxicons)):
 | | Orbits | A visual tutorial of orbits: choose Earth, the Moon or Mars, a height and the sideways speed a rocket has when its engines stop, and see it fall back, go round in a circle or an ellipse, or leave on a parabola or a hyperbola, with both speeds marked |
 | | General Relativity | A visual tutorial of general relativity, in four parts that each keep their place: a ball dropped in a closed lift, on Earth or sped up by a rocket; a grid dipped by the Moon, Earth, Jupiter or the Sun; starlight bent past the Sun; and clocks running faster higher up |
 | | How a Processor Works | A visual tutorial of how a processor carries out a program: step through fetch, decode and execute for the whole program or one instruction, with the parts at work lit, arrows for what moves, a line saying what just happened, and How it works |
-| **Learning System** | Sets and Numbers | Mathematics, lesson 1, for someone starting from nothing: what a set is, by dragging fruit in and out of a ring, and Venn diagrams, by colouring any part and seeing its name, with ideas to go through in order and exercises at three levels (both Master Studios) |
+| **Learning System** | Sets and Numbers | Mathematics, lesson 1, for someone starting from nothing: what a set is, by dragging fruit in and out of a ring, Venn diagrams, by colouring any part and seeing its name, whole numbers as walks on a line, and fractions, with ideas to go through in order and exercises at three levels (both Master Studios) |
 | **Web** | DFramework Web | The browser version, in the repository's `web/` folder: served on this computer and opened in your browser (both Master Studios) |
 
 Tracker Three, the call tracker rebuilt from Tracker Two, runs on its own,
@@ -371,7 +371,9 @@ Things to try:
   comes back. Choose **Whole program** again: it's where you left it.
 - **Learning System › Sets and Numbers**: drag the second apple into the
   ring, and see that the set hasn't changed. In **2. Venn diagrams**, press
-  any parts of the picture, and read the name of what you've coloured.
+  any parts of the picture, and read the name of what you've coloured. In
+  **4. Rational numbers**, press **Between**, then **Find one between** as
+  often as you like.
 - **Web › DFramework Web**, then **Cartridges › Certificate Inspector**: with
   **Local**, inspect `github.com` as the desktop does. Switch to
   **In-browser** and paste a certificate instead. On **Signature Manager**'s
@@ -4688,7 +4690,7 @@ some can do more on this computer when a Master Studio serves the page: see
 | | Orbits | The desktop's tutorial: the planet, the height and sideways speed, both speeds, the path round the planet, the height graph and How it works |
 | | General Relativity | The desktop's tutorial: the four parts, each keeping its place, the lift, the mass, the starlight and the clocks, both pictures for each, and How it works |
 | | How a Processor Works | The desktop's tutorial: the whole program or one instruction, the picture to step through stage by stage, and How it works |
-| Learning System | Sets and Numbers | The desktop's lesson: both parts, the ideas in order, things to drag, pictures to colour, the exercises and How it works |
+| Learning System | Sets and Numbers | The desktop's lesson: all four parts, the ideas in order, things to drag, pictures to colour, the exercises and How it works |
 | App Decks | Disk Doctor | `applets/disk-doctor.json`, the same file the Master Studios run, read-only, with sample data |
 
 ### Build it
@@ -5921,23 +5923,34 @@ The **Image 7 Learning System** is a series of lessons for someone starting from
 group on the Outlook bar, **Learning System**. Each lesson is its own Cartridge, so you can mix them in an App Deck and export it. Each one says its subject and its
 place, such as *Mathematics, lesson 1*, and lessons are listed in that order.
 
-**Sets and Numbers** is the first. It will have eight parts. These two are ready:
+**Sets and Numbers** is the first. It will have eight parts. These four are ready:
 
 1. **What is a set?** Put fruit in a ring and take it out. It shows what a member is, that repeats and order don't matter, the empty set, and subsets.
 2. **Venn diagrams.** Two rings, then three, with people who like tea, coffee and cake. It shows "both", "or", "but not" and "not", and what they're called.
+3. **Counting to integers.** A walk along a line of numbers. 3 − 5 walks off the end, until there are zero and the negative numbers. It says that some books count zero as
+   a natural number and some don't. Here they start at 1.
+4. **Rational numbers.** Fractions as parts of a whole and as points on the line; the many names one point has; how there's always another number between any two; and why
+   a fraction's decimal always stops or repeats. It shows why 0.999… is 1.
 
 ### Going through a part
 
 - **Back** and **Next** go through the part's ideas in order. Each one sets up the picture it talks about, and then you can change it.
 - **The picture** is for playing with. In part 1, drag a fruit in or out of the ring, or press it. In part 2, drag people to where they belong, and press any part of the
-  picture to colour it. Press again to clear it.
+  picture to colour it. Press again to clear it. In part 3, drag either end of the walk, and choose which numbers there are with the buttons. In part 4, drag the point,
+  change the top and the bottom with the buttons, or choose another view: **Map**, **Between** or **Decimal**.
+- **Find one between**, in part 4, finds the number halfway between the two rings. Press it again and the line zooms in and finds another. The lesson stops after 40, but the
+  numbers don't. **Start again** goes back to 1/3 and 1/2.
+- **The map**, from part 3 on, shows the sets of numbers, each inside the next: ℕ, the natural numbers, ℤ, the integers, and ℚ, the rational numbers. The number you've
+  landed on is shown in the smallest set it belongs to. Press a set to read what's in it.
 - **Beside the picture**, the lesson says what you've made. In part 2, whatever you colour has a name: there are 16 ways to colour two rings, and 256 to colour three.
   It gives the simplest name, and there are often others that are just as right.
 - **Reset** puts the part back to how it started.
 - Each part **keeps its place** while the lesson is open. Nothing is kept once it's closed.
 
 **With the keyboard**, press Tab until you reach the picture. In part 1, ← and → choose a fruit, and Space moves it in or out. In part 2, ← and → choose a person, ↑ and
-↓ choose a part of the picture, Space moves the person there, and Enter colours it.
+↓ choose a part of the picture, Space moves the person there, and Enter colours it. In part 3, ← and → move where the walk lands, ↑ and ↓ move its start,
+Space changes which numbers there are, and Enter goes round the map. In part 4, ← and → change the top, ↑ and ↓ the bottom, Space goes to the next view, and Enter goes
+round the map. In **Between**, ← and → move a ring, ↑ and ↓ choose the other, and Enter finds one between.
 
 ### Exercises
 
@@ -5947,12 +5960,16 @@ lesson knows. Nothing is locked, and nothing is scored. **Back** or **Next** goe
 
 Any right answer is accepted. If you colour the right parts, it doesn't matter what you'd have called them.
 
+Type a number as `3`, `-3`, `3/4` or `0.75`. For a decimal that goes on for ever, type the part that repeats at least twice, such as `0.1818…`, or once in brackets, such as
+`0.(18)`. Three full stops do for the `…`. Numbers are compared exactly, so 2/4 is as good as 1/2, and 0.999… is 1, but 0.33 isn't 1/3.
+
 ### Presenting it
 
 The words and pictures are bigger than in the rest of DFramework, with thick lines, so they can be read in a recording. Everything is on one screen, and the picture
-never moves or changes size. The rings have different kinds of line, and what's coloured is striped, so nothing depends on colour. **Reset** gets a part ready again.
+never moves or changes size. The rings have different kinds of line, and what's coloured is striped, so nothing depends on colour. **Reset** gets a part ready again. In a narrow window, the parts that
+aren't open show only their numbers.
 
-The command palette has **Next Part of Sets and Numbers**, **Next Idea in Sets and Numbers**, **Reset This Part of Sets and Numbers** and **How Sets Work**.
+The command palette has **Next Part of Sets and Numbers**, **Next Idea in Sets and Numbers**, **Reset This Part of Sets and Numbers** and **How Sets and Numbers Work**.
 
 It comes for Swing (`dframework-sets`), JavaFX (`dframework-sets-fx`) and **DFramework Web**, and works live in a web App Deck. All three read the same words and
 exercises. Its icon is `packages`, until it has a jewel of its own.
@@ -5965,6 +5982,7 @@ Board board = Board.all().get(1);                          // part 2
 board.next();                                              // its second idea
 System.out.println(board.words().title());                 // "In both"
 System.out.println(board.describe());                      // "A ∩ B Everyone who likes tea and coffee. ..."
+boolean same = Fraction.read("0.999…").equals(Fraction.read("1"));   // true, exactly
 ```
 
 ---

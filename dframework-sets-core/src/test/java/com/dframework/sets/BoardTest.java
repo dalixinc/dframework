@@ -14,7 +14,7 @@ import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
-/** Both parts, played with as a person would, and every exercise answered. */
+/** Parts 1 and 2, played with as a person would, and every part's exercises answered. */
 class BoardTest {
 
     /** A pen that keeps what was written, and checks that everything stays inside. */
@@ -287,7 +287,7 @@ class BoardTest {
     @Test
     void eachIdeaStartsWithThePictureItTalksAbout() {
         List<Board> boards = Board.all();
-        assertThat(boards).extracting(Board::steps).containsExactly(7, 8);
+        assertThat(boards).extracting(Board::steps).containsExactly(7, 8, 7, 9);
         VennBoard venn = (VennBoard) boards.get(1);
         String[] coloured = {"∅", "A ∩ B", "A ∪ B", "A ∖ B", "A′", "(A ∖ B) ∪ (B ∖ A)", "(A ∪ B)′", "A ∩ B ∩ C"};
         for (int i = 0; i < 8; i++) {
@@ -310,7 +310,7 @@ class BoardTest {
     void everyExerciseCanBeAnswered() {
         for (Board board : Board.all()) {
             for (Level level : Level.values()) {
-                assertThat(Board.WORDS.exercises(board instanceof SetBoard ? 1 : 2).stream().filter(each -> each.level() == level)).hasSize(3);
+                assertThat(Board.WORDS.exercises(Board.all().stream().map(Board::title).toList().indexOf(board.title()) + 1).stream().filter(each -> each.level() == level)).hasSize(3);
                 for (int i = 0; i < 3; i++) {
                     board.pick(level);
                     Exercise now = board.practice().now().orElseThrow();
@@ -328,7 +328,16 @@ class BoardTest {
 
     private static void answer(Board board, Exercise now) {
         switch (now.kind()) {
-            case "number" -> board.practice().type(now.wanted());
+            case "number", "ratio" -> board.practice().type(now.wanted());
+            case "decimal" -> board.practice().type("0.625");
+            case "name" -> board.practice().type("4/6");
+            case "between" -> board.practice().type("0.4");
+            case "walk" -> {
+                String[] walk = now.wanted().split(" ");
+                ((CountBoard) board).walk(Integer.parseInt(walk[0]), Integer.parseInt(walk[0]) + Integer.parseInt(walk[1]));
+            }
+            case "zero" -> ((CountBoard) board).walk(5, 0);
+            case "point" -> ((FractionBoard) board).set(3, 2);
             case "size" -> board.arrange("in fig plum");
             case "set" -> board.arrange(("in " + now.wanted()).strip());
             case "inside" -> List.of("apple", "pear", "fig").forEach(each -> ((SetBoard) board).move(List.of("apple", "apple", "pear", "plum", "fig").indexOf(each)));
@@ -431,6 +440,6 @@ class BoardTest {
 
     @Test
     void howItWorksHasItsSections() {
-        assertThat(Board.background()).hasSize(5).allSatisfy(section -> assertThat(section.parts()).isNotEmpty());
+        assertThat(Board.background()).hasSize(8).allSatisfy(section -> assertThat(section.parts()).isNotEmpty());
     }
 }

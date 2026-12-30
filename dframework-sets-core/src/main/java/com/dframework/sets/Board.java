@@ -1,5 +1,6 @@
 package com.dframework.sets;
 
+import com.dframework.learning.Answer;
 import com.dframework.learning.Exercise;
 import com.dframework.learning.Exercise.Level;
 import com.dframework.learning.LessonFile;
@@ -50,7 +51,7 @@ public abstract class Board {
 
     /** The parts, in order. */
     public static List<Board> all() {
-        return List.of(new SetBoard(), new VennBoard());
+        return List.of(new SetBoard(), new VennBoard(), new CountBoard(), new FractionBoard());
     }
 
     /** How it works. */
@@ -129,7 +130,7 @@ public abstract class Board {
 
     public void check() {
         practice.now().ifPresent(exercise -> practice.check(
-                exercise.kind().equals("number") ? Practice.number(exercise, practice.typed(), WORDS.say("unread")) : judge(exercise)));
+                exercise.typed() ? Answer.judge(exercise, practice.typed()) : judge(exercise)));
     }
 
     public Words words() {

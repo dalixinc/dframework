@@ -23,6 +23,24 @@ A complement only makes sense once you've said what "everything" is. That's call
 # Venn diagrams
 John Venn, an English logician, wrote about these pictures in 1880. The rings must cross in every possible way. Two rings make four parts and three make eight, one for every mix of in and out. Four circles can't make all sixteen parts, so four sets need other shapes, such as ovals.
 
+# Counting numbers and integers
+- ℕ, the natural numbers: 1, 2, 3 and so on. Many books, mostly about logic and computing, start them at 0 instead, so check which a book means
+- ℤ, the integers: the natural numbers, zero, and the negatives. The letter is from Zahlen, the German for numbers
+Adding or multiplying two natural numbers always gives a natural number. We say ℕ is closed under adding and multiplying. It isn't closed under taking away, and ℤ is.
+= ℕ ⊆ ℤ ⊆ ℚ
+
+# Rational numbers
+A rational number is one integer over another that isn't zero. ℚ is for quotient. The bottom can't be zero because nothing times zero gives, say, 1, so 1 ÷ 0 has no answer.
+Two fractions are the same number when multiplying the top of each by the bottom of the other gives the same thing.
+= 2/4 = 1/2, because 2 × 2 = 4 × 1
+Halfway between two rational numbers is their sum, halved, and that's rational too. So there's always one between any two, and then one between those. We say the rational numbers are dense.
+
+# Why their decimals stop or repeat
+Each digit of a long division leaves a remainder that's less than the bottom. There are only so many of those. Either 0 comes up, and it stops, or a remainder comes up again, and everything after it repeats.
+It works the other way too: a decimal that repeats is always a fraction. If x = 0.1818…, then 100x = 18.1818…, so 99x = 18 exactly, and x = 18/99 = 2/11.
+In the same way, if x = 0.999…, then 10x = 9.999…, so 9x = 9, and x = 1. Any decimal that stops has a second name like that: 0.5 is also 0.4999…
+Books mark the repeating part with a dot or a line over it. When you type one here, write it twice, such as 0.1818…, or in brackets, such as 0.(18). Three full stops do for the …
+
 # How this lesson finds a name
 Each part can be coloured or not. Two rings make four parts, so there are 2 × 2 × 2 × 2 = 16 ways to colour them. Three rings make eight parts, and 256 ways.
 The program builds names from the shortest up: first A, B and C, then pairs of those with a sign between them, and so on. It works out exactly what each one colours, and keeps the shortest it finds. Other names can be just as right, so exercises look at what you coloured, not at what it's called.

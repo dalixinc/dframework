@@ -54,7 +54,7 @@ public final class SetsPlugin implements DPlugin {
         context.addCommand(SetsInfo.NAME, "Next Part of Sets and Numbers", view::nextPart);
         context.addCommand(SetsInfo.NAME, "Next Idea in Sets and Numbers", view::nextIdea);
         context.addCommand(SetsInfo.NAME, "Reset This Part of Sets and Numbers", view::reset);
-        context.addCommand(SetsInfo.NAME, "How Sets Work", view::showBackground);
+        context.addCommand(SetsInfo.NAME, "How Sets and Numbers Work", view::showBackground);
         return view;
     }
 

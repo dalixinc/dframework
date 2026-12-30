@@ -1,6 +1,8 @@
 // What the lessons of the Image 7 Learning System share, as on the desktop (dframework-learning-core): the file that
 // a lesson's words and exercises are in, and practising with them.
 
+import { Fraction } from './fraction';
+
 export type Level = 'start' | 'stretch' | 'challenge';
 export const LEVELS: { id: Level; label: string }[] = [
   { id: 'start', label: 'Start' }, { id: 'stretch', label: 'Stretch' }, { id: 'challenge', label: 'Challenge' },
@@ -21,7 +23,7 @@ export interface Exercise {
   wrong: Record<string, string>;
 }
 
-export const isTyped = (exercise: Exercise) => exercise.kind === 'number' || exercise.kind === 'word';
+export const isTyped = (exercise: Exercise) => TYPED.includes(exercise.kind);
 
 /** A lesson's words and exercises. Each line is "name: words"; an exercise ends at the next one, or at a line of ---. */
 export class LessonFile {
@@ -112,14 +114,34 @@ export interface Verdict {
 export const RIGHT: Verdict = { right: true, because: '', counts: true };
 export const wrong = (because: string): Verdict => ({ right: false, because, counts: true });
 
-/** A number typed as an answer, compared exactly. */
-export function judgeNumber(exercise: Exercise, typed: string, unread: string): Verdict {
-  const digits = typed.trim().replace(/,/g, '').replace(/\u2212/g, '-');
-  if (!/^[+-]?\d{1,200}$/.test(digits)) {
-    return { right: false, because: unread, counts: false };
+const TYPED = ['number', 'ratio', 'decimal', 'name', 'between'];
+const unread = (because: string): Verdict => ({ right: false, because, counts: false });
+
+/** What a typed answer is worth. Every number is compared exactly, however it was written, so 2/4 is 1/2, and 0.999… is 1. */
+export function judgeTyped(exercise: Exercise, typed: string): Verdict {
+  const given = Fraction.read(typed);
+  if (!given) {
+    return unread(/\d(…|\.\.\.)$/.test(typed.trim()) ? "Type the part that repeats twice, so it's clear what comes next, such as 0.1818…"
+      : 'Type a number, such as 3, −3, 3/4 or 0.75.');
   }
-  const given = BigInt(digits.replace('+', ''));
-  return given === BigInt(exercise.wanted) ? RIGHT : wrong(exercise.wrong[String(given)] ?? `It isn't ${given}.`);
+  const { kind } = exercise;
+  const wanted = exercise.wanted.split(' ');
+  const [first, second] = wanted.map((each) => Fraction.read(each)!);
+  if (kind === 'ratio' && !typed.includes('/')) {
+    return unread('Type it as a fraction, such as 3/4.');
+  }
+  if (kind === 'decimal' && !/[.…]/.test(typed)) {
+    return unread('Type it as a decimal, such as 0.75.');
+  }
+  const right = kind === 'between' ? given.compare(first) > 0 && given.compare(second) < 0
+    : given.equals(first) && (kind !== 'name' || typed.replace(/ /g, '') !== wanted[0]);
+  if (right) {
+    return RIGHT;
+  }
+  const known = Object.entries(exercise.wrong).find(([each]) => Fraction.read(each)!.equals(given));
+  const it = typed.trim();
+  return wrong(known ? known[1] : kind === 'between' ? `${it} isn't between ${wanted[0]} and ${wanted[1]}.`
+    : kind === 'name' ? (given.equals(first) ? "That's the name it has already." : `${it} is a different number.`) : `It isn't ${it}.`);
 }
 
 /** Practising one part's exercises: nothing is locked or scored. A hint comes first, then the reason. */

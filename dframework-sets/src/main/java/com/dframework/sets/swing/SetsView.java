@@ -63,8 +63,12 @@ final class SetsView extends JPanel {
     private final JButton next = new JButton(say("next") + " \u203a");
     private final JLabel stepLabel = new JLabel();
     private final transient Map<Level, JToggleButton> levelButtons = new EnumMap<>(Level.class);
+    private final JPanel parts = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
+    private final JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
+    private final JPanel ideas = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
+    private final JLabel exercisesLabel = new JLabel(say("exercises") + ":");
     private final JLabel answerLabel = new JLabel(say("answer") + ":");
-    private final DTextField answer = new DTextField(5);
+    private final DTextField answer = new DTextField(8);
     private final JButton check = new JButton(say("check"));
     private final WrappedText title = new WrappedText("", Pen.Ink.TEXT);
     private final WrappedText text = new WrappedText("", Pen.Ink.TEXT);
@@ -107,29 +111,26 @@ final class SetsView extends JPanel {
     // ---- laying out -------------------------------------------------------------------------
 
     private JComponent top() {
-        JPanel parts = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
         ButtonGroup one = new ButtonGroup();
         for (int i = 0; i < boards.size(); i++) {
             int part = i;
-            JToggleButton button = new JToggleButton(i + 1 + ". " + boards.get(i).title());
-            button.setToolTipText(say("part help"));
+            JToggleButton button = new JToggleButton(partName(i));
+            button.setToolTipText(partName(i) + ". " + say("part help"));
+            button.getAccessibleContext().setAccessibleName(partName(i));
             button.addActionListener(e -> choose(part));
             one.add(button);
             partButtons.add(button);
             parts.add(button);
         }
-        JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
         reset.setToolTipText(say("reset help"));
-        right.add(new JLabel(SetsInfo.LESSON.label()));
         right.add(reset);
         right.add(howItWorks);
 
-        JPanel ideas = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
         ideas.add(back);
         ideas.add(stepLabel);
         ideas.add(next);
         ideas.add(Box.createHorizontalStrut(14));
-        ideas.add(new JLabel(say("exercises") + ":"));
+        ideas.add(exercisesLabel);
         for (Level level : Level.values()) {
             JToggleButton button = new JToggleButton(level.label());
             button.setToolTipText(say("exercise help"));
@@ -215,8 +216,36 @@ final class SetsView extends JPanel {
         return foot;
     }
 
+    private String partName(int part) {
+        return part + 1 + ". " + boards.get(part).title();
+    }
+
+    /** In a narrow window, the parts that aren't open are only their numbers, and the row below leaves out its labels. */
+    private void fitRows() {
+        int width = getWidth() - 24;
+        for (int i = 0; i < partButtons.size(); i++) {
+            partButtons.get(i).setText(partName(i));
+        }
+        if (parts.getPreferredSize().width + right.getPreferredSize().width > width) {
+            for (int i = 0; i < partButtons.size(); i++) {
+                if (boards.get(i) != board) {
+                    partButtons.get(i).setText(String.valueOf(i + 1));
+                }
+            }
+        }
+        answerLabel.setVisible(answer.isVisible());
+        exercisesLabel.setVisible(true);
+        answer.setColumns(8);
+        if (ideas.getPreferredSize().width > width) {
+            answerLabel.setVisible(false);
+            exercisesLabel.setVisible(false);
+            answer.setColumns(5);
+        }
+    }
+
     @Override
     public void doLayout() {
+        fitRows();
         WrappedText.layOut(this, super::doLayout);
         invalidateAll(this);
         WrappedText.layOut(this, super::doLayout);
@@ -356,7 +385,6 @@ final class SetsView extends JPanel {
             next.setEnabled(board.canGoOn());
             stepLabel.setText(board.stepText());
             boolean number = exercise.isPresent() && exercise.get().typed();
-            answerLabel.setVisible(number);
             answer.setVisible(number);
             check.setVisible(exercise.isPresent());
             if (!answer.getText().equals(board.practice().typed())) {

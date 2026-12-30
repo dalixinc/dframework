@@ -63,6 +63,8 @@ final class SetsView extends BorderPane {
     private final VBox words = new VBox(title, text);
     private final FxDrawing picture = new FxDrawing((pen, w, h) -> board.paint(pen, w, h));
     private final FxDrawing side = new FxDrawing((pen, w, h) -> board.paintSide(pen, w, h));
+    private final HBox first = new HBox(6);
+    private final HBox ideas = new HBox(6);
     private final HBox commands = new HBox(6);
     private final Label keys = new Label();
     private final Consumer<FxTheme> themeListener = theme -> Platform.runLater(this::redraw);
@@ -99,12 +101,14 @@ final class SetsView extends BorderPane {
     // ---- laying out -------------------------------------------------------------------------
 
     private Node top() {
-        HBox first = new HBox(6);
+        first.setMinWidth(0);
+        first.widthProperty().addListener((o, was, now) -> fitRows());
         first.setAlignment(Pos.CENTER_LEFT);
         for (int i = 0; i < boards.size(); i++) {
             int part = i;
-            ToggleButton button = new ToggleButton(i + 1 + ". " + boards.get(i).title());
-            button.setTooltip(new Tooltip(say("part help")));
+            ToggleButton button = new ToggleButton(partName(i));
+            button.setTooltip(new Tooltip(partName(i) + ". " + say("part help")));
+            button.setAccessibleText(partName(i));
             button.setOnAction(e -> choose(part));
             partButtons.add(button);
             first.getChildren().add(whole(button));
@@ -112,9 +116,10 @@ final class SetsView extends BorderPane {
         Region space = new Region();
         HBox.setHgrow(space, Priority.ALWAYS);
         reset.setTooltip(new Tooltip(say("reset help")));
-        first.getChildren().addAll(space, new Label(SetsInfo.LESSON.label()), whole(reset), whole(howItWorks));
+        first.getChildren().addAll(space, whole(reset), whole(howItWorks));
 
-        HBox ideas = new HBox(6, whole(back), whole(stepLabel), whole(next));
+        ideas.setMinWidth(0);
+        ideas.getChildren().addAll(whole(back), whole(stepLabel), whole(next));
         ideas.setAlignment(Pos.CENTER_LEFT);
         Label exercises = new Label(say("exercises") + ":");
         exercises.setPadding(new Insets(0, 0, 0, 14));
@@ -126,7 +131,8 @@ final class SetsView extends BorderPane {
             levelButtons.put(level, button);
             ideas.getChildren().add(whole(button));
         }
-        answer.setPrefColumnCount(4);
+        answer.setPrefColumnCount(8);
+        answer.setMinWidth(60);
         answer.setAccessibleText(say("answer"));
         answerLabel.setLabelFor(answer);
         ideas.getChildren().addAll(whole(answerLabel), answer, whole(check));
@@ -143,6 +149,43 @@ final class SetsView extends BorderPane {
     }
 
     /** Never shortens what it says. */
+    private String partName(int part) {
+        return part + 1 + ". " + boards.get(part).title();
+    }
+
+    /** In a narrow window, the parts that aren't open are only their numbers, and the answer has no name in front of it. */
+    private void fitRows() {
+        double width = first.getWidth();
+        if (width <= 0) {
+            return;
+        }
+        for (int i = 0; i < partButtons.size(); i++) {
+            partButtons.get(i).setText(partName(i));
+        }
+        if (needs(first) > width) {
+            for (int i = 0; i < partButtons.size(); i++) {
+                if (boards.get(i) != board) {
+                    partButtons.get(i).setText(String.valueOf(i + 1));
+                }
+            }
+        }
+        show(answerLabel, answer.isVisible());
+        if (needs(ideas) > width) {
+            show(answerLabel, false);
+        }
+    }
+
+    private static double needs(HBox row) {
+        double needs = -row.getSpacing();
+        for (Node each : row.getChildren()) {
+            if (each.isManaged()) {
+                each.applyCss();
+                needs += row.getSpacing() + each.prefWidth(-1);
+            }
+        }
+        return needs;
+    }
+
     private static Region whole(Region region) {
         region.setMinWidth(Region.USE_PREF_SIZE);
         return region;
@@ -284,9 +327,9 @@ final class SetsView extends BorderPane {
             next.setDisable(!board.canGoOn());
             stepLabel.setText(board.stepText());
             boolean number = exercise.isPresent() && exercise.get().typed();
-            show(answerLabel, number);
             show(answer, number);
             show(check, exercise.isPresent());
+            fitRows();
             if (!board.practice().typed().equals(answer.getText())) {
                 answer.setText(board.practice().typed());
             }

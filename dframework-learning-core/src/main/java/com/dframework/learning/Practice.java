@@ -111,14 +111,4 @@ public final class Practice {
             reply = tries == 1 ? NOT_YET + now.hint() : (verdict.because() + " " + now.why()).strip();
         }
     }
-
-    /** A number typed as an answer, compared exactly. */
-    public static Verdict number(Exercise exercise, String typed, String unread) {
-        String digits = typed.strip().replace(",", "").replace('\u2212', '-');
-        if (!digits.matches("[+-]?\\d{1,200}")) {
-            return Verdict.unread(unread);
-        }
-        java.math.BigInteger given = new java.math.BigInteger(digits);
-        return given.equals(new java.math.BigInteger(exercise.wanted())) ? Verdict.RIGHT : Verdict.wrong(exercise.wrong().getOrDefault(given.toString(), "It isn't " + given + "."));
-    }
 }

@@ -107,9 +107,9 @@ class SetsPluginTest {
     @Test
     void everythingFitsAndThePictureNeverChangesSize() throws Exception {
         SetsView view = view();
-        for (int width : new int[] {830, 760, 900, 1200}) {
+        for (int width : new int[] {830, 680, 760, 900, 1200}) {
             List<java.awt.Rectangle> places = new ArrayList<>();
-            for (int part = 0; part < 2; part++) {
+            for (int part = 0; part < 4; part++) {
                 int which = part;
                 onEdt(() -> {
                     view.setSize(width, 500);
@@ -134,6 +134,7 @@ class SetsPluginTest {
                         for (Component button : all(view, AbstractButton.class)) {
                             if (button.isVisible()) {
                                 assertThat(button.getX() + button.getWidth()).isLessThanOrEqualTo(button.getParent().getWidth());
+                                assertThat(button.getY() + button.getHeight()).as(((AbstractButton) button).getText()).isLessThanOrEqualTo(button.getParent().getHeight());
                                 assertThat(button.getWidth()).isGreaterThanOrEqualTo(button.getPreferredSize().width);
                             }
                         }
@@ -167,8 +168,9 @@ class SetsPluginTest {
             draw(view);
             mouse(view, MouseEvent.MOUSE_RELEASED, w * 7 / 10, h / 2);
             assertThat(view.board().describe()).contains("A = {apple, pear, fig}");
-            view.nextPart();
-            view.nextPart();
+            for (int i = 0; i < 4; i++) {
+                view.nextPart();
+            }
             assertThat(view.board().describe()).as("each part keeps its place").contains("A = {apple, pear, fig}");
             view.reset();
             assertThat(view.board().describe()).contains("A = {apple, pear}");

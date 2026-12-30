@@ -6,6 +6,8 @@ import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { LEVELS, isTyped } from '../cartridges/learning/learning';
 import type { Board, Key } from '../cartridges/sets/board';
 import { BACKGROUND_TITLE, LESSON_LABEL, WORDS, background } from '../cartridges/sets/board';
+import { CountBoard } from '../cartridges/sets/countBoard';
+import { FractionBoard } from '../cartridges/sets/fractionBoard';
 import { SetBoard } from '../cartridges/sets/setBoard';
 import { VennBoard } from '../cartridges/sets/vennBoard';
 import type { ScreenProps } from './screen';
@@ -18,7 +20,7 @@ const KEYS: Record<string, Key> = {
 
 export function SetsScreen(_props: ScreenProps) {
   // The boards keep each part's place, and change where they are; `frame` counts the changes, to draw them.
-  const [boards] = useState<Board[]>(() => [new SetBoard(), new VennBoard()]);
+  const [boards] = useState<Board[]>(() => [new SetBoard(), new VennBoard(), new CountBoard(), new FractionBoard()]);
   const [part, setPart] = useState(0);
   const [frame, setFrame] = useState(0);
   const [backgroundOpen, setBackgroundOpen] = useState(false);
@@ -50,6 +52,21 @@ export function SetsScreen(_props: ScreenProps) {
     watch.observe(box);
     return () => watch.disconnect();
   }, []);
+
+  // In a narrow window, the parts that aren't open are only their numbers.
+  const row = useRef<HTMLDivElement>(null);
+  const full = useRef<HTMLDivElement>(null);
+  const [narrow, setNarrow] = useState(false);
+  useLayoutEffect(() => {
+    if (!row.current || !full.current || !measuring) {
+      return undefined;
+    }
+    const watch = new ResizeObserver(() => setNarrow(full.current!.offsetWidth > row.current!.clientWidth));
+    watch.observe(row.current);
+    watch.observe(full.current);
+    return () => watch.disconnect();
+  }, [measuring]);
+  const name = (i: number) => `${i + 1}. ${boards[i].title()}`;
 
   const at = (e: PointerEvent<HTMLDivElement>): [number, number] => {
     const box = e.currentTarget.getBoundingClientRect();
@@ -94,16 +111,23 @@ export function SetsScreen(_props: ScreenProps) {
 
   return (
     <section className="screen sets-screen">
-      <div className="spring-parts">
+      <div className="spring-parts sets-parts" ref={row}>
         {boards.map((each, i) => (
-          <button key={each.part} type="button" aria-pressed={i === part} title={WORDS.say('part help')} onClick={() => setPart(i)}>
-            {`${i + 1}. ${each.title()}`}
+          <button key={each.part} type="button" aria-pressed={i === part} aria-label={name(i)}
+            title={`${name(i)}. ${WORDS.say('part help')}`} onClick={() => setPart(i)}>
+            {narrow && i !== part ? i + 1 : name(i)}
           </button>
         ))}
         <span className="spring-gap" />
-        <span>{LESSON_LABEL}</span>
         <button type="button" title={WORDS.say('reset help')} onClick={() => act(() => board.reset())}>{WORDS.say('reset')}</button>
         <button type="button" onClick={() => setBackgroundOpen(true)}>How it works</button>
+        {measuring && (
+          <div className="spring-parts sets-full" aria-hidden="true" ref={full}>
+            {[...boards.map((_, i) => name(i)), WORDS.say('reset'), 'How it works'].map((each, i) => (
+              <button key={each} type="button" tabIndex={-1} aria-pressed={i === part}>{each}</button>
+            ))}
+          </div>
+        )}
       </div>
       <form className="sets-ideas" onSubmit={check}>
         <button type="button" disabled={!board.canGoBack()} onClick={() => act(() => board.back())}>‹ {WORDS.say('back')}</button>
@@ -116,7 +140,7 @@ export function SetsScreen(_props: ScreenProps) {
         ))}
         {now && isTyped(now) && (
           <label key={now.ask}>{WORDS.say('answer')}:{' '}
-            <input type="text" inputMode="numeric" size={5} autoFocus value={board.practice.typed}
+            <input type="text" size={8} autoFocus value={board.practice.typed}
               onChange={(e) => { const typed = e.target.value; act(() => board.practice.type(typed)); }} />
           </label>
         )}
@@ -147,7 +171,7 @@ export function SetsScreen(_props: ScreenProps) {
           <button key={label} type="button" title={help} aria-pressed={on} onClick={() => act(run)}>{label}</button>
         ))}
       </div>
-      <p className="muted relativity-note">{board.keys()}</p>
+      <p className="muted relativity-note">{board.keys()} {LESSON_LABEL}.</p>
       {backgroundOpen && <Background title={BACKGROUND_TITLE} sections={background()} onClose={closeBackground} />}
     </section>
   );

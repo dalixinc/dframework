@@ -2,7 +2,7 @@
 // desktop (Board in dframework-sets-core). The words and exercises are the desktop's own file.
 
 import type { Exercise, Level, Verdict } from '../learning/learning';
-import { LessonFile, Practice, LEVELS, isTyped, judgeNumber } from '../learning/learning';
+import { LessonFile, Practice, LEVELS, isTyped, judgeTyped } from '../learning/learning';
 import type { Pen } from '../relativity/drawings';
 import { parseBackground } from '../relativity/relativity';
 import type { Line } from './shapes';
@@ -10,7 +10,7 @@ import { column } from './shapes';
 
 export const WORDS = new LessonFile(__SETS_LESSON__);
 export const background = () => parseBackground(__SETS_BACKGROUND__);
-export const BACKGROUND_TITLE = 'How sets work';
+export const BACKGROUND_TITLE = 'How sets and numbers work';
 export const LESSON_LABEL = 'Mathematics, lesson 1';
 
 export type Key = 'left' | 'right' | 'up' | 'down' | 'move' | 'colour';
@@ -82,7 +82,7 @@ export abstract class Board {
   check() {
     const { now, typed } = this.practice;
     if (now) {
-      this.practice.check(now.kind === 'number' ? judgeNumber(now, typed, WORDS.say('unread')) : this.judge(now));
+      this.practice.check(isTyped(now) ? judgeTyped(now, typed) : this.judge(now));
     }
   }
 
