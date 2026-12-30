@@ -1,11 +1,14 @@
 package com.dframework.office.numeri;
 
+import com.dframework.office.numeri.CellFormat.Borders;
+import com.dframework.office.numeri.CellFormat.Edge;
 import com.dframework.office.numeri.Entry.Typed;
 import com.dframework.office.numeri.Value.Problem;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.Deque;
 import java.util.List;
@@ -237,11 +240,16 @@ public final class Workbook {
 
     /** Changes how some cells look. Whole rows and columns stay so for what's typed in them later. */
     public void format(int sheet, Area area, UnaryOperator<CellFormat> how) throws SheetException {
-        Sheet before = book.sheet(sheet);
+        Sheet now = formatted(book.sheet(sheet), area, how);
+        long[] many = new long[1];
+        now.grid().each(area, (row, column, cell) -> many[0]++);
+        show(book.with(sheet, now), sheet, area, Math.max(1, many[0]));
+    }
+
+    private static Sheet formatted(Sheet before, Area area, UnaryOperator<CellFormat> how) throws SheetException {
         Grid.Change grid = before.grid().change();
         Map<Integer, CellFormat> columns = new TreeMap<>(before.columnFormats());
         Map<Integer, CellFormat> rows = new TreeMap<>(before.rowFormats());
-        long[] many = new long[1];
         if (area.wholeColumns()) {
             for (int column = area.left(); column <= area.right(); column++) {
                 changed(columns, column, how.apply(columns.getOrDefault(column, CellFormat.USUAL)));
@@ -276,10 +284,32 @@ public final class Workbook {
         Sheet now = before.looking(columns, rows);
         // Those that were put in above are looked at too.
         grid.done().each(area, (row, column, cell) -> {
-            many[0]++;
             grid.set(row, column, needed(now, row, column, cell.with(how.apply(cell.format()))));
         });
-        show(book.with(sheet, now.with(grid.done())), sheet, area, Math.max(1, many[0]));
+        return now.with(grid.done());
+    }
+
+    /** Draws a line along the sides of an area, as one change. A side that's null is left as it is. */
+    void outline(int sheet, Area area, Edge top, Edge right, Edge bottom, Edge left) throws SheetException {
+        Book before = book;
+        Book next = before;
+        List<Area> sides = List.of(new Area(area.top(), area.left(), area.top(), area.right()), new Area(area.top(), area.right(), area.bottom(), area.right()),
+                new Area(area.bottom(), area.left(), area.bottom(), area.right()), new Area(area.top(), area.left(), area.bottom(), area.left()));
+        List<Edge> edges = Arrays.asList(top, right, bottom, left);
+        long many = 0;
+        for (int i = 0; i < sides.size(); i++) {
+            Edge edge = edges.get(i);
+            int side = i;
+            if (edge != null) {
+                next = next.with(sheet, formatted(next.sheet(sheet), sides.get(i), look -> look.withBorders(along(look.borders(), side, edge))));
+                many += Math.min(sides.get(i).size(), Book.MOST_CELLS);
+            }
+        }
+        show(next, sheet, area, Math.max(1, many));
+    }
+
+    private static Borders along(Borders was, int side, Edge edge) {
+        return new Borders(side == 0 ? edge : was.top(), side == 1 ? edge : was.right(), side == 2 ? edge : was.bottom(), side == 3 ? edge : was.left());
     }
 
     private static void changed(Map<Integer, CellFormat> formats, int which, CellFormat to) {
