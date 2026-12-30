@@ -1,7 +1,7 @@
 package com.dframework.office.fx;
 
-import com.dframework.office.verba.PageLayout;
 import com.dframework.office.verba.PageSetup;
+import com.dframework.office.verba.Pages;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -25,7 +25,7 @@ import javafx.stage.Window;
 import javafx.util.StringConverter;
 
 /**
- * Prints a document. JavaFX's own print dialog belongs to java.awt, which has no screen here, and would print at once
+ * Prints a document or a sheet. JavaFX's own print dialog belongs to java.awt, which has no screen here, and would print at once
  * without asking, so this one asks.
  */
 final class FxPrinting {
@@ -89,7 +89,7 @@ final class FxPrinting {
         }
     }
 
-    static void print(PageLayout layout, String name, Window owner, Consumer<String> say) {
+    static void print(Pages layout, String name, Window owner, Consumer<String> say) {
         List<Printer> printers = new ArrayList<>(Printer.getAllPrinters());
         if (printers.isEmpty()) {
             say.accept("There's no printer on this computer. Save as PDF makes a file that can be printed on another one.");
@@ -108,7 +108,7 @@ final class FxPrinting {
         Choice choice = form.choice();
         say.accept("Printing\u2026");
         // The pages are as they are now, whatever's typed meanwhile.
-        Thread.ofPlatform().name("dverba-printing").start(() -> {
+        Thread.ofPlatform().name("office-printing").start(() -> {
             String said;
             try {
                 said = print(layout, name, choice) ? "Sent to the printer." : "It couldn't be printed.";
@@ -120,14 +120,14 @@ final class FxPrinting {
         });
     }
 
-    private static boolean print(PageLayout layout, String name, Choice choice) {
+    private static boolean print(Pages layout, String name, Choice choice) {
         PrinterJob job = PrinterJob.createPrinterJob(choice.printer());
         if (job == null) {
             return false;
         }
         job.getJobSettings().setJobName(name);
         job.getJobSettings().setCopies(choice.copies());
-        PageSetup setup = layout.doc().page();
+        PageSetup setup = layout.paper();
         Paper paper = paper(setup, choice.printer().getPrinterAttributes().getSupportedPapers());
         javafx.print.PageLayout on = choice.printer().createPageLayout(paper, setup.sideways() ? PageOrientation.LANDSCAPE : PageOrientation.PORTRAIT,
                 Printer.MarginType.HARDWARE_MINIMUM);
@@ -147,7 +147,7 @@ final class FxPrinting {
         return papers.stream().min(Comparator.comparingDouble(each -> Math.abs(each.getWidth() - wide) + Math.abs(each.getHeight() - high))).orElse(Paper.A4);
     }
 
-    /** JavaFX starts at the printer's own margin, and the document has margins of its own. A page that's larger than the paper is made to fit. */
+    /** JavaFX starts at the printer's own margin, and the pages have margins of their own. A page that's larger than the paper is made to fit. */
     private static Group placed(Group page, PageSetup setup, Paper paper, javafx.print.PageLayout on) {
         double wide = setup.sideways() ? paper.getHeight() : paper.getWidth();
         double high = setup.sideways() ? paper.getWidth() : paper.getHeight();

@@ -1,5 +1,13 @@
 package com.dframework.office.fx;
 
+import static com.dframework.office.fx.FxBars.bar;
+import static com.dframework.office.fx.FxBars.below;
+import static com.dframework.office.fx.FxBars.compact;
+import static com.dframework.office.fx.FxBars.gap;
+import static com.dframework.office.fx.FxBars.glyph;
+import static com.dframework.office.fx.FxBars.item;
+import static com.dframework.office.fx.FxBars.small;
+
 import com.dframework.fx.FxIcons;
 import com.dframework.fx.menu.DContextMenu;
 import com.dframework.kb.fx.FxHelpWindow;
@@ -26,17 +34,12 @@ import javafx.animation.PauseTransition;
 import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
-import javafx.geometry.Side;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBase;
 import javafx.scene.control.CheckBox;
-import javafx.scene.control.ColorPicker;
 import javafx.scene.control.ComboBox;
-import javafx.scene.control.ContextMenu;
-import javafx.scene.control.CustomMenuItem;
 import javafx.scene.control.Label;
-import javafx.scene.control.Labeled;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
@@ -53,19 +56,11 @@ import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
-import javafx.scene.layout.TilePane;
 import javafx.scene.layout.VBox;
-import javafx.scene.paint.Color;
-import javafx.scene.shape.Rectangle;
-import javafx.scene.shape.SVGPath;
-import javafx.scene.shape.StrokeLineCap;
-import javafx.scene.shape.StrokeLineJoin;
 import javafx.util.Duration;
 
 /** DVerba's screen: the documents in tabs, one formatting bar, and the page. */
 final class FxVerbaView extends BorderPane implements Commands.Screen {
-
-    private static final String TIGHT = "-fx-padding: 3 5 3 5;";
 
     private final Desk desk;
     private final FxAsks asks;
@@ -160,27 +155,6 @@ final class FxVerbaView extends BorderPane implements Commands.Screen {
     }
 
     // ---- laying it out ----------------------------------------------------------------------
-
-    private static FlowPane bar() {
-        FlowPane bar = new FlowPane(2, 3);
-        bar.setPadding(new Insets(2, 6, 2, 6));
-        bar.setAlignment(Pos.CENTER_LEFT);
-        return bar;
-    }
-
-    private static Region gap() {
-        Region gap = new Region();
-        gap.setPrefWidth(6);
-        return gap;
-    }
-
-    private static <T extends Labeled> T compact(T button, String tip) {
-        button.setFocusTraversable(false);   // so that the page keeps the cursor
-        button.setStyle(TIGHT);
-        button.setMinWidth(Region.USE_PREF_SIZE);
-        button.setTooltip(new Tooltip(tip));
-        return button;
-    }
 
     private Node actionBar() {
         FlowPane bar = bar();
@@ -286,21 +260,6 @@ final class FxVerbaView extends BorderPane implements Commands.Screen {
         });
     }
 
-    private static Node glyph(String shape, Labeled on) {
-        SVGPath path = new SVGPath();
-        path.setContent(shape);
-        path.setFill(null);
-        path.strokeProperty().bind(on.textFillProperty());
-        path.setStrokeWidth(1.5);
-        path.setStrokeLineCap(StrokeLineCap.ROUND);
-        path.setStrokeLineJoin(StrokeLineJoin.ROUND);
-        // Each is drawn on a square of 20, and keeps its place on it.
-        Rectangle square = new Rectangle(20, 20, Color.TRANSPARENT);
-        javafx.scene.layout.Pane pane = new javafx.scene.layout.Pane(square, path);
-        pane.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
-        return pane;
-    }
-
     private ButtonBase toggle(Command command) {
         ButtonBase button = compact(command.on() == null ? new Button() : new ToggleButton(), command.tip());
         button.setGraphic(glyph(command.glyph(), button));
@@ -310,49 +269,10 @@ final class FxVerbaView extends BorderPane implements Commands.Screen {
     }
 
     private Button colours(String shape, String name, String none, List<Integer> colours, Consumer<Integer> chosen) {
-        Button button = compact(new Button(), name);
-        button.setGraphic(glyph(shape, button));
-        button.setStyle("-fx-padding: 1 3 1 3;");
-        button.setAccessibleText(name);
-        button.setOnAction(e -> {
-            ContextMenu menu = new ContextMenu();
-            Consumer<Integer> choose = colour -> {
-                menu.hide();
-                chosen.accept(colour);
-                page.requestFocus();
-            };
-            TilePane grid = new TilePane(3, 3);
-            grid.setPrefColumns(6);
-            for (int colour : colours) {
-                Button swatch = compact(new Button(), String.format("#%06X", colour));
-                swatch.setGraphic(new Rectangle(18, 18, CanvasPen.colour(colour)));
-                swatch.setStyle("-fx-padding: 2;");
-                swatch.setOnAction(pressed -> choose.accept(colour));
-                grid.getChildren().add(swatch);
-            }
-            ColorPicker other = new ColorPicker(Color.BLUE);
-            other.setOnAction(picked -> {
-                Color now = other.getValue();
-                choose.accept((int) Math.round(now.getRed() * 255) << 16 | (int) Math.round(now.getGreen() * 255) << 8 | (int) Math.round(now.getBlue() * 255));
-            });
-            menu.getItems().addAll(new CustomMenuItem(grid, false), item(none, () -> choose.accept(null)),
-                    new CustomMenuItem(new HBox(6, new Label("Other"), other), false));
-            menu.show(button, Side.BOTTOM, 0, 0);
+        return FxBars.colours(shape, name, none, colours, colour -> {
+            chosen.accept(colour);
+            page.requestFocus();
         });
-        return button;
-    }
-
-    private static MenuItem item(String words, Runnable run) {
-        MenuItem item = new MenuItem(words);
-        item.setMnemonicParsing(false);
-        item.setOnAction(e -> run.run());
-        return item;
-    }
-
-    private static void below(Node button, List<MenuItem> items) {
-        ContextMenu menu = new ContextMenu();
-        menu.getItems().setAll(items);
-        menu.show(button, Side.BOTTOM, 0, 0);
     }
 
     List<MenuItem> menuItems() {
@@ -558,15 +478,6 @@ final class FxVerbaView extends BorderPane implements Commands.Screen {
             }
         });
         return finding;
-    }
-
-    private static Button small(String words, Runnable run) {
-        Button button = new Button(words);
-        button.setFocusTraversable(false);
-        button.setStyle(TIGHT);
-        button.setMinWidth(Region.USE_PREF_SIZE);
-        button.setOnAction(e -> run.run());
-        return button;
     }
 
     @Override

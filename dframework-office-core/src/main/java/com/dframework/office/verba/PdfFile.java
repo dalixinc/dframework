@@ -50,18 +50,25 @@ public final class PdfFile {
     /** @param title what a reader shows in its title bar. It isn't on the pages */
     public static Printed write(Doc doc, String title, OutputStream to) throws IOException {
         PageLayout layout = PageLayout.of(doc, null);
+        write(layout, title, "DVerba", to);
+        return new Printed(layout.pages(), replaced(doc), layout.missing());
+    }
+
+    /** @param program what made it */
+    public static void write(Pages all, String title, String program, OutputStream to) throws IOException {
+        PageSetup paper = all.paper();
         List<TrueTypeFont> open = new ArrayList<>();
         try (PDDocument pdf = new PDDocument()) {
             pdf.getDocumentInformation().setTitle(title);
-            pdf.getDocumentInformation().setCreator("DVerba");
+            pdf.getDocumentInformation().setCreator(program);
             Map<Typeface, PDType0Font> fonts = new HashMap<>();
             Map<PictureData, PDImageXObject> pictures = new HashMap<>();
-            for (int i = 0; i < layout.pages(); i++) {
-                PDPage page = new PDPage(new PDRectangle((float) doc.page().width(), (float) doc.page().height()));
+            for (int i = 0; i < all.pages(); i++) {
+                PDPage page = new PDPage(new PDRectangle((float) paper.width(), (float) paper.height()));
                 pdf.addPage(page);
                 try (PDPageContentStream out = new PDPageContentStream(pdf, page)) {
-                    PdfPen pen = new PdfPen(pdf, page, out, doc.page().height(), fonts, pictures, open);
-                    layout.draw(i, pen);
+                    PdfPen pen = new PdfPen(pdf, page, out, paper.height(), fonts, pictures, open);
+                    all.draw(i, pen);
                     if (pen.failed != null) {
                         throw pen.failed;
                     }
@@ -73,7 +80,6 @@ public final class PdfFile {
                 each.close();
             }
         }
-        return new Printed(layout.pages(), replaced(doc), layout.missing());
     }
 
     private static Map<String, String> replaced(Doc doc) {

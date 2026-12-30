@@ -133,7 +133,10 @@ public record Entry(Marks marks, Order order) {
         }
         boolean comma = rest.indexOf(',') >= 0;
         if (comma && marks == null) {
-            return new Typed(Value.EMPTY, null, Ask.DECIMAL_MARK);
+            // 1,250.50 and 1,234,567 can only be read one way.
+            Typed thousands = new Entry(Marks.POINT, order).number(text);
+            Typed decimal = new Entry(Marks.COMMA, order).number(text);
+            return decimal == null ? thousands : new Typed(Value.EMPTY, null, Ask.DECIMAL_MARK);
         }
         Marks how = marks == null ? Marks.POINT : marks;
         // 1,234 is all in the first group, and so is 1,234 with a comma for a decimal.

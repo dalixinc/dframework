@@ -1,5 +1,10 @@
 package com.dframework.office.swing;
 
+import static com.dframework.office.swing.Bars.below;
+import static com.dframework.office.swing.Bars.compact;
+import static com.dframework.office.swing.Bars.gap;
+import static com.dframework.office.swing.Bars.item;
+
 import com.dframework.kb.swing.HelpWindow;
 import com.dframework.office.Help;
 import com.dframework.office.verba.Clipped;
@@ -10,17 +15,14 @@ import com.dframework.office.verba.Desk.Sheet;
 import com.dframework.office.verba.Editor;
 import com.dframework.office.verba.Finder;
 import com.dframework.office.verba.PageStack;
-import com.dframework.office.verba.ParaFormat;
 import com.dframework.office.verba.Style;
 import com.dframework.office.verba.Typefaces;
 import com.dframework.swing.menu.DContextMenu;
 import com.dframework.swing.util.SwingIcons;
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
-import java.awt.Graphics;
 import java.awt.GridLayout;
 import java.awt.Insets;
 import java.awt.Point;
@@ -28,8 +30,6 @@ import java.awt.Toolkit;
 import java.awt.datatransfer.Clipboard;
 import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
-import java.awt.print.PrinterException;
-import java.awt.print.PrinterJob;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -42,17 +42,13 @@ import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import javax.swing.AbstractButton;
 import javax.swing.BorderFactory;
-import javax.swing.Box;
-import javax.swing.Icon;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
-import javax.swing.JColorChooser;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JMenuItem;
 import javax.swing.JPanel;
-import javax.swing.JPopupMenu;
 import javax.swing.JScrollPane;
 import javax.swing.JTabbedPane;
 import javax.swing.JTextField;
@@ -169,16 +165,6 @@ final class VerbaView extends JPanel implements Commands.Screen {
         JPanel bar = new JPanel(new FlowLayout(FlowLayout.LEADING, 1, 2));
         bar.setBorder(BorderFactory.createEmptyBorder(0, 4, 0, 4));
         return bar;
-    }
-
-    private static Component gap() {
-        return Box.createHorizontalStrut(8);
-    }
-
-    private static <T extends AbstractButton> T compact(T button) {
-        button.setFocusable(false);   // so that the page keeps the cursor
-        button.setMargin(new Insets(2, 4, 2, 4));
-        return button;
     }
 
     private JComponent actionBar() {
@@ -309,71 +295,11 @@ final class VerbaView extends JPanel implements Commands.Screen {
         return button;
     }
 
-    /** A square of a colour. */
-    private record Swatch(Color colour) implements Icon {
-
-        @Override
-        public void paintIcon(Component on, Graphics g, int x, int y) {
-            g.setColor(colour);
-            g.fillRect(x, y, 18, 18);
-            g.setColor(Color.GRAY);
-            g.drawRect(x, y, 17, 17);
-        }
-
-        @Override
-        public int getIconWidth() {
-            return 18;
-        }
-
-        @Override
-        public int getIconHeight() {
-            return 18;
-        }
-    }
-
     private JButton colours(String glyph, String name, String none, List<Integer> colours, Consumer<Integer> chosen) {
-        JButton button = compact(new JButton(new GlyphIcon(glyph)));
-        button.setMargin(new Insets(1, 2, 1, 2));
-        button.setToolTipText(name);
-        button.getAccessibleContext().setAccessibleName(name);
-        button.addActionListener(e -> {
-            JPopupMenu menu = new JPopupMenu();
-            Consumer<Integer> choose = colour -> {
-                menu.setVisible(false);
-                chosen.accept(colour);
-                page.requestFocusInWindow();
-            };
-            JPanel grid = new JPanel(new GridLayout(0, 6, 2, 2));
-            for (int colour : colours) {
-                JButton swatch = compact(new JButton(new Swatch(new Color(colour))));
-                swatch.setMargin(new Insets(1, 1, 1, 1));
-                swatch.setToolTipText(String.format("#%06X", colour));
-                swatch.addActionListener(pressed -> choose.accept(colour));
-                grid.add(swatch);
-            }
-            menu.add(grid);
-            menu.add(item(none, () -> choose.accept(null)));
-            menu.add(item("Other\u2026", () -> {
-                Color other = JColorChooser.showDialog(this, name, Color.BLUE, false);
-                if (other != null) {
-                    choose.accept(other.getRGB() & 0xFFFFFF);
-                }
-            }));
-            menu.show(button, 0, button.getHeight());
+        return Bars.colours(glyph, name, none, colours, colour -> {
+            chosen.accept(colour);
+            page.requestFocusInWindow();
         });
-        return button;
-    }
-
-    private static JMenuItem item(String words, Runnable run) {
-        JMenuItem item = new JMenuItem(words);
-        item.addActionListener(e -> run.run());
-        return item;
-    }
-
-    private static void below(JComponent button, List<JMenuItem> items) {
-        JPopupMenu menu = new JPopupMenu();
-        items.forEach(menu::add);
-        menu.show(button, 0, button.getHeight());
     }
 
     List<JMenuItem> menuItems() {
@@ -611,25 +537,7 @@ final class VerbaView extends JPanel implements Commands.Screen {
 
     @Override
     public void print() {
-        PrinterJob job = PrinterJob.getPrinterJob();
-        job.setJobName(desk.shown().name());
-        job.setPageable(new PagePrinter(editor().layout()));
-        if (!job.printDialog()) {
-            return;
-        }
-        say("Printing\u2026");
-        // The pages are as they are now, whatever's typed meanwhile.
-        Thread.ofPlatform().name("dverba-printing").start(() -> {
-            String said;
-            try {
-                job.print();
-                said = "Sent to the printer.";
-            } catch (PrinterException | RuntimeException e) {
-                said = "It couldn't be printed" + (e.getMessage() == null ? "." : ": " + e.getMessage());
-            }
-            String words = said;
-            SwingUtilities.invokeLater(() -> say(words));
-        });
+        PagePrinter.print(editor().layout(), desk.shown().name(), this::say);
     }
 
     // ---- finding ----------------------------------------------------------------------------

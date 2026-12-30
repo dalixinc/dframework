@@ -221,7 +221,7 @@ equations: **App Decks › DVisualiser › Open DVisualiser**, or **Open in
 browser** ([§45](#45-dvisualiser)). And so does DPaint, for pictures: **App Decks ›
 DPaint › Open DPaint**, or **Open in browser** ([§46](#46-dpaint)).
 
-Office, a small office suite, is the newest. For now it has DVerba, a word processor: **App Decks › Office › Open Office**, or
+Office, a small office suite, is the newest. It has DVerba, a word processor, and DNumeri, a spreadsheet: **App Decks › Office › Open Office**, or
 **Open in browser** ([§47](#47-office)).
 
 ### Exporting an App Deck
@@ -5719,8 +5719,9 @@ turned only by quarter turns, and words can't be typed over once they're part of
 
 ## 47. Office
 
-**Office** is a small office suite, as a standalone App Deck. It's being built in stages. For now it has one
-program, **DVerba**, a word processor. It runs in Swing, in JavaFX and in a browser, with the same pages in all three.
+**Office** is a small office suite, as a standalone App Deck. It's being built in stages. For now it has two
+programs: **DVerba**, a word processor, and **DNumeri**, a spreadsheet. DVerba runs in Swing, in JavaFX and in a browser, with the
+same pages in all three. DNumeri is in Swing and JavaFX, and its browser version is next. The File menu is for whichever one is on the screen.
 
 Open it from Master Studio: **App Decks › Office › Open Office**, or **Open in browser**. Or start it by itself:
 
@@ -5790,6 +5791,64 @@ A browser keeps a few keys for itself, such as <kbd>Ctrl</kbd>+<kbd>N</kbd> and 
 - **"Damaged picture"** is in the place of a picture whose file was cut short. The rest of the document isn't affected.
 - **A file had something DVerba can't keep**, such as a table. It says so when it opens, and asks before it saves over that file.
 - Arabic, Hebrew and Hindi aren't set out properly yet, and it can't open Word documents (`.docx`) yet.
+
+### DNumeri
+
+Click a cell and type. <kbd>Enter</kbd> goes down, and <kbd>Tab</kbd> goes across. To change part of what's in a cell, double-click it, press <kbd>F2</kbd>, or use
+the bar above the cells. <kbd>Esc</kbd> leaves it as it was. The box beside that bar says which cell it is: type another, such as `B7` or `B7:C9`, to go there.
+
+#### Formulas
+
+- A formula starts with `=`, such as `=B2*C2` or `=SUM(B2:B9)`. While you type one, click or drag over cells to put them in it. A cell on another sheet is `Budget!B2`.
+- It has `+ - * / ^`, `&` to join text, `= <> < > <= >=` to compare, and brackets.
+- `$` keeps a row or a column still when the formula is copied: `$B$2` always means B2.
+- **Functions:** SUM, AVERAGE, MIN, MAX, COUNT, COUNTA, ROUND, ABS, IF, AND, OR, NOT, IFERROR, SUMIF, COUNTIF, VLOOKUP, CONCAT, LEFT, RIGHT, MID, LEN, UPPER, LOWER,
+  TRIM, TODAY, NOW, DATE, YEAR, MONTH and DAY. Put a comma between what goes in them, and use a point in a decimal.
+- **If a cell shows something like `#DIV/0!`**, select it. The bottom of the window says what's wrong, and where it began.
+- `-2^2` is 4, as in Excel and LibreOffice.
+
+#### Numbers and dates
+
+- **You're asked, once, if something can be read in two ways:** whether 3/4/2026 is in April or March, or what the comma means in 1,234. DNumeri remembers the answer until it closes.
+- 00123 stays as you typed it. To keep any other number as text, type `'` first, or choose **Text** in the box of formats.
+- That box also has money, percents, dates and times. The two buttons beside it show fewer or more decimal places. The number itself doesn't change.
+- `###` means the column is too narrow for a number. Double-click the line on the right of its letter to make it fit.
+- With several cells selected, the bottom of the window has their sum, average and count.
+
+#### Rows, columns and sheets
+
+- Drag the line beside a column's letter, or below a row's number, to change its size.
+- **Rows and Columns** inserts, deletes and fits them, and fills a formula down or right. Formulas are corrected for you.
+- **Sort** puts rows in order, by up to three columns.
+- **Freeze** keeps the rows above the cell, and the columns to its left, in sight. Press it again to let them go.
+- **Sheets** are along the bottom. **+** adds one, a double click renames it, and a right click moves or deletes it.
+- **Pasting** moves a formula's cells along with it. <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd> pastes only the values. Cells can be pasted to and from other programs.
+
+#### Workbooks and CSV files
+
+- **OpenDocument** (`.ods`) keeps everything: every sheet, formula and format. LibreOffice opens these files. Excel should too, but that hasn't been tried yet.
+- **CSV** (`.csv`) keeps one sheet's values. DNumeri says what would be lost, and asks first. When you open one, choose what's between the values and how to read
+  them. The first rows show what you'd get.
+- **Text in a CSV file that looks like a formula.** Another spreadsheet could run text that starts with `=`, `+`, `-` or `@`. DNumeri shows you which cells have some, and
+  saves them as they are unless you ask for a `'` before each.
+- **Save as PDF**, **Print** and **Page Setup…** are in the File menu. Page Setup can make every column fit on a page, and print the lines. It's kept until you close the
+  workbook, not in the file. Frozen rows are printed once, not on every page.
+- DNumeri can't open Excel files (`.xlsx`) yet. If a file has something it can't keep, such as a chart, it says so when it opens, and asks before it saves over that file.
+
+**The same file can have a different total in LibreOffice.** `SUM` and `COUNT` leave out cells that are TRUE or FALSE here, as in Excel. LibreOffice counts TRUE as 1.
+
+#### DNumeri's keys
+
+| Keys (<kbd>Cmd</kbd> on a Mac) | What they do |
+|---|---|
+| <kbd>Ctrl</kbd> and an arrow | To the edge of what's filled in |
+| <kbd>Shift</kbd> and any key that moves | Select |
+| <kbd>Ctrl</kbd>+<kbd>Home</kbd>, <kbd>End</kbd> | The first cell, the last one that's filled in |
+| <kbd>Ctrl</kbd>+<kbd>D</kbd>, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd> | Fill down, fill right |
+| <kbd>Ctrl</kbd>+<kbd>Page Up</kbd>, <kbd>Page Down</kbd> | The sheet before, the one after |
+| <kbd>Shift</kbd>+<kbd>F11</kbd> | A new sheet |
+| <kbd>Ctrl</kbd>+<kbd>F</kbd>, <kbd>F3</kbd> | Find and replace, find the next one |
+| <kbd>Ctrl</kbd>+<kbd>=</kbd>, <kbd>-</kbd>, <kbd>0</kbd> | Larger, smaller, as it was |
 
 ### A login for Office
 

@@ -44,12 +44,16 @@ final class SwingAsks implements Desk.Asks {
         this.folder = mine == null ? null : mine.toFile();
     }
 
+    Component owner() {
+        return owner.get();
+    }
+
     /** Where notes are shown. */
     void showNotes(Consumer<String> now) {
         notes = now;
     }
 
-    private Path open(String title, FileFilter filter) {
+    Path open(String title, FileFilter filter) {
         JFileChooser chooser = new JFileChooser(folder);
         chooser.setDialogTitle(title);
         chooser.setFileFilter(filter);
@@ -100,7 +104,7 @@ final class SwingAsks implements Desk.Asks {
         return saved(chooser, chosen -> chosen.toLowerCase(java.util.Locale.ROOT).endsWith(".pdf") ? chosen : chosen + ".pdf");
     }
 
-    private JFileChooser saver(String title, String name, Path in) {
+    JFileChooser saver(String title, String name, Path in) {
         JFileChooser chooser = new JFileChooser(in == null ? folder : in.toFile());
         chooser.setDialogTitle(title);
         chooser.setAcceptAllFileFilterUsed(false);
@@ -108,11 +112,11 @@ final class SwingAsks implements Desk.Asks {
         return chooser;
     }
 
-    private interface Naming {
+    interface Naming {
         String of(String chosen);
     }
 
-    private Path saved(JFileChooser chooser, Naming naming) {
+    Path saved(JFileChooser chooser, Naming naming) {
         while (chooser.showSaveDialog(owner.get()) == JFileChooser.APPROVE_OPTION) {
             folder = chooser.getCurrentDirectory();
             Path chosen = chooser.getSelectedFile().toPath();
@@ -155,7 +159,7 @@ final class SwingAsks implements Desk.Asks {
         notes.accept(words);
     }
 
-    private static JPanel form(Object... labelsAndFields) {
+    static JPanel form(Object... labelsAndFields) {
         JPanel labels = new JPanel(new GridLayout(0, 1, 0, 6));
         JPanel fields = new JPanel(new GridLayout(0, 1, 0, 6));
         for (int i = 0; i < labelsAndFields.length; i += 2) {
