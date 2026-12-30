@@ -2,7 +2,8 @@
 
 import { useState, type ReactNode } from 'react';
 import type { Info, PageSetup } from './api';
-import { bare, canChoose, ENDINGS, LABELS, type AnyKind } from './files';
+import { canChoose } from '../core/saving';
+import { bare, ENDINGS, LABELS, type AnyKind } from './files';
 
 export function Dialog({ title, onCancel, onSubmit, children }: { title: string; onCancel: () => void; onSubmit?: () => void; children: ReactNode }) {
   return (

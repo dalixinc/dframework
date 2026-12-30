@@ -204,6 +204,45 @@ describe('DPaint', () => {
     expect(api.file).toHaveBeenLastCalledWith('one', 'JPEG');
   });
 
+  /** Asks for Save As, and says where the picture is to go, which empties a file that's there. */
+  const saveAs = async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Save as' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Next…' }));
+  };
+
+  it('makes the picture before a file is chosen, as choosing one empties it', async () => {
+    const { api, asked } = await open();
+    const where = vi.fn(() => Promise.resolve(pick(new File([], 'old.png'))));
+    Object.assign(window, { showSaveFilePicker: where });
+    vi.mocked(api.file).mockRejectedValueOnce(new Error('It is too large.'));
+    await saveAs();
+    await screen.findByText('It is too large.');
+    expect(where).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'OK' }));
+
+    where.mockRejectedValueOnce(Object.assign(new Error('no'), { name: 'AbortError' }));   // cancelled there
+    await saveAs();
+    await settle();
+    expect(where).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    where.mockResolvedValueOnce(pick(new File([], 'old.jpg')));   // not the kind that was made
+    await saveAs();
+    await screen.findByText(/has to end in .png/);
+    fireEvent.click(screen.getByRole('button', { name: 'OK' }));
+    where.mockResolvedValueOnce({ ...pick(new File([], 'old.png')), createWritable: () => Promise.reject(new Error('The disk is full.')) });
+    await saveAs();
+    await screen.findByText('The disk is full.');
+    fireEvent.click(screen.getByRole('button', { name: 'OK' }));
+    expect(asked.some(([route]) => route === 'saved')).toBe(false);
+    expect(screen.getByText('Untitled: 800 × 600 pixels')).toBeTruthy();
+
+    where.mockRejectedValueOnce(Object.assign(new Error('no'), { name: 'SecurityError' }));   // too long since a click
+    await saveAs();
+    fireEvent.click(await screen.findByRole('button', { name: 'Choose Where…' }));
+    await screen.findByText('old.png: 800 × 600 pixels');
+    expect(asked.filter(([route]) => route === 'saved')).toHaveLength(1);
+  });
+
   it('keeps the picture when a file cannot be opened, and says why', async () => {
     await open();
     Object.assign(window, { showOpenFilePicker: () => Promise.resolve([pick(new File(['x'], 'bad.png'))]) });
@@ -292,8 +331,11 @@ describe('DPaint', () => {
     const where = vi.fn((_options: { suggestedName: string }) => Promise.resolve(pick(new File([], 'a.png'), saved)));
     Object.assign(window, { showSaveFilePicker: where });
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect((await screen.findByRole<HTMLInputElement>('radio', { name: 'ORA' })).checked).toBe(true);   // which keeps the layers
+    fireEvent.click(screen.getByRole('radio', { name: 'PNG' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Next…' }));
     await screen.findByText('The layers are now one.');
-    expect(where.mock.calls[0][0].suggestedName).toBe('picture.ora');
+    expect(where.mock.calls[0][0].suggestedName).toBe('picture.png');
     expect(api.file).toHaveBeenLastCalledWith('one', 'PNG');
     fireEvent.click(screen.getByRole('button', { name: 'OK' }));
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));

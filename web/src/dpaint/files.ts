@@ -1,17 +1,11 @@
-// Opening and saving through the browser's own file choice. Chrome, Edge and Brave can save back to the file that was
+// Opening and saving through the browser's own file choice. Chrome and Edge can save back to the file that was
 // opened. In the others, a picture is saved to the downloads folder.
 
+import { chooseWhere, chosen, type Handle } from '../core/saving';
 import type { Kind } from './api';
-
-export interface Handle {
-  name: string;
-  getFile(): Promise<File>;
-  createWritable(): Promise<{ write(data: Blob): Promise<void>; close(): Promise<void> }>;
-}
 
 interface Pickers {
   showOpenFilePicker?(options: object): Promise<Handle[]>;
-  showSaveFilePicker?(options: object): Promise<Handle>;
 }
 
 const pickers = () => window as unknown as Pickers;
@@ -21,11 +15,8 @@ export const KINDS: Record<Kind, { description: string; accept: Record<string, s
   GIF: { description: 'GIF, which can be animated', accept: { 'image/gif': ['.gif'] } },
   ORA: { description: 'ORA, which keeps the layers', accept: { 'image/openraster': ['.ora'] } },
 };
-const ENDINGS: Record<Kind, string> = { PNG: '.png', JPEG: '.jpg', GIF: '.gif', ORA: '.ora' };
+export const ENDINGS: Record<Kind, string> = { PNG: '.png', JPEG: '.jpg', GIF: '.gif', ORA: '.ora' };
 const EVERY = Object.values(KINDS).flatMap((kind) => Object.values(kind.accept).flat());
-
-/** Whether a file can be saved where the person chooses. */
-export const canChoose = () => pickers().showSaveFilePicker !== undefined;
 
 /** The file's name when it's saved as this kind. */
 export function named(name: string, kind: Kind): string {
@@ -48,18 +39,6 @@ export function kindOf(name: string): Kind | null {
   return (Object.keys(KINDS) as Kind[]).find((kind) => Object.values(KINDS[kind].accept).flat().includes(ending)) ?? null;
 }
 
-/** Null is for when the person cancels. */
-async function chosen<T>(choice: Promise<T>): Promise<T | null> {
-  try {
-    return await choice;
-  } catch (e) {
-    if ((e as Error).name === 'AbortError') {
-      return null;
-    }
-    throw e;
-  }
-}
-
 export async function chooseToOpen(): Promise<{ file: File; handle: Handle | null } | null> {
   const picker = pickers().showOpenFilePicker;
   if (picker) {
@@ -78,15 +57,6 @@ export async function chooseToOpen(): Promise<{ file: File; handle: Handle | nul
   });
 }
 
-export function chooseWhereToSave(name: string, kind: Kind): Promise<Handle | null> {
-  const others = (Object.keys(KINDS) as Kind[]).filter((each) => each !== kind);
-  return chosen(pickers().showSaveFilePicker!.call(window, {
-    suggestedName: named(name, kind), types: [kind, ...others].map((each) => KINDS[each]),
-  }));
-}
-
-export async function write(handle: Handle, data: Blob): Promise<void> {
-  const out = await handle.createWritable();
-  await out.write(data);
-  await out.close();
-}
+/** Where to save it, or null: see {@link chooseWhere}. */
+export const chooseWhereToSave = (name: string, kind: Kind, again: () => Promise<boolean>) =>
+  chooseWhere({ suggestedName: named(name, kind), types: [KINDS[kind]] }, again);

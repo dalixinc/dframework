@@ -6,7 +6,8 @@ import { flatUrl } from '../core/icons';
 import { download } from '../export/export';
 import type { Action, Button, Info, Kind, OfficeApi, PageDrawn, State } from './api';
 import { Ask, LinkDialog, NameDialog, PageDialog } from './Dialogs';
-import { bare, canChoose, chooseToOpen, chooseWhereToSave, ENDINGS, kindOf, write, type Handle } from './files';
+import { canChoose, write, type Handle } from '../core/saving';
+import { bare, chooseToOpen, chooseWhereToSave, ENDINGS, kindOf } from './files';
 import { css, Pages, Stock } from './Pages';
 import { printPdf } from './printing';
 

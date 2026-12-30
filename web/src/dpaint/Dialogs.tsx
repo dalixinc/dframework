@@ -1,6 +1,7 @@
 // DPaint's windows: a picture's size, where to save it, words, filters, and questions and messages.
 
 import { useState, type ReactNode } from 'react';
+import { canChoose } from '../core/saving';
 import { bare, KINDS, named } from './files';
 import type { Choice, Filter, Gradient, Kind, Shadow, State, Timing, Words } from './api';
 
@@ -217,9 +218,9 @@ export function NameDialog({ name, best, onDone }: { name: string; best: Kind; o
           </label>
         ))}
       </div>
-      <p>It’s saved to your downloads folder.</p>
+      <p>{canChoose() ? 'Next, choose where it goes.' : 'It’s saved to your downloads folder.'}</p>
       <div className="paint-buttons">
-        <button type="submit">Save</button>
+        <button type="submit">{canChoose() ? 'Next…' : 'Save'}</button>
         <button type="button" onClick={() => onDone(null)}>Cancel</button>
       </div>
     </Dialog>
