@@ -62,6 +62,9 @@ export const KNOWN_PLUGINS: KnownPlugin[] = [
   { id: 'com.dframework.processor', name: 'How a Processor Works', iconId: 'cpu',
     description: 'A visual tutorial of how a processor carries out a program: step through fetch, decode and execute, '
       + 'and watch memory, the registers and the program counter change.' },
+  { id: 'com.dframework.sets', name: 'Sets and Numbers', iconId: 'packages',
+    description: 'Mathematics, lesson 1: what a set is, and how sets fit together, with things to drag, pictures to '
+      + 'colour, and exercises.' },
 ];
 
 export function knownPlugin(id: string): KnownPlugin | undefined {

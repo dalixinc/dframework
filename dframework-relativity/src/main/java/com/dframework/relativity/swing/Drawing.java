@@ -5,6 +5,8 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 
+import javax.accessibility.AccessibleContext;
+import javax.accessibility.AccessibleRole;
 import javax.swing.JComponent;
 
 import com.dframework.relativity.Pen;
@@ -27,6 +29,25 @@ public final class Drawing extends JComponent {
         // Small enough that four fit at 1000 × 640, with everything above them.
         setPreferredSize(new Dimension(360, 190));
         setMinimumSize(new Dimension(200, 150));
+    }
+
+    /** A picture, which a screen can name and describe for a screen reader. */
+    @Override
+    public AccessibleContext getAccessibleContext() {
+        if (accessibleContext == null) {
+            accessibleContext = new AccessibleDrawing();
+        }
+        return accessibleContext;
+    }
+
+    private final class AccessibleDrawing extends AccessibleJComponent {
+
+        private static final long serialVersionUID = 1L;
+
+        @Override
+        public AccessibleRole getAccessibleRole() {
+            return AccessibleRole.CANVAS;
+        }
     }
 
     @Override

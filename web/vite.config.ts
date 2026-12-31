@@ -53,6 +53,12 @@ function processorBackground(): string {
   'utf8');
 }
 
+// Sets and Numbers' words and exercises, and its background, the same way.
+function setsFile(name: string): string {
+  return readFileSync(new URL(
+    `../dframework-sets-core/src/main/resources/com/dframework/sets/${name}`, import.meta.url), 'utf8');
+}
+
 export default defineConfig({
   plugins: [react()],
   // Relative paths, so dist/ works at the root of a site or in any folder under it.
@@ -67,6 +73,8 @@ export default defineConfig({
     __ORBITS_BACKGROUND__: JSON.stringify(orbitsBackground()),
     __GRAVITY_BACKGROUND__: JSON.stringify(gravityBackground()),
     __PROCESSOR_BACKGROUND__: JSON.stringify(processorBackground()),
+    __SETS_LESSON__: JSON.stringify(setsFile('lesson.txt')),
+    __SETS_BACKGROUND__: JSON.stringify(setsFile('background.txt')),
   },
   build: {
     outDir: 'dist',

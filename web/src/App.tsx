@@ -23,6 +23,7 @@ import { SpringScreen } from './screens/SpringScreen';
 import { OrbitsScreen } from './screens/OrbitsScreen';
 import { GravityScreen } from './screens/GravityScreen';
 import { ProcessorScreen } from './screens/ProcessorScreen';
+import { SetsScreen } from './screens/SetsScreen';
 import { RelativityScreen } from './screens/RelativityScreen';
 import { IconsScreen } from './screens/IconsScreen';
 import { ToastsScreen } from './screens/ToastsScreen';
@@ -61,6 +62,10 @@ export const BAR: BarGroup[] = [
     ],
   },
   {
+    title: 'Learning System',
+    items: [{ id: 'sets', title: 'Sets and Numbers', iconId: 'packages' }],
+  },
+  {
     // App Decks: applications made of Cartridges, saved as one file. The files keep their old folder name, applets/.
     title: 'App Decks',
     items: [{ id: 'disk-doctor', title: 'Disk Doctor', iconId: 'os-commander', colour: 'amber' }],
@@ -80,6 +85,7 @@ const SCREENS: Record<string, ComponentType<ScreenProps>> = {
   orbits: OrbitsScreen,
   gravity: GravityScreen,
   processor: ProcessorScreen,
+  sets: SetsScreen,
   'disk-doctor': DiskDoctor,
 };
 

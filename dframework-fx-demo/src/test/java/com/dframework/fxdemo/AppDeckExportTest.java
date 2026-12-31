@@ -184,6 +184,12 @@ class AppDeckExportTest {
                 "--module", Toolkit.JAVAFX.runnerModule() + "/" + Toolkit.JAVAFX.runner(), "--check",
                 folder.resolve("applets/everything.json").toString());
         assertThat(output).contains("Every Cartridge it uses is here.");
+
+        // Being there isn't enough: each one's screen has to open, as modules, where one module can't read another's files.
+        Path tests = Path.of(OpenEveryCartridge.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+        String opened = run(folder, "--module-path", folder.resolve("lib").toString(), "--add-modules=ALL-MODULE-PATH",
+                "-cp", tests.toString(), OpenEveryCartridge.class.getName());
+        assertThat(opened).contains("Every Cartridge opened.").contains(all.stream().map(id -> "opened " + id).toList());
     }
 
     /** Every Cartridge this demo has, in a Swing export made here: each needs its Swing jar in this demo. */

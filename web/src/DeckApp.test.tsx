@@ -152,6 +152,18 @@ describe('DeckApp', () => {
     expect(screen.queryByText('Preview')).toBeNull();
   });
 
+  it('shows Sets and Numbers live, the lesson itself', async () => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+    await open(readApplet(diskDoctorText.replace('{"plugin": "com.dframework.apps"}',
+      '{"plugin": "com.dframework.apps"}, {"plugin": "com.dframework.sets"}')));
+    fireEvent.click(bar().getByRole('button', { name: 'Tools' }));
+    fireEvent.click(bar().getByRole('button', { name: 'Sets and Numbers' }));
+    await act(async () => {});
+    expect(window.location.hash).toBe('#/com.dframework.sets');
+    expect(screen.getByRole('button', { name: '1. What is a set?', pressed: true })).toBeTruthy();
+    expect(screen.queryByText('Preview')).toBeNull();
+  });
+
   it('shows Signature Manager live, In-browser on a static server', async () => {
     await open(withDig);
     fireEvent.click(bar().getByRole('button', { name: 'Tools' }));

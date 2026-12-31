@@ -90,6 +90,10 @@ build (`UserGuideExamplesTest`), so they can't drift from the API.
 | `dframework-processor-core` | How a Processor Works' engine, with no user interface: a small processor (memory, the program counter, the instruction register, the control unit, two registers and the arithmetic unit) carrying out a short program one stage at a time, the place in each choice, the words and background, and the picture, drawn once for both toolkits with Special Relativity's pen |
 | `dframework-processor` | **How a Processor Works** for Swing, under *Tutorials* after General Relativity: step through fetch, decode and execute for the whole program or one instruction, and watch memory, the registers and the program counter change |
 | `dframework-processor-fx` | **How a Processor Works** for JavaFX: the same screen |
+| `dframework-learning-core` | What the Image 7 Learning System's lessons share, with no user interface: each lesson's subject and place in the series, the file that its words and exercises are in, exact fractions, the number line, and practising with a hint first and then the reason |
+| `dframework-sets-core` | Sets and Numbers' engine, with no user interface: sets of things, Venn diagrams with a name for every way to colour them, walks on a number line, fractions and their decimals, the map of the number sets, the exercises, the pictures, and every word its screens show |
+| `dframework-sets` | **Sets and Numbers** for Swing, the first mathematics lesson, in its own group, *Learning System*: what a set is, Venn diagrams, counting to integers, and rational numbers, with things to drag, pictures to colour, and exercises |
+| `dframework-sets-fx` | **Sets and Numbers** for JavaFX: the same screen |
 | `dframework-dscribbler-core` | DScribbler's engine, with no user interface: notebooks, sections and pages kept as plain text files, search, and the desk that Swing and JavaFX both draw |
 | `dframework-dscribbler` | **DScribbler** for Swing, a note program as a standalone App Deck (`./gradlew :dframework-dscribbler:run`) |
 | `dframework-dscribbler-fx` | **DScribbler** for JavaFX: the same App Deck, on the same notes (`DScribblerFx`) |
@@ -404,6 +408,18 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   9 − 2, or choose one instruction: load, add, subtract, store or stop.
   **How it works** explains the cycle, the program counter and registers.
   It's in DFramework Web too.
+  **Sets and Numbers** is the first lesson of the **Image 7 Learning
+  System**, which has its own group on the Outlook bar. It's for someone
+  starting from nothing. So far it has four of its eight parts: **What is
+  a set?**, where fruit is dragged in and out of a ring; **Venn diagrams**,
+  where any part of two or three rings can be coloured, and the lesson says
+  what you've made; **Counting to integers**, where a walk along a line runs
+  out of numbers until there are zero and the negatives; and **Rational
+  numbers**, where there's always another fraction between any two. A map
+  of the number sets grows as it goes. Each part goes through its ideas in
+  order, with exercises at three levels: a hint first, then the answer and
+  why. Answers are compared exactly, so 2/4 is 1/2 and 0.999… is 1. It's in
+  DFramework Web too.
   **Tracker Three** is a call tracker, rebuilt in Java from the Visual
   Basic 6 program Tracker Two, as an App Deck that runs on its own, in Swing
   and in JavaFX. After a splash and a login, its Outlook bar has Tracker
