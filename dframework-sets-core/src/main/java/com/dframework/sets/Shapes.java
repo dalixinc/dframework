@@ -81,6 +81,12 @@ final class Shapes {
         pen.text(name, box.x + (box.width - pen.textWidth(name, true)) / 2, box.y + (box.height - pen.lineHeight()) / 2 + pen.ascent(), true);
     }
 
+    /** A name with its middle at {@code x}, but never past the edge. */
+    static void label(Pen pen, String name, double x, double baseline, double within, boolean bold) {
+        double wide = pen.textWidth(name, bold);
+        pen.text(name, Math.max(2, Math.min(within - wide - 2, x - wide / 2)), baseline, bold);
+    }
+
     /** Words down the side, wrapped to fit. */
     static final class Column {
 

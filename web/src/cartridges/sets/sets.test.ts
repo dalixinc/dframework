@@ -4,14 +4,23 @@ import { describe, expect, it } from 'vitest';
 import type { Pen } from '../relativity/drawings';
 import type { Level } from '../learning/learning';
 import { LEVELS, LessonFile, Practice, isTyped, judgeTyped } from '../learning/learning';
+import { allBoards } from './all';
+import type { Board } from './board';
 import { WORDS, background } from './board';
 import { all, nameOf, parts, read, termColours, terms } from './region';
 import { Fraction, NumberLine } from '../learning/fraction';
 import { CountBoard, LEAST, MOST } from './countBoard';
 import { divide } from './division';
+import { Equation } from './equation';
+import { EquationBoard } from './equationBoard';
 import { FURTHEST, FractionBoard } from './fractionBoard';
+import { DIGITS, InfinityBoard, MEMBERS, lowest, partner, place } from './infinityBoard';
+import { PlaneBoard, Point } from './planeBoard';
+import { BIGGEST, RealBoard } from './realBoard';
 import { SetBoard } from './setBoard';
+import { homeOf } from './sorter';
 import { VennBoard } from './vennBoard';
+import type { ViewBoard } from './viewBoard';
 
 function pen(): Pen {
   return {
@@ -45,7 +54,7 @@ describe('Names for a coloured Venn diagram', () => {
 
 describe('The lesson', () => {
   it('has three exercises at each level of each part, and each can be answered', () => {
-    for (const board of [new SetBoard(), new VennBoard(), new CountBoard(), new FractionBoard()]) {
+    for (const board of allBoards()) {
       for (const { id } of LEVELS) {
         expect(WORDS.exercises(board.part).filter((each) => each.level === id)).toHaveLength(3);
         for (let i = 0; i < 3; i++) {
@@ -65,7 +74,36 @@ describe('The lesson', () => {
     }
   });
 
-  function answer(board: SetBoard | VennBoard | CountBoard | FractionBoard, kind: string, wanted: string) {
+  function answer(board: Board, kind: string, wanted: string) {
+    if (kind === 'sort') {
+      const { sorter } = board as ViewBoard;
+      sorter!.choose(sorter!.numbers.indexOf(wanted));
+      sorter!.put(homeOf(wanted, sorter!.kinds));
+      return;
+    }
+    if (board instanceof RealBoard) {
+      board.hunt(29);
+      return;
+    }
+    if (board instanceof EquationBoard) {
+      const [a, b, c] = kind === 'none' ? [1, 0, 1] : { 3: [0, 1, -3], '2/3': [0, 3, -2], '√7': [1, 0, -7], '1 + √2': [1, -2, -1], '2 −3': [1, 1, -6] }[wanted]!;
+      board.use(a, b, c);
+      return;
+    }
+    if (board instanceof PlaneBoard) {
+      const [re, im] = kind === 'at' ? wanted.split(' ').map(Number) : kind === 'square' ? [-1, -1] : [2, -1];
+      board.choose(kind === 'product');
+      board.go(re, im);
+      return;
+    }
+    if (board instanceof InfinityBoard) {
+      if (kind === 'leftout') {
+        board.leftOut().forEach((each) => board.change(each - 1, each - 1));
+      } else {
+        [0, 1, 2].forEach((i) => { while (board.digits[i][i] !== 5) { board.change(i, i); } });
+      }
+      return;
+    }
     if (board instanceof SetBoard) {
       board.arrange(kind === 'size' ? 'in fig plum' : kind === 'inside' ? 'in pear fig | b pear plum fig' : `in ${wanted}`.trim());
     } else if (board instanceof CountBoard) {
@@ -73,9 +111,9 @@ describe('The lesson', () => {
       board.walk(from, from + by);
     } else if (board instanceof FractionBoard) {
       board.set(3, 2);
-    } else if (kind === 'put') {
+    } else if (board instanceof VennBoard && kind === 'put') {
       board.put(4, 2);
-    } else {
+    } else if (board instanceof VennBoard) {
       board.colours = read(wanted, board.circles);
     }
   }
@@ -135,7 +173,7 @@ describe('The lesson', () => {
   });
 
   it('has a background with all its sections', () => {
-    expect(background()).toHaveLength(8);
+    expect(background()).toHaveLength(12);
   });
 });
 
@@ -264,5 +302,122 @@ describe('Rational numbers', () => {
     board.key('move');
     board.key('move');
     expect(board.describe()).toContain('6/5 = 1.2');
+  });
+});
+
+describe('Real numbers', () => {
+  it('has no fraction that is the square root of 2', () => {
+    const board = new RealBoard();
+    for (let bottom = 1; bottom <= BIGGEST; bottom++) {
+      board.hunt(bottom);
+      expect(Math.abs(board.miss())).toBeGreaterThan(0);
+    }
+    board.hunt(1);
+    const closer = Array.from({ length: 6 }, () => { board.closer(); return board.bottom; });
+    expect(closer).toEqual([2, 5, 12, 29, 70, 169]);
+  });
+
+  it('only keeps a number in the smallest set it is in', () => {
+    const board = new RealBoard();
+    board.arrange('view map');
+    board.paint(pen(), 490, 260);
+    const sorter = board.sorter!;
+    const box = sorter.tokens[sorter.numbers.indexOf('√9')];
+    const drop = (x: number) => {
+      board.press(box.x + 5, box.y + 5);
+      board.drag(x, 200);
+      board.release(x, 200);
+    };
+    drop(20);
+    expect(board.describe()).toContain("√9 is in ℝ, but it's in a smaller set too");
+    drop(470);
+    expect(sorter.isPlaced('√9')).toBe(true);
+    ['right', 'up', 'up', 'up', 'up', 'colour'].forEach((key) => board.key(key as 'up'));
+    expect(sorter.isPlaced('π')).toBe(true);
+  });
+});
+
+describe('Algebraic numbers', () => {
+  it('really solve their equations', () => {
+    for (let a = -4; a <= 4; a++) {
+      for (let b = -7; b <= 7; b++) {
+        for (let c = -7; c <= 7; c++) {
+          const equation = new Equation(a, b, c);
+          const solutions = equation.solutions();
+          const inside = b * b - 4 * a * c;
+          expect(solutions).toHaveLength(!a ? (b ? 1 : 0) : inside < 0 ? 0 : inside ? 2 : 1);
+          solutions.forEach((each) => expect(equation.roughlyAt(each.roughly)).toBeCloseTo(0, 9));
+        }
+      }
+    }
+    expect(new Equation(1, -1, -1).solutions().map((each) => each.name)).toEqual(['(1 − √5)/2', '(1 + √5)/2']);
+    expect(String(new Equation(-1, 1, -3))).toBe('−x² + x − 3 = 0');
+  });
+
+  it('are found by dragging and pressing', () => {
+    const board = new EquationBoard();
+    board.paint(pen(), 490, 260);
+    board.press(board.at(1.4), 40);
+    expect(board.describe()).toContain('At x = 1.4, the left side is −0.04');
+    board.release(0, 0);
+    board.press(board.at(Math.SQRT2), 130);
+    expect(board.describe()).toContain('At x = √2, the left side is exactly 0');
+  });
+});
+
+describe('Complex numbers', () => {
+  it('turn and stretch when they are multiplied', () => {
+    const i = new Point(0, 1);
+    expect(String(i.times(i))).toBe('−1');
+    for (let a = -4; a <= 4; a++) {
+      for (let b = -4; b <= 4; b++) {
+        expect(new Point(a, b).times(i).is(new Point(-b, a))).toBe(true);
+      }
+    }
+    expect(String(new Point(3, -2))).toBe('3 − 2i');
+    expect(new Point(3, 2).length()).toBe('√13');
+  });
+
+  it('move by dragging and keys', () => {
+    const board = new PlaneBoard();
+    board.paint(pen(), 490, 260);
+    board.press(...board.at(3, 1));
+    board.key('colour');
+    expect(board.describe()).toMatch(/^\(3 \+ i\) × i = −1 \+ 3i/);
+  });
+});
+
+describe('Infinity', () => {
+  it('lists every integer and every fraction exactly once', () => {
+    expect(new Set(Array.from({ length: 2001 }, (_, i) => partner(i + 1, false))).size).toBe(2001);
+    let count = 0;
+    const had = new Set<string>();
+    for (let sum = 2; sum <= 20; sum++) {
+      for (let top = 1; top < sum; top++) {
+        const name = String(new Fraction(top, sum - top));
+        expect(lowest(top, sum - top)).toBe(!had.has(name));
+        if (!had.has(name)) {
+          had.add(name);
+          count += 1;
+          expect(place(top, sum - top)).toBe(count);
+        }
+      }
+    }
+  });
+
+  it('always has a number and a subset that are not on the list', () => {
+    const board = new InfinityBoard();
+    for (const [view, size] of [['diagonal', DIGITS], ['subsets', MEMBERS]] as const) {
+      board.arrange(`view ${view}`);
+      board.paint(pen(), 490, 260);
+      for (let i = 0; i < size * size; i++) {
+        board.press(...board.cellAt(i % size, Math.floor(i / size)));
+        for (let j = 0; j < size; j++) {
+          expect(board.fresh(j)).not.toBe(board.digits[j][j]);
+          const members = board.sets.map((set) => set.flatMap((yes, k) => (yes ? [k + 1] : [])));
+          members.forEach((each) => expect(each).not.toEqual(board.leftOut()));
+        }
+      }
+    }
   });
 });

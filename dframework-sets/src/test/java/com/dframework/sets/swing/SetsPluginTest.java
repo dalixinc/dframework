@@ -153,17 +153,17 @@ class SetsPluginTest {
         SetsView view = view();
         for (int width : new int[] {830, 680, 760, 900, 1200}) {
             List<java.awt.Rectangle> places = new ArrayList<>();
-            for (int part = 0; part < 4; part++) {
+            for (int part = 0; part < 8; part++) {
                 int which = part;
                 onEdt(() -> {
                     view.setSize(width, 500);
                     view.choose(which);
                     return null;
                 });
-                for (int i = 0; i < 12; i++) {
+                for (int i = 0; i < 14; i++) {
                     int turn = i;
                     onEdt(() -> {
-                        if (turn < 8) {
+                        if (turn < 10) {
                             view.nextIdea();
                         } else {
                             view.pick(Level.values()[turn % 3]);
@@ -215,7 +215,7 @@ class SetsPluginTest {
             draw(view);
             mouse(view, MouseEvent.MOUSE_RELEASED, w * 7 / 10, h / 2);
             assertThat(view.board().describe()).contains("A = {apple, pear, fig}");
-            for (int i = 0; i < 4; i++) {
+            for (int i = 0; i < 8; i++) {
                 view.nextPart();
             }
             assertThat(view.board().describe()).as("each part keeps its place").contains("A = {apple, pear, fig}");

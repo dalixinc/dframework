@@ -41,6 +41,37 @@ It works the other way too: a decimal that repeats is always a fraction. If x = 
 In the same way, if x = 0.999…, then 10x = 9.999…, so 9x = 9, and x = 1. Any decimal that stops has a second name like that: 0.5 is also 0.4999…
 Books mark the repeating part with a dot or a line over it. When you type one here, write it twice, such as 0.1818…, or in brackets, such as 0.(18). Three full stops do for the …
 
+# Irrational and real numbers
+The proof that √2 is irrational is more than two thousand years old. It's a proof by contradiction: suppose there is such a fraction, and show that this can't be so. It works because an odd number times itself is odd. So if a number times itself is even, the number is even.
+The same idea shows that the square root of any counting number is either a counting number or irrational.
+- ℝ, the real numbers: every point on the line
+- a decimal that stops or repeats is rational, and one that does neither is irrational
+Every endless decimal is a real number. Two of them can name the same one, as 0.999… and 1 do.
+The rationals leave gaps in the line, at √2 for example, though there's always one between any two. The real numbers leave none.
+
+# Algebraic and transcendental numbers
+A number is algebraic if it solves an equation made of powers of x, each with an integer in front, that aren't all 0.
+= x³ − 2x + 7 = 0
+Adding, multiplying and dividing algebraic numbers always gives algebraic numbers, if you don't divide by 0. That's why 2π can't be algebraic: half of it would be too.
+Joseph Liouville found the first numbers known to be transcendental in 1844. Charles Hermite proved it for e in 1873, and Ferdinand von Lindemann for π in 1882. That settled an old puzzle: nobody can make a square with exactly the area of a given circle, using only a ruler and compasses.
+There's plenty still to find out. Nobody knows whether π + e is irrational.
+
+# Complex numbers
+A complex number is a + bi, where a and b are real and i × i = −1.
+= (a + bi) + (c + di) = (a + c) + (b + d)i
+= (a + bi) × (c + di) = (ac − bd) + (ad + bc)i
+The distance from 0 is the square root of a × a + b × b. When you multiply two complex numbers, the distances multiply and the turns add up.
+Any equation made of powers of x, with x in it, has a solution among the complex numbers. That's called the fundamental theorem of algebra. So the algebraic numbers include complex ones, such as i.
+You can't put the complex numbers in order as you can the real ones, in a way that fits with adding and multiplying. The point 1 isn't more or less than i.
+
+# How big is infinity
+Two sets are the same size if their members can be paired off, with none left over on either side. Georg Cantor worked this out in the 1870s and after.
+- ℕ, ℤ, ℚ and the algebraic numbers are all the same size: they're countable
+- ℝ and ℂ are the same size as each other, and bigger: they're uncountable
+- the set of all subsets of a set is always bigger than the set
+The diagonal never writes a 0 or a 9. That matters, because 0.4999… and 0.5 are the same number with different digits. A number made only of 5s and 6s has just one way to be written, so if it differs from another in any digit, it's a different number.
+Is there a size between ℕ and ℝ? The usual rules of set theory can't settle it either way. Kurt Gödel and Paul Cohen proved that, in 1940 and 1963.
+
 # How this lesson finds a name
 Each part can be coloured or not. Two rings make four parts, so there are 2 × 2 × 2 × 2 = 16 ways to colour them. Three rings make eight parts, and 256 ways.
 The program builds names from the shortest up: first A, B and C, then pairs of those with a sign between them, and so on. It works out exactly what each one colours, and keeps the shortest it finds. Other names can be just as right, so exercises look at what you coloured, not at what it's called.

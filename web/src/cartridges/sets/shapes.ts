@@ -73,6 +73,12 @@ export function token(pen: Pen, box: Box, name: string, chosen: boolean): void {
   pen.text(name, box.x + (box.width - pen.textWidth(name, true)) / 2, box.y + (box.height - pen.lineHeight()) / 2 + pen.ascent(), true);
 }
 
+/** A name with its middle at `x`, but never past the edge. */
+export function label(pen: Pen, name: string, x: number, baseline: number, within: number, bold: boolean): void {
+  const wide = pen.textWidth(name, bold);
+  pen.text(name, Math.max(2, Math.min(within - wide - 2, x - wide / 2)), baseline, bold);
+}
+
 export function wrap(pen: Pen, text: string, width: number, bold: boolean): string[] {
   // Bold is wider, so it wraps as though there were less room.
   const narrower = bold ? width * Math.min(1, pen.textWidth(text, false) / Math.max(1, pen.textWidth(text, true))) - 2 : width;

@@ -281,9 +281,9 @@ class NumbersTest {
 
     @Test
     void whatEachWrongAnswerIsToldIsAboutAWrongAnswer() {
-        for (int part = 3; part <= 4; part++) {
+        for (int part = 3; part <= 8; part++) {
             for (Exercise each : Board.WORDS.exercises(part)) {
-                each.wrong().forEach((given, why) -> {
+                (each.typed() ? each.wrong() : java.util.Map.<String, String>of()).forEach((given, why) -> {
                     var verdict = Answer.judge(each, given);
                     assertThat(verdict.right()).as(each.ask() + " " + given).isFalse();
                     if (verdict.counts()) {

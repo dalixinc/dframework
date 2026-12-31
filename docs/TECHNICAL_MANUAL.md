@@ -598,7 +598,7 @@ third-party dependencies, so the Kunststoff problem doesn't arise there.
   DScribbler and DVisualiser, and sets of equations in files, 4.4.43 DPaint's
   copying, pasting, turning, colour picker, dropped files and recent files, 4.4.44 making
   animated GIFs in DPaint, 4.4.45 its arrows, rounded shapes, soft brush, spray, gradients, wand
-  and lasso, 4.4.46 its pixelate, sepia, shadows and outlined text, 4.4.47 its online help, and 4.4.48 its Admin group and export. 4.4.49 is the online help in Tracker Three, DScribbler and DVisualiser, 4.4.50 the export inside them, 4.4.51 a fix to a test that failed on Windows, 4.4.52 the optional login, 4.4.53 hosted mode and its container, 4.4.54 the engine of Office's DVerba, 4.4.55 Tracker Three's first start on Windows, 4.4.56 Office and DVerba in Swing and JavaFX, 4.4.57 fixes for two tests that failed on a Mac, 4.4.58 Office's place in these manuals' overviews, 4.4.59 Office in a browser, with its help, login, hosted mode and exports, 4.4.60 State of Play brought up to date, 4.4.61 the engine of Office's DNumeri, 4.4.62 DNumeri in Swing and JavaFX, 4.4.63 fixes for two tests that sometimes failed, 4.4.64 two fixes to DVerba's browser version, for its margins and for letters typed just before changing tab, 4.4.65 DNumeri in a browser, 4.4.66 fixes for two tests that failed on a Mac and on Windows, 4.4.67 a fix to saving in Office, so that one that's cancelled or fails changes nothing, 4.4.68 the same care in DPaint's browser version, 4.4.69 recovery copies in Office on the desktop, 4.4.70 a page that says where Office is while it's paused, and 4.4.71 the Learning System and the first four parts of Sets and Numbers. (Some were set together: 4.4.30 with 4.4.31,
+  and lasso, 4.4.46 its pixelate, sepia, shadows and outlined text, 4.4.47 its online help, and 4.4.48 its Admin group and export. 4.4.49 is the online help in Tracker Three, DScribbler and DVisualiser, 4.4.50 the export inside them, 4.4.51 a fix to a test that failed on Windows, 4.4.52 the optional login, 4.4.53 hosted mode and its container, 4.4.54 the engine of Office's DVerba, 4.4.55 Tracker Three's first start on Windows, 4.4.56 Office and DVerba in Swing and JavaFX, 4.4.57 fixes for two tests that failed on a Mac, 4.4.58 Office's place in these manuals' overviews, 4.4.59 Office in a browser, with its help, login, hosted mode and exports, 4.4.60 State of Play brought up to date, 4.4.61 the engine of Office's DNumeri, 4.4.62 DNumeri in Swing and JavaFX, 4.4.63 fixes for two tests that sometimes failed, 4.4.64 two fixes to DVerba's browser version, for its margins and for letters typed just before changing tab, 4.4.65 DNumeri in a browser, 4.4.66 fixes for two tests that failed on a Mac and on Windows, 4.4.67 a fix to saving in Office, so that one that's cancelled or fails changes nothing, 4.4.68 the same care in DPaint's browser version, 4.4.69 recovery copies in Office on the desktop, 4.4.70 a page that says where Office is while it's paused, 4.4.71 the Learning System and the first four parts of Sets and Numbers, and 4.4.72 its other four parts. (Some were set together: 4.4.30 with 4.4.31,
   4.4.32 with 4.4.33, 4.4.35 and 4.4.36 with 4.4.37, 4.4.38 with 4.4.39, and 4.4.42 with 4.4.43. So
   no build says 4.4.30, 4.4.32, 4.4.35, 4.4.36, 4.4.38 or 4.4.42.)
   `-SNAPSHOT` isn't used while the library is only built from source.
@@ -5012,8 +5012,8 @@ work them all out for itself, came to the same answers. A test reads the file th
 
 ### 6.50 The Learning System, and Sets and Numbers (`dframework-learning-core`, `dframework-sets-core`, `dframework-sets`, `dframework-sets-fx`)
 
-From Dale's and Quartus's brief: a series of lessons, each its own Cartridge, in an Outlook bar group of their own. Sets and Numbers is the first, and has parts 1 to 4 of
-its eight.
+From Dale's and Quartus's brief: a series of lessons, each its own Cartridge, in an Outlook bar group of their own. Sets and Numbers is the first, in
+eight parts.
 
 **What lessons share** is `dframework-learning-core`, a JPMS module (`com.dframework.learning`) that needs nothing else, with only what the next lessons will want:
 
@@ -5028,7 +5028,7 @@ its eight.
 - `NumberLine`: where numbers go across a picture, and the nearest mark to a place on it. It counts marks from the first one on the line, exactly, so it's still right when
   zoomed in further than a `double` could tell two numbers apart.
 
-**A `Board` is a part of the lesson.** `SetBoard`, `VennBoard`, `CountBoard` and `FractionBoard` hold where the person is, set the picture up for each idea or exercise from its `setup` line, draw it, take
+**A `Board` is a part of the lesson.** `SetBoard`, `VennBoard`, `CountBoard`, `FractionBoard`, `RealBoard`, `EquationBoard`, `PlaneBoard` and `InfinityBoard` hold where the person is, set the picture up for each idea or exercise from its `setup` line, draw it, take
 presses, drags and keys, judge answers, and list the part's buttons as `Command`s. The Swing and JavaFX `SetsView`s only lay it out and pass on what's pressed, so they
 can't differ. A new part is a new `Board`, and its words.
 
@@ -5040,8 +5040,19 @@ compare colourings, not names, so any equal answer is right. An exercise keeps t
 **Numbers.** `CountBoard` has a walk along a line, and which numbers there are yet: a walk to where there's none has broken hops and no answer. `FractionBoard` has three
 views: a fraction as parts and as a point, over the map; two ends with the number halfway between them; and a long division. Finding one between again makes the last one an
 end, from one side and then the other, and zooms in; it stops after 40, and says that the numbers don't. `Division` divides a digit at a time until the remainder is 0 or one
-comes round again, and gives the ring of remainders that's drawn. `NumberMap` draws ℕ, ℤ and ℚ inside each other, each with its own kind of line, and puts a number in the
-smallest it belongs to. Part 5 will add to it.
+comes round again, and gives the ring of remainders that's drawn. `NumberMap` draws the sets inside each other, each with its own kind of line, and puts a number in the
+smallest it belongs to. Each part shows the sets it has reached. The irrational numbers have no box: they're the part of ℝ that's outside ℚ.
+
+**Parts 5 to 8** have a few views each, so they share `ViewBoard`, which holds the view, its buttons and its keys. If one of the views is the map, a `Sorter` has eight numbers to
+put on it. A number only stays in the smallest set it's in, and otherwise the lesson says whether it isn't in that set or is in a smaller one too. The numbers, their homes and the reasons are in `lesson.txt`.
+
+- `RealBoard` swings the diagonal of a unit square down to the line, and hunts for √2: for any bottom up to 5,741 it finds the nearest top, and says by how much the top squared misses
+  twice the bottom squared. Everything is in whole numbers, so "it's never 0" is exact.
+- `EquationBoard` has `ax² + bx + c = 0`, and `Equation` solves it exactly: it takes squares out of the root, and writes the answer in one simplest form, such as (1 + √5)/2. So two
+  solutions are equal when their names are. It works out the left side as a `Fraction` at every tenth. Dragging goes from tenth to tenth, so it never lands on √2; pressing the ring does.
+- `PlaneBoard` has complex numbers with whole parts, turned by i and −1, added and multiplied. Lengths are exact roots.
+- `InfinityBoard` pairs the counting numbers with the evens and the integers, goes through the grid of fractions by its diagonals, and has one table for both of Cantor's arguments: digits
+  that can be changed, with the number that's never on the list, and subsets, with the one that nobody was given. The new number has only 5s and 6s, so it can't be another name for one that's listed.
 
 **In a narrow window**, the parts that aren't open are only their numbers on the buttons, in all three versions, and the desktop leaves out a label beside the answer. If that's not enough, Swing gives the answer box and the buttons less room too, and in a look whose buttons are roomy whatever they're told, such as the Mac's own, a row can wrap. The
 room for that second line is then always kept, so the picture never changes size.
@@ -5054,14 +5065,14 @@ coloured parts are drawn. Names of people are placed by trying places inside the
 
 **DFramework Web** has it as `SetsScreen`, with `web/src/cartridges/learning` and `web/src/cartridges/sets`, ported class for class. Vite builds the lesson's words and background
 in from the desktop's files. The port was compared with the desktop once: every idea, every exercise and all 272 colourings, 323 pictures with their words, drew the same lines
-in the same places. Parts 3 and 4 were compared the same way: every walk and every fraction, in about 1,500 pictures. In a browser, the picture takes the pointer, so a finger drags what's in it.
+in the same places. Parts 3 and 4 were compared the same way: every walk and every fraction, in about 1,500 pictures. With parts 5 to 8, all eight were given the same 7,200 random presses, drags, keys and buttons in both, and every line drawn, word and button was the same. In a browser, the picture takes the pointer, so a finger drags what's in it.
 
 ---
 
 ## 7. Testing strategy
 
-**2521 tests**, all run by `./gradlew build`, at home and on GitHub.
-DFramework Web has 426 more of its own, run by `npm test` in `web/` with
+**2537 tests**, all run by `./gradlew build`, at home and on GitHub.
+DFramework Web has 434 more of its own, run by `npm test` in `web/` with
 Vitest and jsdom.
 
 ### Checks on GitHub
@@ -5294,7 +5305,7 @@ static void requireDisplay() {
 | How a Processor Works' screens | `ProcessorPluginTest` (Swing and JavaFX): sixth under *Tutorials*, found by the host; at 1000 × 640, and in Swing at four other widths, for every choice, the picture tall enough and inside the screen, no sentence cut short and no button off the edge; every step drawn with the real font with nothing cut short; Back, Next and the picture in the same place at every step; each choice keeping its step; How it works opening, following and closing |
 | How a Processor Works on the web | `processor.test.ts`: every word checked against `ProcessorText.java` and `ProcessorBackground.java`, the program, stages and sentences, the place, and the background from the desktop's own file; `drawings.test.ts`: every step at five sizes inside the picture with nothing cut short, the parts lit, and no arrow crossing a box; `ProcessorScreen.test.tsx` and `DeckApp.test.tsx`: the choices, stepping, each choice keeping its step, How it works, and the tutorial live in an App Deck |
 | what lessons share | `LearningTest`: lessons in order of subject and place; the file read, and its mistakes refused; a hint and then the reason; numbers compared exactly, however they're written; each kind of answer; marks on a line, zoomed right in too. `sets.test.ts` has the same for the web |
-| Sets and Numbers' engine | `VennTest`: the name of each of the 272 colourings means exactly that, worked out again from true and false; the names people know; the rules in the lesson, De Morgan's among them; the words mean what's coloured. `BoardTest`: fruit and people moved by dragging, pressing and keys; what's said of all 64 ways to fill the ring; only what's coloured is striped, for all 272; everyone fits in any part; every exercise can be answered, and each known wrong answer gets its reason; the numbers counted out. `NumbersTest`: where every walk lands, with each set of numbers; every decimal, for bottoms up to 100, is exactly its fraction, stops only when it should, and agrees with `BigDecimal`; every fraction in every view; 41 numbers found between, each new; dragging and keys; the exercises' numbers worked out again |
+| Sets and Numbers' engine | `VennTest`: the name of each of the 272 colourings means exactly that, worked out again from true and false; the names people know; the rules in the lesson, De Morgan's among them; the words mean what's coloured. `BoardTest`: fruit and people moved by dragging, pressing and keys; what's said of all 64 ways to fill the ring; only what's coloured is striped, for all 272; everyone fits in any part; every exercise can be answered, and each known wrong answer gets its reason; the numbers counted out. `NumbersTest`: where every walk lands, with each set of numbers; every decimal, for bottoms up to 100, is exactly its fraction, stops only when it should, and agrees with `BigDecimal`; every fraction in every view; 41 numbers found between, each new; dragging and keys; the exercises' numbers worked out again. `BeyondTest`: no fraction with a bottom up to 5,741 is √2, and each is the nearest; about 4,700 equations, whose solutions solve them and are rational only when they should be; every number is said to be in the set it's really in, except that π, e and 2π are transcendental, which a program can't check; multiplying adds turns and multiplies lengths, for all 6,561 pairs; every integer and every fraction is listed exactly once; the new number and the left-out set are never on the list, after 600 changes; every idea and exercise fits, at four sizes |
 | Sets and Numbers' screens | `SetsPluginTest` (Swing and JavaFX): first under *Learning System*, found by the host; for every idea and some exercises, the picture stays the same size and place, no sentence is cut short and no button is off the edge, in Swing at five widths and in JavaFX at two, and again with wider fonts, because they differ between computers, and in Swing with Nimbus, whose buttons are roomy; dragging, typing an answer and the buttons |
 | Sets and Numbers on the web | `sets.test.ts` and `SetsScreen.test.tsx`: the names, the exercises, dragging, keys, each part keeping its place, and How it works. `DeckApp.test.tsx` shows it live in an App Deck |
 | every JavaFX Cartridge, as modules | `AppDeckExportTest` (JavaFX) exports a deck holding every Cartridge, then `OpenEveryCartridge` opens each one's screen from the export's own jars, in a Java of its own with modules on, as Master Studio has them. The other tests run without modules, where a file that's hidden from another module can still be read |
@@ -5822,7 +5833,7 @@ colour.
 - **An App Deck's login doesn't encrypt anything.** It keeps other people out of the App Deck, not out of its files. The servers speak plain
   HTTP and keep who's logged in in memory, so put HTTPS in front, and a restart logs everyone out. There's no reset by e-mail: the owner sets a
   new password, and a forgotten owner's means deleting `login.json`. The clipboard buttons need HTTPS or `localhost`, as browsers insist.
-- **Sets and Numbers has four of its eight parts.** Where someone has got to isn't kept once the lesson closes. Names are worked out for up to three rings: four sets
+- **Sets and Numbers keeps to what fits.** Equations go up to x², with numbers up to 30; complex numbers have whole parts up to 4; the grid of fractions shows 8 tops and 6 bottoms. Where someone has got to isn't kept once the lesson closes. Names are worked out for up to three rings: four sets
   would have 65,536 colourings, and can't be drawn with circles. If a lot of people are put in a small part of three rings, their names overlap.
 - **How a Processor Works' processor is a sketch.** Two registers, five
   instructions written in words, one program, and no jumps, comparisons,

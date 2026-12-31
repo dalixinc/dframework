@@ -705,7 +705,9 @@ table.dig-answers td:last-child { word-break: break-all; }
 /* Sets and Numbers: as the other tutorials, with bigger words and pictures, so it can be read in a recording. */
 .sets-ideas, .sets-commands { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .sets-exercises { margin-left: 14px; }
-.sets-parts { position: relative; }
+/* Clipped, so that the hidden row of full names can't make the page scroll sideways. */
+.sets-parts { position: relative; overflow: clip; overflow-clip-margin: 4px; }
+.sets-ideas input { width: 5.5em; }
 .sets-parts button { padding-inline: 8px; }
 .sets-full { position: absolute; top: 0; left: 0; width: max-content; flex-wrap: nowrap; visibility: hidden; pointer-events: none; }
 .sets-ideas button[aria-pressed='true'], .sets-commands button[aria-pressed='true'] { background: var(--item-selected); font-weight: 600; }

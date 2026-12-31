@@ -4,12 +4,9 @@
 import type { FormEvent, KeyboardEvent, PointerEvent } from 'react';
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { LEVELS, isTyped } from '../cartridges/learning/learning';
+import { allBoards } from '../cartridges/sets/all';
 import type { Board, Key } from '../cartridges/sets/board';
 import { BACKGROUND_TITLE, LESSON_LABEL, WORDS, background } from '../cartridges/sets/board';
-import { CountBoard } from '../cartridges/sets/countBoard';
-import { FractionBoard } from '../cartridges/sets/fractionBoard';
-import { SetBoard } from '../cartridges/sets/setBoard';
-import { VennBoard } from '../cartridges/sets/vennBoard';
 import type { ScreenProps } from './screen';
 import type { Painter } from './tutorial';
 import { Background, Drawing } from './tutorial';
@@ -20,7 +17,7 @@ const KEYS: Record<string, Key> = {
 
 export function SetsScreen(_props: ScreenProps) {
   // The boards keep each part's place, and change where they are; `frame` counts the changes, to draw them.
-  const [boards] = useState<Board[]>(() => [new SetBoard(), new VennBoard(), new CountBoard(), new FractionBoard()]);
+  const [boards] = useState<Board[]>(allBoards);
   const [part, setPart] = useState(0);
   const [frame, setFrame] = useState(0);
   const [backgroundOpen, setBackgroundOpen] = useState(false);
