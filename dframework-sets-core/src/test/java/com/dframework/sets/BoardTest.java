@@ -287,7 +287,7 @@ class BoardTest {
     @Test
     void eachIdeaStartsWithThePictureItTalksAbout() {
         List<Board> boards = Board.all();
-        assertThat(boards).extracting(Board::steps).containsExactly(7, 8, 7, 9);
+        assertThat(boards).extracting(Board::steps).containsExactly(7, 8, 7, 9, 7, 8, 9, 10);
         VennBoard venn = (VennBoard) boards.get(1);
         String[] coloured = {"∅", "A ∩ B", "A ∪ B", "A ∖ B", "A′", "(A ∖ B) ∪ (B ∖ A)", "(A ∪ B)′", "A ∩ B ∩ C"};
         for (int i = 0; i < 8; i++) {
@@ -350,6 +350,36 @@ class BoardTest {
                 }
             }
             case "put" -> ((VennBoard) board).put(4, 2);
+            case "sort" -> {
+                Sorter sorter = ((ViewBoard) board).sorter();
+                sorter.choose(now.wanted());
+                sorter.put(Sorter.home(now.wanted(), sorter.kinds()));
+            }
+            case "hunt" -> ((RealBoard) board).hunt(29);
+            case "solve" -> {
+                int[] solved = java.util.Map.of("3", new int[] {0, 1, -3}, "2/3", new int[] {0, 3, -2}, "√7", new int[] {1, 0, -7},
+                        "1 + √2", new int[] {1, -2, -1}).get(now.wanted());
+                ((EquationBoard) board).use(solved[0], solved[1], solved[2]);
+            }
+            case "both" -> ((EquationBoard) board).use(1, 1, -6);
+            case "none" -> ((EquationBoard) board).use(1, 0, 1);
+            case "at" -> {
+                int[] to = ViewBoard.whole(now.wanted().split(" "));
+                ((PlaneBoard) board).go(to[0], to[1]);
+            }
+            case "square" -> ((PlaneBoard) board).go(-1, -1);
+            case "product" -> {
+                ((PlaneBoard) board).pick(true);
+                ((PlaneBoard) board).go(2, -1);
+            }
+            case "new" -> {
+                for (int i = 0; i < 3; i++) {
+                    while (((InfinityBoard) board).digit(i, i) != 5) {
+                        ((InfinityBoard) board).change(i, i);
+                    }
+                }
+            }
+            case "leftout" -> ((InfinityBoard) board).leftOut().forEach(each -> ((InfinityBoard) board).change(each - 1, each - 1));
             default -> throw new AssertionError(now.answer());
         }
     }
@@ -464,6 +494,6 @@ class BoardTest {
 
     @Test
     void howItWorksHasItsSections() {
-        assertThat(Board.background()).hasSize(8).allSatisfy(section -> assertThat(section.parts()).isNotEmpty());
+        assertThat(Board.background()).hasSize(12).allSatisfy(section -> assertThat(section.parts()).isNotEmpty());
     }
 }

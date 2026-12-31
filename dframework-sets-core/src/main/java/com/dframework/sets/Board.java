@@ -51,7 +51,8 @@ public abstract class Board {
 
     /** The parts, in order. */
     public static List<Board> all() {
-        return List.of(new SetBoard(), new VennBoard(), new CountBoard(), new FractionBoard());
+        return List.of(new SetBoard(), new VennBoard(), new CountBoard(), new FractionBoard(), new RealBoard(), new EquationBoard(), new PlaneBoard(),
+                new InfinityBoard());
     }
 
     /** How it works. */

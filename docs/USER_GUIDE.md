@@ -209,7 +209,7 @@ Spectrum Jewels ([§35](#icons-dicons-swingicons-fxicons)):
 | | Orbits | A visual tutorial of orbits: choose Earth, the Moon or Mars, a height and the sideways speed a rocket has when its engines stop, and see it fall back, go round in a circle or an ellipse, or leave on a parabola or a hyperbola, with both speeds marked |
 | | General Relativity | A visual tutorial of general relativity, in four parts that each keep their place: a ball dropped in a closed lift, on Earth or sped up by a rocket; a grid dipped by the Moon, Earth, Jupiter or the Sun; starlight bent past the Sun; and clocks running faster higher up |
 | | How a Processor Works | A visual tutorial of how a processor carries out a program: step through fetch, decode and execute for the whole program or one instruction, with the parts at work lit, arrows for what moves, a line saying what just happened, and How it works |
-| **Learning System** | Sets and Numbers | Mathematics, lesson 1, for someone starting from nothing: what a set is, by dragging fruit in and out of a ring, Venn diagrams, by colouring any part and seeing its name, whole numbers as walks on a line, and fractions, with ideas to go through in order and exercises at three levels (both Master Studios) |
+| **Learning System** | Sets and Numbers | Mathematics, lesson 1, for someone starting from nothing: what a set is, by dragging fruit in and out of a ring, Venn diagrams, by colouring any part and seeing its name, whole numbers as walks on a line, fractions, the hunt for √2, equations, complex numbers as turns, and how big infinity is, with ideas to go through in order and exercises at three levels (both Master Studios) |
 | **Web** | DFramework Web | The browser version, in the repository's `web/` folder: served on this computer and opened in your browser (both Master Studios) |
 
 Tracker Three, the call tracker rebuilt from Tracker Two, runs on its own,
@@ -4690,7 +4690,7 @@ some can do more on this computer when a Master Studio serves the page: see
 | | Orbits | The desktop's tutorial: the planet, the height and sideways speed, both speeds, the path round the planet, the height graph and How it works |
 | | General Relativity | The desktop's tutorial: the four parts, each keeping its place, the lift, the mass, the starlight and the clocks, both pictures for each, and How it works |
 | | How a Processor Works | The desktop's tutorial: the whole program or one instruction, the picture to step through stage by stage, and How it works |
-| Learning System | Sets and Numbers | The desktop's lesson: all four parts, the ideas in order, things to drag, pictures to colour, the exercises and How it works |
+| Learning System | Sets and Numbers | The desktop's lesson: all eight parts, the ideas in order, things to drag, pictures to colour, the exercises and How it works |
 | App Decks | Disk Doctor | `applets/disk-doctor.json`, the same file the Master Studios run, read-only, with sample data |
 
 ### Build it
@@ -5923,7 +5923,7 @@ The **Image 7 Learning System** is a series of lessons for someone starting from
 group on the Outlook bar, **Learning System**. Each lesson is its own Cartridge, so you can mix them in an App Deck and export it. Each one says its subject and its
 place, such as *Mathematics, lesson 1*, and lessons are listed in that order.
 
-**Sets and Numbers** is the first. It will have eight parts. These four are ready:
+**Sets and Numbers** is the first. It has eight parts:
 
 1. **What is a set?** Put fruit in a ring and take it out. It shows what a member is, that repeats and order don't matter, the empty set, and subsets.
 2. **Venn diagrams.** Two rings, then three, with people who like tea, coffee and cake. It shows "both", "or", "but not" and "not", and what they're called.
@@ -5931,17 +5931,31 @@ place, such as *Mathematics, lesson 1*, and lessons are listed in that order.
    a natural number and some don't. Here they start at 1.
 4. **Rational numbers.** Fractions as parts of a whole and as points on the line; the many names one point has; how there's always another number between any two; and why
    a fraction's decimal always stops or repeats. It shows why 0.999… is 1.
+5. **Irrational and real.** The diagonal of a square swings down to the line and lands on √2. Then you hunt for a fraction that's exactly that, and the lesson shows why
+   there isn't one. The rational and irrational numbers together are the real numbers.
+6. **Algebraic numbers.** You build equations such as x² − x − 1 = 0, and see what solves them. Some numbers, such as π and e, never do: they're transcendental.
+7. **Complex numbers.** A number i, with i × i = −1, turns the line into a plane. Multiplying by i is a quarter turn.
+8. **How big is infinity?** There are as many even numbers as counting numbers, and as many fractions. But no list has every real number, and there's no largest infinity.
 
 ### Going through a part
 
 - **Back** and **Next** go through the part's ideas in order. Each one sets up the picture it talks about, and then you can change it.
 - **The picture** is for playing with. In part 1, drag a fruit in or out of the ring, or press it. In part 2, drag people to where they belong, and press any part of the
   picture to colour it. Press again to clear it. In part 3, drag either end of the walk, and choose which numbers there are with the buttons. In part 4, drag the point,
-  change the top and the bottom with the buttons, or choose another view: **Map**, **Between** or **Decimal**.
+  change the top and the bottom with the buttons, or choose another view: **Map**, **Between** or **Decimal**. Parts 5 to 8 have views to choose from too.
 - **Find one between**, in part 4, finds the number halfway between the two rings. Press it again and the line zooms in and finds another. The lesson stops after 40, but the
   numbers don't. **Start again** goes back to 1/3 and 1/2.
+- **Hunt**, in part 5, shows the two fractions over the same bottom that are nearest to √2, one on each side, and by how much the best one misses. **Closer** goes to the next
+  one that misses by only 1.
+- **Equation**, in part 6, has buttons for the number in front of x², in front of x, and on its own. Drag the point to see what the left side comes to. Press a ring to put it exactly
+  on a solution.
+- **Point**, **Add** and **Multiply**, in part 7, are for dragging one complex number or two. **× i** and **× (−1)** turn the point.
+- **Pairs**, **Fractions**, **Diagonal** and **Subsets**, in part 8, are for pressing: a pair, a fraction to see its place in the list, a digit to change it, or a place to put a
+  member in a subset. **Another list** starts again with a different one.
 - **The map**, from part 3 on, shows the sets of numbers, each inside the next: ℕ, the natural numbers, ℤ, the integers, and ℚ, the rational numbers. The number you've
-  landed on is shown in the smallest set it belongs to. Press a set to read what's in it.
+  landed on is shown in the smallest set it belongs to. Press a set to read what's in it. In parts 5 to 7
+  there are eight numbers to put on it: drag one to the smallest set it belongs to, or press the set and then **Put it there**. If it's wrong, the lesson says why. In part 8, press a set to
+  see whether it can be listed.
 - **Beside the picture**, the lesson says what you've made. In part 2, whatever you colour has a name: there are 16 ways to colour two rings, and 256 to colour three.
   It gives the simplest name, and there are often others that are just as right. **Two rings** and **Three rings** aren't shown during an exercise, which keeps the rings it
   starts with.
@@ -5952,6 +5966,8 @@ place, such as *Mathematics, lesson 1*, and lessons are listed in that order.
 ↓ choose a part of the picture, Space moves the person there, and Enter colours it. In part 3, ← and → move where the walk lands, ↑ and ↓ move its start,
 Space changes which numbers there are, and Enter goes round the map. In part 4, ← and → change the top, ↑ and ↓ the bottom, Space goes to the next view, and Enter goes
 round the map. In **Between**, ← and → move a ring, ↑ and ↓ choose the other, and Enter finds one between.
+
+In parts 5 to 8, Space always goes to the next view, and the line under the picture says what the other keys do. On the map in parts 5 to 7, ← and → choose a number, ↑ and ↓ a set, and Enter puts it there.
 
 ### Exercises
 

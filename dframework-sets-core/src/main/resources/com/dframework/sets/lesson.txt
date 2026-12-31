@@ -5,6 +5,10 @@ part 1: What is a set?
 part 2: Venn diagrams
 part 3: Counting to integers
 part 4: Rational numbers
+part 5: Irrational and real
+part 6: Algebraic numbers
+part 7: Complex numbers
+part 8: How big is infinity?
 
 # ---- Part 1 ------------------------------------------------------------------------------
 
@@ -464,6 +468,453 @@ wrong 17: A remainder of 0 would make it stop, so that leaves one fewer.
 wrong 6: 6 is the answer for 1/7.
 ---
 
+# ---- Part 5 ------------------------------------------------------------------------------
+
+step 5.1 title: How long is the diagonal?
+step 5.1: Take a square whose sides are 1. How long is the line from corner to corner? Look at the picture on the right. Four squares have an area of 4, and their diagonals make a tilted square with half of that. So the tilted square's area is 2.
+step 5.1 setup: swing 0
+step 5.2 title: The square root of 2
+step 5.2: The diagonal is the side of a square whose area is 2, so its length times itself is 2. We call that number the square root of 2, written √2. Swing the diagonal down, and it lands on a point between 1 and 2. So it's a number on the line.
+step 5.2 setup: swing 9
+step 5.3 title: Is it a fraction?
+step 5.3: If √2 were a fraction, its top squared would be exactly twice its bottom squared. 7/5 is close: 7 × 7 is 49, and twice 5 × 5 is 50. Try other bottoms, or press Closer. How near can you get? Do you ever hit it?
+step 5.3 setup: view hunt | bottom 5
+step 5.4 title: No fraction can ever do it
+step 5.4: Suppose one did, in its lowest terms. Its top squared would be twice something, so the top is even, say 2k. Then the bottom squared is 2 × k × k, so the bottom is even too. But then it wasn't in its lowest terms. So there's no such fraction.
+step 5.4 setup: view hunt | bottom 408
+step 5.5 title: Irrational numbers
+step 5.5: A number on the line that isn't a fraction is irrational. That means "not a ratio", not "unreasonable". Every fraction's decimal stops or repeats, so an irrational number's never does either. √2 is 1.41421356…, and it never settles into a pattern that repeats.
+step 5.5 setup: view hunt | bottom 5741
+step 5.6 title: The real numbers
+step 5.6: Put the rational and irrational numbers together and you have every point on the line. These are the real numbers, written ℝ. No number is both, and none is left out. On the map, the irrationals are the part of ℝ that's outside ℚ.
+step 5.6 setup: view map | number √2 | map reals
+step 5.7 title: Where does it belong?
+step 5.7: Put each number in the smallest set it belongs to. Be careful: a root sign doesn't make a number irrational. √9 is just 3. The root of a counting number is either a counting number itself, or irrational.
+step 5.7 setup: view map | number √9
+
+exercise: 5 start
+setup: view map | number 1/2
+ask: Put √9 in the smallest set it belongs to.
+answer: sort √9
+yes: That's right. √9 is 3, which is a counting number.
+hint: What times itself makes 9?
+why: 3 × 3 = 9, so √9 is 3. It belongs in ℕ, the natural numbers.
+
+exercise: 5 start
+setup: swing 0
+ask: A square has sides of 3. What's the area of the square on its diagonal?
+answer: number 18
+yes: That's right. The square itself is 9, and the one on its diagonal is twice that.
+hint: In the picture the square's area is 1, and the tilted one's is 2. It's always twice as big.
+why: The square's area is 3 × 3 = 9, and the one on its diagonal is twice as big, which is 18.
+wrong 9: 9 is the area of the square itself.
+wrong 6: 6 is two of its sides, end to end.
+wrong 12: 12 is the distance round the square.
+
+exercise: 5 start
+setup: view hunt | bottom 2
+ask: Is 3/2 bigger than √2? To find out, what is 3/2 × 3/2?
+answer: number 9/4
+yes: That's right. It's more than 2, so 3/2 is bigger than √2.
+hint: Multiply the tops, and then the bottoms.
+why: 3/2 × 3/2 = 9/4, which is 2.25. That's more than 2, so 3/2 is bigger than √2.
+wrong 3: 3 is 3/2 and 3/2 added together.
+wrong 9/2: The bottoms are multiplied too: 2 × 2 is 4.
+
+exercise: 5 stretch
+setup: view hunt | bottom 6
+ask: Find a fraction with a bottom of more than 20 that misses by only 1.
+answer: hunt 20
+yes: That's right. Its top squared is just 1 away from twice its bottom squared, and nothing gets nearer than that.
+hint: Press Closer a few times, or try each bottom from 21.
+why: 41/29 does it: 41 × 41 is 1,681, and twice 29 × 29 is 1,682.
+
+exercise: 5 stretch
+setup: view map | number √5
+ask: How many of √1, √2, √3, √4, √5, √6, √7, √8 and √9 are irrational?
+answer: number 6
+yes: That's right. Only √1, √4 and √9 are rational: they're 1, 2 and 3.
+hint: Which of the numbers under the root signs are something times itself?
+why: 1, 4 and 9 are 1 × 1, 2 × 2 and 3 × 3, so their roots are counting numbers. The other 6 are irrational.
+wrong 9: √4 is 2, so not all of them are.
+wrong 3: 3 of them are rational: √1, √4 and √9.
+wrong 7: Did you count √1? It's 1.
+
+exercise: 5 stretch
+setup: swing 9
+ask: √2 and √8 are both irrational. What is √2 × √8?
+answer: number 4
+yes: That's right. Two irrational numbers can multiply to make a counting number.
+hint: Square the answer: √2 × √2 is 2, and √8 × √8 is 8.
+why: The answer squared is 2 × 8 = 16, so the answer is 4.
+wrong 16: 16 is the answer squared.
+wrong 10: 10 is 2 + 8.
+
+exercise: 5 challenge
+setup: view map | number √2
+ask: What is (3 + √2) + (3 − √2)?
+answer: number 6
+yes: That's right. Both of them are irrational, but they add up to 6.
+hint: What does adding √2 and then taking it away do?
+why: The √2 and the −√2 cancel out, which leaves 3 + 3 = 6. So adding two irrational numbers can make a rational one.
+wrong 9: Add the two 3s. Don't multiply them.
+wrong 7: 7 is what you get by multiplying them: 9 − 2.
+
+exercise: 5 challenge
+setup: view hunt | bottom 5
+ask: In 0.101001000100001…, there's one more 0 each time. How many 0s come just before the tenth 1?
+answer: number 9
+yes: That's right. The gaps keep growing, so no block can repeat for ever. This number is irrational.
+hint: None come just before the first 1, and one comes just before the second.
+why: The second 1 has one 0 before it, the third has two, and so the tenth has 9. The gaps never stop growing, so it never repeats, and it's irrational.
+wrong 10: The first 1 has no 0 before it, so count from there.
+wrong 45: 45 is all the 0s up to there, not only the ones just before it.
+
+exercise: 5 challenge
+setup: view map | number √9
+ask: How many of √10, √16, √20, √25 and √27 are rational?
+answer: number 2
+yes: That's right. √16 is 4 and √25 is 5.
+hint: Look for something times itself.
+why: 16 is 4 × 4 and 25 is 5 × 5. The other three lie between squares, so their roots are irrational.
+wrong 3: 3 of them are irrational: √10, √20 and √27.
+wrong 5: 10 isn't any counting number times itself, so √10 isn't rational.
+---
+
+# ---- Part 6 ------------------------------------------------------------------------------
+
+step 6.1 title: An equation is a question
+step 6.1: x² − 2 = 0 asks: which number, multiplied by itself, less 2, leaves nothing? The curve shows what the left side comes to for each x. Drag the point to where the curve crosses the line, and press the ring there. It comes to 0, so that number solves the equation.
+step 6.1 setup: equation 1 0 -2 | at 1
+step 6.2 title: Algebraic numbers
+step 6.2: Build equations from x², x and 1, with an integer in front of each. You can use higher powers too, such as x³. A number that solves one of these is algebraic. The integers can't all be 0, because 0 = 0 is true of every number, so it tells us nothing.
+step 6.2 setup: equation 1 0 -5 | solution 2
+step 6.3 title: Every rational number is algebraic
+step 6.3: Here 3x − 2 = 0, so 3x is 2, and x is 2/3. You can do this for any fraction: put its bottom in front of x, and take away its top. So every rational number is algebraic.
+step 6.3 setup: equation 0 3 -2 | solution 1
+step 6.4 title: A golden one
+step 6.4: The golden ratio is 1 more than 1 divided by itself. That makes x² − x − 1 = 0, and it's (1 + √5)/2, about 1.618. It's irrational, but it's algebraic. Change the numbers, and see which roots you can make.
+step 6.4 setup: equation 1 -1 -1 | solution 2
+step 6.5 title: Hunting for π
+step 6.5: Can an equation like these catch π? 7x − 22 = 0 looks good, but it's solved by 22/7, which is a little more than π. Bigger numbers and higher powers get nearer. They never get there.
+step 6.5 setup: equation 0 7 -22 | solution 1
+step 6.6 title: Transcendental numbers
+step 6.6: A number that isn't algebraic is transcendental: it's beyond all these equations. π is one, and so is e, which is about 2.718 and turns up wherever things grow. Proving it is hard. For e it was done in 1873, and for π in 1882.
+step 6.6 setup: view map | number π | map reals
+step 6.7 title: Two ways to split the line
+step 6.7: Rational numbers are all algebraic, so a transcendental real number is never rational. It doesn't work the other way round: √2 is irrational, but it's algebraic. On the map, it's outside ℚ but inside the algebraic numbers.
+step 6.7 setup: view map | number √2 | map algebraic
+step 6.8 title: One that never touches
+step 6.8: Now try x² + 1 = 0. The curve never reaches the line, because a real number times itself is never negative. So no real number solves it. We've been here before, with 3 − 5. The next part does the same thing again: it adds new numbers.
+step 6.8 setup: equation 1 0 1 | at 0
+
+exercise: 6 start
+setup: equation 0 1 0 | at 0
+ask: Make an equation that 3 solves.
+answer: solve 3
+yes: That's right. Put 3 in place of x, and the left side comes to 0.
+hint: What do you take away from 3 to leave 0?
+why: The simplest is x − 3 = 0. Leave 1 in front of x, and make the last number −3.
+
+exercise: 6 start
+setup: equation 0 1 -1 | at 0
+ask: Make an equation that 2/3 solves.
+answer: solve 2/3
+yes: That's right. So 2/3 is algebraic, like every fraction.
+hint: What must you multiply 2/3 by to make a whole number?
+why: 3 × 2/3 is 2, so 3x − 2 = 0. The bottom goes in front of x, and the top is taken away.
+
+exercise: 6 start
+setup: equation 1 0 -16 | at 3
+ask: 4 solves x² − 16 = 0. What's the other number that does?
+answer: number -4
+yes: That's right. −4 × −4 is 16 too.
+hint: The curve crosses the line in two places. They're the same distance from 0.
+why: It's −4, because a negative times a negative is positive, so −4 × −4 = 16.
+wrong 4: That's the one we've got. There's another, on the other side of 0.
+wrong 16: 16 × 16 is 256.
+wrong 8: 8 × 8 is 64.
+
+exercise: 6 stretch
+setup: equation 1 0 0 | at 1
+ask: Make an equation that √7 solves.
+answer: solve √7
+yes: That's right. √7 is irrational, but it's algebraic.
+hint: What is √7 × √7?
+why: √7 × √7 is 7, so x² − 7 = 0.
+
+exercise: 6 stretch
+setup: equation 1 0 -4 | at 1
+ask: Make an equation with x² in it that no real number solves.
+answer: none
+yes: That's right. Its curve never touches the line.
+hint: Move the whole curve up until it misses the line.
+why: x² is never less than 0, so x² + 1 is always at least 1. x² + 1 = 0 will do.
+
+exercise: 6 stretch
+setup: view map | number √2
+ask: Put 2π where it belongs.
+answer: sort 2π
+yes: That's right. If 2π solved one of these equations, then so would half of it, which is π.
+hint: If 2π were algebraic, what could you say about π?
+why: It's in ℝ, outside the algebraic numbers. If 2π were algebraic, half of it would be too, but π isn't.
+
+exercise: 6 challenge
+setup: equation 1 0 0 | at 1
+ask: Make an equation that both 2 and −3 solve.
+answer: both 2 −3
+yes: That's right. The curve crosses the line at 2 and at −3.
+hint: x − 2 is 0 at 2, and x + 3 is 0 at −3. Multiply them.
+why: (x − 2) × (x + 3) is x² + x − 6, so x² + x − 6 = 0.
+
+exercise: 6 challenge
+setup: equation 1 0 0 | at 2
+ask: Make an equation that 1 + √2 solves.
+answer: solve 1 + √2
+yes: That's right. So 1 + √2 is algebraic too.
+hint: If x is 1 + √2, then x − 1 is √2. Now square both sides.
+why: (x − 1) × (x − 1) is 2. That's x² − 2x + 1 = 2, so x² − 2x − 1 = 0.
+
+exercise: 6 challenge
+setup: view map | number ∛5
+ask: √2 + √3, squared, is 5 + 2√6. Take away 5, and square again. What do you get?
+answer: number 24
+yes: That's right. So √2 + √3 solves an equation with integers in it, x⁴ − 10x² + 1 = 0, and it's algebraic.
+hint: Taking away 5 leaves 2√6. What is 2√6 × 2√6?
+why: 2√6 × 2√6 is 4 × 6 = 24. No roots are left, so this makes an equation with integers in it.
+wrong 12: The 2 is squared too, which makes 4 × 6.
+wrong 144: √6 × √6 is 6, not 36.
+---
+
+# ---- Part 7 ------------------------------------------------------------------------------
+
+step 7.1 title: A new number
+step 7.1: No real number times itself makes −1. So let's add one that does, and call it i. Then i × i = −1. It isn't on the line, so where is it? Put it one step up from 0. That turns the line into a plane.
+step 7.1 setup: z 0 1
+step 7.2 title: Complex numbers
+step 7.2: Now every point on the plane is a number. This one is 3 + 2i: 3 along and 2 up. Drag it. The 3 is its real part, and the 2 is its imaginary part. These are the complex numbers, and their set is written ℂ.
+step 7.2 setup: z 3 2
+step 7.3 title: The line is still there
+step 7.3: Drag the point onto the line across the middle. It's 0 up, so it's just a real number: 3 + 0i is 3. So every real number is also complex, and ℝ ⊆ ℂ.
+step 7.3 setup: z 3 0
+step 7.4 title: Adding
+step 7.4: To add two complex numbers, add how far along they are, and then how far up. In the picture, follow one arrow and then the other. Drag z and w, and watch where z + w goes.
+step 7.4 setup: view add | z 3 1 | w -1 2
+step 7.5 title: Times −1 is a half turn
+step 7.5: Multiplying 3 by −1 gives −3, on the other side of 0. Think of it as turning half way round. It works for every point on the plane, not just the ones on the line.
+step 7.5 setup: z 3 1 | turn 2
+step 7.6 title: Times i is a quarter turn
+step 7.6: What could you do twice to turn half way round? Turn a quarter of the way. That's what multiplying by i does. Press × i again and again: four of them bring you back to where you started.
+step 7.6 setup: z 3 1 | turn 1
+step 7.7 title: That's why i × i is −1
+step 7.7: Start at 1. One quarter turn takes you to i, and another to −1. So i × i = −1, and there's nothing impossible about it. The name "imaginary" is only a leftover from when people didn't trust these numbers.
+step 7.7 setup: z 0 1 | turn 1
+step 7.8 title: Multiplying any two
+step 7.8: Multiply out the brackets, and use i × i = −1. In the picture, the turns add up and the lengths multiply. Drag w to see what it does to z.
+step 7.8 setup: view times | z 2 1 | w 1 1
+step 7.9 title: The map is finished
+step 7.9: With i, every equation from part 6 that has x in it has a solution. x² + 1 = 0 is solved by i and by −i, so i is algebraic. Equations never need any more new numbers. Each set is inside the next: ℕ, ℤ, ℚ, ℝ and ℂ.
+step 7.9 setup: view map | number i | map complex
+
+exercise: 7 start
+setup: z 1 1
+ask: Put the point at −2 + 3i.
+answer: at -2 3
+yes: That's right. It's 2 to the left of 0, and 3 up.
+hint: The first number says how far along, and the one with i says how far up.
+why: Go 2 left of 0 for the −2, and 3 up for the 3i.
+
+exercise: 7 start
+setup: z 1 0
+ask: What is i × i × i × i?
+answer: number 1
+yes: That's right. Four quarter turns bring you back to where you started.
+hint: i × i is −1. What are two of those multiplied together?
+why: i × i is −1, and −1 × −1 is 1.
+wrong -1: −1 is i × i, which is only half way round.
+wrong 4: That would be adding up four 1s. Think of turns.
+wrong 0: Turning never takes you to 0.
+
+exercise: 7 start
+setup: view map | number i
+ask: Put −2 in the smallest set it belongs to.
+answer: sort −2
+yes: That's right. It's an integer, so it's rational, real and complex too.
+hint: Is it a counting number? If not, what comes next?
+why: −2 is an integer, but not a counting number, so it goes in ℤ.
+
+exercise: 7 stretch
+setup: z 3 1
+ask: Put the point where (3 + i) × i is.
+answer: at -1 3
+yes: That's right. It's a quarter turn from 3 + i.
+hint: Multiplying by i is a quarter turn. Or multiply out: 3 × i, and i × i.
+why: 3 × i is 3i, and i × i is −1, so it's −1 + 3i.
+
+exercise: 7 stretch
+setup: view add | z 1 0 | w 0 1
+ask: What is (1 + 2i) + (3 − 2i)?
+answer: number 4
+yes: That's right. One goes up as far as the other goes down, so the answer is real.
+hint: Add 1 and 3, and then 2i and −2i.
+why: 1 + 3 is 4, and 2i − 2i is 0, so it's 4.
+wrong 8: 2i − 2i is 0, so only 1 + 3 is left.
+
+exercise: 7 stretch
+setup: view map | number 5
+ask: Put i × i in the smallest set it belongs to.
+answer: sort i × i
+yes: That's right. It's −1, which is an integer.
+hint: What does i × i come to?
+why: i × i is −1, which is an integer but not a counting number, so it goes in ℤ.
+
+exercise: 7 challenge
+setup: z 1 1
+ask: Put the point where (2 + i) × (1 + i) is.
+answer: at 1 3
+yes: That's right. The real part is 2 − 1, and the imaginary part is 2 + 1.
+hint: There are four parts: 2 × 1, 2 × i, i × 1 and i × i.
+why: It's 2 + 2i + i + i × i. As i × i is −1, that's 1 + 3i.
+
+exercise: 7 challenge
+setup: view times | z 2 1 | w 1 0
+ask: Find two numbers that aren't real, but whose product is.
+answer: product
+yes: That's right. Their two turns add up to a half turn, or a whole one.
+hint: The turns have to add up to a half turn or a whole one. Try reflecting z in the line across the middle.
+why: Take any z, and turn the sign of its imaginary part round. For example, (2 + i) × (2 − i) = 5. i × i works too.
+
+exercise: 7 challenge
+setup: z 2 0
+ask: Which number times itself makes 2i? Put the point on one.
+answer: square 0 2
+yes: That's right. There are two of them, 1 + i and −1 − i.
+hint: 2i is a quarter turn round. What turn, done twice, makes that?
+why: It has to be an eighth of a turn. (1 + i) × (1 + i) is 1 + 2i − 1, which is 2i. −1 − i works too.
+---
+
+# ---- Part 8 ------------------------------------------------------------------------------
+
+step 8.1 title: As many as each other
+step 8.1: Are there as many people as cups? You don't have to count. If everyone has one cup, and no cup is left over, there are the same number of each. This works even for sets that never end, where counting doesn't.
+step 8.1 setup: view pairs | with cups
+step 8.2 title: Half of them is all of them
+step 8.2: Pair each counting number with its double. Every even number has a partner, and nothing is left over. So there are as many even numbers as counting numbers, though the evens are only some of them. Only endless sets can do that.
+step 8.2 setup: view pairs | with evens
+step 8.3 title: The integers fit in a list too
+step 8.3: The integers go on for ever both ways, but take them in turn: 0, 1, −1, 2, −2 and so on. Every integer comes up. A set that you can put in a list like this is called countable.
+step 8.3 setup: view pairs | with integers
+step 8.4 title: So do all the fractions
+step 8.4: There's always another fraction between any two, so surely there are more of them? Put them in a grid, and go through it one diagonal at a time. Leave out any you've had. You get to every fraction in the end, so ℚ is countable.
+step 8.4 setup: view grid | fraction 3 2
+step 8.5 title: And the algebraic numbers
+step 8.5: Each equation from part 6 has only a few solutions. And equations can be listed, the ones with the smallest numbers and powers first. So the algebraic numbers can be listed too. Can everything?
+step 8.5 setup: view map | sign algebraic
+step 8.6 title: Cantor's diagonal
+step 8.6: Suppose somebody lists every real number from 0 to 1. Go down the diagonal and change every digit. That makes a new number. It isn't the first, because digit 1 is different. It isn't the second, because digit 2 is. It's nowhere on the list.
+step 8.6 setup: view diagonal | row 1
+step 8.7 title: Whatever the list
+step 8.7: Press a digit to change it, or try another list. The new number always changes too, and it's always missing. You could add it to the list, but then there'd be another. So no list has every real number: ℝ is uncountable, a bigger infinity.
+step 8.7 setup: view diagonal | row 3
+step 8.8 title: Almost every number is transcendental
+step 8.8: The algebraic numbers fit in a list, but the real numbers don't. So what's left over, the transcendental numbers, can't be listed either. Almost every real number is transcendental, though it's hard to prove it for even one, such as π.
+step 8.8 setup: view map | sign reals
+step 8.9 title: Always a bigger one
+step 8.9: Give each member of a set a subset of that set. Take everyone who isn't in their own subset. That's a subset too, but nobody was given it. So any set, even an endless one, has more subsets than members.
+step 8.9 setup: view subsets | row 1
+step 8.10 title: No largest infinity
+step 8.10: So take ℕ. The set of all its subsets is bigger, the set of all the subsets of that is bigger still, and it never ends. There's no largest infinity. But not everything is bigger: there are only as many complex numbers as real ones.
+step 8.10 setup: view map | sign complex
+
+exercise: 8 start
+setup: view pairs | with evens
+ask: Each counting number is paired with its double. Which counting number is paired with 100?
+answer: number 50
+yes: That's right. To go back, halve it.
+hint: Which number has 100 as its double?
+why: 2 × 50 = 100, so 100 is paired with 50.
+wrong 200: 200 is the partner of 100, going the other way.
+
+exercise: 8 start
+setup: view pairs | with integers
+ask: In the list 0, 1, −1, 2, −2 and so on, which integer comes ninth?
+answer: number -4
+yes: That's right. The odd places after the first are the negatives.
+hint: Press 9 in the picture, or carry on: 3, −3, 4 …
+why: The list goes 0, 1, −1, 2, −2, 3, −3, 4, −4, and the ninth is −4.
+wrong 4: 4 comes eighth.
+wrong 9: 9 is the place in the list, not the integer that's there.
+wrong 5: 5 comes tenth.
+
+exercise: 8 start
+setup: view subsets
+ask: A set has 5 members. How many subsets does it have?
+answer: number 32
+yes: That's right. Each member is in or out, which is 2 × 2 × 2 × 2 × 2.
+hint: Each member is either in or out. How many ways are there for one member, and for two?
+why: There are 2 ways for each member, so it's 2 × 2 × 2 × 2 × 2 = 32. That includes the empty set and the set itself.
+wrong 10: Two ways for each member have to be multiplied, not added.
+wrong 25: It's 2 five times over, not 5 twice.
+wrong 31: Did you leave out the empty set, or the set itself?
+wrong 5: There are 5 with just one member, but there are many others.
+
+exercise: 8 stretch
+setup: view grid | fraction 1 7
+ask: How many different fractions have a top and a bottom that add up to 8, leaving out those that have come before?
+answer: number 4
+yes: That's right. They're 1/7, 3/5, 5/3 and 7/1.
+hint: There are 7 in all. Which of them can be made simpler?
+why: 2/6, 4/4 and 6/2 are 1/3, 1/1 and 3/1, which have come before. That leaves 1/7, 3/5, 5/3 and 7/1.
+wrong 7: 7 counts 2/6, 4/4 and 6/2, which have come before.
+
+exercise: 8 stretch
+setup: view diagonal | row 1
+ask: Change the list so that the new number starts 0.666.
+answer: new 666
+yes: That's right. The new number has a 6 wherever the diagonal has a 5.
+hint: The new number's digit is 5, unless the diagonal's is 5. Then it's 6.
+why: Make the first three digits on the diagonal 5. Then the rule gives three 6s.
+
+exercise: 8 stretch
+setup: view pairs | with evens
+ask: A hotel has a room for every counting number, and they're all full. Everyone moves to the room with twice their number. What's the first empty room?
+answer: number 1
+yes: That's right. Every odd room is empty now, so there's space for endlessly many more guests.
+hint: Which rooms have somebody in them after the move?
+why: Everyone is in an even room, so rooms 1, 3, 5 and so on are empty. The first is room 1.
+wrong 2: The guest from room 1 is in room 2 now.
+wrong 0: There's no room 0. The rooms are the counting numbers.
+
+exercise: 8 challenge
+setup: view subsets
+ask: Change the subsets so that the left-out set is empty.
+answer: leftout
+yes: That's right. Now everyone is in their own subset. But ∅ is still missing, because nobody has it.
+hint: Who is in the left-out set? What would take them out of it?
+why: Put everyone in their own subset, all down the diagonal. The left-out set is then ∅, and nobody was given ∅, because every subset here has a member.
+
+exercise: 8 challenge
+setup: view subsets
+ask: A set has 3 members. How many subsets does the set of all its subsets have?
+answer: number 256
+yes: That's right. 3 members make 8 subsets, and 8 members make 256.
+hint: First find how many subsets a set of 3 has. Then do it again.
+why: 2 × 2 × 2 is 8 subsets. A set of 8 has 2 × 2 × 2 × 2 × 2 × 2 × 2 × 2 = 256.
+wrong 8: 8 is how many subsets the first set has. Do it once more.
+wrong 64: 64 is 8 × 8. It's 2 multiplied by itself, 8 of them.
+wrong 16: 16 is 2 × 8. The twos are multiplied together, 8 of them.
+
+exercise: 8 challenge
+setup: view map
+ask: How many of these can't be listed: ℕ, ℤ, ℚ, ℝ, ℂ, the algebraic numbers, and all the subsets of ℕ?
+answer: number 3
+yes: That's right. ℝ, ℂ and the set of all the subsets of ℕ are too big for a list.
+hint: Press the boxes on the map. Then think about the subsets of ℕ.
+why: ℝ can't be listed, so neither can ℂ, which has ℝ inside it. And a set always has more subsets than members, so the subsets of ℕ can't be either.
+wrong 2: Did you count the subsets of ℕ? A set always has more subsets than members.
+wrong 4: The algebraic numbers can be listed, equation by equation.
+---
+
 # ---- The picture and what's beside it -------------------------------------------------------
 
 outside: The fruit
@@ -576,6 +1027,240 @@ keys 3: Drag either end. Keys: ← → steps, ↑ ↓ start, Space which numbers
 keys 4 map: Drag the point. Keys: ← → top, ↑ ↓ bottom, Space next view, Enter map.
 keys 4 between: Drag either ring. Keys: ← → move it, ↑ ↓ the other, Space next view, Enter find.
 keys 4 decimal: Keys: ← → top, ↑ ↓ bottom, Space next view.
+
+# ---- Parts 5 to 8: beside the picture, and the buttons ----------------------------------------
+
+map algebraic: algebraic
+map reals: {0} real
+map complex: {0} complex
+some algebraic: √2, ∛5, …
+some reals rationals: irrational: √2, π
+some reals algebraic: transcendental
+some complex: i, 3 + 2i, …
+about algebraic: The algebraic numbers on the line: every rational number, and others such as √2. Some algebraic numbers aren't on the line, such as i.
+about reals: {0}, the real numbers: every point on the line. The ones outside ℚ are irrational.
+about complex: {0}, the complex numbers: every point on the plane, such as 3 + 2i. The real numbers are the ones with no i in them.
+the naturals: ℕ
+the integers: ℤ
+the rationals: ℚ
+the algebraic: the algebraic numbers
+the reals: ℝ
+the complex: ℂ
+one of naturals: a counting number
+one of integers: an integer
+one of rationals: rational
+one of algebraic: algebraic
+one of reals: real
+one of complex: complex
+sort 5: √2, 1/2, √9, π, −3, 0.333…, √5, 7
+sort 6: √2, π, 2/3, e, ∛5, −4, 2π, √16
+sort 7: i, −2, 3 + 2i, √2, 1/2, 5, i × i, π
+home of √2: algebraic
+home of 1/2: rationals
+home of √9: naturals
+home of π: reals
+home of −3: integers
+home of 0.333…: rationals
+home of √5: algebraic
+home of 7: naturals
+home of 2/3: rationals
+home of e: reals
+home of ∛5: algebraic
+home of −4: integers
+home of 2π: reals
+home of √16: naturals
+home of i: complex
+home of −2: integers
+home of 3 + 2i: complex
+home of 5: naturals
+home of i × i: integers
+because √2: It's real, but no fraction squared makes 2, so it's irrational. It solves x² − 2 = 0.
+because 1/2: It's one integer over another, but it isn't an integer.
+because √9: √9 is 3, because 3 × 3 = 9.
+because π: It's about 3.14159, but no fraction is exactly π, so it's irrational. It's transcendental too.
+because −3: It's an integer, but we don't count with negative numbers.
+because 0.333…: Its decimal repeats, so it's a fraction: 1/3.
+because √5: 5 isn't any counting number times itself, so √5 is irrational. It solves x² − 5 = 0.
+because 7: It's one of the numbers we count with.
+because 2/3: It's one integer over another, but it isn't an integer.
+because e: It's about 2.71828. It's irrational, and it's transcendental too.
+because ∛5: It's the number that makes 5 when three of them are multiplied. It solves x³ − 5 = 0.
+because −4: It's an integer, but we don't count with negative numbers.
+because 2π: If 2π were algebraic, half of it would be too, and that's π.
+because √16: √16 is 4, because 4 × 4 = 16.
+because i: It's one step up from 0, so it isn't on the line of real numbers.
+because −2: It's an integer, but we don't count with negative numbers.
+because 3 + 2i: It's 2 up from the line, so it isn't real.
+because 5: It's one of the numbers we count with.
+because i × i: i × i is −1, which is an integer.
+where: Where does {0} belong?
+where help: Drag it onto the map. Or press a box, and then Put it there.
+not there: Not there: {0} isn't in {1}.
+smaller: {0} is in {1}, but it's in a smaller set too. Which?
+sorted: {0} of {1} in place.
+another: Next number
+another help: Choose the next number to put on the map
+put: Put it there
+put help: Put the number in the box you've chosen
+view 5 square: Square
+view 5 square help: See the diagonal of a square
+view 5 hunt: Hunt
+view 5 hunt help: Look for a fraction that's √2
+view 5 map: Map
+view 5 map help: Put numbers where they belong
+swing up: Swing up
+swing up help: Turn the diagonal back up a little
+swing down: Swing down
+swing down help: Turn the diagonal down towards the line
+square title: The diagonal
+square area: On the right, each small square has an area of 1. The four diagonals cut each one in half, so the tilted square's area is 2.
+square swing: Swing the diagonal down to see where it lands.
+swung title: √2 × √2 = 2
+swung: The diagonal lands at √2, about 1.414. It's a point on the line, like any other number.
+less bottom: Bottom −
+less bottom help: Make the bottom 1 less
+more bottom: Bottom +
+more bottom help: Make the bottom 1 more
+closer: Closer
+closer help: Go to the next fraction that misses by only 1
+hunt squares: {0} squared is {1}. Twice {2} squared is {3}.
+hunt under: That's {0} too few.
+hunt over: That's {0} too many.
+hunt best: Missing by 1 is as near as it gets. It's never 0.
+hunt marks: The nearest over {0}, each side
+your hunt: {0} misses by {1}.
+view 6 equation: Equation
+view 6 equation help: Build an equation, and see what solves it
+view 6 map: Map
+view 6 map help: Put numbers where they belong
+a less: x² −
+a less help: Make the number in front of x² 1 less
+a more: x² +
+a more help: Make the number in front of x² 1 more
+b less: x −
+b less help: Make the number in front of x 1 less
+b more: x +
+b more help: Make the number in front of x 1 more
+c less: 1 −
+c less help: Make the last number 1 less
+c more: 1 +
+c more help: Make the last number 1 more
+solved one: Solved by {0}.
+solved two: Solved by {0} and {1}.
+solved none: No real number solves it.
+solved never: No number at all solves it.
+solved always: Every number solves it, so it doesn't make any of them algebraic.
+value: At x = {0}, the left side is {1}.
+value nothing: At x = {0}, the left side is exactly 0.
+algebraic rational: So that's algebraic, and it's rational too.
+algebraic rationals: So they're algebraic, and they're rational too.
+algebraic irrational: They're irrational, but they're algebraic.
+near pi: 22/7 is 3.142857…, and π is 3.141592…
+your equation: You've made {0} {1}
+view 7 point: Point
+view 7 point help: Move one number about the plane
+view 7 add: Add
+view 7 add help: Add two numbers
+view 7 times: Multiply
+view 7 times help: Multiply two numbers
+view 7 map: Map
+view 7 map help: Put numbers where they belong
+times i: × i
+times i help: Multiply by i
+times minus: × (−1)
+times minus help: Multiply by −1
+swap: Other point
+swap help: Choose the other point, to move it with the keys
+turned 1: A quarter turn, the opposite way to a clock.
+turned 2: A half turn.
+turned none: Turning 0 leaves it where it is.
+point real: It's on the line across the middle, so {0} is a real number.
+point imaginary: It's straight up or down from 0, so its real part is 0.
+point both: Its real part is {0}, and its imaginary part is {1}.
+point length: Its distance from 0 is {0}.
+adding: Add the real parts, and then the imaginary parts. The arrows make the same journey either way round.
+by i: Multiplying z by i is a quarter turn, the opposite way to a clock.
+by minus i: Multiplying z by −i is a quarter turn, the same way as a clock.
+by one: Multiplying by 1 changes nothing.
+by minus one: Multiplying z by −1 is a half turn.
+by nothing: Multiplying by 0 always gives 0.
+by other: Multiplying by w turns z by as much as w is turned from 1, and makes it {0} times as long.
+off the picture: {0} is off the edge of the picture.
+your z: Your point is at {0}.
+your square: {0} times itself is {1}.
+your real: {0} is a real number.
+your product: Their product is {0}, which isn't real.
+view 8 pairs: Pairs
+view 8 pairs help: Pair up two sets
+view 8 grid: Fractions
+view 8 grid help: List every fraction
+view 8 diagonal: Diagonal
+view 8 diagonal help: Make a number that isn't on the list
+view 8 subsets: Subsets
+view 8 subsets help: Make a subset that nobody has
+view 8 map: Map
+view 8 map help: See which sets can be listed
+with evens: Evens
+with evens help: Pair the counting numbers with the even numbers
+with integers: Integers
+with integers help: Pair the counting numbers with the integers
+further: Further on
+further help: Go ten times as far
+path back: Step back
+path back help: Go back along the path
+path on: Step on
+path on help: Go on along the path
+another list: Another list
+another list help: Start again with another list
+cup: cup
+cups title: Same number
+cups: Everyone has one cup, and no cup is left over. So there are as many people as cups.
+pair evens: Double {0} is {1}. Going back, half of {1} is {0}.
+pair zero: The list starts with 0.
+pair positive: An even place has a positive number: half of {0} is {1}.
+pair negative: An odd place has a negative number, after the first. {1} comes straight after its opposite.
+all evens: Every even number is the double of something, so none is left out.
+all integers: Every integer comes up exactly once, so none is left out.
+listed title: {0} is number {1}
+repeat title: {0} has come already
+repeat: It's another name for {1}, so we leave it out.
+listed: Each diagonal has only a few fractions on it, so you get to all of them in the end.
+listed negatives: The grid goes on for ever. For 0 and the negatives, take turns, as with the integers.
+new title: New: 0.{0}…
+new row: It isn't number {0} on the list. Digit {0} is {1} there, and {2} here.
+new rule: The rule: write 5, or 6 if the diagonal has a 5.
+new: New: 0.
+left out title: Left out: {0}
+left out in: It isn't {0}'s subset, {1}, because {0} is in that, but was left out of this.
+left out not: It isn't {0}'s subset, {1}, because {0} isn't in that, but is in this.
+left out rule: Take everyone who isn't in their own subset. It's different from every subset here.
+left out: Left out
+your new: Your new number starts 0.{0}.
+your left out: Your left-out set is {0}.
+sizes title: Listed, or not?
+sizes: Press a set to see whether it can be put in a list.
+size list: {0} can be listed
+size more: {0} can't be listed
+size naturals: 1, 2, 3 and so on: it's a list already.
+size integers: 0, 1, −1, 2, −2 and so on. It's the same size as ℕ.
+size rationals: Go through the grid by its diagonals. It's the same size as ℕ, though there's always one more between any two.
+size algebraic: List the equations, and then their solutions. It's the same size as ℕ. That's still true with the complex ones, such as i.
+size reals: Cantor's diagonal always finds one that's missing. What's outside the algebraic numbers can't be listed either, so almost every real number is transcendental.
+size complex: It has ℝ inside it, so no list has them all. But it's no bigger than ℝ: two real numbers can be packed into one, by taking their digits in turn.
+keys 5 square: Drag the end of the diagonal. Keys: ← → swing it, Enter all the way, Space next view.
+keys 5 hunt: Press either fraction. Keys: ← → choose, ↑ ↓ bottom, Enter closer, Space next view.
+keys 5 map: Drag a number. Keys: ← → number, ↑ ↓ box, Enter put it there, Space next view.
+keys 6 equation: Drag the point, or press a ring. Keys: ← → move it, ↑ ↓ last number, Enter next solution, Space map.
+keys 6 map: Drag a number. Keys: ← → number, ↑ ↓ box, Enter put it there, Space next view.
+keys 7 point: Drag the point. Keys: ← → ↑ ↓ move it, Enter × i, Space next view.
+keys 7 add: Drag z or w. Keys: ← → ↑ ↓ move one, Enter the other, Space next view.
+keys 7 times: Drag z or w. Keys: ← → ↑ ↓ move one, Enter the other, Space next view.
+keys 7 map: Drag a number. Keys: ← → number, ↑ ↓ box, Enter put it there, Space next view.
+keys 8 pairs: Press a pair. Keys: ← → next, ↑ ↓ jump, Enter ten times further, Space next view.
+keys 8 grid: Press a fraction. Keys: ← → ↑ ↓ choose, Enter step on, Space next view.
+keys 8 diagonal: Press a digit to change it. Keys: ← → ↑ ↓ choose, Enter change, Space next view.
+keys 8 subsets: Press a place to change it. Keys: ← → ↑ ↓ choose, Enter change, Space next view.
+keys 8 map: Press a set. Keys: ← → choose, Space next view.
 
 # ---- The screen --------------------------------------------------------------------------
 

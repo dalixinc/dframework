@@ -130,11 +130,11 @@ class SetsPluginTest {
     private void everythingFits(double width) throws Exception {
         SetsView view = view(width);
         java.util.Set<Bounds> places = new java.util.HashSet<>();
-        for (int part = 0; part < 4; part++) {
+        for (int part = 0; part < 8; part++) {
             int which = part;
             onFx(() -> {
                 view.choose(which);
-                for (int i = 0; i < 12; i++) {
+                for (int i = 0; i < 14; i++) {
                     if (i < 8) {
                         view.nextIdea();
                     } else {
@@ -183,7 +183,7 @@ class SetsPluginTest {
             mouse(view, MouseEvent.MOUSE_DRAGGED, w * 0.7, h / 2);
             mouse(view, MouseEvent.MOUSE_RELEASED, w * 0.7, h / 2);
             assertThat(view.board().describe()).contains("A = {apple, pear, fig}");
-            for (int i = 0; i < 4; i++) {
+            for (int i = 0; i < 8; i++) {
                 view.nextPart();
             }
             assertThat(view.board().describe()).as("each part keeps its place").contains("A = {apple, pear, fig}");
