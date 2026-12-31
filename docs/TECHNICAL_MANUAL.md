@@ -5035,7 +5035,7 @@ can't differ. A new part is a new `Board`, and its words.
 **Names for colourings.** In `Venn`, a part of the picture is a number whose bits say which rings it's inside, and a colouring is a number with a bit for each part. The
 names are found by building every expression from simpler ones, shortest first, and keeping the first that makes each colouring. That gives a shortest name for all 16 with two
 rings and all 256 with three, in about 0.15 seconds, once. `terms` finds the fewest plain descriptions, such as "likes tea, but not coffee", that together say the same. Exercises
-compare colourings, not names, so any equal answer is right.
+compare colourings, not names, so any equal answer is right. An exercise keeps the number of rings it starts with: `commands` leaves out **Two rings** and **Three rings** until it's closed.
 
 **Numbers.** `CountBoard` has a walk along a line, and which numbers there are yet: a walk to where there's none has broken hops and no answer. `FractionBoard` has three
 views: a fraction as parts and as a point, over the map; two ends with the number halfway between them; and a long division. Finding one between again makes the last one an
@@ -5060,8 +5060,8 @@ in the same places. Parts 3 and 4 were compared the same way: every walk and eve
 
 ## 7. Testing strategy
 
-**2520 tests**, all run by `./gradlew build`, at home and on GitHub.
-DFramework Web has 425 more of its own, run by `npm test` in `web/` with
+**2521 tests**, all run by `./gradlew build`, at home and on GitHub.
+DFramework Web has 426 more of its own, run by `npm test` in `web/` with
 Vitest and jsdom.
 
 ### Checks on GitHub

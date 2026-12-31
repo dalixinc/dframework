@@ -114,11 +114,21 @@ public final class VennBoard extends Board {
 
     @Override
     public List<Command> commands() {
+        return commands(practice().now().isEmpty());
+    }
+
+    @Override
+    public List<List<String>> everyCommands() {
+        return List.of(commands(true).stream().map(Command::label).toList());
+    }
+
+    /** An exercise only makes sense with the rings it starts with, so they can't be changed until it's closed. */
+    private List<Command> commands(boolean rings) {
         List<Command> commands = new ArrayList<>();
-        for (int many = 2; many <= 3; many++) {
-            int rings = many;
+        for (int many = 2; rings && many <= 3; many++) {
+            int chosenRings = many;
             commands.add(new Command(WORDS.say(many == 2 ? "two" : "three"), WORDS.say("rings help"), circles == many, () -> {
-                circles = rings;
+                circles = chosenRings;
                 colours = 0;
                 at = -1;
                 settle();

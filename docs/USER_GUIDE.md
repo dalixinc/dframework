@@ -5943,7 +5943,8 @@ place, such as *Mathematics, lesson 1*, and lessons are listed in that order.
 - **The map**, from part 3 on, shows the sets of numbers, each inside the next: ℕ, the natural numbers, ℤ, the integers, and ℚ, the rational numbers. The number you've
   landed on is shown in the smallest set it belongs to. Press a set to read what's in it.
 - **Beside the picture**, the lesson says what you've made. In part 2, whatever you colour has a name: there are 16 ways to colour two rings, and 256 to colour three.
-  It gives the simplest name, and there are often others that are just as right.
+  It gives the simplest name, and there are often others that are just as right. **Two rings** and **Three rings** aren't shown during an exercise, which keeps the rings it
+  starts with.
 - **Reset** puts the part back to how it started.
 - Each part **keeps its place** while the lesson is open. Nothing is kept once it's closed.
 

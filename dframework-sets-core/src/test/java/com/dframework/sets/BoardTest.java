@@ -355,6 +355,30 @@ class BoardTest {
     }
 
     @Test
+    void anExerciseKeepsTheRingsItStartsWith() {
+        VennBoard board = new VennBoard();
+        List<List<String>> every = board.everyCommands();
+        assertThat(every.get(0)).startsWith("Two rings", "Three rings");
+        for (Level level : Level.values()) {
+            for (int i = 0; i < 3; i++) {
+                board.pick(level);
+                int circles = board.circles();
+                assertThat(board.commands()).extracting(Board.Command::label).doesNotContain("Two rings", "Three rings").contains("A ∩ B");
+                for (int each = 0; each < board.commands().size(); each++) {
+                    board.commands().get(each).run().run();
+                    assertThat(board.circles()).isEqualTo(circles);
+                }
+                assertThat(board.everyCommands()).as("the room kept for the buttons").isEqualTo(every);
+            }
+        }
+        board.back();
+        board.commands().get(1).run().run();
+        assertThat(board.circles()).isEqualTo(3);
+        board.commands().get(0).run().run();
+        assertThat(board.circles()).isEqualTo(2);
+    }
+
+    @Test
     void aWrongColouringIsToldWhyItIsWrong() {
         for (Exercise each : Board.WORDS.exercises(2)) {
             if (each.kind().equals("region")) {

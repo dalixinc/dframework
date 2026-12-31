@@ -113,6 +113,27 @@ describe('The lesson', () => {
     expect(nameOf(board.colours, 2)).toBe('A ∖ B');
   });
 
+  it('keeps the rings an exercise starts with', () => {
+    const board = new VennBoard();
+    const labels = () => board.commands().map((each) => each.label);
+    for (const { id } of LEVELS) {
+      for (let i = 0; i < 3; i++) {
+        board.pick(id);
+        const { circles } = board;
+        expect(labels()).not.toContain('Two rings');
+        expect(labels()).not.toContain('Three rings');
+        board.commands().forEach((each) => each.run());
+        expect(board.circles).toBe(circles);
+      }
+    }
+    board.back();
+    expect(labels().slice(0, 2)).toEqual(['Two rings', 'Three rings']);
+    board.commands()[1].run();
+    expect(board.circles).toBe(3);
+    board.commands()[0].run();
+    expect(board.circles).toBe(2);
+  });
+
   it('has a background with all its sections', () => {
     expect(background()).toHaveLength(8);
   });

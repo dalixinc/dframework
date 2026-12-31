@@ -209,7 +209,8 @@ export class VennBoard extends Board {
         this.changed();
       },
     });
-    return [rings(2), rings(3),
+    // An exercise only makes sense with the rings it starts with, so they can't be changed until it's closed.
+    return [...(this.practice.now ? [] : [rings(2), rings(3)]),
       ...['A ∩ B', 'A ∪ B', 'A ∖ B', 'A′'].map((name) => ({
         label: name, help: WORDS.say('colour help', name), on: this.colours === read(name, this.circles),
         run: () => { this.colours = read(name, this.circles); this.changed(); },
