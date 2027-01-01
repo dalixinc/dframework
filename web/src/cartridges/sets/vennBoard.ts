@@ -2,14 +2,15 @@
 // dframework-sets-core).
 
 import type { Exercise, Verdict } from '../learning/learning';
+import { Rings } from '../learning/rings';
 import { RIGHT, wrong } from '../learning/learning';
 import type { Pen } from '../relativity/drawings';
 import type { Command, Key } from './board';
 import { Board, WORDS } from './board';
 import type { Term } from './region';
 import { all, nameOf, parts, read, terms } from './region';
-import type { Box, Line } from './shapes';
-import { has, meets, ring, token, under } from './shapes';
+import type { Box, Line } from '../learning/shapes';
+import { has, token } from '../learning/shapes';
 
 const PEOPLE = WORDS.say('people').split(', ');
 /** Where everyone starts: 1 for tea, 2 for coffee and 4 for cake, added up. */
@@ -19,114 +20,6 @@ const ALSO = ['A′ ∩ B′', 'A′ ∪ B′', 'A ∩ B′', 'B ∩ A′', '(A 
   '(A ∩ B) ∪ (A ∩ C)', '(A ∪ B) ∩ (A ∪ C)'];
 
 const ringLabel = (i: number) => WORDS.say('ring', 'ABC'[i], WORDS.say(`thing ${i}`));
-
-/** The rings and the box, at one size, and where names go in each part. */
-export class Shape {
-  readonly line: number;
-  readonly tokenWidth: number;
-  readonly tokenHeight: number;
-  readonly cx: number[];
-  readonly cy: number[];
-  readonly radius: number;
-  readonly labels: Box[];
-  private readonly found = new Map<string, Box[]>();
-
-  constructor(pen: Pen, readonly width: number, readonly height: number, circles: number) {
-    const line = pen.lineHeight();
-    this.line = line;
-    this.tokenWidth = Math.max(...PEOPLE.map((each) => pen.textWidth(each, true))) + line * 0.6;
-    this.tokenHeight = line * 1.15;
-    const top = line + 4;
-    if (circles === 2) {
-      this.radius = Math.min((height - top - 8) / 2, width * 0.27);
-      const middle = top + (height - top) / 2;
-      this.cx = [width / 2 - this.radius * 0.56, width / 2 + this.radius * 0.56];
-      this.cy = [middle, middle];
-    } else {
-      this.radius = Math.min((height - 8) / 3, width * 0.23);
-      const above = 4 + this.radius;
-      this.cx = [width / 2 - this.radius * 0.58, width / 2 + this.radius * 0.58, width / 2];
-      this.cy = [above, above, above + this.radius];
-    }
-    this.labels = [];
-    for (let i = 0; i < circles; i++) {
-      const wide = pen.textWidth(ringLabel(i), true) + 8;
-      this.labels.push({ x: i === 0 ? 6 : width - wide - 6, y: i === 2 ? height - line - 6 : 5, width: wide, height: line });
-    }
-    this.labels.push({ x: 6, y: height - line - 6, width: pen.textWidth(WORDS.say('everyone'), false) + 8, height: line });
-  }
-
-  /** Which part a point is in. */
-  part(x: number, y: number): number {
-    return this.cx.reduce((part, cx, i) => (Math.hypot(x - cx, y - this.cy[i]) < this.radius ? part | (1 << i) : part), 0);
-  }
-
-  private fits(box: Box, part: number, inset: number): boolean {
-    if (box.x < 9 || box.y < 9 || box.x + box.width > this.width - 9 || box.y + box.height > this.height - 9
-      || this.labels.some((each) => meets(each, box, 2))) {
-      return false;
-    }
-    for (let i = 0; i <= 4; i++) {
-      const x = box.x + inset + ((box.width - 2 * inset) * i) / 4;
-      if (this.part(x, box.y + inset / 2) !== part || this.part(x, box.y + box.height - inset / 2) !== part) {
-        return false;
-      }
-    }
-    return true;
-  }
-
-  /** Places for this many people in a part: inside it and apart if there's room, and closer together if there isn't. */
-  slots(part: number, many: number): Box[] {
-    const key = `${part} ${many}`;
-    let slots = this.found.get(key);
-    if (!slots) {
-      slots = this.findSlots(part, many);
-      this.found.set(key, slots);
-    }
-    return slots;
-  }
-
-  private findSlots(part: number, many: number): Box[] {
-    const { tokenWidth: width, tokenHeight: height } = this;
-    let best: Box[] = [];
-    for (const gap of [5, 1, -height * 0.3, -height * 0.6]) {
-      for (const inset of [-3, height * 0.3, height * 0.7]) {
-        const usable: Box[] = [];
-        for (let y = 4; y + height < this.height; y += 3) {
-          for (let x = 4; x + width < this.width; x += 3) {
-            const box = { x, y, width, height };
-            if (this.fits(box, part, inset)) {
-              usable.push(box);
-            }
-          }
-        }
-        if (!usable.length) {
-          continue;
-        }
-        // From the middle of the part, except outside the rings, where the sides have the most room.
-        const mean = (of: (box: Box) => number) => usable.reduce((sum, box) => sum + of(box), 0) / usable.length;
-        const mx = part === 0 ? 0 : mean((box) => box.x);
-        const my = part === 0 ? this.height / 2 : mean((box) => box.y);
-        const far = (box: Box) => Math.hypot(box.x - mx, box.y - my);
-        for (const order of [[...usable].sort((a, b) => far(a) - far(b)), usable]) {
-          const found: Box[] = [];
-          for (const box of order) {
-            if (found.length < many && !found.some((each) => meets(each, box, gap))) {
-              found.push(box);
-            }
-          }
-          if (found.length > best.length) {
-            best = found;
-          }
-          if (best.length === many) {
-            return best;
-          }
-        }
-      }
-    }
-    return best;
-  }
-}
 
 export class VennBoard extends Board {
   circles = 2;
@@ -139,7 +32,7 @@ export class VennBoard extends Board {
   private moved = false;
   private pointer = { x: 0, y: 0 };
   private pressed = { x: 0, y: 0 };
-  shape: Shape | null = null;
+  shape: Rings | null = null;
   boxes: Box[] = [];
 
   constructor() {
@@ -199,7 +92,16 @@ export class VennBoard extends Board {
   }
 
   commands(): Command[] {
-    const rings = (many: number): Command => ({
+    // An exercise only makes sense with the rings it starts with, so they can't be changed until it's closed.
+    return this.commandsWith(!this.practice.now);
+  }
+
+  everyCommands(): string[][] {
+    return [this.commandsWith(true).map(({ label }) => label)];
+  }
+
+  private commandsWith(rings: boolean): Command[] {
+    const choose = (many: number): Command => ({
       label: WORDS.say(many === 2 ? 'two' : 'three'), help: WORDS.say('rings help'), on: this.circles === many,
       run: () => {
         this.circles = many;
@@ -209,8 +111,7 @@ export class VennBoard extends Board {
         this.changed();
       },
     });
-    // An exercise only makes sense with the rings it starts with, so they can't be changed until it's closed.
-    return [...(this.practice.now ? [] : [rings(2), rings(3)]),
+    return [...(rings ? [choose(2), choose(3)] : []),
       ...['A ∩ B', 'A ∪ B', 'A ∖ B', 'A′'].map((name) => ({
         label: name, help: WORDS.say('colour help', name), on: this.colours === read(name, this.circles),
         run: () => { this.colours = read(name, this.circles); this.changed(); },
@@ -260,31 +161,18 @@ export class VennBoard extends Board {
 
   paint(pen: Pen, width: number, height: number) {
     const { circles } = this;
-    if (!this.shape || this.shape.width !== width || this.shape.height !== height || this.shape.cx.length !== circles
-      || this.shape.line !== pen.lineHeight()) {
-      this.shape = new Shape(pen, width, height, circles);
+    const names = Array.from({ length: circles }, (_, i) => ringLabel(i));
+    if (!this.shape?.suits(pen, width, height, circles)) {
+      this.shape = new Rings(pen, width, height, names, WORDS.say('everyone'), PEOPLE);
     }
-    const { shape } = this;
-    const used: number[] = Array(parts(circles)).fill(0);
-    this.boxes = this.where.map((part) => {
-      const slots = shape.slots(part, this.where.filter((each) => each === part).length);
-      return slots.length ? slots[Math.min(used[part]++, slots.length - 1)] : { x: 0, y: 0, width: shape.tokenWidth, height: shape.tokenHeight };
-    });
+    const shape = this.shape!;
+    this.boxes = shape.places(this.where);
 
     pen.ink('accent');
     this.hatch(pen, shape);
-    pen.ink('text');
-    pen.polyline([2, width - 2, width - 2, 2, 2], [2, 2, height - 2, height - 2, 2], 2);
-    // Each ring has its own kind of line, so they can be told apart without colour.
-    const dashes = [[1, 0], [12, 6], [2, 4]];
-    shape.cx.forEach((cx, i) => ring(pen, cx, shape.cy[i], shape.radius, dashes[i][0], dashes[i][1], this.boxes));
-    shape.labels.forEach((label, i) => pen.text(i < circles ? ringLabel(i) : WORDS.say('everyone'), label.x + 4, label.y + pen.ascent(), i < circles));
-
-    const here = this.focused && this.at >= 0 ? shape.slots(this.at, 1)[0] : undefined;
-    if (here) {
-      const [left, top, right, bottom] = [here.x - 4, here.y - 4, here.x + here.width + 4, here.y + here.height + 4];
-      pen.ink('text');
-      pen.polyline([left, right, right, left, left], [top, top, bottom, bottom, top], 2);
+    shape.draw(pen, this.boxes, names, WORDS.say('everyone'));
+    if (this.focused && this.at >= 0) {
+      shape.mark(pen, this.at);
     }
     const dragging = this.held >= 0 && this.moved;
     this.boxes.forEach((box, i) => {
@@ -293,12 +181,12 @@ export class VennBoard extends Board {
       }
     });
     if (dragging) {
-      token(pen, under(this.pointer.x, this.pointer.y, shape.tokenWidth, shape.tokenHeight, width, height), PEOPLE[this.held], true);
+      token(pen, shape.held(this.pointer.x, this.pointer.y), PEOPLE[this.held], true);
     }
   }
 
   /** Slanting lines across whatever is coloured, which stop at the rings and go round the names. */
-  private hatch(pen: Pen, shape: Shape) {
+  private hatch(pen: Pen, shape: Rings) {
     if (this.colours === 0) {
       return;
     }

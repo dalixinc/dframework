@@ -1,0 +1,33 @@
+# Adding
+Adding says how many there are altogether. What you get is called the sum.
+- a + b = b + a, the commutative law: the order doesn't matter
+- (a + b) + c = a + (b + c), the associative law: the grouping doesn't matter
+- a + 0 = a: adding 0 changes nothing
+Because of the first two, you can add a long list in any order and in any groups, which is often quicker.
+
+# When two sets overlap
+Adding the sizes of two sets counts anyone in both twice, so take them away once. The upright lines mean "how many are in".
+= |A| + |B| − |A ∩ B| = |A ∪ B|
+∩ is everything in both, and ∪ is everything in A or B, including anything in both. If nothing is in both, |A ∩ B| is 0, and it's plain adding.
+
+# Multiplying
+Multiplying by a counting number is adding the same number again and again. What you get is called the product.
+- a × b = b × a, the commutative law again
+- (a × b) × c = a × (b × c), the associative law again
+- a × 1 = a: multiplying by 1 changes nothing
+- a × 0 = 0: multiplying by 0 always gives 0
+- a × (b + c) = a × b + a × c, the distributive law, which joins multiplying to adding
+This lesson reads 3 × 4 as 3 rows of 4. Some books read it as 3, four times. The answer is the same, because the order doesn't matter.
+In algebra the × is often left out, so 3a means 3 × a. Computers usually write it as *.
+
+# Multiplying fractions
+Cut one whole into b strips one way and d strips the other, and there are b × d equal pieces. Going a strips one way and c the other covers a × c of them.
+= a/b × c/d = (a × c)/(b × d)
+If either number is between 0 and 1, the answer is smaller than the other one, if that's positive.
+
+# Why two negatives make a positive
+Turning round on the line and the pattern in the list both show it. This is why it can't be anything else, if the distributive law is to work for negative numbers too.
+- 1 + −1 is 0, so −1 × (1 + −1) is −1 × 0, which is 0
+- splitting it gives −1 × 1 + −1 × −1, which is −1 + −1 × −1
+- so −1 + −1 × −1 has to be 0, and the only number that does that is 1
+= −1 × −1 = 1

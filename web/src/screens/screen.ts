@@ -1,6 +1,7 @@
 // What every screen is given by the app.
 
 import type { IconCatalogue, IconColour, IconSet } from '../core/icons';
+import type { LessonLinks } from '../cartridges/learning/lesson';
 import type { Prefs } from '../core/prefs';
 
 export interface ScreenProps {
@@ -16,4 +17,6 @@ export interface ScreenProps {
     set: IconSet;
     dark: boolean;
   };
+  /** How a lesson finds the others that are here. */
+  lessons?: LessonLinks;
 }

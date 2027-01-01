@@ -2,9 +2,10 @@ package com.dframework.sets;
 
 import com.dframework.learning.Exercise;
 import com.dframework.learning.Practice.Verdict;
+import com.dframework.learning.Shapes;
+import com.dframework.learning.Shapes.Box;
 import com.dframework.relativity.Pen;
 import com.dframework.relativity.Pen.Ink;
-import com.dframework.sets.Shapes.Box;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashSet;
@@ -41,7 +42,7 @@ public final class SetBoard extends Board {
     }
 
     @Override
-    void arrange(String setup) {
+    protected void arrange(String setup) {
         in.clear();
         b = null;
         chosen = 0;
@@ -86,7 +87,7 @@ public final class SetBoard extends Board {
     }
 
     @Override
-    Verdict judge(Exercise exercise) {
+    protected Verdict judge(Exercise exercise) {
         Set<String> members = members();
         boolean right = switch (exercise.kind()) {
             case "size" -> members.size() == Integer.parseInt(exercise.wanted());
@@ -116,7 +117,7 @@ public final class SetBoard extends Board {
     }
 
     @Override
-    List<Line> lines() {
+    protected List<Line> lines() {
         List<Line> lines = new ArrayList<>();
         Set<String> members = members();
         lines.add(new Line("A = " + written(members), true));

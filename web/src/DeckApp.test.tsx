@@ -164,6 +164,30 @@ describe('DeckApp', () => {
     expect(screen.queryByText('Preview')).toBeNull();
   });
 
+  it('links lessons only to those in the same App Deck', async () => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+    const withLessons = (...ids: string[]) => readApplet(diskDoctorText.replace('{"plugin": "com.dframework.apps"}',
+      ['com.dframework.apps', ...ids].map((id) => `{"plugin": "${id}"}`).join(', ')));
+    await open(withLessons('com.dframework.towers'));
+    fireEvent.click(bar().getByRole('button', { name: 'Tools' }));
+    fireEvent.click(bar().getByRole('button', { name: 'Adding to Towers' }));
+    await act(async () => {});
+    expect(screen.getByRole('button', { name: '1. Adding', pressed: true })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Same idea elsewhere' })).toBeNull();
+    cleanup();
+
+    window.location.hash = '';
+    await open(withLessons('com.dframework.towers', 'com.dframework.sets'));
+    fireEvent.click(bar().getByRole('button', { name: 'Tools' }));
+    fireEvent.click(bar().getByRole('button', { name: 'Adding to Towers' }));
+    await act(async () => {});
+    fireEvent.click(screen.getByRole('button', { name: 'Same idea elsewhere' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Sets and Numbers: part 2, Venn diagrams' }));
+    await act(async () => {});
+    expect(window.location.hash).toBe('#/com.dframework.sets');
+    expect(screen.getByRole('button', { name: '2. Venn diagrams', pressed: true })).toBeTruthy();
+  });
+
   it('shows Signature Manager live, In-browser on a static server', async () => {
     await open(withDig);
     fireEvent.click(bar().getByRole('button', { name: 'Tools' }));

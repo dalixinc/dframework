@@ -65,6 +65,9 @@ export const KNOWN_PLUGINS: KnownPlugin[] = [
   { id: 'com.dframework.sets', name: 'Sets and Numbers', iconId: 'packages',
     description: 'Mathematics, lesson 1: what a set is, and how sets fit together, with things to drag, pictures to '
       + 'colour, and exercises.' },
+  { id: 'com.dframework.towers', name: 'Adding to Towers', iconId: 'packages',
+    description: 'Mathematics, lesson 2: adding, multiplying as adding again and again, and multiplying fractions and '
+      + 'negative numbers, with things to drag, and exercises.' },
 ];
 
 export function knownPlugin(id: string): KnownPlugin | undefined {

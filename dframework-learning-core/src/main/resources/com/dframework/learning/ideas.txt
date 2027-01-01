@@ -1,0 +1,17 @@
+# Ideas that more than one part of the Learning System uses, for "Same idea elsewhere". Each idea is here once, with every part that
+# shares it, as "in <the lesson's id> <part>: <the part's name>". The desktop and the web both read this.
+
+lesson com.dframework.sets: Sets and Numbers
+lesson com.dframework.towers: Adding to Towers
+
+idea: Counting what two sets share
+in com.dframework.sets 2: Venn diagrams
+in com.dframework.towers 1: Adding
+
+idea: Turning round on the number line
+in com.dframework.sets 3: Counting to integers
+in com.dframework.towers 3: Beyond counting
+
+idea: Numbers between the whole ones
+in com.dframework.sets 4: Rational numbers
+in com.dframework.towers 3: Beyond counting

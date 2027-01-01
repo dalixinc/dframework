@@ -6,8 +6,8 @@ import type { Command, Key } from './board';
 import { WORDS } from './board';
 import type { Kind } from './numberMap';
 import { KINDS, NumberMap, SIGNS } from './numberMap';
-import type { Box, Line } from './shapes';
-import { has, token, under } from './shapes';
+import type { Box, Line } from '../learning/shapes';
+import { has, token, under } from '../learning/shapes';
 
 const mod = (a: number, b: number) => ((a % b) + b) % b;
 

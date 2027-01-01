@@ -18,7 +18,9 @@ on:
       - dframework-orbits-core/src/main/**
       - dframework-gravity-core/src/main/**
       - dframework-processor-core/src/main/**
+      - dframework-learning-core/src/main/**
       - dframework-sets-core/src/main/**
+      - dframework-towers-core/src/main/**
       - .github/workflows/web.yml
   push:
     branches: [main]
@@ -32,7 +34,9 @@ on:
       - dframework-orbits-core/src/main/**
       - dframework-gravity-core/src/main/**
       - dframework-processor-core/src/main/**
+      - dframework-learning-core/src/main/**
       - dframework-sets-core/src/main/**
+      - dframework-towers-core/src/main/**
       - .github/workflows/web.yml
 
 # The check only needs to read the code.

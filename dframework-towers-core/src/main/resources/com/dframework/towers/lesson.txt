@@ -1,0 +1,498 @@
+# Adding to Towers: every word and exercise that the desktop and the web show. Each line is "name: words".
+# A step or an exercise may have a setup, which says how the picture starts. The words that every lesson uses are in common.txt.
+
+part 1: Adding
+part 2: Multiplying
+part 3: Beyond counting
+
+# ---- Part 1 ------------------------------------------------------------------------------
+
+step 1.1 title: Putting sets together
+step 1.1: Ana, Ben and Cleo are in A. Dan and Eve are in B, and nobody is in both. Put the two sets together and count everyone. That's adding, and we write it 3 + 2 = 5.
+step 1.1 setup: people 1 1 1 2 2 0
+step 1.2 title: Counted twice
+step 1.2: Now Cleo is in both. Adding the two sets counts Cleo twice, so take away anyone who's in both, once each. It's a Venn diagram, with counting. Drag people about and watch the sum.
+step 1.2 setup: people 1 1 3 2 2 0
+step 1.3 title: Steps along a line
+step 1.3: When nothing is in both sets, adding is counting on. Start at 0, take 3 steps, then 4 more, and you land on 7. Drag the end of either walk to change it.
+step 1.3 setup: view steps | walk 3 4
+step 1.4 title: Either order
+step 1.4: Take the 4 steps first, then the 3, and you land in the same place. It works for any two numbers: a + b = b + a. It's called the commutative law.
+step 1.4 setup: view steps | walk 3 4 | both
+step 1.5 title: Adding nothing
+step 1.5: Add 0 and you take no more steps, so you stay where you are. Adding 0 never changes a number: a + 0 = a. With sets, it's like putting in the empty set.
+step 1.5 setup: view steps | walk 5 0
+step 1.6 title: Grouping
+step 1.6: Which two do you add first? The brackets say. Move them: (2 + 3) + 4 is 5 + 4, and 2 + (3 + 4) is 2 + 7. Both are 9. It's called the associative law: (a + b) + c = a + (b + c).
+step 1.6 setup: view groups | groups 2 3 4
+
+exercise: 1 start
+setup: people 1 0 0 2 0 0
+ask: Put 2 people in A and 3 in B, with nobody in both.
+answer: people 2 3 5
+yes: That's right. 2 + 3 = 5, and nobody was counted twice.
+hint: Count the people in each ring. Someone where the rings cross is in both.
+why: Put any 2 people in A only and any 3 in B only. That's 5 people, because 2 + 3 = 5.
+
+exercise: 1 start
+setup: view steps | walk 2 1
+ask: Show 5 + 3 on the line.
+answer: steps 5 3
+yes: That's right. 5 steps, then 3 more, and you land on 8.
+hint: The first number is the first walk. The second number is how many more steps you take.
+why: The first walk, with the solid line, goes from 0 to 5. The second, with the broken line, goes 3 more, to 8.
+
+exercise: 1 start
+setup: view steps | walk 4 0
+ask: What is 47 + 0?
+answer: number 47
+yes: That's right. Adding 0 takes no steps, so you stay at 47.
+hint: How many more steps do you take?
+why: It's 47. Adding 0 never changes a number.
+wrong 0: Multiplying by 0 gives 0, but this is adding.
+wrong 470: Putting a 0 on the end of 47 isn't adding 0. It makes the number ten times as big.
+
+exercise: 1 stretch
+setup: people 1 1 0 2 2 0
+ask: Move people so that A has 3, B has 4, and there are 6 people in the two sets altogether.
+answer: people 3 4 6
+yes: That's right. 3 + 4 is 7, but there are only 6 people, so one of them is in both.
+hint: 3 + 4 is 7, which is 1 more than 6. So how many people were counted twice?
+why: One person has to be in both. Put 2 people in A only, 1 in both and 3 in B only.
+
+exercise: 1 stretch
+setup: view groups | groups 2 3 4
+ask: What is (9 + 8) + 2?
+answer: number 19
+yes: That's right. Moving the brackets makes it quick: 9 + (8 + 2) is 9 + 10.
+hint: Try moving the brackets, so that you add 8 and 2 first.
+why: It's 19. 8 + 2 is 10, and 9 + 10 is 19.
+wrong 17: That's only 9 + 8. There are 2 more to add.
+
+exercise: 1 stretch
+setup: view steps | walk 3 7 | both
+ask: What is 7 + 26 + 3?
+answer: number 36
+yes: That's right. Change the order, and it's 7 + 3 + 26, which is 10 + 26.
+hint: You can add them in any order. Which two make 10?
+why: It's 36. 7 and 3 make 10, and 10 + 26 is 36.
+wrong 33: That's only 7 + 26. There are 3 more to add.
+
+exercise: 1 challenge
+setup: people 1 1 3 3 2 0
+ask: 9 people play chess and 7 play cards. 4 of them play both. How many people is that?
+answer: number 12
+yes: That's right. 9 + 7 is 16, and the 4 who play both were counted twice, so take away 4.
+hint: 9 + 7 counts some people twice. How many?
+why: It's 12. 9 + 7 is 16, but that counts the 4 who play both twice. Take them away once, and it's 12.
+wrong 16: That counts the 4 who play both twice.
+wrong 20: The 4 who play both are already in the 9 and in the 7, so don't add them again.
+wrong 8: That takes the 4 away twice, so they aren't counted at all.
+
+exercise: 1 challenge
+setup: people 1 1 0 2 2 0
+ask: A has 4 people and B has 3. What's the smallest number of people there could be altogether?
+answer: number 4
+yes: That's right. If all 3 people in B are in A too, then B is a subset of A, and there are only the 4 in A.
+hint: The more people who are in both, the fewer there are altogether. How many could be in both?
+why: It's 4. At most 3 people can be in both, and that's everyone in B. Then 4 + 3, less 3, is 4.
+wrong 7: That's the largest. It's when nobody is in both.
+wrong 3: A has 4 people on its own, so there can't be fewer than 4.
+wrong 1: A has 4 people on its own, so there can't be fewer than 4.
+
+exercise: 1 challenge
+setup: view groups | groups 1 2 3
+ask: What is 1 + 2 + 3 + 4 + 5 + 6 + 7 + 8 + 9 + 10? Look for a quick way.
+answer: number 55
+yes: That's right. In any order and any groups, there are five pairs that make 11: 1 + 10, 2 + 9, 3 + 8, 4 + 7 and 5 + 6.
+hint: Add the first and last. Then add the second, and the one before the last. What do you notice?
+why: It's 55. 1 + 10 is 11, and so are 2 + 9, 3 + 8, 4 + 7 and 5 + 6. Five elevens are 55.
+wrong 45: That's without the 10.
+wrong 50: 1 + 9, 2 + 8, 3 + 7 and 4 + 6 make 40, and the 10 makes 50, but there's still a 5 left.
+---
+
+# ---- Part 2 ------------------------------------------------------------------------------
+
+step 2.1 title: The same number, again and again
+step 2.1: Here are 3 rows of 4 dots. Count a row at a time: 4, 8, 12. So 4 + 4 + 4 = 12, and we write it 3 × 4. Multiplying is adding the same number again and again. Drag the corner to change it.
+step 2.1 setup: size 3 4
+step 2.2 title: Turn it round
+step 2.2: Turn the rectangle on its side. No dots come or go, but now it's 4 rows of 3. So 3 × 4 = 4 × 3. It works for any two numbers: a × b = b × a. Multiplying is commutative, like adding.
+step 2.2 setup: size 4 3 | turned
+step 2.3 title: Just one
+step 2.3: One row of 5 is 5. Turn it round, and 5 rows of 1 is 5 too. Multiplying by 1 never changes a number: a × 1 = a. For adding, the number that changed nothing was 0.
+step 2.3 setup: size 1 5
+step 2.4 title: Nothing at all
+step 2.4: Now there are no rows of 5, so there are no dots. Turn it round, and 5 rows with nothing in them have no dots either. Multiplying by 0 always gives 0: a × 0 = 0.
+step 2.4 setup: size 0 5
+step 2.5 title: Split it
+step 2.5: Cut the rectangle in two. 3 rows of 4 + 2 are 3 rows of 4, and 3 rows of 2. Drag the cut: the total never changes. It's called the distributive law: a × (b + c) = a × b + a × c.
+step 2.5 setup: view cut | size 3 6 | cut 4
+step 2.6 title: A good cut
+step 2.6: A cut can make a hard one easy. For 6 × 7, cut the 7 into 5 and 2. 6 × 5 is 30 and 6 × 2 is 12, so 6 × 7 is 42. Try another cut.
+step 2.6 setup: view cut | size 6 7 | cut 5
+
+exercise: 2 start
+setup: size 2 2
+ask: Make a rectangle for 5 × 3.
+answer: size 5 3
+yes: That's right. 5 rows of 3, which is 3 + 3 + 3 + 3 + 3 = 15.
+hint: The first number is how many rows there are.
+why: It's 5 rows with 3 in each. 3 rows of 5 have just as many dots, but that picture is 3 × 5.
+
+exercise: 2 start
+setup: size 3 4
+ask: 4 + 4 + 4 + 4 + 4 is the same as how many times 4?
+answer: number 5
+yes: That's right. There are five 4s, so it's 5 × 4, which is 20.
+hint: Each 4 is a row. How many rows are there?
+why: It's 5. Count the 4s: there are five of them, so it's 5 × 4.
+wrong 4: 4 is the number in each row. How many rows are there?
+wrong 20: 20 is what it all comes to. The question is how many 4s there are.
+
+exercise: 2 start
+setup: size 2 3
+ask: What is 38 × 0?
+answer: number 0
+yes: That's right. 38 rows with nothing in them have no dots.
+hint: Think of 38 rows, with no dots in any of them.
+why: It's 0. Multiplying by 0 always gives 0.
+wrong 38: Multiplying by 1 changes nothing, and so does adding 0. Multiplying by 0 leaves nothing.
+
+exercise: 2 stretch
+setup: view cut | size 3 5 | cut 2
+ask: Make a rectangle, and cut it to show 4 × (5 + 2).
+answer: cut 4 5 2
+yes: That's right. 4 × 5 + 4 × 2 is 20 + 8, so 4 × 7 is 28.
+hint: How long is each row, before you cut it?
+why: There are 4 rows, and each has 5 + 2 = 7 dots. The cut goes after the first 5.
+
+exercise: 2 stretch
+setup: size 3 4
+ask: Make another rectangle with 12 dots. Turning this one round doesn't count.
+answer: dots 12 3 4
+yes: That's right. 2 × 6 and 6 × 2 are 12 as well.
+hint: Try 2 rows. How long does each have to be?
+why: 2 rows of 6 have 12 dots, and so do 6 rows of 2.
+
+exercise: 2 stretch
+setup: view cut | size 7 5 | cut 3
+ask: What is 7 × 12? Imagine a good cut.
+answer: number 84
+yes: That's right. 7 × 10 is 70 and 7 × 2 is 14.
+hint: Cut the 12 into 10 and 2.
+why: It's 84. 7 × (10 + 2) is 7 × 10 + 7 × 2, which is 70 + 14.
+wrong 72: The 7 multiplies both pieces, so the 2 is 7 × 2, not just 2.
+wrong 74: The second piece is 7 × 2, which is 14.
+
+exercise: 2 challenge
+setup: view cut | size 7 6 | cut 4
+ask: What is 7 × 102?
+answer: number 714
+yes: That's right. 7 × 100 is 700, and 7 × 2 is 14.
+hint: Cut 102 into 100 and 2.
+why: It's 714. 7 × (100 + 2) is 7 × 100 + 7 × 2, which is 700 + 14.
+wrong 702: The 7 multiplies both pieces, so the 2 is 7 × 2, not just 2.
+wrong 7014: 700 + 14 is 714.
+
+exercise: 2 challenge
+setup: view cut | size 6 7 | cut 5
+ask: What is 6 × 98 + 6 × 2? Look for a quick way.
+answer: number 600
+yes: That's right. Put the two pieces back together, and it's 6 × 100.
+hint: These are two pieces of one rectangle, with 6 rows. How long is each row?
+why: It's 600. 6 × 98 + 6 × 2 is 6 × (98 + 2), which is 6 × 100.
+
+exercise: 2 challenge
+setup: size 3 4
+ask: 17 × 23 is 391. What is 18 × 23?
+answer: number 414
+yes: That's right. It's one more row of 23, so it's 391 + 23.
+hint: Think of 17 rows of 23. What do you put with them to make 18 rows?
+why: It's 414. 18 rows of 23 are 17 rows of 23 and one more, and 391 + 23 is 414.
+wrong 392: One more row isn't one more dot. Each row has 23.
+wrong 408: One more row has 23 dots in it, not 17.
+wrong 409: One more row has 23 dots in it, not 18.
+---
+
+# ---- Part 3 ------------------------------------------------------------------------------
+
+step 3.1 title: Part of a part
+step 3.1: You can't add something half a time, but the rectangle still works. The thick outline is one whole. Go 1/2 of the way down it, and 1/3 of the way across. The coloured corner is 1/2 × 1/3, and 6 of them fill the whole. So it's 1/6.
+step 3.1 setup: sides 1 2 1 3
+step 3.2 title: Tops and bottoms
+step 3.2: Here's 2/3 × 3/4. The bottoms say how many pieces make one whole: 3 × 4 = 12. The tops say how many are coloured: 2 × 3 = 6. So multiply the tops, and multiply the bottoms. It's 6/12, which is 1/2.
+step 3.2 setup: sides 2 3 3 4
+step 3.3 title: Smaller, not bigger
+step 3.3: Multiplying doesn't always make a number bigger. 1/2 × 3/2 is 3/4, which is smaller than 3/2, because you only took half of it. Multiply by more than 1, and it grows. Drag the corner to see.
+step 3.3 setup: sides 1 2 3 2
+step 3.4 title: The same rules
+step 3.4: Whole numbers are fractions too, so this has to agree with what you know. 2 × 3/4 is still 3/4 + 3/4. Turn it round, and it's the same size. Multiply by 1, and nothing changes.
+step 3.4 setup: sides 2 1 3 4
+step 3.5 title: Steps below zero
+step 3.5: Now the negative numbers. 3 × −2 is still adding again and again: take three steps of −2, and you're at −6. So a positive number times a negative one is negative.
+step 3.5 setup: view turn | times 3 -2
+step 3.6 title: Turn round
+step 3.6: Multiplying by −1 turns you round: you end up just as far from 0, on the other side. So −1 × 4 is −4. For −3 × 2, take 3 steps of 2, then turn round. That's −6.
+step 3.6 setup: view turn | times -3 2
+step 3.7 title: Turn round twice
+step 3.7: Now −3 × −2. Three steps of −2 take you left, to −6. Then the minus on the 3 turns you round, and you're at 6. A negative number times a negative number is positive.
+step 3.7 setup: view turn | times -3 -2
+step 3.8 title: The pattern agrees
+step 3.8: Read down the list. Each answer is 2 more than the one above: −6, −4, −2, 0. To keep going the same way, the next ones have to be 2, 4 and 6. So −1 × −2 has to be 2.
+step 3.8 setup: view pattern | times -1 -2
+
+exercise: 3 start
+setup: sides 1 3 1 3
+ask: What is 1/2 × 1/4?
+answer: number 1/8
+yes: That's right. 1 × 1 is 1, and 2 × 4 is 8. Half of a quarter is an eighth.
+hint: If you cut a whole into quarters, and each quarter in half, how many pieces are there?
+why: It's 1/8. Multiply the tops, 1 × 1, and the bottoms, 2 × 4.
+wrong 1/6: Multiply the bottoms instead of adding them: 2 × 4 is 8.
+wrong 2/6: Multiply the tops and the bottoms, instead of adding them.
+wrong 3/4: That's 1/2 + 1/4.
+
+exercise: 3 start
+setup: sides 1 2 1 2
+ask: Show 3/4 × 2/5 in the picture.
+answer: sides 3/4 2/5
+yes: That's right. 6 of the 20 pieces are coloured, and 6/20 is 3/10.
+hint: The first number is how far down you go, and the second is how far across.
+why: Cut the whole into 4 down, and colour 3 of them. Cut it into 5 across, and colour 2.
+
+exercise: 3 start
+setup: view turn | times 2 3
+ask: What is −1 × 9?
+answer: number -9
+yes: That's right. You're just as far from 0, on the other side.
+hint: Multiplying by −1 turns you round. Where do you end up?
+why: It's −9. Start at 9 and turn round, and you're at −9.
+wrong 9: That's 1 × 9. Multiplying by −1 turns you round.
+wrong 8: That's −1 + 9. This is multiplying.
+
+exercise: 3 stretch
+setup: sides 1 2 1 2
+ask: What is 2/3 × 5/6? Any fraction that's equal will do.
+answer: number 5/9
+yes: That's right. 2 × 5 is 10 and 3 × 6 is 18, and 10/18 is the same as 5/9.
+hint: Multiply the tops, and multiply the bottoms.
+why: It's 10/18, which is the same as 5/9.
+wrong 7/9: That adds the tops and the bottoms. Multiply them instead.
+wrong 10/9: The bottoms multiply to 3 × 6, which is 18.
+
+exercise: 3 stretch
+setup: view turn | times 2 3
+ask: Land on 6 by multiplying two negative numbers.
+answer: negatives 6
+yes: That's right. −2 × −3 and −3 × −2 are both 6.
+hint: What would two positive numbers have to be? Now make them both negative.
+why: −2 × −3 is 6, because 2 steps of −3 take you to −6, and then you turn round. −3 × −2 is 6 as well.
+
+exercise: 3 stretch
+setup: view pattern | times 2 -3
+ask: What is −7 × −8?
+answer: number 56
+yes: That's right. 7 × 8 is 56, and two negatives make a positive.
+hint: First work out 7 × 8. Then, is the answer positive or negative?
+why: It's 56. 7 steps of −8 take you to −56, and then you turn round.
+wrong -56: That's 7 × −8. The minus on the 7 turns you round again.
+wrong -15: That's −7 + −8. This is multiplying.
+wrong 15: This is multiplying, not adding.
+
+exercise: 3 challenge
+setup: sides 2 3 2 3
+ask: Make exactly 1/4 from two numbers that are both less than 1.
+answer: makes 1/4
+yes: That's right. Your two numbers multiply to exactly 1/4, and there are other ways, such as 1/2 × 1/2 and 3/4 × 1/3.
+hint: Half of a half is a good place to start.
+why: 1/2 × 1/2 is 1/4. So is 3/4 × 1/3, because 3/12 is 1/4.
+
+exercise: 3 challenge
+setup: view turn | times -1 1
+ask: What is −1 × −1 × −1 × −1 × −1?
+answer: number -1
+yes: That's right. You turn round five times, and that leaves you facing the other way.
+hint: Start at 1, and turn round once for each −1. How many turns is that?
+why: It's −1. Each pair of −1s makes 1. There are two pairs, and one −1 left over.
+wrong 1: That would be right for an even number of turns, such as four. This is five.
+wrong -5: That's what you get by adding them.
+
+exercise: 3 challenge
+setup: sides 3 2 3 4
+ask: A cake needs 3/4 of a cup of milk. You're making 5/2 cakes. How many cups do you need? Type it as one fraction.
+answer: ratio 15/8
+yes: That's right. 5 × 3 is 15 and 2 × 4 is 8. It's nearly two cups.
+hint: Two cakes need 3/4 + 3/4, and half a cake needs half of 3/4. Or multiply 5/2 by 3/4.
+why: 5/2 × 3/4 is 15/8, which is a little less than 2 cups.
+wrong 8/6: That adds the tops and the bottoms. Multiply them instead.
+wrong 13/4: That's 5/2 + 3/4. Each cake needs its own 3/4, so multiply.
+---
+
+# ---- What part 1 says -------------------------------------------------------------------
+
+people: Ana, Ben, Cleo, Dan, Eve, Femi
+ring: {0} has {1}
+nobody twice: Nobody is in both, so nobody is counted twice.
+twice: {0} is {1}, but that counts {2} twice.
+take away: Take away the {0} in both, and it's {1}.
+together: Together: {0}.
+together none: Both sets are empty, so together they're empty too.
+person: {0} is {1}. Next: {2}.
+in 0: in neither
+in 1: in A only
+in 2: in B only
+in 3: in both
+to 0: outside
+to 1: A only
+to 2: B only
+to 3: both
+next person: Next person
+next person help: Choose somebody else to move
+move person: Move them
+move person help: Move the chosen person to the next place: A only, B only, both, or outside
+
+walk order: {0}, then {1}
+land: Start at 0, take {0}, then {1} more. You land on {2}.
+land none: No steps at all, so you're still at 0.
+land first: No more steps, so you're still at {0}.
+land then: No steps first, then {0}. You land on {0}.
+land both: The other way round, you land on {0} too.
+steps 1: {0} step
+steps: {0} steps
+both orders: Both orders
+both orders help: Show the same two walks the other way round
+less first: − First
+less first help: One step fewer in the first walk
+more first: + First
+more first help: One step more in the first walk
+less then: − Then
+less then help: One step fewer in the second walk
+more then: + Then
+more then help: One step more in the second walk
+
+brackets: Move brackets
+brackets help: Add the other two first
+next number: Next number
+next number help: Choose which number to change
+fewer: − One
+fewer help: One less in the chosen number
+more: + One
+more help: One more in the chosen number
+first group: First {0} = {1}. Then {2} = {3}.
+dots stay: The dots never move. Only the brackets do.
+change: You're changing the {0}.
+which 1: first number
+which 2: second number
+which 3: third number
+
+your people: A has {0}, B has {1}, and there are {2} altogether.
+your steps: You've shown {0}.
+
+# ---- What part 2 says -------------------------------------------------------------------
+
+rows 1: {0} row of {1}
+rows: {0} rows of {1}
+adds: {0}: {1}.
+no rows: There are no rows, so there are no dots.
+empty rows: Nothing in any row, so there are no dots.
+one row: One row of {0} is just {0}.
+changes nothing: Multiplying by 1 changes nothing.
+turned: They're the same dots as {0}, so {1} = {2} too.
+cut is: {0} + {1} is {2} + {3}, which is {4}.
+cut rows: {0}, with each row cut into {1} and {2}.
+turn round: Turn it round
+turn round help: Turn the picture on its side, so the two numbers change places
+less rows: − Row
+less rows help: Take a row away
+more rows: + Row
+more rows help: Put in another row
+less columns: − Column
+less columns help: Make every row one shorter
+more columns: + Column
+more columns help: Make every row one longer
+move cut: Move the cut
+move cut help: Cut each row one place further along
+your size: You've made {0}.
+your cut: You've shown {0}.
+
+# ---- What part 3 says -------------------------------------------------------------------
+
+whole: one whole
+pieces: One whole is {0} pieces, and {1} coloured.
+pieces is: {0} are
+pieces is 1: 1 is
+again: {0} is {1}.
+part smaller: It's smaller than {0}, because {1} is less than 1.
+part bigger: It's bigger than {0}, because {1} is more than 1.
+part same: It's still {0}, because multiplying by 1 changes nothing.
+part none: Multiplying by 0 always gives 0.
+changing: You're changing the {0}.
+number 1: first top
+number 2: first bottom
+number 3: second top
+number 4: second bottom
+fraction less help: One less in the chosen number
+fraction more help: One more in the chosen number
+your sides: You've shown {0}.
+your product: Yours is {0}.
+your product size: Both numbers have to be less than 1.
+
+turn steps: Take {0} of {1}, and you're at {2}.
+turn then: Then turn round, and you're at {0}.
+turn none: Take no steps, and you're at 0.
+turn nowhere: Steps of 0 don't go anywhere.
+signs 0: Anything times 0 is 0.
+signs 1: Neither is negative, so the answer is positive.
+signs 2: One is negative, so the answer is negative.
+signs 3: Both are negative, so the answer is positive.
+turn sign: Turn round
+turn sign help: Change the sign of the first number
+less times: − First
+less times help: One less in the first number
+more times: + First
+more times help: One more in the first number
+less number: − Second
+less number help: One less in the second number
+more number: + Second
+more number help: One more in the second number
+more than: {0} more
+less than: {0} less
+no change: no change
+pattern more: The second number is {0}, so each line down is {1} more than the one above.
+pattern less: The second number is {0}, so each line down is {1} less than the one above.
+pattern same: The second number is 0, so every answer is 0.
+your turn: You've shown {0}.
+
+# ---- The pictures ------------------------------------------------------------------------
+
+view 1 sets: Sets
+view 1 sets help: Two sets of people, which can share some
+view 1 steps: Steps
+view 1 steps help: Two walks along a line, one after the other
+view 1 groups: Groups
+view 1 groups help: Three numbers, with brackets round two of them
+view 2 rows: Rectangle
+view 2 rows help: Rows of dots, all the same length
+view 2 cut: Cut it
+view 2 cut help: The same rows, cut in two
+view 3 part: Part of a part
+view 3 part help: A rectangle whose sides are fractions of one whole
+view 3 turn: Turning round
+view 3 turn help: Steps along the line, and which way you face
+view 3 pattern: Pattern
+view 3 pattern help: The same number multiplied by 3, 2, 1, 0 and on below zero
+
+keys 1 sets: Drag people. Keys: ← → person, ↑ ↓ place, Enter moves them, Space next view.
+keys 1 steps: Drag the end of either walk. Keys: ← → first walk, ↑ ↓ second, Enter both orders, Space next view.
+keys 1 groups: Press a number, or press beside them to move the brackets. Keys: ← → number, ↑ ↓ change it, Enter brackets, Space next view.
+keys 2 rows: Drag the corner. Keys: ← → columns, ↑ ↓ rows, Enter turns it, Space next view.
+keys 2 cut: Drag the corner or the cut. Keys: ← → columns, ↑ ↓ rows, Enter moves the cut, Space next view.
+keys 3 part: Drag the corner, or press a number. Keys: ← → number, ↑ ↓ change it, Enter turns it, Space next view.
+keys 3 turn: Drag the first step. Keys: ← → second number, ↑ ↓ first, Enter turns round, Space next view.
+keys 3 pattern: Press a line. Keys: ↑ ↓ line, ← → second number, Space next view.
+
+# ---- How it works ------------------------------------------------------------------------
+
+background title: How adding and multiplying work
+background command: How Adding and Multiplying Work

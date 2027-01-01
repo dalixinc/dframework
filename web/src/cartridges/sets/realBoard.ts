@@ -5,8 +5,8 @@ import type { Verdict } from '../learning/learning';
 import type { Pen } from '../relativity/drawings';
 import type { Command, Key } from './board';
 import { WORDS } from './board';
-import type { Line } from './shapes';
-import { THICK, label, ring } from './shapes';
+import type { Line } from '../learning/shapes';
+import { THICK, label, ring } from '../learning/shapes';
 import { ViewBoard, button, comma, plain, strong, verdict } from './viewBoard';
 
 /** How many steps the diagonal takes to swing down to the line. */
@@ -46,7 +46,7 @@ export class RealBoard extends ViewBoard {
     this.hunt(5);
   }
 
-  protected set(what: string, [given]: string[]) {
+  protected setOwn(what: string, [given]: string[]) {
     if (what === 'swing') {
       this.swing = Number(given);
     } else if (what === 'bottom') {
@@ -102,7 +102,7 @@ export class RealBoard extends ViewBoard {
     return verdict(miss === 1 && this.bottom > Number(wanted), WORDS.say('your hunt', `${this.top()}/${this.bottom}`, miss));
   }
 
-  protected more(): Command[] {
+  protected moreOwn(): Command[] {
     return this.view === 'square' ? [button('swing up', () => this.swingTo(this.swing - 1)), button('swing down', () => this.swingTo(this.swing + 1))]
       : [button('less bottom', () => this.use(this.bottom - 1)), button('more bottom', () => this.use(this.bottom + 1)), button('closer', () => this.closer())];
   }

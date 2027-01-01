@@ -6,6 +6,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
 import { ICON_SETS, NO_ICONS, barIconSize, barIconUrl, flatUrl, loadCatalogue, type IconCatalogue } from './core/icons';
+import { useLessons } from './core/lessons';
 import { loadPrefs, savePrefs, type Prefs } from './core/prefs';
 import { Breadcrumbs } from './shell/Breadcrumbs';
 import { CommandPalette, newCommandSearch, opensPalette, type Command } from './shell/CommandPalette';
@@ -24,6 +25,7 @@ import { OrbitsScreen } from './screens/OrbitsScreen';
 import { GravityScreen } from './screens/GravityScreen';
 import { ProcessorScreen } from './screens/ProcessorScreen';
 import { SetsScreen } from './screens/SetsScreen';
+import { TowersScreen } from './screens/TowersScreen';
 import { RelativityScreen } from './screens/RelativityScreen';
 import { IconsScreen } from './screens/IconsScreen';
 import { ToastsScreen } from './screens/ToastsScreen';
@@ -63,7 +65,10 @@ export const BAR: BarGroup[] = [
   },
   {
     title: 'Learning System',
-    items: [{ id: 'sets', title: 'Sets and Numbers', iconId: 'packages' }],
+    items: [
+      { id: 'sets', title: 'Sets and Numbers', iconId: 'packages' },
+      { id: 'towers', title: 'Adding to Towers', iconId: 'packages' },
+    ],
   },
   {
     // App Decks: applications made of Cartridges, saved as one file. The files keep their old folder name, applets/.
@@ -86,8 +91,13 @@ const SCREENS: Record<string, ComponentType<ScreenProps>> = {
   gravity: GravityScreen,
   processor: ProcessorScreen,
   sets: SetsScreen,
+  towers: TowersScreen,
   'disk-doctor': DiskDoctor,
 };
+
+/** The lessons' screens, by their Cartridges' ids. */
+const LESSONS: Record<string, string> = { 'com.dframework.sets': 'sets', 'com.dframework.towers': 'towers' };
+const lessonScreen = (lesson: string): string | undefined => LESSONS[lesson];
 
 const HOME = 'welcome';
 
@@ -145,6 +155,8 @@ export function App({ fetchText = fetchFromServer }: AppProps) {
       window.location.hash = `#/${id}`;
     }
   }, []);
+
+  const lessons = useLessons(lessonScreen, go);
 
   // Back, Forward, and addresses typed or pasted.
   useEffect(() => {
@@ -228,7 +240,7 @@ export function App({ fetchText = fetchFromServer }: AppProps) {
               { label: item.title },
             ]} />
           )}
-          <Screen prefs={prefs} setPrefs={setPrefs} catalogue={catalogue} icons={icons} />
+          <Screen prefs={prefs} setPrefs={setPrefs} catalogue={catalogue} icons={icons} lessons={lessons} />
         </main>
       </div>
 

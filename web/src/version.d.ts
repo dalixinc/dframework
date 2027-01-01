@@ -21,6 +21,11 @@ declare const __GRAVITY_BACKGROUND__: string;
 // How a Processor Works' background, background.txt from dframework-processor-core, the same way.
 declare const __PROCESSOR_BACKGROUND__: string;
 
-// Sets and Numbers' words and exercises, and its background, from dframework-sets-core, the same way.
+// The Learning System's: the words and ideas that lessons share, from dframework-learning-core, and each lesson's words and
+// exercises, and its background, from dframework-sets-core and dframework-towers-core, the same way.
+declare const __LEARNING_COMMON__: string;
+declare const __LEARNING_IDEAS__: string;
 declare const __SETS_LESSON__: string;
 declare const __SETS_BACKGROUND__: string;
+declare const __TOWERS_LESSON__: string;
+declare const __TOWERS_BACKGROUND__: string;

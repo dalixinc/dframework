@@ -28,6 +28,11 @@ public final class LessonFile {
     private LessonFile() {
     }
 
+    /** A lesson's own file, which it opens as {@link #read} says, along with the words that every lesson's screen uses. */
+    public static LessonFile of(InputStream file) {
+        return parse(read(LessonFile.class.getResourceAsStream("common.txt")) + "\n" + read(file));
+    }
+
     public static LessonFile parse(String text) {
         LessonFile file = new LessonFile();
         Map<String, String> exercise = null;
@@ -91,6 +96,11 @@ public final class LessonFile {
         }
         exercises.add(new Exercise(Integer.parseInt(which[0]), Level.valueOf(which[1].toUpperCase(Locale.ROOT)), lines.getOrDefault("setup", ""), lines.get("ask"),
                 lines.get("answer"), lines.get("yes"), lines.get("hint"), lines.get("why"), Collections.unmodifiableMap(wrong)));
+    }
+
+    /** Whether there are any words with this name. */
+    public boolean has(String name) {
+        return words.containsKey(name);
     }
 
     /** The words with this name, with {0}, {1} and so on filled in. */

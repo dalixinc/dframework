@@ -7,6 +7,4 @@ description = "Sets and Numbers' engine: sets of things, Venn diagrams with a na
 
 dependencies {
     api(project(":dframework-learning-core"))
-    // Special Relativity's pen, and the format of How it works.
-    api(project(":dframework-relativity-core"))
 }

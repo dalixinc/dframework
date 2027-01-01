@@ -11,6 +11,7 @@ import type { Applet, AppletItem } from './core/applet';
 import { appletBar, itemId } from './core/appletBar';
 import { loadOff, prefsKey, saveOff, type AdminId, type ExportSettings } from './core/deck';
 import { ICON_SETS, NO_ICONS, barIconSize, barIconUrl, flatUrl, loadCatalogue, type IconCatalogue } from './core/icons';
+import { useLessons } from './core/lessons';
 import { loadPrefs, savePrefs, type Prefs } from './core/prefs';
 import { Breadcrumbs } from './shell/Breadcrumbs';
 import { CommandPalette, newCommandSearch, opensPalette, type Command } from './shell/CommandPalette';
@@ -29,6 +30,7 @@ import { GravityScreen } from './screens/GravityScreen';
 import { ProcessorScreen } from './screens/ProcessorScreen';
 import { RelativityScreen } from './screens/RelativityScreen';
 import { SetsScreen } from './screens/SetsScreen';
+import { TowersScreen } from './screens/TowersScreen';
 import { PluginPreview } from './screens/DiskDoctor';
 import type { ScreenProps } from './screens/screen';
 
@@ -44,6 +46,7 @@ const LIVE: Record<string, (props: ScreenProps) => ReactNode> = {
   'com.dframework.gravity': (props) => <GravityScreen {...props} />,
   'com.dframework.processor': (props) => <ProcessorScreen {...props} />,
   'com.dframework.sets': (props) => <SetsScreen {...props} />,
+  'com.dframework.towers': (props) => <TowersScreen {...props} />,
 };
 
 const ADMIN_ITEMS: Record<AdminId, { title: string; iconId: string }> = {
@@ -151,6 +154,11 @@ export function DeckApp({ applet, settings, fetchText = fetchFromServer }: DeckA
     }
   }, [bar, screenFromHash]);
 
+  // A lesson is there to go to if it's on the bar. One that's turned off isn't.
+  const lessonScreen = useCallback((lesson: string) => bar.flatMap((group) => group.items)
+    .find((item) => items.get(item.id)?.plugin === lesson)?.id, [bar, items]);
+  const lessons = useLessons(lessonScreen, go);
+
   useEffect(() => {
     const onHash = () => {
       const id = screenFromHash(window.location.hash);
@@ -189,7 +197,7 @@ export function DeckApp({ applet, settings, fetchText = fetchFromServer }: DeckA
     set: prefs.iconSet,
     dark,
   };
-  const props: ScreenProps = { prefs, setPrefs, catalogue, icons };
+  const props: ScreenProps = { prefs, setPrefs, catalogue, icons, lessons };
   const item = findItem(bar, selected);
   const group = groupOf(bar, selected);
 

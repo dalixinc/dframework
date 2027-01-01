@@ -1,6 +1,7 @@
 package com.dframework.sets;
 
 import com.dframework.learning.Practice.Verdict;
+import com.dframework.learning.Shapes;
 import com.dframework.relativity.Pen;
 import com.dframework.relativity.Pen.Ink;
 import com.dframework.sets.NumberMap.Kind;
@@ -31,14 +32,14 @@ public final class RealBoard extends ViewBoard {
     }
 
     @Override
-    void start() {
+    protected void start() {
         swing = 0;
         held = false;
         hunt(5);
     }
 
     @Override
-    void set(String what, String[] with) {
+    void setOwn(String what, String[] with) {
         switch (what) {
             case "swing" -> swing = Integer.parseInt(with[0]);
             case "bottom" -> hunt(Integer.parseInt(with[0]));
@@ -104,7 +105,7 @@ public final class RealBoard extends ViewBoard {
     }
 
     @Override
-    Verdict judge(String kind, String[] wanted) {
+    protected Verdict judge(String kind, String[] wanted) {
         if (!kind.equals("hunt")) {
             throw new IllegalArgumentException(kind);
         }
@@ -112,13 +113,13 @@ public final class RealBoard extends ViewBoard {
     }
 
     @Override
-    List<Command> more() {
+    List<Command> moreOwn() {
         return view().equals("square") ? List.of(button("swing up", () -> swing(swing - 1)), button("swing down", () -> swing(swing + 1)))
                 : List.of(button("less bottom", () -> use(bottom - 1)), button("more bottom", () -> use(bottom + 1)), button("closer", this::closer));
     }
 
     @Override
-    void say(List<Line> lines) {
+    protected void say(List<Line> lines) {
         if (view().equals("square")) {
             lines.add(strong(WORDS.say(swing == DOWN ? "swung title" : "square title")));
             lines.add(plain("square area"));
@@ -137,7 +138,7 @@ public final class RealBoard extends ViewBoard {
     // ---- the picture ------------------------------------------------------------------------
 
     @Override
-    void draw(Pen pen, double width, double height) {
+    protected void draw(Pen pen, double width, double height) {
         if (view().equals("square")) {
             drawSquare(pen, width, height);
         } else {
@@ -227,13 +228,13 @@ public final class RealBoard extends ViewBoard {
     }
 
     @Override
-    void down(double x, double y) {
+    protected void down(double x, double y) {
         held = true;
         move(x, y);
     }
 
     @Override
-    void move(double x, double y) {
+    protected void move(double x, double y) {
         if (!held || unit == 0 && axis == 0) {
             return;
         }
@@ -253,12 +254,12 @@ public final class RealBoard extends ViewBoard {
     }
 
     @Override
-    void up() {
+    protected void up() {
         held = false;
     }
 
     @Override
-    void tap(Key key) {
+    protected void tap(Key key) {
         boolean square = view().equals("square");
         switch (key) {
             case LEFT, RIGHT -> {

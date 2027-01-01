@@ -1,12 +1,13 @@
 package com.dframework.sets;
 
+import com.dframework.learning.LessonBoard;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.dframework.learning.Exercise;
 import com.dframework.learning.Exercise.Level;
 import com.dframework.relativity.Pen;
-import com.dframework.sets.Board.Key;
-import com.dframework.sets.Shapes.Box;
+import com.dframework.learning.LessonBoard.Key;
+import com.dframework.learning.Shapes.Box;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -89,7 +90,7 @@ class BoardTest {
         }
     }
 
-    private static Recorder paint(Board board) {
+    private static Recorder paint(LessonBoard board) {
         Recorder pen = new Recorder(490, 260);
         board.paint(pen, pen.width, pen.height);
         return pen;
@@ -99,7 +100,7 @@ class BoardTest {
         return new double[] {box.x() + box.width() / 2, box.y() + box.height() / 2};
     }
 
-    private static void drag(Board board, double[] from, double[] to) {
+    private static void drag(LessonBoard board, double[] from, double[] to) {
         board.press(from[0], from[1]);
         board.drag((from[0] + to[0]) / 2, (from[1] + to[1]) / 2);
         paint(board);
@@ -286,8 +287,8 @@ class BoardTest {
 
     @Test
     void eachIdeaStartsWithThePictureItTalksAbout() {
-        List<Board> boards = Board.all();
-        assertThat(boards).extracting(Board::steps).containsExactly(7, 8, 7, 9, 7, 8, 9, 10);
+        List<LessonBoard> boards = Board.all();
+        assertThat(boards).extracting(LessonBoard::steps).containsExactly(7, 8, 7, 9, 7, 8, 9, 10);
         VennBoard venn = (VennBoard) boards.get(1);
         String[] coloured = {"∅", "A ∩ B", "A ∪ B", "A ∖ B", "A′", "(A ∖ B) ∪ (B ∖ A)", "(A ∪ B)′", "A ∩ B ∩ C"};
         for (int i = 0; i < 8; i++) {
@@ -308,9 +309,9 @@ class BoardTest {
 
     @Test
     void everyExerciseCanBeAnswered() {
-        for (Board board : Board.all()) {
+        for (LessonBoard board : Board.all()) {
             for (Level level : Level.values()) {
-                assertThat(Board.WORDS.exercises(Board.all().stream().map(Board::title).toList().indexOf(board.title()) + 1).stream().filter(each -> each.level() == level)).hasSize(3);
+                assertThat(Board.WORDS.exercises(board.part()).stream().filter(each -> each.level() == level)).hasSize(3);
                 for (int i = 0; i < 3; i++) {
                     board.pick(level);
                     Exercise now = board.practice().now().orElseThrow();
@@ -326,7 +327,7 @@ class BoardTest {
         }
     }
 
-    private static void answer(Board board, Exercise now) {
+    private static void answer(LessonBoard board, Exercise now) {
         switch (now.kind()) {
             case "number", "ratio" -> board.practice().type(now.wanted());
             case "decimal" -> board.practice().type("0.625");
@@ -338,8 +339,8 @@ class BoardTest {
             }
             case "zero" -> ((CountBoard) board).walk(5, 0);
             case "point" -> ((FractionBoard) board).set(3, 2);
-            case "size" -> board.arrange("in fig plum");
-            case "set" -> board.arrange(("in " + now.wanted()).strip());
+            case "size" -> ((SetBoard) board).arrange("in fig plum");
+            case "set" -> ((SetBoard) board).arrange(("in " + now.wanted()).strip());
             case "inside" -> List.of("apple", "pear", "fig").forEach(each -> ((SetBoard) board).move(List.of("apple", "apple", "pear", "plum", "fig").indexOf(each)));
             case "region" -> {
                 int wanted = Venn.read(now.wanted(), ((VennBoard) board).circles());
@@ -364,7 +365,7 @@ class BoardTest {
             case "both" -> ((EquationBoard) board).use(1, 1, -6);
             case "none" -> ((EquationBoard) board).use(1, 0, 1);
             case "at" -> {
-                int[] to = ViewBoard.whole(now.wanted().split(" "));
+                int[] to = java.util.Arrays.stream(now.wanted().split(" ")).mapToInt(Integer::parseInt).toArray();
                 ((PlaneBoard) board).go(to[0], to[1]);
             }
             case "square" -> ((PlaneBoard) board).go(-1, -1);

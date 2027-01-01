@@ -4,7 +4,6 @@
  */
 module com.dframework.sets {
     requires transitive com.dframework.learning;
-    requires transitive com.dframework.relativity;
 
     exports com.dframework.sets;
 }

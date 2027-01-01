@@ -21,7 +21,7 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
-const beside = () => document.querySelector('.sets-read')!.textContent;
+const beside = () => document.querySelector('.lesson-read')!.textContent;
 const picture = () => screen.getByRole('group', { name: /Drag/ });
 
 describe('Sets and Numbers', () => {

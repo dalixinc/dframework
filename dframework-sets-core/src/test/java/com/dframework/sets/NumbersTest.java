@@ -1,12 +1,13 @@
 package com.dframework.sets;
 
+import com.dframework.learning.LessonBoard;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.dframework.learning.Answer;
 import com.dframework.learning.Exercise;
 import com.dframework.learning.Exercise.Level;
 import com.dframework.learning.Fraction;
-import com.dframework.sets.Board.Key;
+import com.dframework.learning.LessonBoard.Key;
 import com.dframework.sets.BoardTest.Recorder;
 import com.dframework.sets.NumberMap.Kind;
 import java.math.BigDecimal;
@@ -20,13 +21,13 @@ import org.junit.jupiter.api.Test;
 /** Parts 3 and 4: the walks, the fractions, and whether what they say is true. */
 class NumbersTest {
 
-    private static Recorder paint(Board board, double width, double height) {
+    private static Recorder paint(LessonBoard board, double width, double height) {
         Recorder pen = new Recorder(width, height);
         board.paint(pen, width, height);
         return pen;
     }
 
-    private static Recorder paint(Board board) {
+    private static Recorder paint(LessonBoard board) {
         return paint(board, 490, 260);
     }
 
@@ -310,7 +311,7 @@ class NumbersTest {
         }
     }
 
-    private static double tall(Board board) {
+    private static double tall(LessonBoard board) {
         return board.paintSide(new Recorder(300, 5000), 300, 5000);
     }
 

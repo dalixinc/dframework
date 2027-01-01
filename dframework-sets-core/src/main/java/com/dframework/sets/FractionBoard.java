@@ -4,10 +4,11 @@ import com.dframework.learning.Exercise;
 import com.dframework.learning.Fraction;
 import com.dframework.learning.NumberLine;
 import com.dframework.learning.Practice.Verdict;
+import com.dframework.learning.Shapes;
+import com.dframework.learning.Shapes.Box;
 import com.dframework.relativity.Pen;
 import com.dframework.relativity.Pen.Ink;
 import com.dframework.sets.NumberMap.Kind;
-import com.dframework.sets.Shapes.Box;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -56,7 +57,7 @@ public final class FractionBoard extends Board {
     }
 
     @Override
-    void arrange(String setup) {
+    protected void arrange(String setup) {
         view = View.MAP;
         top = 1;
         bottom = 2;
@@ -155,7 +156,7 @@ public final class FractionBoard extends Board {
     }
 
     @Override
-    Verdict judge(Exercise exercise) {
+    protected Verdict judge(Exercise exercise) {
         if (!exercise.kind().equals("point")) {
             throw new IllegalArgumentException(exercise.answer());
         }
@@ -215,7 +216,7 @@ public final class FractionBoard extends Board {
     }
 
     @Override
-    List<Line> lines() {
+    protected List<Line> lines() {
         List<Line> lines = new ArrayList<>();
         if (view == View.BETWEEN) {
             if (middle == null) {
@@ -273,8 +274,8 @@ public final class FractionBoard extends Board {
         line = new NumberLine(Fraction.of(LEAST), Fraction.of(MOST), 16, width - 16);
         pen.ink(Ink.TEXT);
         pen.line(4, axis, width - 4, axis, Shapes.THICK, false);
-        CountBoard.arrow(pen, width - 2, axis, 1);
-        CountBoard.arrow(pen, 2, axis, -1);
+        Shapes.arrow(pen, width - 2, axis, 1);
+        Shapes.arrow(pen, 2, axis, -1);
         for (Fraction tick : line.ticks(Fraction.of(1, bottom))) {
             double tall = tick.isWhole() ? 9 : 5;
             pen.line(line.x(tick), axis - tall, line.x(tick), axis + tall, tick.isWhole() ? 2.5 : 1.5, false);

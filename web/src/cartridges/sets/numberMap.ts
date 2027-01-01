@@ -3,8 +3,8 @@
 import type { Fraction } from '../learning/fraction';
 import type { Pen } from '../relativity/drawings';
 import { WORDS } from './board';
-import type { Box } from './shapes';
-import { has, token } from './shapes';
+import type { Box } from '../learning/shapes';
+import { has, token } from '../learning/shapes';
 
 export type Kind = 'naturals' | 'integers' | 'rationals' | 'algebraic' | 'reals' | 'complex';
 /** The sets, from the smallest. The algebraic numbers are those on the line. */
@@ -93,8 +93,4 @@ function outline(pen: Pen, box: Box, which: number, chosen: boolean) {
       pen.line(x1 + (x2 - x1) * a, y1 + (y2 - y1) * a, x1 + (x2 - x1) * b, y1 + (y2 - y1) * b, thick, false);
     }
   }
-}
-
-export function arrow(pen: Pen, x: number, y: number, way: number) {
-  pen.polygon([x, x - way * 9, x - way * 9], [y, y - 6, y + 6], true);
 }

@@ -7,8 +7,8 @@ import type { Pen } from '../relativity/drawings';
 import type { Command, Key } from './board';
 import { WORDS } from './board';
 import { Equation } from './equation';
-import type { Line } from './shapes';
-import { THICK, label, ring } from './shapes';
+import type { Line } from '../learning/shapes';
+import { THICK, label, ring } from '../learning/shapes';
 import { ViewBoard, button, plain, strong, verdict } from './viewBoard';
 
 const signed = (number: number) => String(new Fraction(number));
@@ -86,7 +86,7 @@ export class PlaneBoard extends ViewBoard {
     this.held = false;
   }
 
-  protected set(what: string, given: string[]) {
+  protected setOwn(what: string, given: string[]) {
     const [a, b] = given.map(Number);
     if (what === 'z') {
       this.z = new Point(a, b);
@@ -148,7 +148,7 @@ export class PlaneBoard extends ViewBoard {
     }
   }
 
-  protected more(): Command[] {
+  protected moreOwn(): Command[] {
     return this.two ? [button('swap', () => this.choose(!this.second))]
       : [button('times i', () => this.turn(1)), button('times minus', () => this.turn(2))];
   }

@@ -1,16 +1,20 @@
-package com.dframework.sets.swing;
+package com.dframework.learning.swing;
 
+import com.dframework.core.plugin.PluginServices;
 import com.dframework.learning.Exercise;
 import com.dframework.learning.Exercise.Level;
+import com.dframework.learning.LessonBoard;
+import com.dframework.learning.LessonBoard.Command;
+import com.dframework.learning.LessonBoard.Key;
+import com.dframework.learning.LessonBoard.Words;
+import com.dframework.learning.LessonInfo;
+import com.dframework.learning.SharedIdeas;
+import com.dframework.learning.SharedIdeas.Idea;
+import com.dframework.learning.SharedIdeas.Place;
 import com.dframework.relativity.Pen;
 import com.dframework.relativity.swing.BackgroundWindow;
 import com.dframework.relativity.swing.Drawing;
 import com.dframework.relativity.swing.WrappedText;
-import com.dframework.sets.Board;
-import com.dframework.sets.Board.Command;
-import com.dframework.sets.Board.Key;
-import com.dframework.sets.Board.Words;
-import com.dframework.sets.SetsInfo;
 import com.dframework.swing.field.DTextField;
 import java.awt.BorderLayout;
 import java.awt.Component;
@@ -38,7 +42,9 @@ import javax.swing.ButtonGroup;
 import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
+import javax.swing.JMenuItem;
 import javax.swing.JPanel;
+import javax.swing.JPopupMenu;
 import javax.swing.JToggleButton;
 import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
@@ -46,22 +52,26 @@ import javax.swing.UIManager;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 
-/** Sets and Numbers, on one screen: the parts, the ideas and exercises, the words, and a picture to play with. */
-final class SetsView extends JPanel {
+/** A lesson, on one screen: the parts, the ideas and exercises, the words, and a picture to play with. */
+final class LessonView extends JPanel {
 
     private static final long serialVersionUID = 1L;
 
     /** Words and pictures are this much bigger than the rest of DFramework, so they can be read in a recording. */
     private static final float BIGGER = 1.25f;
 
-    private final transient List<Board> boards = Board.all();
-    private transient Board board = boards.get(0);
+    private final transient LessonInfo info;
+    /** What opens the other lessons. */
+    private final transient PluginServices services;
+    private final transient List<LessonBoard> boards;
+    private transient LessonBoard board;
 
     private final transient List<JToggleButton> partButtons = new ArrayList<>();
-    private final JButton reset = new JButton(say("reset"));
+    private final JButton reset = new JButton();
+    private final JButton elsewhere = new JButton();
     private final JButton howItWorks = new JButton(com.dframework.relativity.RelativityBackground.BUTTON);
-    private final JButton back = new JButton("\u2039 " + say("back"));
-    private final JButton next = new JButton(say("next") + " \u203a");
+    private final JButton back = new JButton();
+    private final JButton next = new JButton();
     private final JLabel stepLabel = new JLabel();
     private final transient Map<Level, JToggleButton> levelButtons = new EnumMap<>(Level.class);
     private final JPanel parts = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
@@ -72,10 +82,10 @@ final class SetsView extends JPanel {
     private static final int COLUMNS = 8;
     private static final int LEAST_COLUMNS = 3;
 
-    private final JLabel exercisesLabel = new JLabel(say("exercises") + ":");
-    private final JLabel answerLabel = new JLabel(say("answer") + ":");
+    private final JLabel exercisesLabel = new JLabel();
+    private final JLabel answerLabel = new JLabel();
     private final DTextField answer = new DTextField(COLUMNS);
-    private final JButton check = new JButton(say("check"));
+    private final JButton check = new JButton();
     private final WrappedText title = new WrappedText("", Pen.Ink.TEXT);
     private final WrappedText text = new WrappedText("", Pen.Ink.TEXT);
     /** The same as those two, never shown, to measure with. */
@@ -90,8 +100,18 @@ final class SetsView extends JPanel {
     private transient BackgroundWindow background;
     private boolean updating;
 
-    SetsView() {
+    LessonView(LessonInfo info, PluginServices services) {
         super(new BorderLayout(0, 8));
+        this.info = info;
+        this.services = services;
+        boards = info.boards().get();
+        board = boards.get(0);
+        reset.setText(say("reset"));
+        back.setText("\u2039 " + say("back"));
+        next.setText(say("next") + " \u203a");
+        exercisesLabel.setText(say("exercises") + ":");
+        answerLabel.setText(say("answer") + ":");
+        check.setText(say("check"));
         setBorder(BorderFactory.createEmptyBorder(10, 12, 10, 12));
         Font font = UIManager.getFont("Label.font");
         Font big = font.deriveFont(font.getSize2D() * BIGGER);
@@ -111,8 +131,8 @@ final class SetsView extends JPanel {
         refresh();
     }
 
-    private static String say(String name, Object... with) {
-        return Board.WORDS.say(name, with);
+    private String say(String name, Object... with) {
+        return info.words().say(name, with);
     }
 
     // ---- laying out -------------------------------------------------------------------------
@@ -130,6 +150,9 @@ final class SetsView extends JPanel {
             parts.add(button);
         }
         reset.setToolTipText(say("reset help"));
+        elsewhere.setToolTipText(say("elsewhere help"));
+        elsewhere.getAccessibleContext().setAccessibleName(say("elsewhere"));
+        right.add(elsewhere);
         right.add(reset);
         right.add(howItWorks);
 
@@ -158,7 +181,7 @@ final class SetsView extends JPanel {
             /** As tall as the longest words at this width, so the picture never moves or changes size. */
             @Override
             public Dimension getPreferredSize() {
-                int width = SetsView.this.getWidth() - 24;
+                int width = LessonView.this.getWidth() - 24;
                 return width > 0 ? new Dimension(super.getPreferredSize().width, room(width)) : super.getPreferredSize();
             }
         };
@@ -184,7 +207,7 @@ final class SetsView extends JPanel {
 
     private int room(int width) {
         int most = 0;
-        for (Board each : boards) {
+        for (LessonBoard each : boards) {
             for (Words words : each.everyWords()) {
                 measureTitle.show(words.title(), null);
                 measureText.show(words.text(), null);
@@ -225,9 +248,9 @@ final class SetsView extends JPanel {
             /** As tall as the longest line of keys at this width, for the same reason. */
             @Override
             public Dimension getPreferredSize() {
-                int width = SetsView.this.getWidth() - 24;
+                int width = LessonView.this.getWidth() - 24;
                 int most = 0;
-                for (Board each : boards) {
+                for (LessonBoard each : boards) {
                     for (String line : each.everyKeys()) {
                         measureKeys.show(line, null);
                         most = Math.max(most, measureKeys.heightAt(width));
@@ -251,12 +274,16 @@ final class SetsView extends JPanel {
         for (int i = 0; i < partButtons.size(); i++) {
             partButtons.get(i).setText(partName(i));
         }
+        elsewhere.setText(say("elsewhere"));
         if (parts.getPreferredSize().width + right.getPreferredSize().width > width) {
             for (int i = 0; i < partButtons.size(); i++) {
                 if (boards.get(i) != board) {
                     partButtons.get(i).setText(String.valueOf(i + 1));
                 }
             }
+        }
+        if (parts.getPreferredSize().width + right.getPreferredSize().width > width) {
+            elsewhere.setText(say("elsewhere short"));
         }
         for (JLabel label : List.of(exercisesLabel, stepLabel)) {
             label.setVisible(true);
@@ -288,7 +315,7 @@ final class SetsView extends JPanel {
     /** How many rows the longest set of buttons under the picture takes, whichever part is open. */
     private int commandRows(int width, Insets margin) {
         int most = 1;
-        for (Board each : boards) {
+        for (LessonBoard each : boards) {
             for (List<String> labels : each.everyCommands()) {
                 most = Math.max(most, rows(width, labels.stream().map(label -> {
                     JToggleButton button = new JToggleButton(label);
@@ -359,6 +386,7 @@ final class SetsView extends JPanel {
     private void listen() {
         reset.addActionListener(e -> reset());
         howItWorks.addActionListener(e -> showBackground());
+        elsewhere.addActionListener(e -> sharedIdeas().show(elsewhere, 0, elsewhere.getHeight()));
         back.addActionListener(e -> act(() -> board.back()));
         next.addActionListener(e -> nextIdea());
         check.addActionListener(e -> check());
@@ -440,6 +468,58 @@ final class SetsView extends JPanel {
         act(() -> board = boards.get(part));
     }
 
+    /** Opens a part, from "Same idea elsewhere" in another lesson. */
+    boolean goTo(String part) {
+        for (int i = 0; i < boards.size(); i++) {
+            if (String.valueOf(boards.get(i).part()).equals(part)) {
+                choose(i);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private List<Idea> ideasElsewhere() {
+        return SharedIdeas.all().from(info.id(), services::canOpen);
+    }
+
+    /** The ideas this lesson shares, each with the parts that have it. Choosing one goes there. */
+    JPopupMenu sharedIdeas() {
+        JPopupMenu menu = new JPopupMenu(say("elsewhere"));
+        for (Idea idea : ideasElsewhere()) {
+            if (menu.getComponentCount() > 0) {
+                menu.addSeparator();
+            }
+            JLabel name = new JLabel(idea.name());
+            name.setFont(name.getFont().deriveFont(Font.BOLD));
+            name.setBorder(BorderFactory.createEmptyBorder(4, 8, 4, 8));
+            menu.add(name);
+            for (Place place : idea.places()) {
+                boolean here = place.is(info.id(), board.part());
+                JMenuItem item = new JMenuItem(here ? say("here", place.label()) : place.label());
+                item.getAccessibleContext().setAccessibleDescription(idea.name());
+                item.setEnabled(!here);
+                item.addActionListener(e -> go(place));
+                menu.add(item);
+            }
+        }
+        return menu;
+    }
+
+    private void go(Place place) {
+        if (place.lesson().equals(info.id())) {
+            goTo(String.valueOf(place.part()));
+        } else {
+            services.open(place.lesson(), Map.of(SharedIdeas.PART, String.valueOf(place.part())));
+        }
+    }
+
+    /** Other lessons can come and go while this one is open, as Cartridges are turned on and off. */
+    void shown() {
+        elsewhere.setVisible(!ideasElsewhere().isEmpty());
+        revalidate();
+    }
+
     void nextPart() {
         choose((boards.indexOf(board) + 1) % boards.size());
     }
@@ -491,6 +571,7 @@ final class SetsView extends JPanel {
             picture.getAccessibleContext().setAccessibleName(board.title() + ". " + board.keys());
             picture.getAccessibleContext().setAccessibleDescription(board.describe());
             showCommands();
+            elsewhere.setVisible(!ideasElsewhere().isEmpty());
         } finally {
             updating = false;
         }
@@ -519,9 +600,9 @@ final class SetsView extends JPanel {
 
     void showBackground() {
         if (background == null) {
-            background = new BackgroundWindow(SwingUtilities.getWindowAncestor(this), SetsInfo.BACKGROUND_TITLE);
+            background = new BackgroundWindow(SwingUtilities.getWindowAncestor(this), say("background title"));
         }
-        background.show(Board.background());
+        background.show(info.background().get());
         background.setVisible(true);
         background.toFront();
     }
@@ -535,7 +616,7 @@ final class SetsView extends JPanel {
 
     // ---- for the tests ----------------------------------------------------------------------
 
-    Board board() {
+    LessonBoard board() {
         return board;
     }
 
@@ -565,6 +646,10 @@ final class SetsView extends JPanel {
 
     JButton checkButton() {
         return check;
+    }
+
+    JButton elsewhereButton() {
+        return elsewhere;
     }
 
     List<JToggleButton> partButtons() {
