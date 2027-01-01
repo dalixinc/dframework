@@ -604,13 +604,13 @@ class TowersTest {
         }
         assertThat(draw(board).texts).containsExactly("65,536");
         assertThat(board.describe()).startsWith("A tower of 2s, 4 high = 65,536 From the top: 2² = 4, 2⁴ = 16, 2¹⁶ = 65,536.").contains("Up from the bottom you'd get 256");
-        command(board, "Work out the top");
+        command(board, "Work out");
         assertThat(draw(board).texts).as("it starts again").containsExactly("2", "2", "2", "2");
         for (int number = 1; number < TowerBoard.HIGHEST.length; number++) {
             for (int high = 1; high <= TowerBoard.HIGHEST[number]; high++) {
                 board.build(number, high);
                 for (int i = 1; i < high; i++) {
-                    command(board, "Work out the top");
+                    command(board, "Work out");
                     draw(board, 395, 112);
                 }
                 boolean short_ = number == 1 || high < 3 || high == 3 && number < 4 || number == 2 && high == 4;

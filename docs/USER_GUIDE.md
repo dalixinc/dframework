@@ -6047,9 +6047,9 @@ levels, each part keeps its place, **Reset** starts a part again, and everything
 - **Turning round**: drag the first step, and change how many there are with the buttons. The broken steps are before turning round.
 - **Pattern**: one number multiplied by 3, 2, 1, 0, −1, −2 and −3. Press a line to choose it.
 - **Dots**, in part 4: press or drag along the line of numbers under the dots. **Swap** changes the two numbers over. There's room for 2⁶, 3⁴, 4³, 5² and 6².
-- **Put together**: drag along either power. The first one's numbers are round and the second one's are square, so you can see where each went. **Next number** uses another number for both.
+- **Join**: drag along either power. The first one's numbers are round and the second one's are square, so you can see where each went. **Next number** uses another number for both.
 - **List**: the powers of a number from 5 down to 0. Press a line to choose it.
-- **Tower**, in part 5: press the two blocks at the top, or **Work out the top**, and they become one. At the end, press again to put the tower back. Nothing is worked out until you ask, so
+- **Tower**, in part 5: press the two blocks at the top, or **Work out**, and they become one. At the end, press again to put the tower back. Nothing is worked out until you ask, so
   you can talk about it first.
 - **Every digit**: drag the bar, or use **Back a page** and **On a page**.
 - **Ladder**, in part 6: press a step. The buttons change the two numbers, which every step shares.

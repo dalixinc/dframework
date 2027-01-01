@@ -132,6 +132,10 @@ class LessonViewTest {
         style = "-fx-font-size: 14px;";
         everythingFits(830);
         everythingFits(680);
+        // And wider still on GitHub's Linux, which has this one. A computer without it uses its own.
+        style = "-fx-font-family: 'DejaVu Sans'; -fx-font-size: 14px;";
+        everythingFits(830);
+        everythingFits(680);
     }
 
     /** Whichever part is open, at every width: the buttons at the top get tighter for some parts sooner than for others. */

@@ -335,7 +335,7 @@ wrong 13/4: That's 5/2 + 3/4. Each cake needs its own 3/4, so multiply.
 # ---- Part 4 ------------------------------------------------------------------------------
 
 step 4.1 title: Multiplying, again and again
-step 4.1: Start with 1 dot. Make 2 of it, then 2 of all that, then 2 of all that: 1, 2, 4, 8. So 2 × 2 × 2 = 8, and we write it 2³. Say "2 to the power 3". The small number, the power or exponent, says how many 2s there are. Drag along the line under the dots.
+step 4.1: Start with 1 dot. Make 2 of it, then 2 of all that, then 2 of all that: 1, 2, 4, 8. So 2 × 2 × 2 = 8, and we write it 2³, or "2 to the power 3". The small number is the power, or exponent. It says how many 2s there are.
 step 4.1 setup: power 2 3
 step 4.2 title: Squares and cubes
 step 4.2: 4 rows of 4 make a square, so we call 4² "4 squared". 4³ is "4 cubed": stack 4 of those squares, and you have a cube. Here are its 4 layers, side by side.
@@ -449,7 +449,7 @@ wrong 60: That's 10 × 6, but there are six 10s multiplied together.
 # ---- Part 5 ------------------------------------------------------------------------------
 
 step 5.1 title: Powers, again and again
-step 5.1: Add again and again, and you're multiplying. Multiply again and again, and it's a power. So take powers again and again: 2 to the power 2, to the power 2. It's a tower of 2s. Its proper name is tetration, from the Greek for four, because it comes fourth.
+step 5.1: Multiplying is adding again and again, and a power is multiplying again and again. So take powers again and again: 2 to the power 2, to the power 2. It's a tower of 2s. Its proper name is tetration, from the Greek for four, because it comes fourth.
 step 5.1 setup: tower 2 3
 step 5.2 title: Start at the top
 step 5.2: A tower is always worked out from the top down. Press the top two to work them out, and keep going: 2² = 4, then 2⁴ = 16, then 2¹⁶ = 65,536. Work up from the bottom instead, and you'd only get 256.
@@ -461,7 +461,7 @@ step 5.4 title: Every digit
 step 5.4: Five 2s make 2⁶⁵⁵³⁶, which has 19,729 digits. These are all of them, and every one is right. Drag the bar to see the rest.
 step 5.4 setup: view digits | tower 2 5
 step 5.5 title: Too big to write
-step 5.5: Put one more 2 on, and nobody could ever write the answer out. Even the number of digits it has is a number with 19,728 digits. There are only about 80 digits in the number of atoms in all of the universe that we can see. Yet it's an ordinary counting number, and you know exactly which one.
+step 5.5: Put one more 2 on, and nobody could ever write the answer out. Even the number of its digits is a number with 19,728 digits. The number of atoms that we can see in the universe has only about 80. Yet it's an ordinary counting number, and you know exactly which one.
 step 5.5 setup: tower 2 6
 
 exercise: 5 start
@@ -543,11 +543,11 @@ wrong 6: 3³ × 3³ is 3⁶, but here there are three lots of 3³.
 
 exercise: 5 challenge
 setup: tower 2 5
-ask: The powers of 2 go 2, 4, 8, 16, 32, 64, 128, 256. What's the last digit of 2⁶⁵⁵³⁶? Work it out, without looking it up.
+ask: The powers of 2 go 2, 4, 8, 16, 32, 64. What's the last digit of 2⁶⁵⁵³⁶?
 answer: number 6
 yes: That's right. The last digits go 2, 4, 8, 6, again and again, and 65,536 is a multiple of 4.
-hint: Look at the last digits only: 2, 4, 8, 6, 2, 4, 8, 6. Where in that pattern is 65,536?
-why: It's 6. The last digits repeat every four, and every fourth one is 6. Four goes into 65,536 exactly.
+hint: You don't need to look it up. The last digits go 2, 4, 8, 6, again and again. Where in that is 65,536?
+why: It's 6. Every fourth last digit is 6, and 65,536 is a multiple of 4.
 wrong 2: The last digit is 2 when the power is 1 more than a multiple of 4.
 wrong 4: The last digit is 4 when the power is 2 more than a multiple of 4.
 wrong 8: The last digit is 8 when the power is 3 more than a multiple of 4.
@@ -556,7 +556,7 @@ wrong 8: The last digit is 8 when the power is 3 more than a multiple of 4.
 # ---- Part 6 ------------------------------------------------------------------------------
 
 step 6.1 title: A ladder
-step 6.1: Here's everything so far, with the same two numbers on each step. Adding is counting on, again and again. Multiplying is adding, again and again. Then come powers, then towers. Each step does the one below it again and again. Press a step.
+step 6.1: Here's everything so far, with the same two numbers. Adding is counting on again and again, and multiplying is adding again and again. Then come powers, then towers. Each step does the one below it again and again. Press a step.
 step 6.1 setup: numbers 2 3 | step 2
 step 6.2 title: Arrows
 step 6.2: We'd soon run out of signs, so in 1976 Donald Knuth wrote them with arrows. 2 ↑ 3 is 2³, and 2 ↑↑ 3 is a tower of 2s, 3 high. To go up a step, put in one more arrow.
@@ -863,7 +863,7 @@ digits one: It has only 1 digit.
 digits from: You're looking from digit {0}.
 too big why: It's {0}, and that's too big to write.
 too big picture: There are too many digits to write, in this window or anywhere else.
-work out: Work out the top
+work out: Work out
 work out help: Work out the two numbers at the top, or put the tower back once it's finished
 less of: − Number
 less of help: A tower of the number before
@@ -927,7 +927,7 @@ view 3 pattern: Pattern
 view 3 pattern help: The same number multiplied by 3, 2, 1, 0 and on below zero
 view 4 grow: Dots
 view 4 grow help: Dots, copied again and again
-view 4 join: Put together
+view 4 join: Join
 view 4 join help: Two powers of the same number, multiplied
 view 4 list: List
 view 4 list help: The powers of a number, one above another
@@ -942,19 +942,19 @@ view 6 unfold help: One step, written with the step below it
 
 keys 1 sets: Drag people. Keys: ← → person, ↑ ↓ place, Enter moves them, Space next view.
 keys 1 steps: Drag the end of either walk. Keys: ← → first walk, ↑ ↓ second, Enter both orders, Space next view.
-keys 1 groups: Press a number, or press beside them to move the brackets. Keys: ← → number, ↑ ↓ change it, Enter brackets, Space next view.
+keys 1 groups: Press a number, or beside them. Keys: ← → number, ↑ ↓ change it, Enter moves brackets, Space next view.
 keys 2 rows: Drag the corner. Keys: ← → columns, ↑ ↓ rows, Enter turns it, Space next view.
 keys 2 cut: Drag the corner or the cut. Keys: ← → columns, ↑ ↓ rows, Enter moves the cut, Space next view.
 keys 3 part: Drag the corner, or press a number. Keys: ← → number, ↑ ↓ change it, Enter turns it, Space next view.
 keys 3 turn: Drag the first step. Keys: ← → second number, ↑ ↓ first, Enter turns round, Space next view.
 keys 3 pattern: Press a line. Keys: ↑ ↓ line, ← → second number, Space next view.
-keys 4 grow: Press or drag along the line. Keys: ← → power, ↑ ↓ number, Enter swaps them, Space next view.
-keys 4 join: Drag along either power. Keys: ← → first power, ↑ ↓ second, Enter next number, Space next view.
+keys 4 grow: Drag along the line. Keys: ← → power, ↑ ↓ number, Enter swaps them, Space next view.
+keys 4 join: Drag either power. Keys: ← → first, ↑ ↓ second, Enter next number, Space next view.
 keys 4 list: Press a line. Keys: ↑ ↓ line, ← → number, Space next view.
-keys 5 tower: Press the top two to work them out. Keys: ← → number, ↑ ↓ height, Enter works out the top, Space next view.
+keys 5 tower: Press the top two. Keys: ← → number, ↑ ↓ height, Enter works them out, Space next view.
 keys 5 digits: Drag the bar. Keys: ↑ ↓ page, ← first, → last, Enter next page, Space next view.
-keys 6 ladder: Press a step. Keys: ↑ ↓ step, ← → second number, Enter next first number, Space next view.
-keys 6 unfold: Press for one more line. Keys: ↑ ↓ step, ← → second number, Enter one more line, Space next view.
+keys 6 ladder: Press a step. Keys: ↑ ↓ step, ← → second number, Enter first, Space next view.
+keys 6 unfold: Press for a line. Keys: ↑ ↓ step, ← → second number, Enter a line, Space next view.
 
 # ---- How it works ------------------------------------------------------------------------
 
