@@ -56,8 +56,6 @@ final class LessonView extends BorderPane {
 
     /** For buttons that wouldn't fit in their row otherwise. */
     private static final String LESS_ROOM = "-fx-padding: 4 6 4 6;";
-    /** The same, and just as tall, so that the picture stays where it is when another part is opened. */
-    private static final String LESS_WIDE = "-fx-padding: 8 6 8 6;";
 
     private final LessonInfo info;
     /** What opens the other lessons. */
@@ -217,7 +215,10 @@ final class LessonView extends BorderPane {
         }
         // And last, with less room round the words.
         if (needs(first) > width) {
-            first.getChildren().forEach(each -> each.setStyle(LESS_WIDE));
+            // Just as tall as the theme makes them, so that the picture stays where it is when another part is opened.
+            Insets usual = reset.getPadding();
+            String tighter = "-fx-padding: " + usual.getTop() + "px 6px " + usual.getBottom() + "px 6px;";
+            first.getChildren().forEach(each -> each.setStyle(tighter));
         }
         show(answerLabel, answer.isVisible());
         if (needs(ideas) > width) {

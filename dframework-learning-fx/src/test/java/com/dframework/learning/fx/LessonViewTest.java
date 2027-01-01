@@ -134,6 +134,27 @@ class LessonViewTest {
         everythingFits(680);
     }
 
+    /** Whichever part is open, at every width: the buttons at the top get tighter for some parts sooner than for others. */
+    @Test
+    void openingAPartNeverMovesThePicture() throws Exception {
+        LESSONS.forEach(each -> there.add(each.id()));
+        for (LessonInfo lesson : LESSONS) {
+            for (int width = 560; width <= 900; width += 12) {
+                LessonView view = view(lesson, width);
+                Set<Bounds> places = new HashSet<>();
+                onFx(() -> {
+                    for (int part = 0; part < view.partButtons().size(); part++) {
+                        view.choose(part);
+                        layOut(view);
+                        places.add(view.picture().localToScene(view.picture().getBoundsInLocal()));
+                    }
+                    return null;
+                });
+                assertThat(places).as(lesson.name() + " at " + width).hasSize(1);
+            }
+        }
+    }
+
     private void everythingFits(double width) throws Exception {
         // With the longest row of buttons: every lesson has ideas in another.
         LESSONS.forEach(each -> there.add(each.id()));
