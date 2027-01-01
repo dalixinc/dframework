@@ -96,8 +96,8 @@ build (`UserGuideExamplesTest`), so they can't drift from the API.
 | `dframework-sets-core` | Sets and Numbers' engine, with no user interface: sets of things, Venn diagrams with a name for every way to colour them, walks on a number line, fractions and their decimals, equations and their exact solutions, complex numbers, lists that never end, the map of the number sets, the exercises, the pictures, and every word its screens show |
 | `dframework-sets` | **Sets and Numbers** for Swing, the first mathematics lesson, in its own group, *Learning System*: what a set is, Venn diagrams, the numbers from counting to complex, and how big infinity is, with things to drag, pictures to colour, and exercises |
 | `dframework-sets-fx` | **Sets and Numbers** for JavaFX: the same screen |
-| `dframework-towers-core` | Adding to Towers' engine, with no user interface: adding as sets, steps and groups, multiplying as rows of dots, fractions as part of a part, negatives as turning round, the exercises, the pictures, and every word its screens show |
-| `dframework-towers` | **Adding to Towers** for Swing, the second mathematics lesson: adding, multiplying, and multiplying fractions and negative numbers. Powers and towers of powers come next |
+| `dframework-towers-core` | Adding to Towers' engine, with no user interface: adding as sets, steps and groups, multiplying as rows of dots, fractions as part of a part, negatives as turning round, powers as dots copied again and again, towers with every digit worked out, the ladder in Knuth's arrows, the exercises, the pictures, and every word its screens show |
+| `dframework-towers` | **Adding to Towers** for Swing, the second mathematics lesson: adding, multiplying, fractions and negative numbers, powers, towers of powers, and the ladder they all make |
 | `dframework-towers-fx` | **Adding to Towers** for JavaFX: the same screen |
 | `dframework-dscribbler-core` | DScribbler's engine, with no user interface: notebooks, sections and pages kept as plain text files, search, and the desk that Swing and JavaFX both draw |
 | `dframework-dscribbler` | **DScribbler** for Swing, a note program as a standalone App Deck (`./gradlew :dframework-dscribbler:run`) |
@@ -429,11 +429,14 @@ SwingUtilities.invokeLater(() -> DFrame.builder()
   order, with exercises at three levels: a hint first, then the answer and
   why. Answers are compared exactly, so 2/4 is 1/2 and 0.999… is 1. It's in
   DFramework Web too.
-  **Adding to Towers** is the second lesson. Three of its six parts are
-  here: **Adding**, as sets put together, steps along a line, and groups
-  with brackets; **Multiplying**, as rows of dots to drag, turn round and
-  cut; and **Beyond counting**, where fractions multiply as part of a part,
-  and a negative number turns you round. **Same idea elsewhere** goes to
+  **Adding to Towers** is the second lesson, in six parts: **Adding**, as
+  sets put together, steps along a line, and groups with brackets;
+  **Multiplying**, as rows of dots to drag, turn round and cut; **Beyond
+  counting**, where fractions multiply as part of a part, and a negative
+  number turns you round; **Powers**, as dots copied again and again, down
+  to 2⁰ = 1; **Tetration**, as towers worked out from the top, with all
+  19,729 digits of five 2s; and **The ladder**, where every step is the one
+  below again and again, for ever, in Knuth's arrows. **Same idea elsewhere** goes to
   the parts of other lessons that use the same idea, if they're there. It's
   in DFramework Web too.
   **Tracker Three** is a call tracker, rebuilt in Java from the Visual

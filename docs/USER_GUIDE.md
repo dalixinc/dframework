@@ -211,7 +211,7 @@ Spectrum Jewels ([§35](#icons-dicons-swingicons-fxicons)):
 | | General Relativity | A visual tutorial of general relativity, in four parts that each keep their place: a ball dropped in a closed lift, on Earth or sped up by a rocket; a grid dipped by the Moon, Earth, Jupiter or the Sun; starlight bent past the Sun; and clocks running faster higher up |
 | | How a Processor Works | A visual tutorial of how a processor carries out a program: step through fetch, decode and execute for the whole program or one instruction, with the parts at work lit, arrows for what moves, a line saying what just happened, and How it works |
 | **Learning System** | Sets and Numbers | Mathematics, lesson 1, for someone starting from nothing: what a set is, by dragging fruit in and out of a ring, Venn diagrams, by colouring any part and seeing its name, whole numbers as walks on a line, fractions, the hunt for √2, equations, complex numbers as turns, and how big infinity is, with ideas to go through in order and exercises at three levels (both Master Studios) |
-| | Adding to Towers | Mathematics, lesson 2: adding, as sets put together, steps along a line and groups with brackets; multiplying, as rows of dots to drag, turn round and cut; and multiplying fractions and negative numbers. It goes to the same ideas in Sets and Numbers and back (both Master Studios) |
+| | Adding to Towers | Mathematics, lesson 2: adding, as sets put together, steps along a line and groups with brackets; multiplying, as rows of dots to drag, turn round and cut; fractions and negative numbers; powers; towers of powers; and the ladder they all make. It goes to the same ideas in Sets and Numbers and back (both Master Studios) |
 | **Web** | DFramework Web | The browser version, in the repository's `web/` folder: served on this computer and opened in your browser (both Master Studios) |
 
 Tracker Three, the call tracker rebuilt from Tracker Two, runs on its own,
@@ -379,7 +379,9 @@ Things to try:
 - **Learning System › Adding to Towers**: in **1. Adding**, press **Next** and
   drag Cleo out of both rings, and watch what's taken away. In
   **2. Multiplying**, drag the corner of the rectangle, then press **Turn it
-  round**. Then press **Same idea elsewhere** and go to the Venn diagrams in
+  round**. In **5. Tetration**, press the top two blocks of the tower until
+  it's worked out, then go to the fourth idea for all 19,729 digits of five
+  2s. Then press **Same idea elsewhere** and go to the Venn diagrams in
   Sets and Numbers.
 - **Web › DFramework Web**, then **Cartridges › Certificate Inspector**: with
   **Local**, inspect `github.com` as the desktop does. Switch to
@@ -4698,7 +4700,7 @@ some can do more on this computer when a Master Studio serves the page: see
 | | General Relativity | The desktop's tutorial: the four parts, each keeping its place, the lift, the mass, the starlight and the clocks, both pictures for each, and How it works |
 | | How a Processor Works | The desktop's tutorial: the whole program or one instruction, the picture to step through stage by stage, and How it works |
 | Learning System | Sets and Numbers | The desktop's lesson: all eight parts, the ideas in order, things to drag, pictures to colour, the exercises and How it works |
-| | Adding to Towers | The desktop's lesson: its first three parts, and **Same idea elsewhere**, which goes to Sets and Numbers and back |
+| | Adding to Towers | The desktop's lesson, in all six parts, and **Same idea elsewhere**, which goes to Sets and Numbers and back |
 | App Decks | Disk Doctor | `applets/disk-doctor.json`, the same file the Master Studios run, read-only, with sample data |
 
 ### Build it
@@ -6016,7 +6018,7 @@ boolean same = Fraction.read("0.999…").equals(Fraction.read("1"));   // true, 
 ## 49. The Learning System: Adding to Towers
 
 **Adding to Towers** is *Mathematics, lesson 2*. Its one big idea is that each operation is the one before it, done again and again: adding is counting on, and multiplying
-is adding the same number again and again. It has three parts so far. The next three, powers, towers of powers, and the ladder they all make, come next.
+is adding the same number again and again. It has six parts.
 
 1. **Adding.** Put two sets of people together and count them. Anyone in both sets is counted twice, so the lesson says who, and takes them away once. Then adding as steps
    along a line: the order doesn't matter, and adding 0 takes no steps. Then three numbers with brackets: the grouping doesn't matter either.
@@ -6024,6 +6026,12 @@ is adding the same number again and again. It has three parts so far. The next t
    gives 0. Cut the rectangle in two and nothing is lost, so 3 × (4 + 2) = 3 × 4 + 3 × 2, which makes hard ones easy.
 3. **Beyond counting.** You can't add something half a time, but the rectangle still works: 1/2 × 1/3 is part of a part. Then negative numbers: multiplying by −1 turns
    you round on the line, so turning round twice brings you back, and a negative times a negative is positive. A list of answers shows the same pattern.
+4. **Powers.** Multiply by 2 again and again, and the dots double each time: 2³ is 8. Now the order matters, since 3² is 9. Put 2³ and 2² together and you have five 2s, so
+   2³ × 2² = 2⁵. A list leads down to 2⁰ = 1. That isn't multiplying by 0, which always gives 0: it's not multiplying at all, so the 1 you start with is still there.
+5. **Tetration.** Take powers again and again, and you have a tower. It's worked out from the top down. Three 3s make 7,625,597,484,987. Five 2s make a number with 19,729 digits,
+   and the lesson shows every one. Six 2s are too many for anybody to write, but it's still an ordinary counting number.
+6. **The ladder.** Adding, multiplying, powers and towers are steps of one ladder, where each step does the one below again and again. Donald Knuth's arrows name them all: 2 ↑ 3
+   is 2³, 2 ↑↑ 3 is a tower, and there's always room for one more arrow.
 
 It works like Sets and Numbers in [chapter 48](#48-the-learning-system-sets-and-numbers): **Back** and **Next** go through the ideas, each part has nine exercises at three
 levels, each part keeps its place, **Reset** starts a part again, and everything works from the keyboard too. The line under the picture says what the keys do.
@@ -6038,6 +6046,14 @@ levels, each part keeps its place, **Reset** starts a part again, and everything
 - **Part of a part**, in part 3: the thick outline is one whole. Drag the corner, or press any of the four numbers and change it. Each fraction can go up to 2, in up to 6 pieces.
 - **Turning round**: drag the first step, and change how many there are with the buttons. The broken steps are before turning round.
 - **Pattern**: one number multiplied by 3, 2, 1, 0, −1, −2 and −3. Press a line to choose it.
+- **Dots**, in part 4: press or drag along the line of numbers under the dots. **Swap** changes the two numbers over. There's room for 2⁶, 3⁴, 4³, 5² and 6².
+- **Join**: drag along either power. The first one's numbers are round and the second one's are square, so you can see where each went. **Next number** uses another number for both.
+- **List**: the powers of a number from 5 down to 0. Press a line to choose it.
+- **Tower**, in part 5: press the two blocks at the top, or **Work out**, and they become one. At the end, press again to put the tower back. Nothing is worked out until you ask, so
+  you can talk about it first.
+- **Every digit**: drag the bar, or use **Back a page** and **On a page**.
+- **Ladder**, in part 6: press a step. The buttons change the two numbers, which every step shares.
+- **Unfold**: press **One more line** to see a step written with the one below, and worked out from the right.
 
 ### Same idea elsewhere
 
@@ -6049,11 +6065,13 @@ one to go there. The lesson you leave keeps its place. So far:
 | Counting what two sets share | Sets and Numbers part 2, Adding to Towers part 1 |
 | Turning round on the number line | Sets and Numbers part 3, Adding to Towers part 3 |
 | Numbers between the whole ones | Sets and Numbers part 4, Adding to Towers part 3 |
+| A number multiplied by itself | Sets and Numbers part 6, Adding to Towers part 4 |
+| Going on for ever | Sets and Numbers part 8, Adding to Towers part 6 |
 
 It only offers lessons that are there. In an App Deck with only one of them, or when the other is turned off in Plugin Manager, the button isn't shown. In a narrow window it says
 **Elsewhere**.
 
-The command palette has **Next Part of Adding to Towers**, **Next Idea in Adding to Towers**, **Reset This Part of Adding to Towers** and **How Adding and Multiplying Work**.
+The command palette has **Next Part of Adding to Towers**, **Next Idea in Adding to Towers**, **Reset This Part of Adding to Towers** and **How Adding, Multiplying and Powers Work**.
 
 It comes for Swing (`dframework-towers`), JavaFX (`dframework-towers-fx`) and **DFramework Web**, and works live in a web App Deck. Its icon is `packages`, until it has a jewel of
 its own.

@@ -15,3 +15,11 @@ in com.dframework.towers 3: Beyond counting
 idea: Numbers between the whole ones
 in com.dframework.sets 4: Rational numbers
 in com.dframework.towers 3: Beyond counting
+
+idea: A number multiplied by itself
+in com.dframework.sets 6: Algebraic numbers
+in com.dframework.towers 4: Powers
+
+idea: Going on for ever
+in com.dframework.sets 8: How big is infinity?
+in com.dframework.towers 6: The ladder

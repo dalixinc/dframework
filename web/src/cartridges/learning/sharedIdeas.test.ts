@@ -20,7 +20,7 @@ describe('Same idea elsewhere', () => {
   it('offers only lessons that are here', () => {
     expect(ideasFrom(TOWERS, () => false)).toEqual([]);
     expect(ideasFrom(SETS, (id) => id === 'com.dframework.dig')).toEqual([]);
-    expect(ideasFrom(TOWERS, (id) => id === SETS)).toHaveLength(3);
+    expect(ideasFrom(TOWERS, (id) => id === SETS)).toHaveLength(5);
     expect(placeLabel(ideasFrom(SETS, (id) => id === TOWERS)[0].places[0])).toBe('Sets and Numbers: part 2, Venn diagrams');
   });
 });

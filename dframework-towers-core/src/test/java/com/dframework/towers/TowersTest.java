@@ -10,6 +10,8 @@ import com.dframework.learning.LessonBoard.Command;
 import com.dframework.learning.LessonBoard.Key;
 import com.dframework.learning.SharedIdeas;
 import com.dframework.relativity.Pen;
+import java.math.BigDecimal;
+import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
@@ -135,14 +137,14 @@ class TowersTest {
 
     // ---- working its sums out again ---------------------------------------------------------
 
-    /** A little calculator that knows + − × and brackets, and nothing of the lesson. */
+    /** A little calculator that knows + − × ↑, powers and brackets, and nothing of the lesson. */
     private static final class Sum {
 
         private final List<String> parts;
         private int at;
 
         Sum(String text) {
-            parts = Pattern.compile("(?<![\\d)] )(?<!\\d)−?\\d+(?:/\\d+)?|[-+−×()]").matcher(text).results().map(MatchResult::group).toList();
+            parts = Pattern.compile("(?<![\\d)" + SMALL + "] )(?<!\\d)−?" + NUMBER + "|[" + SMALL + "]+|↑+|[-+−×()]").matcher(text).results().map(MatchResult::group).toList();
         }
 
         static Fraction of(String text) {
@@ -172,9 +174,39 @@ class TowersTest {
         }
 
         private Fraction multiplying() {
-            Fraction value = one();
+            Fraction value = arrows();
             while (take("×")) {
-                value = value.times(one());
+                value = value.times(arrows());
+            }
+            return value;
+        }
+
+        /** From the right, as they're always worked out. */
+        private Fraction arrows() {
+            Fraction value = raised();
+            if (at < parts.size() && parts.get(at).startsWith("↑")) {
+                int many = parts.get(at++).length();
+                return new Fraction(arrow(many, value.top(), arrows().top()), BigInteger.ONE);
+            }
+            return value;
+        }
+
+        /** Knuth's own rule, and nothing else. */
+        static BigInteger arrow(int many, BigInteger one, BigInteger two) {
+            if (many == 1) {
+                return one.pow(two.intValueExact());
+            }
+            return two.equals(BigInteger.ONE) ? one : arrow(many - 1, one, arrow(many, one, two.subtract(BigInteger.ONE)));
+        }
+
+        private Fraction raised() {
+            Fraction value = one();
+            if (at < parts.size() && SMALL.indexOf(parts.get(at).charAt(0)) >= 0) {
+                int power = 0;
+                for (char each : parts.get(at++).toCharArray()) {
+                    power = power * 10 + SMALL.indexOf(each);
+                }
+                return new Fraction(value.top().pow(power), value.bottom().pow(power));
             }
             return value;
         }
@@ -189,9 +221,12 @@ class TowersTest {
         }
     }
 
-    private static final String TERM = "\\(?−?\\d+(?:/\\d+)?\\)?";
-    private static final String SIDE = TERM + "(?: [+−×] " + TERM + ")*";
-    private static final Pattern EQUATION = Pattern.compile("(?<![\\d/])(?:" + SIDE + "(?: = " + SIDE + ")+|" + TERM + "(?: [+−×] " + TERM + ")+ is " + SIDE + ")");
+    private static final String SMALL = "⁰¹²³⁴⁵⁶⁷⁸⁹";
+    private static final String NUMBER = "(?:\\d{1,3}(?:,\\d{3})+|\\d+)(?:/\\d+)?";
+
+    private static final String TERM = "\\(*−?" + NUMBER + "[" + SMALL + "]*\\)*";
+    private static final String SIDE = TERM + "(?: (?:[+−×]|↑+) " + TERM + ")*";
+    private static final Pattern EQUATION = Pattern.compile("(?<![\\d/,])(?:" + SIDE + "(?: = " + SIDE + ")+|" + TERM + "(?: (?:[+−×]|↑+) " + TERM + ")+ is " + SIDE + "|" + NUMBER + "[" + SMALL + "]+ is " + SIDE + ")(?![\\d/])");
 
     /** Checks every equation in this, and says how many there were. */
     private static int sums(String text) {
@@ -212,6 +247,10 @@ class TowersTest {
         assertThat(Sum.of("−3 × −2")).isEqualTo(Fraction.of(6));
         assertThat(Sum.of("2/3 × 3/4")).isEqualTo(Fraction.of(1, 2));
         assertThat(Sum.of("3 × 4 + 3 × 2")).isEqualTo(Fraction.of(18));
+        assertThat(Sum.of("2³ × 2²")).isEqualTo(Fraction.of(32));
+        assertThat(Sum.of("2 ↑↑ (2 ↑↑ 2)")).isEqualTo(Fraction.of(65_536));
+        assertThat(Sum.of("3 ↑ 3 ↑ 3")).isEqualTo(Sum.of("7,625,597,484,987"));
+        assertThat(sums("2² = 4, 2⁴ = 16, 2¹⁶ = 65,536, 5⁰ is 1 and 2 ↑ 3 is 2³.")).isEqualTo(5);
     }
 
     @Test
@@ -225,7 +264,7 @@ class TowersTest {
         for (var section : TowersInfo.LESSON.background().get()) {
             checked += sums(section.toString());
         }
-        assertThat(checked).isGreaterThan(25);
+        assertThat(checked).isGreaterThan(70);
     }
 
     @Test
@@ -257,7 +296,7 @@ class TowersTest {
                 }
             }
         }
-        assertThat(checked).isGreaterThan(18000);
+        assertThat(checked).isGreaterThan(30000);
     }
 
     // ---- part 1 -----------------------------------------------------------------------------
@@ -429,17 +468,266 @@ class TowersTest {
         }
     }
 
+    // ---- part 4 -----------------------------------------------------------------------------
+
+    private static BigInteger power(int number, int power) {
+        BigInteger value = BigInteger.ONE;
+        for (int i = 0; i < power; i++) {
+            value = value.multiply(BigInteger.valueOf(number));
+        }
+        return value;
+    }
+
+    @Test
+    void dotsAreCopiedAgainAndAgain() {
+        PowerBoard board = at(boards().get(3), 1, PowerBoard.class);
+        for (int number = 0; number <= PowerBoard.BIGGEST; number++) {
+            for (int up = number == 0 ? 1 : 0; up <= PowerBoard.HIGHEST[number]; up++) {
+                board.raise(number, number == 0 ? 1 : 0);
+                draw(board);
+                drag(board, board.stop(number == 0 ? 1 : 0), board.stop(up));
+                assertThat(board.shown()).startsWith(number, up);
+                int many = power(number, up).intValue();
+                Recorder pen = draw(board);
+                assertThat(pen.shapes).as(number + " to the power " + up).isEqualTo(many);
+                assertThat(pen.texts).as("every stop has its number").contains(String.valueOf(many));
+                assertThat(board.describe()).contains("= " + many + " ");
+                // Swapping always works, and swapping again always puts it back.
+                command(board, "Swap");
+                assertThat(board.shown()).startsWith(up, number);
+                assertThat(board.describe()).contains("= " + power(up, number) + " ");
+                command(board, "Swap");
+                assertThat(board.shown()).startsWith(number, up);
+            }
+        }
+        board.show(3);
+        assertThat(board.describe()).contains("2³ = 8. That's different");
+        board.raise(2, 4);
+        assertThat(board.describe()).contains("4² = 16 too");
+        board.show(7);
+        assertThat(board.describe()).startsWith("5⁰ = 1").contains("still 1");
+        assertThat(draw(board).shapes).isOne();
+        board.raise(0, 0);
+        assertThat(board.shown()).as("0 to the power 0 is never shown").startsWith(5, 0);
+    }
+
+    @Test
+    void powersOfTheSameNumberJoinByAdding() {
+        PowerBoard board = at(boards().get(3), 5, PowerBoard.class);
+        for (int base = 2; base <= PowerBoard.BIGGEST; base++) {
+            for (int one = 0; one <= PowerBoard.JOINED; one++) {
+                for (int two = 0; two <= PowerBoard.JOINED; two++) {
+                    board.join(base, one, two);
+                    assertThat(power(base, one).multiply(power(base, two))).isEqualTo(power(base, one + two));
+                    assertThat(sums(board.describe())).isEqualTo(one == 0 || two == 0 ? 3 : 2);
+                    assertThat(draw(board).texts.stream().filter(String.valueOf(base)::equals)).as("each half, and then all of them").hasSize(2 * (one + two));
+                }
+            }
+        }
+        board.show(5);
+        draw(board);
+        drag(board, new double[] {board.end(1, 3), 40}, new double[] {board.end(1, 1), 40});
+        drag(board, new double[] {board.end(2, 2), 40}, new double[] {board.end(2, 4), 40});
+        assertThat(board.describe()).startsWith("2¹ × 2⁴ = 2⁵").contains("Multiply one 2, then four 2s, and that's five 2s");
+    }
+
+    @Test
+    void theListGoesDownToOne() {
+        PowerBoard board = at(boards().get(3), 6, PowerBoard.class);
+        for (int number = 1; number <= PowerBoard.BIGGEST; number++) {
+            board.raise(number, 0);
+            List<String> lines = draw(board, 510, 260).texts;
+            assertThat(lines).endsWith(number + "⁰ = 1", "where it starts");
+            for (int up = 1; up <= PowerBoard.LISTED; up++) {
+                // The line above is this many times the one below.
+                assertThat(lines.get(2 * (PowerBoard.LISTED - up)) + " = " + lines.get(2 * (PowerBoard.LISTED - up) + 1)).satisfies(line -> assertThat(sums(line)).isOne());
+            }
+        }
+        board.press(100, 5);
+        assertThat(board.describe()).startsWith("6⁵");
+        command(board, "Dots");
+        draw(board);
+        assertThat(board.describe()).as("only as many dots as there's room for").startsWith("6² = 6 × 6 = 36");
+    }
+
+    // ---- part 5 -----------------------------------------------------------------------------
+
+    /** Only multiplying, a square at a time, and never the way the lesson does it. */
+    private static BigInteger slowly(int number, int power) {
+        BigInteger value = BigInteger.ONE;
+        for (int bit = 31 - Integer.numberOfLeadingZeros(power); bit >= 0; bit--) {
+            value = value.multiply(value);
+            if ((power >> bit & 1) == 1) {
+                value = value.multiply(BigInteger.valueOf(number));
+            }
+        }
+        return value;
+    }
+
+    @Test
+    void everyDigitOfFiveTwosIsThere() {
+        TowerBoard board = at(boards().get(4), 4, TowerBoard.class);
+        String digits = slowly(2, 65_536).toString();
+        assertThat(digits).hasSize(19_729).startsWith("20035299304068464649").endsWith("45587895905719156736");
+        assertThat(board.digits()).isEqualTo(digits);
+        // Read from the screen, a page at a time.
+        StringBuilder read = new StringBuilder();
+        command(board, "First");
+        while (true) {
+            Recorder pen = draw(board);
+            int from = board.shown()[3];
+            read.setLength(from);
+            pen.texts.forEach(line -> read.append(line.replace(" ", "")));
+            if (read.length() >= digits.length()) {
+                break;
+            }
+            command(board, "On a page");
+            assertThat(board.shown()[3]).isGreaterThan(from);
+        }
+        assertThat(read.toString()).isEqualTo(digits);
+        command(board, "Last");
+        assertThat(String.join("", draw(board).texts).replace(" ", "")).endsWith("719156736");
+        drag(board, new double[] {500, 240}, new double[] {500, 8});
+        assertThat(board.describe()).contains("looking from digit 1.");
+    }
+
+    @Test
+    void towersAreWorkedOutFromTheTop() {
+        TowerBoard board = at(boards().get(4), 2, TowerBoard.class);
+        assertThat(board.describe()).startsWith("A tower of 2s, 4 high Next, work out 2².");
+        for (int i = 0; i < 3; i++) {
+            Recorder pen = draw(board);
+            assertThat(pen.texts).hasSize(4 - i);
+            double[] top = board.top();
+            board.press(top[0], top[1]);
+            board.release(top[0], top[1]);
+        }
+        assertThat(draw(board).texts).containsExactly("65,536");
+        assertThat(board.describe()).startsWith("A tower of 2s, 4 high = 65,536 From the top: 2² = 4, 2⁴ = 16, 2¹⁶ = 65,536.").contains("Up from the bottom you'd get 256");
+        command(board, "Work out");
+        assertThat(draw(board).texts).as("it starts again").containsExactly("2", "2", "2", "2");
+        for (int number = 1; number < TowerBoard.HIGHEST.length; number++) {
+            for (int high = 1; high <= TowerBoard.HIGHEST[number]; high++) {
+                board.build(number, high);
+                for (int i = 1; i < high; i++) {
+                    command(board, "Work out");
+                    draw(board, 395, 112);
+                }
+                boolean short_ = number == 1 || high < 3 || high == 3 && number < 4 || number == 2 && high == 4;
+                if (short_) {
+                    BigInteger value = Sum.arrow(2, BigInteger.valueOf(number), BigInteger.valueOf(high));
+                    assertThat(board.describe()).startsWith("A tower of " + number + "s, " + high + " high = " + TowersBoard.commas(value));
+                }
+                boolean beyond = number == 2 && high == 6 || number > 2 && high == 4;
+                assertThat(board.digits().isEmpty()).isEqualTo(beyond);
+                assertThat(board.describe().contains("too big to write")).isEqualTo(beyond);
+            }
+        }
+        board.build(3, 4);
+        command(board, "Every digit");
+        draw(board);
+        assertThat(board.describe()).contains("3 to the power 7,625,597,484,987");
+        board.build(4, 3);
+        assertThat(board.digits()).isEqualTo(slowly(4, 256).toString()).hasSize(155);
+        board.build(5, 3);
+        assertThat(board.digits()).isEqualTo(slowly(5, 3125).toString()).hasSize(2185);
+    }
+
+    /** What it says about the numbers that are too big to write. */
+    @Test
+    void theSizesItSaysAreRight() {
+        // log 2 to base 10, cut short, so what's wrong with it is less than 1 in the last place.
+        BigDecimal log2 = new BigDecimal("0.30102999566398119521373889472449");
+        BigDecimal digits = new BigDecimal(slowly(2, 65_536)).multiply(log2);
+        assertThat(digits.toBigInteger().toString()).as("how many digits six 2s have").hasSize(19_728);
+        assertThat(digits.multiply(new BigDecimal("1.000001")).toBigInteger().toString()).hasSize(19_728);
+        // 1 cm each, in km, and half of the 149.6 million km to the Sun.
+        double reach = 7_625_597_484_987.0 / 100_000;
+        assertThat(reach / 149_600_000).isBetween(0.5, 0.52);
+        int swaps = 0;
+        for (int a = 1; a <= 60; a++) {
+            for (int b = a + 1; b <= 60; b++) {
+                if (power(a, b).equals(power(b, a))) {
+                    assertThat(new int[] {a, b}).containsExactly(2, 4);
+                    swaps++;
+                }
+            }
+        }
+        assertThat(swaps).as("2 and 4 are the only two up to 60").isOne();
+        assertThat(power(3, 3).pow(3)).isEqualTo(power(3, 9)).isEqualTo(BigInteger.valueOf(19_683));
+        assertThat(wanted(5, "The powers of 2")).isEqualTo(Fraction.of(slowly(2, 65_536).mod(BigInteger.TEN).intValue()));
+        assertThat(wanted(5, "A tower of 5s")).isEqualTo(Fraction.of(5 * 5 * 5 * 5 * 5));
+        assertThat(wanted(5, "What does a tower of 4s")).isEqualTo(Fraction.of(4 * 4 * 4 * 4));
+        assertThat(wanted(6, "3 ↑↑ 4")).isEqualTo(new Fraction(Sum.arrow(2, BigInteger.valueOf(3), BigInteger.valueOf(3)), BigInteger.ONE));
+        assertThat(wanted(6, "What is 2 ↑↑↑↑↑↑ 2")).isEqualTo(new Fraction(Sum.arrow(6, BigInteger.TWO, BigInteger.TWO), BigInteger.ONE));
+    }
+
+    // ---- part 6 -----------------------------------------------------------------------------
+
+    @Test
+    void everyStepIsTheOneBelowAgainAndAgain() {
+        LadderBoard board = at(boards().get(5), 1, LadderBoard.class);
+        int big = 0;
+        for (int one = 1; one <= LadderBoard.FIRST; one++) {
+            for (int two = 1; two <= LadderBoard.SECOND; two++) {
+                for (int step = 1; step <= LadderBoard.STEPS; step++) {
+                    board.climb(one, two, step);
+                    draw(board, 395, 112);
+                    List<String> lines = board.unfolding();
+                    BigInteger value = LadderBoard.value(step, one, BigInteger.valueOf(two));
+                    if (value == null) {
+                        assertThat(lines).last().isEqualTo("= too big to write");
+                        assertThat(board.describe()).contains("too big to write").containsAnyOf("to the power", "It's a tower of");
+                        big++;
+                        continue;
+                    }
+                    BigInteger right = step < 3 ? step == 1 ? BigInteger.valueOf(one + two) : BigInteger.valueOf(one * two)
+                            : Sum.arrow(step - 2, BigInteger.valueOf(one), BigInteger.valueOf(two));
+                    assertThat(value).isEqualTo(right);
+                    for (String line : lines) {
+                        assertThat(Sum.of(line.replace("= ", ""))).as(line).isEqualTo(new Fraction(right, BigInteger.ONE));
+                    }
+                }
+            }
+        }
+        // 3 ↑↑ 4, 2 ↑↑↑ 4, 3 ↑↑↑ 3 and 3 ↑↑↑ 4.
+        assertThat(big).isEqualTo(4);
+        for (int step = 1; step <= LadderBoard.STEPS; step++) {
+            assertThat(LadderBoard.value(step, 2, BigInteger.TWO)).as("always 4").isEqualTo(BigInteger.valueOf(4));
+        }
+    }
+
+    @Test
+    void aStepUnfoldsALineAtATime() {
+        LadderBoard board = at(boards().get(5), 3, LadderBoard.class);
+        assertThat(board.describe()).as("the answer waits until it's worked out").startsWith("3 ↑↑ 3 Step 4: Tetration. Write 3 down 3 times, with ↑ between.");
+        String[] lines = {"3 ↑↑ 3", "= 3 ↑ (3 ↑ 3)", "= 3 ↑ 27", "= 7,625,597,484,987"};
+        for (int i = 1; i <= 4; i++) {
+            assertThat(draw(board).texts).containsExactly(java.util.Arrays.copyOf(lines, i));
+            command(board, "One more line");
+        }
+        assertThat(draw(board).texts).as("it starts again").containsExactly("3 ↑↑ 3");
+        board.show(1);
+        List<String> ladder = draw(board, 510, 260).texts;
+        assertThat(ladder).startsWith("… and so on, for ever", "2 ↑↑↑ 3 = 65,536", "Pentation").endsWith("2 + 3 = 5", "Adding");
+        board.press(100, 260.0 / 6 * 1.5);
+        assertThat(board.describe()).startsWith("2 ↑↑↑ 3 = 65,536 Step 5: Pentation");
+    }
+
     // ---- steps and exercises ----------------------------------------------------------------
 
     @Test
     void eachIdeaStartsWithThePictureItTalksAbout() {
         List<LessonBoard> boards = boards();
-        assertThat(boards).extracting(LessonBoard::steps).containsExactly(6, 6, 8);
-        assertThat(boards).extracting(LessonBoard::title).containsExactly("Adding", "Multiplying", "Beyond counting");
+        assertThat(boards).extracting(LessonBoard::steps).containsExactly(6, 6, 8, 7, 5, 6);
+        assertThat(boards).extracting(LessonBoard::title).containsExactly("Adding", "Multiplying", "Beyond counting", "Powers", "Tetration", "The ladder");
         String[][] starts = {{"3 + 2 = 5", "3 + 3 − 1 = 5", "3 + 4 = 7", "3 + 4 = 7 = 4 + 3", "5 + 0 = 5", "(2 + 3) + 4 = 9"},
                 {"3 × 4 = 12", "4 × 3 = 12", "1 × 5 = 5", "0 × 5 = 0", "3 × (4 + 2) = 18", "6 × (5 + 2) = 42"},
-                {"1/2 × 1/3 = 1/6", "2/3 × 3/4 = 6/12 = 1/2", "1/2 × 3/2 = 3/4", "2 × 3/4 = 6/4 = 3/2", "3 × −2 = −6", "−3 × 2 = −6", "−3 × −2 = 6", "−1 × −2 = 2"}};
-        for (int part = 0; part < 3; part++) {
+                {"1/2 × 1/3 = 1/6", "2/3 × 3/4 = 6/12 = 1/2", "1/2 × 3/2 = 3/4", "2 × 3/4 = 6/4 = 3/2", "3 × −2 = −6", "−3 × 2 = −6", "−3 × −2 = 6", "−1 × −2 = 2"},
+                {"2³ = 2 × 2 × 2 = 8", "4³ = 4 × 4 × 4 = 64", "3² = 3 × 3 = 9", "2⁶ = 2 × 2 × 2 × 2 × 2 × 2 = 64", "2³ × 2² = 2⁵", "2⁰ = 1", "5⁰ = 1"},
+                {"A tower of 2s, 3 high Next, work out 2²", "A tower of 2s, 4 high", "A tower of 3s, 3 high", "A tower of 2s, 5 high It has 19,729 digits", "A tower of 2s, 6 high"},
+                {"2 × 3 = 6", "2 ↑↑ 3 = 16", "3 ↑↑ 3", "2 ↑↑↑ 2 = 4", "3 ↑↑↑ 3 = too big to write", "3 ↑↑↑ 4 = too big to write"}};
+        for (int part = 0; part < 6; part++) {
             for (String start : starts[part]) {
                 assertThat(boards.get(part).describe()).startsWith(start);
                 boards.get(part).next();
@@ -458,7 +746,7 @@ class TowersTest {
                     List<String> buttons = board.commands().stream().map(Command::label).toList();
                     String keys = board.keys();
                     if (!now.typed()) {
-                        assertThat(buttons).as("no other view to get lost in: " + now.ask()).doesNotContain("Steps", "Cut it", "Turning round");
+                        assertThat(buttons).as("no other view to get lost in: " + now.ask()).doesNotContain("Steps", "Cut it", "Turning round", "List", "Every digit", "Unfold");
                         board.key(Key.MOVE);
                         assertThat(board.keys()).isEqualTo(keys);
                         board.check();
@@ -497,6 +785,12 @@ class TowersTest {
             case "sides" -> ((BeyondBoard) board).sides(3, 4, 2, 5);
             case "makes" -> ((BeyondBoard) board).sides(3, 4, 1, 3);
             case "negatives" -> ((BeyondBoard) board).multiply(-2, -3);
+            case "power" -> ((PowerBoard) board).raise(3, 3);
+            case "another" -> ((PowerBoard) board).raise(4, 2);
+            case "joined" -> ((PowerBoard) board).join(4, 2, 1);
+            case "tower" -> ((TowerBoard) board).build(Integer.parseInt(wanted.split(" ")[0]), Integer.parseInt(wanted.split(" ")[1]));
+            case "climb" -> ((LadderBoard) board).climb(3, 2, 3);
+            case "reach" -> ((LadderBoard) board).climb(2, 3, 4);
             default -> throw new IllegalArgumentException(now.answer());
         }
     }
@@ -532,16 +826,16 @@ class TowersTest {
         assertThat(17 * 23).isEqualTo(391);
         assertThat(wanted(3, "A cake")).isEqualTo(Fraction.of(5, 2).times(Fraction.of(3, 4)));
         int asked = 0;
-        for (int part = 1; part <= 3; part++) {
+        for (int part = 1; part <= 6; part++) {
             for (Exercise each : TowersInfo.WORDS.exercises(part)) {
-                if (each.typed() && each.ask().matches("What is [\\d/ +−×()]+\\?.*")) {
+                if (each.typed() && each.ask().matches("What is [\\d/ +−×()↑" + SMALL + "]+\\?.*")) {
                     assertThat(Sum.of(each.ask().substring(8, each.ask().indexOf('?')))).as(each.ask()).isEqualTo(Fraction.read(each.wanted()).orElseThrow());
                     asked++;
                 }
                 each.wrong().keySet().forEach(wrong -> assertThat(Fraction.read(wrong)).as(each.ask()).isPresent().isNotEqualTo(Fraction.read(each.wanted())));
             }
         }
-        assertThat(asked).isGreaterThanOrEqualTo(11);
+        assertThat(asked).isGreaterThanOrEqualTo(20);
     }
 
     private static Fraction wanted(int part, String ask) {

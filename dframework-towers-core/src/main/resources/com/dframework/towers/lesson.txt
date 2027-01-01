@@ -4,6 +4,9 @@
 part 1: Adding
 part 2: Multiplying
 part 3: Beyond counting
+part 4: Powers
+part 5: Tetration
+part 6: The ladder
 
 # ---- Part 1 ------------------------------------------------------------------------------
 
@@ -329,6 +332,335 @@ wrong 8/6: That adds the tops and the bottoms. Multiply them instead.
 wrong 13/4: That's 5/2 + 3/4. Each cake needs its own 3/4, so multiply.
 ---
 
+# ---- Part 4 ------------------------------------------------------------------------------
+
+step 4.1 title: Multiplying, again and again
+step 4.1: Start with 1 dot. Make 2 of it, then 2 of all that, then 2 of all that: 1, 2, 4, 8. So 2 × 2 × 2 = 8, and we write it 2³, or "2 to the power 3". The small number is the power, or exponent. It says how many 2s there are.
+step 4.1 setup: power 2 3
+step 4.2 title: Squares and cubes
+step 4.2: 4 rows of 4 make a square, so we call 4² "4 squared". 4³ is "4 cubed": stack 4 of those squares, and you have a cube. Here are its 4 layers, side by side.
+step 4.2 setup: power 4 3
+step 4.3 title: Now the order matters
+step 4.3: 2 + 3 is 3 + 2, and 2 × 3 is 3 × 2. But 2³ is 8 and 3² is 9. Press Swap to see them both. So powers aren't commutative: which number is the small one matters.
+step 4.3 setup: power 3 2
+step 4.4 title: Growing fast
+step 4.4: Add six 2s and you have 12. Multiply six 2s and you have 64. Each step doubles everything that's there already, so it grows faster and faster. Try it with 3.
+step 4.4 setup: power 2 6
+step 4.5 title: Putting powers together
+step 4.5: 2³ is three 2s multiplied, and 2² is two more. Multiply them, and that's five 2s: 2³ × 2² = 2⁵. So add the small numbers. It only works when the big numbers are the same.
+step 4.5 setup: view join | join 2 3 2
+step 4.6 title: Down to the power 0
+step 4.6: Read up the list, and each line is 2 times the one below. So what goes below 2¹, which is 2? It has to be 1, because 2 × 1 is 2. So 2⁰ = 1. Try another number: it's always 1.
+step 4.6 setup: view list | power 2 0
+step 4.7 title: Two kinds of nothing
+step 4.7: 0 × 5 is 0: you have no 5s at all. But 5⁰ is 1. You start with 1, as powers always do, and multiply it by nothing at all, so it's still there. Multiplying by 0 isn't the same as not multiplying.
+step 4.7 setup: power 5 0
+
+exercise: 4 start
+setup: power 2 2
+ask: Show 3³ with dots.
+answer: power 3 3
+yes: That's right. 3 × 3 × 3 = 27.
+hint: The big number is what you multiply. The small one is how many of them there are.
+why: The number is 3 and the power is 3, so it's 3 × 3 × 3, which is 27 dots.
+
+exercise: 4 start
+setup: power 2 3
+ask: What is 2⁵?
+answer: number 32
+yes: That's right. 2 × 2 × 2 × 2 × 2 = 32.
+hint: Keep doubling: 2, 4, 8, and two more.
+why: It's 32. Five 2s multiplied go 2, 4, 8, 16, 32.
+wrong 10: That's 2 × 5, which is five 2s added. Here they're multiplied.
+wrong 25: That's 5², which is 5 × 5.
+wrong 16: That's 2⁴. Double it once more.
+wrong 64: That's 2⁶, which is one doubling too many.
+
+exercise: 4 start
+setup: power 3 0
+ask: What is 9⁰?
+answer: number 1
+yes: That's right. You start with 1, and don't multiply it at all.
+hint: Start with 1. How many times do you multiply it by 9?
+why: It's 1. Any counting number to the power 0 is 1.
+wrong 0: 9 × 0 is 0. But 9⁰ has no multiplying in it, so the 1 you start with is still there.
+wrong 9: That's 9¹, with one 9 in it.
+
+exercise: 4 stretch
+setup: power 2 4
+ask: 2⁴ is 16. Show 16 as a power of another number.
+answer: another 16 2
+yes: That's right. 4² = 16 too. 2 and 4 are the only two different counting numbers that can be swapped like this.
+hint: Which number, multiplied by itself, makes 16?
+why: 4 × 4 is 16, so it's 4².
+
+exercise: 4 stretch
+setup: view join | join 3 2 2
+ask: 3⁴ × 3² is 3 to what power?
+answer: number 6
+yes: That's right. Four 3s and two 3s are six 3s.
+hint: How many 3s are multiplied together altogether?
+why: It's 6. Four 3s, then two more, are six 3s multiplied, so add the small numbers.
+wrong 8: That multiplies 4 and 2. Count the 3s instead.
+wrong 729: That's what it all comes to. The question asks for the power.
+
+exercise: 4 stretch
+setup: view list | power 5 3
+ask: What is 10⁶?
+answer: number 1,000,000
+yes: That's right. It's a million. The power of 10 says how many 0s there are.
+hint: 10² is 100, and 10³ is 1,000. What's happening to the 0s?
+why: It's 1,000,000. Each time you multiply by 10 there's another 0, so 10⁶ has six.
+wrong 60: That's 10 × 6.
+wrong 100000: That's 10⁵. It needs one more 0.
+wrong 10000000: That's 10⁷. It has one 0 too many.
+
+exercise: 4 challenge
+setup: view join | join 2 1 1
+ask: Make 64 from two powers of 4. Neither of them can be 4⁰.
+answer: joined 64 4
+yes: That's right. It takes three 4s to make 64, so it's 4¹ × 4² or 4² × 4¹.
+hint: First make the number 4. Then, how many 4s do you multiply to make 64?
+why: 4 × 4 × 4 is 64, so the small numbers have to add up to 3. That's 4¹ × 4², or the other way round.
+
+exercise: 4 challenge
+setup: power 2 6
+ask: Fold a sheet of paper in half, then in half again, 7 times altogether. How many layers are there?
+answer: number 128
+yes: That's right. It's 2⁷, and it's why you'll find the seventh fold so hard.
+hint: There's 1 layer to start with. What does each fold do to the number of layers?
+why: It's 128. Each fold doubles the layers: 1, 2, 4, 8, 16, 32, 64, 128.
+wrong 14: That adds 2 layers each time. A fold doubles however many there are.
+wrong 64: That's after 6 folds.
+wrong 256: That's after 8 folds.
+wrong 49: That's 7². It's 2, seven times over, so it's 2⁷.
+
+exercise: 4 challenge
+setup: view join | join 5 3 3
+ask: What is 2⁶ × 5⁶? Look for a quick way.
+answer: number 1,000,000
+yes: That's right. Pair each 2 with a 5, and you have six 10s: 10⁶.
+hint: The big numbers aren't the same, so you can't add the small ones. But what is 2 × 5?
+why: It's 1,000,000. You can multiply in any order, so make six pairs of 2 × 5. That's 10⁶.
+wrong 1000000000000: That's 10¹², from adding the small numbers. That only works when the big numbers are the same.
+wrong 60: That's 10 × 6, but there are six 10s multiplied together.
+---
+
+# ---- Part 5 ------------------------------------------------------------------------------
+
+step 5.1 title: Powers, again and again
+step 5.1: Multiplying is adding again and again, and a power is multiplying again and again. So take powers again and again: 2 to the power 2, to the power 2. It's a tower of 2s. Its proper name is tetration, from the Greek for four, because it comes fourth.
+step 5.1 setup: tower 2 3
+step 5.2 title: Start at the top
+step 5.2: A tower is always worked out from the top down. Press the top two to work them out, and keep going: 2² = 4, then 2⁴ = 16, then 2¹⁶ = 65,536. Work up from the bottom instead, and you'd only get 256.
+step 5.2 setup: tower 2 4
+step 5.3 title: Three 3s
+step 5.3: This tower has only three numbers in it. Work out the top two: 3³ = 27. What's left is 3²⁷, which is twenty-seven 3s multiplied together. That's over seven million million.
+step 5.3 setup: tower 3 3
+step 5.4 title: Every digit
+step 5.4: Five 2s make 2⁶⁵⁵³⁶, which has 19,729 digits. These are all of them, and every one is right. Drag the bar to see the rest.
+step 5.4 setup: view digits | tower 2 5
+step 5.5 title: Too big to write
+step 5.5: Put one more 2 on, and nobody could ever write the answer out. Even the number of its digits is a number with 19,728 digits. The number of atoms that we can see in the universe has only about 80. Yet it's an ordinary counting number, and you know exactly which one.
+step 5.5 setup: tower 2 6
+
+exercise: 5 start
+setup: tower 2 2
+ask: Build a tower that comes to 27.
+answer: tower 3 2
+yes: That's right. 3³ = 27.
+hint: 27 is 3 × 3 × 3. What power is that?
+why: It's a tower of 3s, 2 high, because 3³ is 27.
+
+exercise: 5 start
+setup: tower 3 2
+ask: What does a tower of 4s, 2 high, come to?
+answer: number 256
+yes: That's right. It's 4⁴, which is 4 × 4 × 4 × 4.
+hint: The number at the top is the power. So it's 4 to the power 4.
+why: It's 256. 4⁴ is 4 × 4 × 4 × 4, and that goes 4, 16, 64, 256.
+wrong 16: That's 4 × 4, which is 4². The top number says there are four 4s.
+wrong 8: That's 4 + 4.
+wrong 64: That's 4³. There's one more 4.
+
+exercise: 5 start
+setup: tower 2 3
+ask: What does a tower of 1s, 6 high, come to?
+answer: number 1
+yes: That's right. 1 to any power is 1, so it's 1 all the way down.
+hint: Start at the top. What is 1¹?
+why: It's 1. However many 1s you multiply together, you get 1.
+wrong 6: That's 1 + 1 + 1 + 1 + 1 + 1.
+
+exercise: 5 stretch
+setup: tower 2 2
+ask: Build a tower that comes to 65,536.
+answer: tower 2 4
+yes: That's right. 2² = 4, 2⁴ = 16 and 2¹⁶ = 65,536.
+hint: Keep to 2s, and make the tower higher.
+why: It's a tower of 2s, 4 high. From the top, 2² = 4, 2⁴ = 16 and 2¹⁶ = 65,536.
+
+exercise: 5 stretch
+setup: tower 2 2
+ask: A tower of 5s, 3 high, is 5 to what power?
+answer: number 3,125
+yes: That's right. The top two make 5⁵, which is 3,125, and then there's one 5 left under it.
+hint: Start at the top, and work out the top two.
+why: It's 3,125. The top two are 5⁵, and 5 × 5 × 5 × 5 × 5 is 3,125.
+wrong 25: That's 5 × 5. The top two are 5⁵.
+wrong 5: That's only the top two. There's another 5 under them.
+
+exercise: 5 stretch
+setup: tower 3 2
+ask: A tower of 10s, 2 high, is 1 with how many 0s after it?
+answer: number 10
+yes: That's right. It's 10¹⁰, which is 10,000,000,000.
+hint: How many 10s are multiplied together?
+why: It's 10. 10¹⁰ is ten 10s multiplied, and each one puts on another 0.
+wrong 2: That's 10². The top number is 10, not 2.
+wrong 100: That's what 10 × 10 comes to. The question is how many 0s there are.
+wrong 11: It has 11 digits, but one of them is the 1.
+
+exercise: 5 challenge
+setup: tower 2 4
+ask: A tower of 2s, 5 high, is 2 to what power?
+answer: number 65,536
+yes: That's right. The top four make 65,536, and there's one 2 left under them.
+hint: Cover up the bottom 2. What does the rest of the tower come to?
+why: It's 65,536. The power on the bottom 2 is a tower of 2s, 4 high, and that's 65,536.
+wrong 16: That's the top three. There's one more 2 above the bottom one.
+wrong 5: The tower is 5 high, but the power is what the top four come to.
+
+exercise: 5 challenge
+setup: tower 3 3
+ask: Work from the bottom up instead. Then you have 3³, all to the power 3. That's 3 to what power?
+answer: number 9
+yes: That's right. It's three lots of three 3s. So it's 3⁹, which is 19,683, and far less than the tower.
+hint: 3³ is three 3s multiplied. To the power 3, you have that three times over. How many 3s is that?
+why: It's 9. Three lots of three 3s are nine 3s, all multiplied. The tower is 3²⁷.
+wrong 27: That's the tower, worked out from the top down.
+wrong 6: 3³ × 3³ is 3⁶, but here there are three lots of 3³.
+
+exercise: 5 challenge
+setup: tower 2 5
+ask: The powers of 2 go 2, 4, 8, 16, 32, 64. What's the last digit of 2⁶⁵⁵³⁶?
+answer: number 6
+yes: That's right. The last digits go 2, 4, 8, 6, again and again, and 65,536 is a multiple of 4.
+hint: You don't need to look it up. The last digits go 2, 4, 8, 6, again and again. Where in that is 65,536?
+why: It's 6. Every fourth last digit is 6, and 65,536 is a multiple of 4.
+wrong 2: The last digit is 2 when the power is 1 more than a multiple of 4.
+wrong 4: The last digit is 4 when the power is 2 more than a multiple of 4.
+wrong 8: The last digit is 8 when the power is 3 more than a multiple of 4.
+---
+
+# ---- Part 6 ------------------------------------------------------------------------------
+
+step 6.1 title: A ladder
+step 6.1: Here's everything so far, with the same two numbers. Adding is counting on again and again, and multiplying is adding again and again. Then come powers, then towers. Each step does the one below it again and again. Press a step.
+step 6.1 setup: numbers 2 3 | step 2
+step 6.2 title: Arrows
+step 6.2: We'd soon run out of signs, so in 1976 Donald Knuth wrote them with arrows. 2 ↑ 3 is 2³, and 2 ↑↑ 3 is a tower of 2s, 3 high. To go up a step, put in one more arrow.
+step 6.2 setup: numbers 2 3 | step 4
+step 6.3 title: Unfold a step
+step 6.3: Any step unfolds into the one below. For 3 ↑↑ 3, write three 3s with ↑ between them. Then work from the right, as you did from the top of a tower. Press One more line to see it happen.
+step 6.3 setup: view unfold | numbers 3 3 | step 4
+step 6.4 title: Always 4
+step 6.4: 2 + 2, 2 × 2 and 2 ↑ 2 are all 4. It never changes, however high you go. With a 2 on the right there are only two 2s, with the step below between them, so each step gives the same as the one below it.
+step 6.4 setup: numbers 2 2 | step 5
+step 6.5 title: One more arrow
+step 6.5: 3 ↑↑↑ 3 is a tower of 3s, and it's 7,625,597,484,987 high. If each 3 were 1 cm high, it would reach about half of the way to the Sun. That's only the tower. Nobody could write down what it comes to.
+step 6.5 setup: numbers 3 3 | step 5
+step 6.6 title: No top step
+step 6.6: There's always one more arrow, so the steps go on for ever. But every one of them, with any counting numbers, gives an ordinary counting number. However big it is, you can add 1. So none of them is infinity, or any nearer to it.
+step 6.6 setup: numbers 3 4 | step 5
+
+exercise: 6 start
+setup: numbers 2 3 | step 1
+ask: Show 3 ↑ 2 on the ladder.
+answer: climb 3 2 3
+yes: That's right. One arrow is a power, so it's 3² = 9.
+hint: One arrow is the step above multiplying. The first number goes on the left.
+why: The first number is 3, the second is 2, and it's step 3. 3 ↑ 2 is 3², which is 9.
+
+exercise: 6 start
+setup: numbers 2 3 | step 3
+ask: What is 5 ↑ 2?
+answer: number 25
+yes: That's right. It's 5², which is 5 × 5.
+hint: One arrow is another way to write a power.
+why: It's 25. 5 ↑ 2 is 5², which is two 5s multiplied.
+wrong 10: That's 5 × 2, which is one step down.
+wrong 32: That's 2 ↑ 5. The number being multiplied comes first.
+wrong 7: That's 5 + 2, which is two steps down.
+
+exercise: 6 start
+setup: numbers 1 3 | step 2
+ask: What is 10 ↑ 4?
+answer: number 10,000
+yes: That's right. It's 10⁴, which has four 0s.
+hint: Write it as a power of 10. How many 0s does it have?
+why: It's 10,000. 10 ↑ 4 is 10⁴, which is 10 × 10 × 10 × 10.
+wrong 40: That's 10 × 4, which is one step down.
+wrong 1000: That's 10³. It needs one more 0.
+
+exercise: 6 stretch
+setup: numbers 2 2 | step 2
+ask: Make 16 with two arrows.
+answer: reach 16 4
+yes: That's right. 2 ↑↑ 3 is 2 ↑ (2 ↑ 2), which is 2 ↑ 4 = 16.
+hint: Two arrows make a tower. Which tower comes to 16?
+why: It's 2 ↑↑ 3. That's a tower of 2s, 3 high: 2² = 4, and 2⁴ = 16.
+
+exercise: 6 stretch
+setup: numbers 3 3 | step 3
+ask: What is 3 ↑↑ 2?
+answer: number 27
+yes: That's right. It's two 3s with ↑ between them, so it's 3 ↑ 3 = 27.
+hint: Write two 3s, with one arrow between them.
+why: It's 27. 3 ↑↑ 2 is a tower of 3s, 2 high, and that's 3³.
+wrong 9: That's 3 ↑ 2. There's another arrow.
+wrong 6: That's 3 × 2, which is two steps down.
+wrong 7625597484987: That's 3 ↑↑ 3, which is a tower 3 high.
+
+exercise: 6 stretch
+setup: numbers 3 2 | step 4
+ask: 3 ↑↑↑ 2 is 3 ↑↑ how many?
+answer: number 3
+yes: That's right. Write two 3s with the step below between them, and it's 3 ↑↑ 3.
+hint: The 2 says how many 3s to write. What goes between them?
+why: It's 3. 3 ↑↑↑ 2 is two 3s with ↑↑ between them, so it's 3 ↑↑ 3.
+wrong 2: 3 ↑↑ 2 is only 27. The 2 says to write two 3s.
+
+exercise: 6 challenge
+setup: numbers 2 3 | step 4
+ask: What is 2 ↑↑↑ 3?
+answer: number 65,536
+yes: That's right. It's 2 ↑↑ (2 ↑↑ 2), which is 2 ↑↑ 4: a tower of 2s, 4 high.
+hint: Write three 2s with ↑↑ between them, and start at the right. What is 2 ↑↑ 2?
+why: It's 65,536. 2 ↑↑↑ 3 is 2 ↑↑ (2 ↑↑ 2). 2 ↑↑ 2 is 4, and 2 ↑↑ 4 is a tower of 2s, 4 high.
+wrong 16: That's 2 ↑↑ 3. There's another arrow.
+wrong 256: That tower was worked out from the bottom up. Start at the top.
+wrong 4: That's 2 ↑↑↑ 2.
+
+exercise: 6 challenge
+setup: numbers 2 2 | step 3
+ask: What is 2 ↑↑↑↑↑↑ 2, with six arrows?
+answer: number 4
+yes: That's right. It's 4 on every step, however many arrows there are.
+hint: Write two 2s with five arrows between them. Then do it again. Where does it end?
+why: It's 4. With only two 2s, each step is the same as the one below it, all the way down to 2 × 2.
+
+exercise: 6 challenge
+setup: numbers 3 4 | step 4
+ask: 3 ↑↑ 4 is 3 to what power?
+answer: number 7,625,597,484,987
+yes: That's right. The power on the bottom 3 is a tower of 3s, 3 high.
+hint: It's a tower of 3s, 4 high. Cover up the bottom one. What does the rest come to?
+why: It's 7,625,597,484,987. Under the top three there's one more 3, and the top three come to 3 ↑↑ 3.
+wrong 27: That's only the top two.
+wrong 81: That's 3 ↑ 4, with one arrow.
+---
+
 # ---- What part 1 says -------------------------------------------------------------------
 
 people: Ana, Ben, Cleo, Dan, Eve, Femi
@@ -464,6 +796,117 @@ pattern less: The second number is {0}, so each line down is {1} less than the o
 pattern same: The second number is 0, so every answer is 0.
 your turn: You've shown {0}.
 
+# ---- What part 4 says -------------------------------------------------------------------
+
+power times 1: once
+power times 2: twice
+power times 3: three times
+power times 4: four times
+power times 5: five times
+power times 6: six times
+power start: Start with 1, and multiply by {0} {1}: {2}.
+power none: Start with 1, and don't multiply it by {0} at all. It's still 1.
+swap other: Swap them, and it's {0}. That's different.
+swap same: Swap them, and it's {0} too. That's rare.
+list up: Each line is {0} times the one below it.
+list start: where it starts
+lots 0: no {0}s
+lots 1: one {0}
+lots 2: two {0}s
+lots 3: three {0}s
+lots 4: four {0}s
+lots 5: five {0}s
+lots 6: six {0}s
+lots 7: seven {0}s
+lots 8: eight {0}s
+join count: Multiply {0}, then {1}, and that's {2} altogether.
+join is: {0} × {1} is {2}.
+join nothing: {0} is 1, so multiplying by it changes nothing.
+swap: Swap
+swap help: Swap the number and its power
+less big: − Number
+less big help: Make the big number one less
+more big: + Number
+more big help: Make the big number one more
+less small: − Power
+less small help: Make the power, the small number, one less
+more small: + Power
+more small help: Make the power, the small number, one more
+next base: Next number
+next base help: Use another number for both powers
+less power one: − First
+less power one help: One less in the first power
+more power one: + First
+more power one help: One more in the first power
+less power two: − Second
+less power two help: One less in the second power
+more power two: + Second
+more power two help: One more in the second power
+your power: You've shown {0}.
+
+# ---- What part 5 says -------------------------------------------------------------------
+
+tower: A tower of {0}s, {1} high
+too big: too big to write
+has digits: a number with {0} digits
+to the power: {0} to the power {1}
+is too big: {0} is too big to write
+is long: {0} is {1}
+from the top: From the top: {0}.
+work next: Next, work out {0}.
+one high: There's only one number, so there's nothing to work out.
+all ones: However many 1s you multiply, you get 1.
+bottom same: Up from the bottom it's {0} too, but only by luck.
+bottom other: Up from the bottom you'd get {0}, but that isn't the tower.
+digits all: It has {0} digits.
+digits one: It has only 1 digit.
+digits from: You're looking from digit {0}.
+too big why: It's {0}, and that's too big to write.
+too big picture: There are too many digits to write, in this window or anywhere else.
+work out: Work out
+work out help: Work out the two numbers at the top, or put the tower back once it's finished
+less of: − Number
+less of help: A tower of the number before
+more of: + Number
+more of help: A tower of the next number
+less high: − Height
+less high help: Take one off the tower
+more high: + Height
+more high help: Put one more on the tower
+first digits: First
+first digits help: Go to the first digit
+page back: Back a page
+page back help: Show the digits before these
+page on: On a page
+page on help: Show the digits after these
+last digits: Last
+last digits help: Go to the last digit
+your tower: You've built this: {0}.
+
+# ---- What part 6 says -------------------------------------------------------------------
+
+step name 1: Adding
+step name 2: Multiplying
+step name 3: Powers
+step name 4: Tetration
+step name 5: Pentation
+step is: Step {0}: {1}.
+further 1: {0} more
+further: {0} more
+count on: Start at {0} and count on {1}.
+only one: There's only one {0}, so there's nothing to do to it.
+step below: Write {1} down {0} times, with {2} between.
+big power: It's {0} to the power {1}.
+big tower: It's a tower of {0}s, {1} high.
+big beyond: It's a tower of {0}s, and even its height, {1}, is too big to write.
+always four: It's 4 on every step.
+for ever: … and so on, for ever
+unfold: One more line
+unfold help: Show the next line of the working, or start again at the end
+step up: Step up
+step up help: Go one step up the ladder, or back to the bottom from the top
+your step: You've shown {0}.
+
 # ---- The pictures ------------------------------------------------------------------------
 
 view 1 sets: Sets
@@ -482,17 +925,38 @@ view 3 turn: Turning round
 view 3 turn help: Steps along the line, and which way you face
 view 3 pattern: Pattern
 view 3 pattern help: The same number multiplied by 3, 2, 1, 0 and on below zero
+view 4 grow: Dots
+view 4 grow help: Dots, copied again and again
+view 4 join: Join
+view 4 join help: Two powers of the same number, multiplied
+view 4 list: List
+view 4 list help: The powers of a number, one above another
+view 5 tower: Tower
+view 5 tower help: A tower of powers, to work out from the top
+view 5 digits: Every digit
+view 5 digits help: All the digits of what the tower comes to
+view 6 ladder: Ladder
+view 6 ladder help: Every step, with the same two numbers
+view 6 unfold: Unfold
+view 6 unfold help: One step, written with the step below it
 
 keys 1 sets: Drag people. Keys: ← → person, ↑ ↓ place, Enter moves them, Space next view.
 keys 1 steps: Drag the end of either walk. Keys: ← → first walk, ↑ ↓ second, Enter both orders, Space next view.
-keys 1 groups: Press a number, or press beside them to move the brackets. Keys: ← → number, ↑ ↓ change it, Enter brackets, Space next view.
+keys 1 groups: Press a number, or beside them. Keys: ← → number, ↑ ↓ change it, Enter moves brackets, Space next view.
 keys 2 rows: Drag the corner. Keys: ← → columns, ↑ ↓ rows, Enter turns it, Space next view.
 keys 2 cut: Drag the corner or the cut. Keys: ← → columns, ↑ ↓ rows, Enter moves the cut, Space next view.
 keys 3 part: Drag the corner, or press a number. Keys: ← → number, ↑ ↓ change it, Enter turns it, Space next view.
 keys 3 turn: Drag the first step. Keys: ← → second number, ↑ ↓ first, Enter turns round, Space next view.
 keys 3 pattern: Press a line. Keys: ↑ ↓ line, ← → second number, Space next view.
+keys 4 grow: Drag along the line. Keys: ← → power, ↑ ↓ number, Enter swaps them, Space next view.
+keys 4 join: Drag either power. Keys: ← → first, ↑ ↓ second, Enter next number, Space next view.
+keys 4 list: Press a line. Keys: ↑ ↓ line, ← → number, Space next view.
+keys 5 tower: Press the top two. Keys: ← → number, ↑ ↓ height, Enter works them out, Space next view.
+keys 5 digits: Drag the bar. Keys: ↑ ↓ page, ← first, → last, Enter next page, Space next view.
+keys 6 ladder: Press a step. Keys: ↑ ↓ step, ← → second number, Enter first, Space next view.
+keys 6 unfold: Press for a line. Keys: ↑ ↓ step, ← → second number, Enter a line, Space next view.
 
 # ---- How it works ------------------------------------------------------------------------
 
-background title: How adding and multiplying work
-background command: How Adding and Multiplying Work
+background title: How adding, multiplying and powers work
+background command: How Adding, Multiplying and Powers Work

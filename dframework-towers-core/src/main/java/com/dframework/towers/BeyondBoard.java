@@ -34,8 +34,7 @@ public final class BeyondBoard extends TowersBoard {
     private double down;
     private final Box[] numbers = new Box[4];
     private NumberLine line;
-    private int firstRow;
-    private double rowHeight;
+    private final Rows rows = new Rows();
     private boolean held;
 
     BeyondBoard() {
@@ -357,30 +356,12 @@ public final class BeyondBoard extends TowersBoard {
         return line.x(Fraction.of(at));
     }
 
+    /** Rows go from 3 down to −3. */
     private void drawPattern(Pen pen, double width, double height) {
-        rowHeight = Math.max(pen.lineHeight() + 3, height / (2 * TIMES + 1));
-        int fit = Math.max(1, Math.min(2 * TIMES + 1, (int) (height / rowHeight + 0.01)));
-        // Rows go from 3 down to -3. If they don't all fit, the chosen one is kept in the middle.
-        firstRow = within(0, TIMES - times - fit / 2, 2 * TIMES + 1 - fit);
         double sums = width * 0.12;
-        double more = sums + pen.textWidth("−3 × −4 = −12", true) + 30;
-        for (int i = 0; i < fit; i++) {
-            int by = TIMES - firstRow - i;
-            double y = i * rowHeight;
-            if (by == times) {
-                pen.ink(Ink.ACCENT_FILL);
-                pen.polygon(new double[] {4, width - 4, width - 4, 4}, new double[] {y + 1, y + 1, y + rowHeight - 1, y + rowHeight - 1}, true);
-                pen.ink(Ink.ACCENT);
-                pen.polyline(new double[] {4, width - 4, width - 4, 4, 4}, new double[] {y + 1, y + 1, y + rowHeight - 1, y + rowHeight - 1, y + 1}, 2.5);
-            }
-            double baseline = y + (rowHeight - pen.lineHeight()) / 2 + pen.ascent();
-            pen.ink(Ink.TEXT);
-            pen.text(product(by), sums, baseline, by == times);
-            if (by < TIMES) {
-                pen.ink(Ink.MUTED);
-                pen.text(number == 0 ? WORDS.say("no change") : WORDS.say(number < 0 ? "more than" : "less than", Math.abs(number)), more, baseline, false);
-            }
-        }
+        rows.draw(pen, width, height, 2 * TIMES + 1, TIMES - times, sums, sums + pen.textWidth("−3 × −4 = −12", true) + 30,
+                row -> product(TIMES - row),
+                row -> row == 0 ? "" : number == 0 ? WORDS.say("no change") : WORDS.say(number < 0 ? "more than" : "less than", Math.abs(number)));
     }
 
     // ---- the mouse and the keys -------------------------------------------------------------
@@ -404,8 +385,8 @@ public final class BeyondBoard extends TowersBoard {
                 move(x, y);
             }
             default -> {
-                if (rowHeight > 0) {
-                    multiply(TIMES - firstRow - (int) Math.floor(y / rowHeight), number);
+                if (rows.drawn()) {
+                    multiply(TIMES - rows.at(y), number);
                 }
             }
         }

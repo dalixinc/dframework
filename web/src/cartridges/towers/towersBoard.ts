@@ -26,3 +26,7 @@ export const within = (least: number, number: number, most: number) => Math.max(
 /** Such as "1 step" or "3 steps". */
 export const count = (name: string, many: number, ...others: (string | number)[]) =>
   WORDS.say(many === 1 ? `${name} 1` : name, signed(many), ...others);
+/** Small and high up, as a power is written: 16 is ¹⁶. */
+export const raised = (number: number | bigint) => String(number).replace(/\d/g, (digit) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[Number(digit)]);
+/** Such as "65,536". */
+export const commas = (number: number | bigint) => String(number).replace(/\B(?=(\d{3})+$)/g, ',');
