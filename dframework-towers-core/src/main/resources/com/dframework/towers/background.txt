@@ -31,3 +31,32 @@ Turning round on the line and the pattern in the list both show it. This is why 
 - splitting it gives −1 × 1 + −1 × −1, which is −1 + −1 × −1
 - so −1 + −1 × −1 has to be 0, and the only number that does that is 1
 = −1 × −1 = 1
+
+# Powers
+Multiplying the same number again and again gives a power. In 2³, 2 is the base and 3 is the exponent, or power.
+- aᵐ × aⁿ = aᵐ⁺ⁿ: put the two lots together, and add the exponents
+- (aᵐ)ⁿ = aᵐˣⁿ: n lots of m
+- aⁿ × bⁿ = (a × b)ⁿ: pair them up
+- a¹ = a, and a⁰ = 1 for any number except 0
+Powers aren't commutative, and aren't associative either: 2³ isn't 3², and the grouping matters. The only two different counting numbers that can be swapped are 2 and 4: 2⁴ = 4² = 16.
+
+# Why a⁰ is 1
+Adding nothing leaves 0, and 0 is the number that adding doesn't notice. In the same way, multiplying nothing leaves 1, the number that multiplying doesn't notice.
+- a⁰ × a² has to be a²⁺⁰, which is just a²
+- so a⁰ changes nothing when you multiply by it, and that makes it 1
+It's quite different from multiplying by 0, which always gives 0.
+0⁰ is a special case. Most people who count and do algebra take it to be 1, but some books leave it without a value, so this lesson doesn't show it.
+
+# Tetration
+A tower of a's, n high, is called tetration. It was named by Reuben Goodstein in 1947, from tetra, the Greek for four. You may see it written with the height first, small and high: ³2 is a tower of 2s, 3 high, which is 16.
+A tower is worked out from the top down. From the bottom up it would only be a power with a product in it, because (aᵐ)ⁿ is aᵐˣⁿ, so there would be nothing new.
+This lesson works out every digit of a tower of 2s, 5 high. It doesn't keep a copy of them.
+
+# Knuth's arrows
+One arrow is a power, two are a tower, and each new arrow does the last one again and again. Donald Knuth published them in 1976.
+- a ↑ b = aᵇ
+- a ↑↑ b = a ↑ (a ↑ (… ↑ a)), with b copies of a
+- a ↑↑↑ b = a ↑↑ (a ↑↑ (… ↑↑ a)), with b copies of a
+Three arrows are also called pentation, then come hexation and the rest, from the Greek for five, six and so on.
+With 3 × 4 it doesn't matter which number is repeated. From powers on, it does: the first number is repeated, and the second says how many there are.
+Graham's number, which was once in the record books as the biggest number used in a proof, starts at 3 ↑↑↑↑ 3. That's how many arrows there are in the next number, and there are 64 such layers. It's still a counting number.

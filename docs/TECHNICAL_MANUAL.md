@@ -612,7 +612,7 @@ third-party dependencies, so the Kunststoff problem doesn't arise there.
   DScribbler and DVisualiser, and sets of equations in files, 4.4.43 DPaint's
   copying, pasting, turning, colour picker, dropped files and recent files, 4.4.44 making
   animated GIFs in DPaint, 4.4.45 its arrows, rounded shapes, soft brush, spray, gradients, wand
-  and lasso, 4.4.46 its pixelate, sepia, shadows and outlined text, 4.4.47 its online help, and 4.4.48 its Admin group and export. 4.4.49 is the online help in Tracker Three, DScribbler and DVisualiser, 4.4.50 the export inside them, 4.4.51 a fix to a test that failed on Windows, 4.4.52 the optional login, 4.4.53 hosted mode and its container, 4.4.54 the engine of Office's DVerba, 4.4.55 Tracker Three's first start on Windows, 4.4.56 Office and DVerba in Swing and JavaFX, 4.4.57 fixes for two tests that failed on a Mac, 4.4.58 Office's place in these manuals' overviews, 4.4.59 Office in a browser, with its help, login, hosted mode and exports, 4.4.60 State of Play brought up to date, 4.4.61 the engine of Office's DNumeri, 4.4.62 DNumeri in Swing and JavaFX, 4.4.63 fixes for two tests that sometimes failed, 4.4.64 two fixes to DVerba's browser version, for its margins and for letters typed just before changing tab, 4.4.65 DNumeri in a browser, 4.4.66 fixes for two tests that failed on a Mac and on Windows, 4.4.67 a fix to saving in Office, so that one that's cancelled or fails changes nothing, 4.4.68 the same care in DPaint's browser version, 4.4.69 recovery copies in Office on the desktop, 4.4.70 a page that says where Office is while it's paused, 4.4.71 the Learning System and the first four parts of Sets and Numbers, 4.4.72 its other four parts, and 4.4.73 the first three parts of Adding to Towers, with *Same idea elsewhere*, and a fix to closing Office's recovery. (Some were set together: 4.4.30 with 4.4.31,
+  and lasso, 4.4.46 its pixelate, sepia, shadows and outlined text, 4.4.47 its online help, and 4.4.48 its Admin group and export. 4.4.49 is the online help in Tracker Three, DScribbler and DVisualiser, 4.4.50 the export inside them, 4.4.51 a fix to a test that failed on Windows, 4.4.52 the optional login, 4.4.53 hosted mode and its container, 4.4.54 the engine of Office's DVerba, 4.4.55 Tracker Three's first start on Windows, 4.4.56 Office and DVerba in Swing and JavaFX, 4.4.57 fixes for two tests that failed on a Mac, 4.4.58 Office's place in these manuals' overviews, 4.4.59 Office in a browser, with its help, login, hosted mode and exports, 4.4.60 State of Play brought up to date, 4.4.61 the engine of Office's DNumeri, 4.4.62 DNumeri in Swing and JavaFX, 4.4.63 fixes for two tests that sometimes failed, 4.4.64 two fixes to DVerba's browser version, for its margins and for letters typed just before changing tab, 4.4.65 DNumeri in a browser, 4.4.66 fixes for two tests that failed on a Mac and on Windows, 4.4.67 a fix to saving in Office, so that one that's cancelled or fails changes nothing, 4.4.68 the same care in DPaint's browser version, 4.4.69 recovery copies in Office on the desktop, 4.4.70 a page that says where Office is while it's paused, 4.4.71 the Learning System and the first four parts of Sets and Numbers, 4.4.72 its other four parts, 4.4.73 the first three parts of Adding to Towers, with *Same idea elsewhere*, and a fix to closing Office's recovery, and 4.4.74 its other three parts. (Some were set together: 4.4.30 with 4.4.31,
   4.4.32 with 4.4.33, 4.4.35 and 4.4.36 with 4.4.37, 4.4.38 with 4.4.39, and 4.4.42 with 4.4.43. So
   no build says 4.4.30, 4.4.32, 4.4.35, 4.4.36, 4.4.38 or 4.4.42.)
   `-SNAPSHOT` isn't used while the library is only built from source.
@@ -5086,7 +5086,7 @@ in the same places. Parts 3 and 4 were compared the same way: every walk and eve
 
 ### 6.51 Adding to Towers, and what lessons now share (`dframework-learning`, `dframework-learning-fx`, `dframework-towers-core`, `dframework-towers`, `dframework-towers-fx`)
 
-The second lesson, from Dale's and Quartus's brief, in two pull requests: parts 1 to 3 now, and powers, tetration and the ladder next.
+The second lesson, from Dale's and Quartus's brief, in two pull requests: parts 1 to 3, then powers, tetration and the ladder.
 
 **A second lesson showed what the first should share.** Sets and Numbers had its own screens and its own board. Both now belong to the Learning System: a lesson is a `LessonInfo`, its
 boards, its `lesson.txt` and `background.txt`, and a `LessonPlugin` of a few lines for each toolkit. The words that every screen uses, such as *Next* and *Check*, are in
@@ -5094,7 +5094,7 @@ boards, its `lesson.txt` and `background.txt`, and a `LessonPlugin` of a few lin
 Before and after the move, Sets and Numbers was given the same random presses, drags, keys and buttons, on the desktop and on the web. All 1.13 million lines recorded, of what was drawn and said, were
 the same.
 
-**Three boards.** `TowersBoard` is a `ViewsBoard` that keeps its view during an exercise done in the picture.
+**Six boards.** `TowersBoard` is a `ViewsBoard` that keeps its view during an exercise done in the picture.
 
 - `AddBoard` has people in two rings, walks along a line, and three numbers with brackets. The sum it shows for the rings is |A| + |B| − |A ∩ B|, in plain words. The symbols are only in
   How it works, as Dale and Quartus decided.
@@ -5102,8 +5102,15 @@ the same.
   while cutting.
 - `BeyondBoard` has the rectangle with fractions for sides, −3 to 3 steps of −4 to 4, which turn round if the first number is negative, and the same answers as a list. Everything is an
   exact `Fraction`.
+- `PowerBoard` copies dots first across, then down, then across again, so a power is always a shape you can read. How high each number can go is chosen so that any two can be swapped and still
+  fit. It never shows 0⁰: most people take it to be 1, but some books don't, so it's only in How it works.
+- `TowerBoard` works a tower out from the top, one press at a time, and holds the answer back until then. Values are `BigInteger`s (`BigInt`s on the web). A power bigger than 65,536 isn't
+  used: the answer is then too big to write, and the board says so, with the power itself. So the biggest number it makes is five 2s, whose 19,729 digits are worked out, and not kept in a file.
+- `LadderBoard` has one rule for every step above adding: write the first number down as many times as the second says, with the step below between, and work from the right. *Unfold* shows that
+  rule at work. Of its 60 sums, four are too big to write: 3 ↑↑ 4, 2 ↑↑↑ 4, 3 ↑↑↑ 3 and 3 ↑↑↑ 4.
+- `Rows` draws lines one above another with one chosen, for the lists in parts 3, 4 and 6.
 
-**Multiplying by 0 isn't a setup for powers.** 2⁰ is 1, not 0. Part 4 will contrast the two: multiplying by 0 always gives 0, but multiplying by nothing at all leaves 1.
+**Multiplying by 0 isn't a setup for powers.** 2⁰ is 1, not 0. Part 4 contrasts the two: multiplying by 0 always gives 0, but multiplying by nothing at all leaves 1.
 
 **Same idea elsewhere.** `ideas.txt`, in `dframework-learning-core`, has each idea once, with the parts that share it. `SharedIdeas.from(lesson, there)` keeps the ideas that this lesson shares with
 another that's there, so the engine never offers a way to nowhere. The desktop asks `PluginServices.canOpen`, and opens the other with `open(id, Map.of("part", "2"))`, which
@@ -5117,8 +5124,8 @@ well, because part 3 has eight buttons, which wrap in a narrow window. On the we
 
 ## 7. Testing strategy
 
-**2568 tests**, all run by `./gradlew build`, at home and on GitHub.
-DFramework Web has 447 more of its own, run by `npm test` in `web/` with
+**2576 tests**, all run by `./gradlew build`, at home and on GitHub.
+DFramework Web has 451 more of its own, run by `npm test` in `web/` with
 Vitest and jsdom.
 
 ### Checks on GitHub
@@ -5353,8 +5360,8 @@ static void requireDisplay() {
 | what lessons share | `LearningTest`: lessons in order of subject and place; the file read, and its mistakes refused; a hint and then the reason; numbers compared exactly, however they're written; each kind of answer; marks on a line, zoomed right in too. `sets.test.ts` has the same for the web |
 | Sets and Numbers' engine | `VennTest`: the name of each of the 272 colourings means exactly that, worked out again from true and false; the names people know; the rules in the lesson, De Morgan's among them; the words mean what's coloured. `BoardTest`: fruit and people moved by dragging, pressing and keys; what's said of all 64 ways to fill the ring; only what's coloured is striped, for all 272; everyone fits in any part; every exercise can be answered, and each known wrong answer gets its reason; the numbers counted out. `NumbersTest`: where every walk lands, with each set of numbers; every decimal, for bottoms up to 100, is exactly its fraction, stops only when it should, and agrees with `BigDecimal`; every fraction in every view; 41 numbers found between, each new; dragging and keys; the exercises' numbers worked out again. `BeyondTest`: no fraction with a bottom up to 5,741 is √2, and each is the nearest; about 4,700 equations, whose solutions solve them and are rational only when they should be; every number is said to be in the set it's really in, except that π, e and 2π are transcendental, which a program can't check; multiplying adds turns and multiplies lengths, for all 6,561 pairs; every integer and every fraction is listed exactly once; the new number and the left-out set are never on the list, after 600 changes; every idea and exercise fits, at four sizes |
 | the lessons' screens | `LessonViewTest` (Swing and JavaFX), with every lesson: for every idea and some exercises, the picture stays the same size and place, no sentence is cut short and no button is off the edge, in Swing at five widths and in JavaFX at three, with every part opened at 29 widths,, and again with wider fonts, because they differ between computers, and in Swing with Nimbus, whose buttons are roomy; dragging, typing an answer and the buttons; *Same idea elsewhere* asks for the right part, marks where you are, and isn't there without another lesson. `SetsPluginTest` and `TowersPluginTest`: each in its place under *Learning System*, found by the host, and opened at a part |
-| Adding to Towers' engine | `TowersTest`: every sum in its words, and every sum it shows after 18,000 random presses, drags and keys, worked out again by a little calculator that knows nothing of the lesson, while nothing written overlaps or leaves the picture; all 4,096 ways to put six people in two sets; every rectangle up to 7 by 7, counted dot by dot, and turned; every cut; every pair of fractions it can show; every pair of numbers walked with nothing but adding and turning round; every exercise's answer, and the reason for each known wrong one |
-| Adding to Towers on the web | `towers.test.ts`, `sharedIdeas.test.ts` and `TowersScreen.test.tsx`: the same counting, going to another lesson and back with each keeping its place, and every part in the list of ideas existing. `DeckApp.test.tsx`: an App Deck links only to lessons that are in it. The port was compared with the desktop once: 2,700 random presses, drags, keys and buttons gave the same 177,948 lines, with no number more than 0.01 apart, which is rounding |
+| Adding to Towers' engine | `TowersTest`: every sum in its words, and every sum it shows after 36,000 random presses, drags and keys, worked out again by a little calculator that knows nothing of the lesson, while nothing written overlaps or leaves the picture; all 4,096 ways to put six people in two sets; every rectangle up to 7 by 7, counted dot by dot, and turned; every cut; every pair of fractions it can show; every pair of numbers walked with nothing but adding and turning round; every power, counted dot by dot, and swapped; every pair of powers put together; all 19,729 digits of five 2s, worked out another way and read back from the screen a page at a time; how many digits six 2s have; every step of the ladder worked out by Knuth's own rule, and every line of its unfolding; every exercise's answer, and the reason for each known wrong one |
+| Adding to Towers on the web | `towers.test.ts`, `sharedIdeas.test.ts` and `TowersScreen.test.tsx`: the same counting, going to another lesson and back with each keeping its place, and every part in the list of ideas existing. `DeckApp.test.tsx`: an App Deck links only to lessons that are in it. The port was compared with the desktop once: 5,400 random presses, drags, keys and buttons, in all six parts, gave the same 220,528 lines, to a tenth of a pixel |
 | Sets and Numbers on the web | `sets.test.ts` and `SetsScreen.test.tsx`: the names, the exercises, dragging, keys, each part keeping its place, and How it works. `DeckApp.test.tsx` shows it live in an App Deck |
 | every JavaFX Cartridge, as modules | `AppDeckExportTest` (JavaFX) exports a deck holding every Cartridge, then `OpenEveryCartridge` opens each one's screen from the export's own jars, in a Java of its own with modules on, as Master Studio has them. The other tests run without modules, where a file that's hidden from another module can still be read |
 | exporting Connectors Demo | `AppDeckExportTest` (both Master Studios) makes Swing and JavaFX zips and native app images of it and runs `DriverCheck` with only the export's own jars, on the class path and on the module path; the app images' runtimes must hold `java.sql`, `java.net.http` and `jdk.httpserver` |
@@ -5883,7 +5890,7 @@ colour.
   new password, and a forgotten owner's means deleting `login.json`. The clipboard buttons need HTTPS or `localhost`, as browsers insist.
 - **Sets and Numbers keeps to what fits.** Equations go up to x², with numbers up to 30; complex numbers have whole parts up to 4; the grid of fractions shows 8 tops and 6 bottoms. Where someone has got to isn't kept once the lesson closes. Names are worked out for up to three rings: four sets
   would have 65,536 colourings, and can't be drawn with circles. If a lot of people are put in a small part of three rings, their names overlap.
-- **Adding to Towers keeps to what fits.** Walks are up to 7 steps each, groups up to 5, rectangles up to 7 by 7, and fractions up to 2 in sixths. Its first three parts are here; the other three aren't yet.
+- **Adding to Towers keeps to what fits.** Walks are up to 7 steps each, groups up to 5, rectangles up to 7 by 7, and fractions up to 2 in sixths. Dots go up to 2⁶, 3⁴, 4³, 5² and 6², towers up to 5s, and the ladder up to three arrows, with numbers up to 3 and 4. Nothing bigger than five 2s is written out.
 - **How a Processor Works' processor is a sketch.** Two registers, five
   instructions written in words, one program, and no jumps, comparisons,
   bus, caches or clock; the background says what's left out. The program

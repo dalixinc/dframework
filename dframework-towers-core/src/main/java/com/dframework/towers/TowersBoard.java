@@ -4,6 +4,7 @@ import com.dframework.learning.Exercise;
 import com.dframework.learning.Fraction;
 import com.dframework.learning.LessonFile;
 import com.dframework.learning.ViewsBoard;
+import java.math.BigInteger;
 
 /** One part of Adding to Towers. */
 abstract class TowersBoard extends ViewsBoard {
@@ -35,5 +36,17 @@ abstract class TowersBoard extends ViewsBoard {
         all[0] = signed(many);
         System.arraycopy(with, 0, all, 1, with.length);
         return WORDS.say(many == 1 ? name + " 1" : name, all);
+    }
+
+    /** Small and high up, as a power is written: 16 is ¹⁶. */
+    static String raised(Object number) {
+        StringBuilder raised = new StringBuilder();
+        String.valueOf(number).chars().forEach(each -> raised.append("⁰¹²³⁴⁵⁶⁷⁸⁹".charAt(each - '0')));
+        return raised.toString();
+    }
+
+    /** Such as "65,536". */
+    static String commas(BigInteger number) {
+        return String.format(java.util.Locale.UK, "%,d", number);
     }
 }

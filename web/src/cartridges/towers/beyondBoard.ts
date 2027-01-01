@@ -9,6 +9,7 @@ import { THICK, arrow, has, hop, label, ring } from '../learning/shapes';
 import { strong, verdict } from '../learning/viewsBoard';
 import type { Pen } from '../relativity/drawings';
 import { handle } from './multiplyBoard';
+import { Rows } from './rows';
 import { TowersBoard, WORDS, count, signed, within } from './towersBoard';
 
 /** The biggest bottom of a fraction. */
@@ -48,8 +49,7 @@ export class BeyondBoard extends TowersBoard {
   private tall = 0;
   private readonly numbers: Box[] = [];
   private line: NumberLine | null = null;
-  private firstRow = 0;
-  private rowHeight = 0;
+  private readonly rows = new Rows();
   private held = false;
 
   constructor() {
@@ -335,33 +335,13 @@ export class BeyondBoard extends TowersBoard {
     return this.line!.x(new Fraction(at));
   }
 
+  /** Rows go from 3 down to −3. */
   private drawPattern(pen: Pen, width: number, height: number) {
     const { times, number } = this;
-    const all = 2 * TIMES + 1;
-    this.rowHeight = Math.max(pen.lineHeight() + 3, height / all);
-    const { rowHeight } = this;
-    const fit = Math.max(1, Math.min(all, Math.floor(height / rowHeight + 0.01)));
-    // Rows go from 3 down to -3. If they don't all fit, the chosen one is kept in the middle.
-    this.firstRow = within(0, TIMES - times - Math.floor(fit / 2), all - fit);
     const sums = width * 0.12;
-    const more = sums + pen.textWidth('−3 × −4 = −12', true) + 30;
-    for (let i = 0; i < fit; i++) {
-      const by = TIMES - this.firstRow - i;
-      const y = i * rowHeight;
-      if (by === times) {
-        pen.ink('accentFill');
-        pen.polygon([4, width - 4, width - 4, 4], [y + 1, y + 1, y + rowHeight - 1, y + rowHeight - 1], true);
-        pen.ink('accent');
-        pen.polyline([4, width - 4, width - 4, 4, 4], [y + 1, y + 1, y + rowHeight - 1, y + rowHeight - 1, y + 1], 2.5);
-      }
-      const baseline = y + (rowHeight - pen.lineHeight()) / 2 + pen.ascent();
-      pen.ink('text');
-      pen.text(this.product(by), sums, baseline, by === times);
-      if (by < TIMES) {
-        pen.ink('muted');
-        pen.text(number === 0 ? WORDS.say('no change') : WORDS.say(number < 0 ? 'more than' : 'less than', Math.abs(number)), more, baseline, false);
-      }
-    }
+    this.rows.draw(pen, width, height, 2 * TIMES + 1, TIMES - times, sums, sums + pen.textWidth('−3 × −4 = −12', true) + 30,
+      (row) => this.product(TIMES - row),
+      (row) => (row === 0 ? '' : number === 0 ? WORDS.say('no change') : WORDS.say(number < 0 ? 'more than' : 'less than', Math.abs(number))));
   }
 
   // ---- the mouse and the keys
@@ -379,8 +359,8 @@ export class BeyondBoard extends TowersBoard {
     } else if (this.view === 'turn') {
       this.held = this.line !== null;
       this.move(x, y);
-    } else if (this.rowHeight > 0) {
-      this.multiply(TIMES - this.firstRow - Math.floor(y / this.rowHeight), this.number);
+    } else if (this.rows.drawn) {
+      this.multiply(TIMES - this.rows.at(y), this.number);
     }
   }
 
