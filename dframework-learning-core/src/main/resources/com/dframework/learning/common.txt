@@ -1,0 +1,20 @@
+# The words that every lesson's screen uses, on the desktop and the web. Each line is "name: words", as in a lesson's own file.
+
+back: Back
+next: Next
+step of: {0} of {1}
+ideas: Ideas
+exercises: Exercises
+try: {0}, {1}. Do it in the picture, then press Check.
+try number: {0}, {1}. Type a number, then press Check.
+check: Check
+answer: Your answer
+reset: Reset
+reset help: Put this part back to how it started
+part help: Each part keeps its place while this lesson is open
+exercise help: Press again for the next one
+
+elsewhere: Same idea elsewhere
+elsewhere short: Elsewhere
+elsewhere help: Ideas in this lesson that others share. Choose one to go there
+here: {0} (you're here)

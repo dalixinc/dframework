@@ -2,10 +2,11 @@ package com.dframework.sets;
 
 import com.dframework.learning.Fraction;
 import com.dframework.learning.Practice.Verdict;
+import com.dframework.learning.Shapes;
+import com.dframework.learning.Shapes.Box;
 import com.dframework.relativity.Pen;
 import com.dframework.relativity.Pen.Ink;
 import com.dframework.sets.NumberMap.Kind;
-import com.dframework.sets.Shapes.Box;
 import java.math.BigInteger;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -50,7 +51,7 @@ public final class InfinityBoard extends ViewBoard {
     }
 
     @Override
-    void start() {
+    protected void start() {
         with = With.EVENS;
         first = 1;
         chosen = 1;
@@ -78,7 +79,7 @@ public final class InfinityBoard extends ViewBoard {
     }
 
     @Override
-    void set(String what, String[] given) {
+    void setOwn(String what, String[] given) {
         switch (what) {
             case "with" -> with = With.valueOf(given[0].toUpperCase(java.util.Locale.ROOT));
             case "fraction" -> {
@@ -192,7 +193,7 @@ public final class InfinityBoard extends ViewBoard {
     }
 
     @Override
-    Verdict judge(String kind, String[] wanted) {
+    protected Verdict judge(String kind, String[] wanted) {
         return switch (kind) {
             case "new" -> {
                 String now = IntStream.range(0, DIGITS).mapToObj(i -> String.valueOf(fresh(i))).collect(Collectors.joining());
@@ -204,7 +205,7 @@ public final class InfinityBoard extends ViewBoard {
     }
 
     @Override
-    List<Command> more() {
+    List<Command> moreOwn() {
         return switch (view()) {
             case "pairs" -> List.of(pairs(With.EVENS), pairs(With.INTEGERS), button("further", this::further));
             case "grid" -> List.of(button("path back", () -> step(-1)), button("path on", () -> step(1)));
@@ -246,7 +247,7 @@ public final class InfinityBoard extends ViewBoard {
     }
 
     @Override
-    void say(List<Line> lines) {
+    protected void say(List<Line> lines) {
         switch (view()) {
             case "pairs" -> {
                 if (with == With.CUPS) {
@@ -297,7 +298,7 @@ public final class InfinityBoard extends ViewBoard {
     // ---- the picture ------------------------------------------------------------------------
 
     @Override
-    void draw(Pen pen, double width, double height) {
+    protected void draw(Pen pen, double width, double height) {
         switch (view()) {
             case "pairs" -> drawPairs(pen, width, height);
             case "grid" -> drawGrid(pen, width, height);
@@ -456,7 +457,7 @@ public final class InfinityBoard extends ViewBoard {
     }
 
     @Override
-    void down(double x, double y) {
+    protected void down(double x, double y) {
         if (view().equals("map")) {
             Kind at = map.at(x, y);
             kind = at == kind ? null : at;
@@ -483,17 +484,17 @@ public final class InfinityBoard extends ViewBoard {
     }
 
     @Override
-    void move(double x, double y) {
+    protected void move(double x, double y) {
         // Everything here is pressed, not dragged.
     }
 
     @Override
-    void up() {
+    protected void up() {
         // Nothing is held.
     }
 
     @Override
-    void tap(Key key) {
+    protected void tap(Key key) {
         int across = key == Key.LEFT ? -1 : key == Key.RIGHT ? 1 : 0;
         int up = key == Key.UP ? -1 : key == Key.DOWN ? 1 : 0;
         switch (view()) {

@@ -2,6 +2,7 @@ package com.dframework.sets;
 
 import com.dframework.learning.Fraction;
 import com.dframework.learning.Practice.Verdict;
+import com.dframework.learning.Shapes;
 import com.dframework.relativity.Pen;
 import com.dframework.relativity.Pen.Ink;
 import com.dframework.sets.NumberMap.Kind;
@@ -67,7 +68,7 @@ public final class PlaneBoard extends ViewBoard {
     }
 
     @Override
-    void start() {
+    protected void start() {
         z = new Point(3, 2);
         w = I;
         second = false;
@@ -76,7 +77,7 @@ public final class PlaneBoard extends ViewBoard {
     }
 
     @Override
-    void set(String what, String[] with) {
+    void setOwn(String what, String[] with) {
         switch (what) {
             case "z" -> z = new Point(whole(with)[0], whole(with)[1]);
             case "w" -> w = new Point(whole(with)[0], whole(with)[1]);
@@ -131,7 +132,7 @@ public final class PlaneBoard extends ViewBoard {
     }
 
     @Override
-    Verdict judge(String kind, String[] wanted) {
+    protected Verdict judge(String kind, String[] wanted) {
         return switch (kind) {
             case "at" -> verdict(z.equals(new Point(whole(wanted)[0], whole(wanted)[1])), WORDS.say("your z", z));
             case "square" -> verdict(z.times(z).equals(new Point(whole(wanted)[0], whole(wanted)[1])), WORDS.say("your square", z, z.times(z)));
@@ -142,12 +143,12 @@ public final class PlaneBoard extends ViewBoard {
     }
 
     @Override
-    List<Command> more() {
+    List<Command> moreOwn() {
         return two() ? List.of(button("swap", () -> pick(!second))) : List.of(button("times i", () -> turn(1)), button("times minus", () -> turn(2)));
     }
 
     @Override
-    void say(List<Line> lines) {
+    protected void say(List<Line> lines) {
         if (!two()) {
             lines.add(strong(before == null ? "z = " + z : before.inside() + " × " + (quarters == 1 ? "i" : "(−1)") + " = " + z));
             if (before != null) {
@@ -190,7 +191,7 @@ public final class PlaneBoard extends ViewBoard {
     }
 
     @Override
-    void draw(Pen pen, double width, double height) {
+    protected void draw(Pen pen, double width, double height) {
         unit = Math.min(height / 9.2, width / 9.6);
         cx = width / 2;
         cy = height / 2;
@@ -305,7 +306,7 @@ public final class PlaneBoard extends ViewBoard {
     }
 
     @Override
-    void down(double x, double y) {
+    protected void down(double x, double y) {
         if (unit == 0) {
             return;
         }
@@ -317,19 +318,19 @@ public final class PlaneBoard extends ViewBoard {
     }
 
     @Override
-    void move(double x, double y) {
+    protected void move(double x, double y) {
         if (held) {
             go((int) Math.round((x - cx) / unit), (int) Math.round((cy - y) / unit));
         }
     }
 
     @Override
-    void up() {
+    protected void up() {
         held = false;
     }
 
     @Override
-    void tap(Key key) {
+    protected void tap(Key key) {
         Point now = two() && second ? w : z;
         switch (key) {
             case LEFT -> go(now.re() - 1, now.im());

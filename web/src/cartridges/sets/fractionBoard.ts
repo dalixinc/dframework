@@ -9,9 +9,9 @@ import type { Command, Key } from './board';
 import { Board, WORDS } from './board';
 import { divide } from './division';
 import type { Kind } from './numberMap';
-import { KINDS, NumberMap, SIGNS, arrow, smallest } from './numberMap';
-import type { Box, Line } from './shapes';
-import { THICK, ring, token } from './shapes';
+import { KINDS, NumberMap, SIGNS, smallest } from './numberMap';
+import type { Box, Line } from '../learning/shapes';
+import { THICK, arrow, ring, token } from '../learning/shapes';
 
 export type View = 'map' | 'between' | 'decimal';
 const VIEWS: View[] = ['map', 'between', 'decimal'];
@@ -145,6 +145,20 @@ export class FractionBoard extends Board {
 
   keys(): string {
     return WORDS.say(`keys 4 ${this.view}`);
+  }
+
+  everyKeys(): string[] {
+    return VIEWS.map((each) => WORDS.say(`keys 4 ${each}`));
+  }
+
+  everyCommands(): string[][] {
+    const now = this.view;
+    const every = VIEWS.map((each) => {
+      this.view = each;
+      return this.commands().map(({ label }) => label);
+    });
+    this.view = now;
+    return every;
   }
 
   commands(): Command[] {

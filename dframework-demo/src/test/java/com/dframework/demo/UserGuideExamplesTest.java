@@ -56,6 +56,9 @@ class UserGuideExamplesTest {
             import com.dframework.processor.*;
             import com.dframework.sets.*;
             import com.dframework.learning.Fraction;
+            import com.dframework.learning.LessonBoard;
+            import com.dframework.learning.SharedIdeas;
+            import com.dframework.towers.TowersInfo;
             import com.dframework.builder.*;
             import com.dframework.tracker.*;
             import com.dframework.tracker.data.LoginResult;

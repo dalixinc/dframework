@@ -8,9 +8,8 @@ import type { Command, Key } from './board';
 import { WORDS } from './board';
 import { divide } from './division';
 import { Equation } from './equation';
-import { arrow } from './numberMap';
-import type { Line } from './shapes';
-import { THICK, label, ring } from './shapes';
+import type { Line } from '../learning/shapes';
+import { THICK, arrow, label, ring } from '../learning/shapes';
 import { ViewBoard, button, plain, strong, verdict } from './viewBoard';
 
 const MOST = 30;
@@ -43,7 +42,7 @@ export class EquationBoard extends ViewBoard {
     this.held = false;
   }
 
-  protected set(what: string, given: string[]) {
+  protected setOwn(what: string, given: string[]) {
     if (what === 'equation') {
       const [a, b, c] = given.map(Number);
       this.equation = new Equation(a, b, c);
@@ -81,7 +80,7 @@ export class EquationBoard extends ViewBoard {
     return verdict(right, WORDS.say('your equation', String(this.equation), this.solved()));
   }
 
-  protected more(): Command[] {
+  protected moreOwn(): Command[] {
     const { a, b, c } = this.equation;
     return [button('a less', () => this.use(a - 1, b, c)), button('a more', () => this.use(a + 1, b, c)),
       button('b less', () => this.use(a, b - 1, c)), button('b more', () => this.use(a, b + 1, c)),

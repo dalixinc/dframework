@@ -53,10 +53,10 @@ function processorBackground(): string {
   'utf8');
 }
 
-// Sets and Numbers' words and exercises, and its background, the same way.
-function setsFile(name: string): string {
+// The Learning System's: the words that lessons share, and each lesson's words, exercises and background, the same way.
+function lessonFile(lesson: 'learning' | 'sets' | 'towers', name: string): string {
   return readFileSync(new URL(
-    `../dframework-sets-core/src/main/resources/com/dframework/sets/${name}`, import.meta.url), 'utf8');
+    `../dframework-${lesson}-core/src/main/resources/com/dframework/${lesson}/${name}`, import.meta.url), 'utf8');
 }
 
 export default defineConfig({
@@ -73,8 +73,12 @@ export default defineConfig({
     __ORBITS_BACKGROUND__: JSON.stringify(orbitsBackground()),
     __GRAVITY_BACKGROUND__: JSON.stringify(gravityBackground()),
     __PROCESSOR_BACKGROUND__: JSON.stringify(processorBackground()),
-    __SETS_LESSON__: JSON.stringify(setsFile('lesson.txt')),
-    __SETS_BACKGROUND__: JSON.stringify(setsFile('background.txt')),
+    __LEARNING_COMMON__: JSON.stringify(lessonFile('learning', 'common.txt')),
+    __LEARNING_IDEAS__: JSON.stringify(lessonFile('learning', 'ideas.txt')),
+    __SETS_LESSON__: JSON.stringify(lessonFile('sets', 'lesson.txt')),
+    __SETS_BACKGROUND__: JSON.stringify(lessonFile('sets', 'background.txt')),
+    __TOWERS_LESSON__: JSON.stringify(lessonFile('towers', 'lesson.txt')),
+    __TOWERS_BACKGROUND__: JSON.stringify(lessonFile('towers', 'background.txt')),
   },
   build: {
     outDir: 'dist',

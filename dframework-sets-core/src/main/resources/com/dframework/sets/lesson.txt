@@ -1262,18 +1262,7 @@ keys 8 diagonal: Press a digit to change it. Keys: ← → ↑ ↓ choose, Enter
 keys 8 subsets: Press a place to change it. Keys: ← → ↑ ↓ choose, Enter change, Space next view.
 keys 8 map: Press a set. Keys: ← → choose, Space next view.
 
-# ---- The screen --------------------------------------------------------------------------
+# ---- How it works ------------------------------------------------------------------------
 
-back: Back
-next: Next
-step of: {0} of {1}
-ideas: Ideas
-exercises: Exercises
-try: {0}, {1}. Do it in the picture, then press Check.
-try number: {0}, {1}. Type a number, then press Check.
-check: Check
-answer: Your answer
-reset: Reset
-reset help: Put this part back to how it started
-part help: Each part keeps its place while this lesson is open
-exercise help: Press again for the next one
+background title: How sets and numbers work
+background command: How Sets and Numbers Work

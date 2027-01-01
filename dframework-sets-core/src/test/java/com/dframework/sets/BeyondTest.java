@@ -1,10 +1,11 @@
 package com.dframework.sets;
 
+import com.dframework.learning.LessonBoard;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.dframework.learning.Exercise.Level;
 import com.dframework.learning.Fraction;
-import com.dframework.sets.Board.Key;
+import com.dframework.learning.LessonBoard.Key;
 import com.dframework.sets.BoardTest.Recorder;
 import com.dframework.sets.Equation.Solution;
 import com.dframework.sets.NumberMap.Kind;
@@ -22,14 +23,14 @@ class BeyondTest {
 
     private static final double[][] SIZES = {{490, 260}, {420, 200}, {330, 200}, {405, 170}};
 
-    private static void paint(Board board) {
+    private static void paint(LessonBoard board) {
         for (double[] size : SIZES) {
             board.paint(new Recorder(size[0], size[1]), size[0], size[1]);
         }
         board.paint(new Recorder(490, 260), 490, 260);
     }
 
-    private static double tall(Board board) {
+    private static double tall(LessonBoard board) {
         return board.paintSide(new Recorder(300, 5000), 300, 5000);
     }
 

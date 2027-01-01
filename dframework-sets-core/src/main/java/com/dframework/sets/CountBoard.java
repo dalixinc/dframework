@@ -4,10 +4,11 @@ import com.dframework.learning.Exercise;
 import com.dframework.learning.Fraction;
 import com.dframework.learning.NumberLine;
 import com.dframework.learning.Practice.Verdict;
+import com.dframework.learning.Shapes;
+import com.dframework.learning.Shapes.Box;
 import com.dframework.relativity.Pen;
 import com.dframework.relativity.Pen.Ink;
 import com.dframework.sets.NumberMap.Kind;
-import com.dframework.sets.Shapes.Box;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -35,7 +36,7 @@ public final class CountBoard extends Board {
     }
 
     @Override
-    void arrange(String setup) {
+    protected void arrange(String setup) {
         numbers = 3;
         start = 1;
         end = 1;
@@ -87,7 +88,7 @@ public final class CountBoard extends Board {
     }
 
     @Override
-    Verdict judge(Exercise exercise) {
+    protected Verdict judge(Exercise exercise) {
         String[] wanted = exercise.wanted().split(" ");
         boolean right = switch (exercise.kind()) {
             case "walk" -> start == Integer.parseInt(wanted[0]) && end - start == Integer.parseInt(wanted[1]);
@@ -120,7 +121,7 @@ public final class CountBoard extends Board {
     }
 
     @Override
-    List<Line> lines() {
+    protected List<Line> lines() {
         List<Line> lines = new ArrayList<>();
         int steps = Math.abs(end - start);
         lines.add(new Line(sum() + " = " + (exists(end) ? signed(end) : "?"), true));
@@ -148,9 +149,9 @@ public final class CountBoard extends Board {
         double first = x(least());
         pen.ink(Ink.TEXT);
         pen.line(numbers == 3 ? 4 : first, axis, width - 4, axis, Shapes.THICK, false);
-        arrow(pen, width - 2, axis, 1);
+        Shapes.arrow(pen, width - 2, axis, 1);
         if (numbers == 3) {
-            arrow(pen, 2, axis, -1);
+            Shapes.arrow(pen, 2, axis, -1);
         }
         boolean every = pen.textWidth(signed(LEAST), true) + 4 < step;
         for (int i = LEAST; i <= MOST; i++) {
@@ -182,10 +183,6 @@ public final class CountBoard extends Board {
         return line.x(Fraction.of(number));
     }
 
-    static void arrow(Pen pen, double x, double y, int way) {
-        pen.polygon(new double[] {x, x - way * 9, x - way * 9}, new double[] {y, y - 6, y + 6}, true);
-    }
-
     /** One hop for each step. A hop to where there's no number is broken. */
     private void hops(Pen pen, double axis, double high) {
         int way = end < start ? -1 : 1;
@@ -193,20 +190,7 @@ public final class CountBoard extends Board {
         for (int at = start; at != end; at += way) {
             double from = x(at);
             double to = x(at + way);
-            double[] xs = new double[13];
-            double[] ys = new double[13];
-            for (int i = 0; i <= 12; i++) {
-                double angle = Math.PI * i / 12;
-                xs[i] = (from + to) / 2 - (to - from) / 2 * Math.cos(angle);
-                ys[i] = axis - 8 - (high - 8) * Math.sin(angle);
-            }
-            if (exists(at + way)) {
-                pen.polyline(xs, ys, 2.5);
-            } else {
-                for (int i = 0; i < 12; i += 2) {
-                    pen.line(xs[i], ys[i], xs[i + 1], ys[i + 1], 2.5, false);
-                }
-            }
+            Shapes.hop(pen, from, to, axis - 8, high - 8, !exists(at + way));
         }
     }
 

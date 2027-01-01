@@ -3,13 +3,11 @@ plugins {
     `java-library`
 }
 
-description = "Sets and Numbers for Swing: the first mathematics lesson, under Learning System on the Outlook bar"
+description = "Sets and Numbers for Swing: mathematics, lesson 1, under Learning System on the Outlook bar"
 
 dependencies {
-    implementation(project(":dframework-swing"))
+    implementation(project(":dframework-learning"))
     implementation(project(":dframework-sets-core"))
-    // Special Relativity's Swing pieces: the drawing panel, wrapped sentences and the How it works window.
-    implementation(project(":dframework-relativity"))
 }
 
 tasks.jar {

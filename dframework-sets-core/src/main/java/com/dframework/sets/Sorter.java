@@ -1,11 +1,12 @@
 package com.dframework.sets;
 
+import com.dframework.learning.LessonBoard.Command;
+import com.dframework.learning.LessonBoard.Key;
+import com.dframework.learning.LessonBoard.Line;
+import com.dframework.learning.Shapes;
+import com.dframework.learning.Shapes.Box;
 import com.dframework.relativity.Pen;
-import com.dframework.sets.Board.Command;
-import com.dframework.sets.Board.Key;
-import com.dframework.sets.Board.Line;
 import com.dframework.sets.NumberMap.Kind;
-import com.dframework.sets.Shapes.Box;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -14,7 +15,7 @@ import java.util.Locale;
 /** Numbers to put where they belong on the map. The numbers, and why each belongs where it does, are in the lesson's words. */
 final class Sorter {
 
-    private final Board board;
+    private final Runnable changed;
     private final List<Kind> kinds;
     private final List<String> numbers;
     private final boolean[] placed;
@@ -32,8 +33,8 @@ final class Sorter {
     private double pressedX;
     private double pressedY;
 
-    Sorter(Board board, int part, Kind... kinds) {
-        this.board = board;
+    Sorter(Runnable changed, int part, Kind... kinds) {
+        this.changed = changed;
         this.kinds = List.of(kinds);
         numbers = List.of(Board.WORDS.say("sort " + part).split(", "));
         placed = new boolean[numbers.size()];
@@ -91,7 +92,7 @@ final class Sorter {
         placed[number] = right;
         tried = right ? null : kind;
         chosen = null;
-        board.changed();
+        changed.run();
     }
 
     List<Command> commands() {

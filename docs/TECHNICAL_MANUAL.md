@@ -272,13 +272,24 @@ graph LR
     fxdemo -. "runtime (ServiceLoader)" .-> pcfx
     lncore["dframework-learning-core<br/><i>what the Learning System's lessons share</i>"]
     stcore["dframework-sets-core<br/><i>Sets and Numbers' engine, words and drawings</i>"] --> lncore
-    stcore --> srcore
+    lncore --> srcore
+    ln["dframework-learning<br/><i>the lessons' screen for Swing</i>"] --> lncore
+    ln --> sr
+    lnfx["dframework-learning-fx<br/><i>the lessons' screen for JavaFX</i>"] --> lncore
+    lnfx --> srfx
     st["dframework-sets<br/><i>Sets and Numbers for Swing</i>"] --> stcore
-    st --> sr
+    st --> ln
     demo -. "runtime (ServiceLoader)" .-> st
     stfx["dframework-sets-fx<br/><i>Sets and Numbers for JavaFX</i>"] --> stcore
-    stfx --> srfx
+    stfx --> lnfx
     fxdemo -. "runtime (ServiceLoader)" .-> stfx
+    twcore["dframework-towers-core<br/><i>Adding to Towers' engine, words and drawings</i>"] --> lncore
+    tw["dframework-towers<br/><i>Adding to Towers for Swing</i>"] --> twcore
+    tw --> ln
+    demo -. "runtime (ServiceLoader)" .-> tw
+    twfx["dframework-towers-fx<br/><i>Adding to Towers for JavaFX</i>"] --> twcore
+    twfx --> lnfx
+    fxdemo -. "runtime (ServiceLoader)" .-> twfx
     tcore["dframework-tracker-core<br/><i>Tracker Three's engine, database and reports</i>"] --> core
     t["dframework-tracker<br/><i>Tracker Three for Swing, its own app</i>"] --> tcore
     t --> swing
@@ -394,10 +405,13 @@ graph LR
 | `dframework-processor-core` | How a Processor Works' engine, a JPMS module (`com.dframework.processor`) with no user interface, requiring `com.dframework.relativity` transitively for the pen and the How it works format: the processor, its program and every stage of it, the place in each choice, the words, the background and the picture |
 | `dframework-processor` | How a Processor Works for Swing (`com.dframework.processor.swing`), using Special Relativity's `Drawing`, `WrappedText` and `BackgroundWindow` |
 | `dframework-processor-fx` | How a Processor Works for JavaFX (`com.dframework.processor.fx`), a JPMS module that `provides` an `FxPlugin`, using Special Relativity's `FxDrawing` and `BackgroundWindow` |
-| `dframework-learning-core` | What the Learning System's lessons share, a JPMS module (`com.dframework.learning`) with no user interface that needs nothing else: `Lesson`, `LessonFile`, `Exercise`, `Practice`, `Answer`, `Fraction` and `NumberLine` |
-| `dframework-sets-core` | Sets and Numbers' engine, a JPMS module (`com.dframework.sets`) with no user interface, requiring `com.dframework.learning` and `com.dframework.relativity` transitively: its parts as `Board`s, the names of colourings, the words and exercises, the background and the pictures |
-| `dframework-sets` | Sets and Numbers for Swing (`com.dframework.sets.swing`), using Special Relativity's `Drawing`, `WrappedText` and `BackgroundWindow` |
-| `dframework-sets-fx` | Sets and Numbers for JavaFX (`com.dframework.sets.fx`), a JPMS module that `provides` an `FxPlugin`, using Special Relativity's `FxDrawing` and `BackgroundWindow` |
+| `dframework-learning-core` | What the Learning System's lessons share, a JPMS module (`com.dframework.learning`) with no user interface, requiring `com.dframework.relativity` transitively for its `Pen`: `Lesson`, `LessonInfo`, `LessonFile`, `LessonBoard`, `ViewsBoard`, `Rings`, `Shapes`, `SharedIdeas`, `Exercise`, `Practice`, `Answer`, `Fraction` and `NumberLine` |
+| `dframework-learning` | The lessons' screen for Swing (`com.dframework.learning.swing`): `LessonView`, and `LessonPlugin`, which each lesson's Cartridge extends. It uses Special Relativity's `Drawing`, `WrappedText` and `BackgroundWindow` |
+| `dframework-learning-fx` | The same for JavaFX (`com.dframework.learning.fx`), a JPMS module, using Special Relativity's `FxDrawing` and `BackgroundWindow` |
+| `dframework-sets-core` | Sets and Numbers' engine, a JPMS module (`com.dframework.sets`) with no user interface, requiring `com.dframework.learning` transitively: its parts as `Board`s, the names of colourings, the words and exercises, the background and the pictures |
+| `dframework-sets`, `dframework-sets-fx` | Sets and Numbers for Swing (`com.dframework.sets.swing`) and for JavaFX (`com.dframework.sets.fx`): a `LessonPlugin` each, and nothing else |
+| `dframework-towers-core` | Adding to Towers' engine, a JPMS module (`com.dframework.towers`) with no user interface, requiring `com.dframework.learning` transitively: its parts as `TowersBoard`s, the words and exercises, the background and the pictures |
+| `dframework-towers`, `dframework-towers-fx` | Adding to Towers for Swing (`com.dframework.towers.swing`) and for JavaFX (`com.dframework.towers.fx`): a `LessonPlugin` each, and nothing else |
 | `dframework-dscribbler-core` | DScribbler's engine, a JPMS module (`com.dframework.dscribbler`) with no user interface: `Notes` (the files, the lock and search) and `NotesDesk` (what's chosen and typed), and its App Deck file |
 | `dframework-dscribbler` | DScribbler for Swing (`com.dframework.dscribbler.swing`, on the class path): `NotesCartridge`, `NotesView` and `DScribblerApp`, which starts it |
 | `dframework-dscribbler-fx` | DScribbler for JavaFX (`com.dframework.dscribbler.fx`, on the class path): the same, started by `DScribblerFx` |
@@ -598,7 +612,7 @@ third-party dependencies, so the Kunststoff problem doesn't arise there.
   DScribbler and DVisualiser, and sets of equations in files, 4.4.43 DPaint's
   copying, pasting, turning, colour picker, dropped files and recent files, 4.4.44 making
   animated GIFs in DPaint, 4.4.45 its arrows, rounded shapes, soft brush, spray, gradients, wand
-  and lasso, 4.4.46 its pixelate, sepia, shadows and outlined text, 4.4.47 its online help, and 4.4.48 its Admin group and export. 4.4.49 is the online help in Tracker Three, DScribbler and DVisualiser, 4.4.50 the export inside them, 4.4.51 a fix to a test that failed on Windows, 4.4.52 the optional login, 4.4.53 hosted mode and its container, 4.4.54 the engine of Office's DVerba, 4.4.55 Tracker Three's first start on Windows, 4.4.56 Office and DVerba in Swing and JavaFX, 4.4.57 fixes for two tests that failed on a Mac, 4.4.58 Office's place in these manuals' overviews, 4.4.59 Office in a browser, with its help, login, hosted mode and exports, 4.4.60 State of Play brought up to date, 4.4.61 the engine of Office's DNumeri, 4.4.62 DNumeri in Swing and JavaFX, 4.4.63 fixes for two tests that sometimes failed, 4.4.64 two fixes to DVerba's browser version, for its margins and for letters typed just before changing tab, 4.4.65 DNumeri in a browser, 4.4.66 fixes for two tests that failed on a Mac and on Windows, 4.4.67 a fix to saving in Office, so that one that's cancelled or fails changes nothing, 4.4.68 the same care in DPaint's browser version, 4.4.69 recovery copies in Office on the desktop, 4.4.70 a page that says where Office is while it's paused, 4.4.71 the Learning System and the first four parts of Sets and Numbers, and 4.4.72 its other four parts. (Some were set together: 4.4.30 with 4.4.31,
+  and lasso, 4.4.46 its pixelate, sepia, shadows and outlined text, 4.4.47 its online help, and 4.4.48 its Admin group and export. 4.4.49 is the online help in Tracker Three, DScribbler and DVisualiser, 4.4.50 the export inside them, 4.4.51 a fix to a test that failed on Windows, 4.4.52 the optional login, 4.4.53 hosted mode and its container, 4.4.54 the engine of Office's DVerba, 4.4.55 Tracker Three's first start on Windows, 4.4.56 Office and DVerba in Swing and JavaFX, 4.4.57 fixes for two tests that failed on a Mac, 4.4.58 Office's place in these manuals' overviews, 4.4.59 Office in a browser, with its help, login, hosted mode and exports, 4.4.60 State of Play brought up to date, 4.4.61 the engine of Office's DNumeri, 4.4.62 DNumeri in Swing and JavaFX, 4.4.63 fixes for two tests that sometimes failed, 4.4.64 two fixes to DVerba's browser version, for its margins and for letters typed just before changing tab, 4.4.65 DNumeri in a browser, 4.4.66 fixes for two tests that failed on a Mac and on Windows, 4.4.67 a fix to saving in Office, so that one that's cancelled or fails changes nothing, 4.4.68 the same care in DPaint's browser version, 4.4.69 recovery copies in Office on the desktop, 4.4.70 a page that says where Office is while it's paused, 4.4.71 the Learning System and the first four parts of Sets and Numbers, 4.4.72 its other four parts, and 4.4.73 the first three parts of Adding to Towers, with *Same idea elsewhere*, and a fix to closing Office's recovery. (Some were set together: 4.4.30 with 4.4.31,
   4.4.32 with 4.4.33, 4.4.35 and 4.4.36 with 4.4.37, 4.4.38 with 4.4.39, and 4.4.42 with 4.4.43. So
   no build says 4.4.30, 4.4.32, 4.4.35, 4.4.36, 4.4.38 or 4.4.42.)
   `-SNAPSHOT` isn't used while the library is only built from source.
@@ -5015,7 +5029,7 @@ work them all out for itself, came to the same answers. A test reads the file th
 From Dale's and Quartus's brief: a series of lessons, each its own Cartridge, in an Outlook bar group of their own. Sets and Numbers is the first, in
 eight parts.
 
-**What lessons share** is `dframework-learning-core`, a JPMS module (`com.dframework.learning`) that needs nothing else, with only what the next lessons will want:
+**What lessons share** is `dframework-learning-core`, a JPMS module (`com.dframework.learning`) that needs only Special Relativity's `Pen`, with only what the next lessons will want:
 
 - `Lesson`: a subject and a place in its series. Its `order()` puts lessons on the Outlook bar by subject, then place. `Lesson.GROUP` is *Learning System*.
 - `LessonFile`: a lesson's words and exercises, from one text file of `name: words` lines, which Swing, JavaFX and the web all read. An `exercise:` line starts an
@@ -5025,11 +5039,14 @@ eight parts.
   repeating part must be there twice (`0.1818…`) or in brackets (`0.(18)`), so 0.999… is read as exactly 1.
 - `Answer`: judges what was typed, always by comparing `Fraction`s and never rounded decimals. The kinds are any `number`, one written as a `ratio` or a `decimal`, another
   `name` for a fraction, and any number `between` two. Something that can't be read, or isn't written the way that was asked, doesn't count as a try.
+- `LessonBoard`: one part of a lesson, and `ViewsBoard`, one with a few views to choose from. `LessonInfo` is everything a screen needs to know about a lesson.
+- `Rings`, for two or three rings that cross and where names go in each part, and `Shapes`, for the rest that more than one lesson draws.
+- `SharedIdeas`: the list behind *Same idea elsewhere*. See [6.51](#651-adding-to-towers-and-what-lessons-now-share-dframework-learning-dframework-learning-fx-dframework-towers-core-dframework-towers-dframework-towers-fx).
 - `NumberLine`: where numbers go across a picture, and the nearest mark to a place on it. It counts marks from the first one on the line, exactly, so it's still right when
   zoomed in further than a `double` could tell two numbers apart.
 
 **A `Board` is a part of the lesson.** `SetBoard`, `VennBoard`, `CountBoard`, `FractionBoard`, `RealBoard`, `EquationBoard`, `PlaneBoard` and `InfinityBoard` hold where the person is, set the picture up for each idea or exercise from its `setup` line, draw it, take
-presses, drags and keys, judge answers, and list the part's buttons as `Command`s. The Swing and JavaFX `SetsView`s only lay it out and pass on what's pressed, so they
+presses, drags and keys, judge answers, and list the part's buttons as `Command`s. The Swing and JavaFX `LessonView`s, which every lesson uses, only lay it out and pass on what's pressed, so they
 can't differ. A new part is a new `Board`, and its words.
 
 **Names for colourings.** In `Venn`, a part of the picture is a number whose bits say which rings it's inside, and a colouring is a number with a bit for each part. The
@@ -5043,7 +5060,7 @@ end, from one side and then the other, and zooms in; it stops after 40, and says
 comes round again, and gives the ring of remainders that's drawn. `NumberMap` draws the sets inside each other, each with its own kind of line, and puts a number in the
 smallest it belongs to. Each part shows the sets it has reached. The irrational numbers have no box: they're the part of ℝ that's outside ℚ.
 
-**Parts 5 to 8** have a few views each, so they share `ViewBoard`, which holds the view, its buttons and its keys. If one of the views is the map, a `Sorter` has eight numbers to
+**Parts 5 to 8** have a few views each, so they share `ViewBoard`, a `ViewsBoard`, which holds the view, its buttons and its keys. If one of the views is the map, a `Sorter` has eight numbers to
 put on it. A number only stays in the smallest set it's in, and otherwise the lesson says whether it isn't in that set or is in a smaller one too. The numbers, their homes and the reasons are in `lesson.txt`.
 
 - `RealBoard` swings the diagonal of a unit square down to the line, and hunts for √2: for any bottom up to 5,741 it finds the nearest top, and says by how much the top squared misses
@@ -5063,16 +5080,45 @@ coloured parts are drawn. Names of people are placed by trying places inside the
 
 **How it works** is `background.txt`, in the same format as the tutorials'.
 
-**DFramework Web** has it as `SetsScreen`, with `web/src/cartridges/learning` and `web/src/cartridges/sets`, ported class for class. Vite builds the lesson's words and background
+**DFramework Web** has it as `SetsScreen`, which is `LessonScreen` with this lesson in it, with `web/src/cartridges/learning` and `web/src/cartridges/sets`, ported class for class. Vite builds the lesson's words and background
 in from the desktop's files. The port was compared with the desktop once: every idea, every exercise and all 272 colourings, 323 pictures with their words, drew the same lines
 in the same places. Parts 3 and 4 were compared the same way: every walk and every fraction, in about 1,500 pictures. With parts 5 to 8, all eight were given the same 7,200 random presses, drags, keys and buttons in both, and every line drawn, word and button was the same. In a browser, the picture takes the pointer, so a finger drags what's in it.
+
+### 6.51 Adding to Towers, and what lessons now share (`dframework-learning`, `dframework-learning-fx`, `dframework-towers-core`, `dframework-towers`, `dframework-towers-fx`)
+
+The second lesson, from Dale's and Quartus's brief, in two pull requests: parts 1 to 3 now, and powers, tetration and the ladder next.
+
+**A second lesson showed what the first should share.** Sets and Numbers had its own screens and its own board. Both now belong to the Learning System: a lesson is a `LessonInfo`, its
+boards, its `lesson.txt` and `background.txt`, and a `LessonPlugin` of a few lines for each toolkit. The words that every screen uses, such as *Next* and *Check*, are in
+`dframework-learning-core`'s `common.txt`, which `LessonFile.of` reads before the lesson's own. Each lesson still opens its own file, because a module's files are hidden from others.
+Before and after the move, Sets and Numbers was given the same random presses, drags, keys and buttons, on the desktop and on the web. All 1.13 million lines recorded, of what was drawn and said, were
+the same.
+
+**Three boards.** `TowersBoard` is a `ViewsBoard` that keeps its view during an exercise done in the picture.
+
+- `AddBoard` has people in two rings, walks along a line, and three numbers with brackets. The sum it shows for the rings is |A| + |B| − |A ∩ B|, in plain words. The symbols are only in
+  How it works, as Dale and Quartus decided.
+- `MultiplyBoard` has up to 7 rows of 7 dots. The first number is always the rows. It can have no rows, or nothing in them. A cut needs a dot on each side, so there are at least two in a row
+  while cutting.
+- `BeyondBoard` has the rectangle with fractions for sides, −3 to 3 steps of −4 to 4, which turn round if the first number is negative, and the same answers as a list. Everything is an
+  exact `Fraction`.
+
+**Multiplying by 0 isn't a setup for powers.** 2⁰ is 1, not 0. Part 4 will contrast the two: multiplying by 0 always gives 0, but multiplying by nothing at all leaves 1.
+
+**Same idea elsewhere.** `ideas.txt`, in `dframework-learning-core`, has each idea once, with the parts that share it. `SharedIdeas.from(lesson, there)` keeps the ideas that this lesson shares with
+another that's there, so the engine never offers a way to nowhere. The desktop asks `PluginServices.canOpen`, and opens the other with `open(id, Map.of("part", "2"))`, which
+`LessonPlugin.onRequest` understands. That already worked between Cartridges, in App Decks and in Master Studio, so nothing in the host changed. On the web, `useLessons` does the same from the bar that's shown,
+and keeps each lesson's boards, because a screen there is taken down when another opens. A new lesson adds its lines to `ideas.txt`. A test checks that every part named there exists, with that name.
+
+**The picture never changes size.** Each screen keeps room for the longest words, the longest row of buttons and the longest line of keys. The JavaFX and web screens now do this for the buttons and keys as
+well, because part 3 has eight buttons, which wrap in a narrow window. On the web, a picture is never less than 170 pixels tall, so a small window scrolls.
 
 ---
 
 ## 7. Testing strategy
 
-**2537 tests**, all run by `./gradlew build`, at home and on GitHub.
-DFramework Web has 434 more of its own, run by `npm test` in `web/` with
+**2568 tests**, all run by `./gradlew build`, at home and on GitHub.
+DFramework Web has 447 more of its own, run by `npm test` in `web/` with
 Vitest and jsdom.
 
 ### Checks on GitHub
@@ -5306,7 +5352,9 @@ static void requireDisplay() {
 | How a Processor Works on the web | `processor.test.ts`: every word checked against `ProcessorText.java` and `ProcessorBackground.java`, the program, stages and sentences, the place, and the background from the desktop's own file; `drawings.test.ts`: every step at five sizes inside the picture with nothing cut short, the parts lit, and no arrow crossing a box; `ProcessorScreen.test.tsx` and `DeckApp.test.tsx`: the choices, stepping, each choice keeping its step, How it works, and the tutorial live in an App Deck |
 | what lessons share | `LearningTest`: lessons in order of subject and place; the file read, and its mistakes refused; a hint and then the reason; numbers compared exactly, however they're written; each kind of answer; marks on a line, zoomed right in too. `sets.test.ts` has the same for the web |
 | Sets and Numbers' engine | `VennTest`: the name of each of the 272 colourings means exactly that, worked out again from true and false; the names people know; the rules in the lesson, De Morgan's among them; the words mean what's coloured. `BoardTest`: fruit and people moved by dragging, pressing and keys; what's said of all 64 ways to fill the ring; only what's coloured is striped, for all 272; everyone fits in any part; every exercise can be answered, and each known wrong answer gets its reason; the numbers counted out. `NumbersTest`: where every walk lands, with each set of numbers; every decimal, for bottoms up to 100, is exactly its fraction, stops only when it should, and agrees with `BigDecimal`; every fraction in every view; 41 numbers found between, each new; dragging and keys; the exercises' numbers worked out again. `BeyondTest`: no fraction with a bottom up to 5,741 is √2, and each is the nearest; about 4,700 equations, whose solutions solve them and are rational only when they should be; every number is said to be in the set it's really in, except that π, e and 2π are transcendental, which a program can't check; multiplying adds turns and multiplies lengths, for all 6,561 pairs; every integer and every fraction is listed exactly once; the new number and the left-out set are never on the list, after 600 changes; every idea and exercise fits, at four sizes |
-| Sets and Numbers' screens | `SetsPluginTest` (Swing and JavaFX): first under *Learning System*, found by the host; for every idea and some exercises, the picture stays the same size and place, no sentence is cut short and no button is off the edge, in Swing at five widths and in JavaFX at two, and again with wider fonts, because they differ between computers, and in Swing with Nimbus, whose buttons are roomy; dragging, typing an answer and the buttons |
+| the lessons' screens | `LessonViewTest` (Swing and JavaFX), with every lesson: for every idea and some exercises, the picture stays the same size and place, no sentence is cut short and no button is off the edge, in Swing at five widths and in JavaFX at three, with every part opened at 29 widths,, and again with wider fonts, because they differ between computers, and in Swing with Nimbus, whose buttons are roomy; dragging, typing an answer and the buttons; *Same idea elsewhere* asks for the right part, marks where you are, and isn't there without another lesson. `SetsPluginTest` and `TowersPluginTest`: each in its place under *Learning System*, found by the host, and opened at a part |
+| Adding to Towers' engine | `TowersTest`: every sum in its words, and every sum it shows after 18,000 random presses, drags and keys, worked out again by a little calculator that knows nothing of the lesson, while nothing written overlaps or leaves the picture; all 4,096 ways to put six people in two sets; every rectangle up to 7 by 7, counted dot by dot, and turned; every cut; every pair of fractions it can show; every pair of numbers walked with nothing but adding and turning round; every exercise's answer, and the reason for each known wrong one |
+| Adding to Towers on the web | `towers.test.ts`, `sharedIdeas.test.ts` and `TowersScreen.test.tsx`: the same counting, going to another lesson and back with each keeping its place, and every part in the list of ideas existing. `DeckApp.test.tsx`: an App Deck links only to lessons that are in it. The port was compared with the desktop once: 2,700 random presses, drags, keys and buttons gave the same 177,948 lines, with no number more than 0.01 apart, which is rounding |
 | Sets and Numbers on the web | `sets.test.ts` and `SetsScreen.test.tsx`: the names, the exercises, dragging, keys, each part keeping its place, and How it works. `DeckApp.test.tsx` shows it live in an App Deck |
 | every JavaFX Cartridge, as modules | `AppDeckExportTest` (JavaFX) exports a deck holding every Cartridge, then `OpenEveryCartridge` opens each one's screen from the export's own jars, in a Java of its own with modules on, as Master Studio has them. The other tests run without modules, where a file that's hidden from another module can still be read |
 | exporting Connectors Demo | `AppDeckExportTest` (both Master Studios) makes Swing and JavaFX zips and native app images of it and runs `DriverCheck` with only the export's own jars, on the class path and on the module path; the app images' runtimes must hold `java.sql`, `java.net.http` and `jdk.httpserver` |
@@ -5835,6 +5883,7 @@ colour.
   new password, and a forgotten owner's means deleting `login.json`. The clipboard buttons need HTTPS or `localhost`, as browsers insist.
 - **Sets and Numbers keeps to what fits.** Equations go up to x², with numbers up to 30; complex numbers have whole parts up to 4; the grid of fractions shows 8 tops and 6 bottoms. Where someone has got to isn't kept once the lesson closes. Names are worked out for up to three rings: four sets
   would have 65,536 colourings, and can't be drawn with circles. If a lot of people are put in a small part of three rings, their names overlap.
+- **Adding to Towers keeps to what fits.** Walks are up to 7 steps each, groups up to 5, rectangles up to 7 by 7, and fractions up to 2 in sixths. Its first three parts are here; the other three aren't yet.
 - **How a Processor Works' processor is a sketch.** Two registers, five
   instructions written in words, one program, and no jumps, comparisons,
   bus, caches or clock; the background says what's left out. The program

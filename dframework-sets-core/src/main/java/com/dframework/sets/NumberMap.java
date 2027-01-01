@@ -1,9 +1,10 @@
 package com.dframework.sets;
 
 import com.dframework.learning.Fraction;
+import com.dframework.learning.Shapes;
+import com.dframework.learning.Shapes.Box;
 import com.dframework.relativity.Pen;
 import com.dframework.relativity.Pen.Ink;
-import com.dframework.sets.Shapes.Box;
 import java.util.ArrayList;
 import java.util.List;
 

@@ -8,8 +8,8 @@ import type { Command, Key } from './board';
 import { WORDS } from './board';
 import type { Kind } from './numberMap';
 import { KINDS, NumberMap } from './numberMap';
-import type { Line } from './shapes';
-import { THICK, label, token } from './shapes';
+import type { Line } from '../learning/shapes';
+import { THICK, label, token } from '../learning/shapes';
 import { ViewBoard, button, comma, plain, strong, verdict } from './viewBoard';
 
 /** What the counting numbers are paired with. */
@@ -85,7 +85,7 @@ export class InfinityBoard extends ViewBoard {
     this.sets = upTo(MEMBERS).map((i) => upTo(MEMBERS).map((j) => (2 * i * i + 3 * j + i * j + 1 + lists * (i + j + 1)) % 5 < 2));
   }
 
-  protected set(what: string, given: string[]) {
+  protected setOwn(what: string, given: string[]) {
     switch (what) {
       case 'with': this.with = given[0] as With; break;
       case 'fraction': [this.top, this.bottom] = given.map(Number); break;
@@ -172,7 +172,7 @@ export class InfinityBoard extends ViewBoard {
     throw new Error(kind);
   }
 
-  protected more(): Command[] {
+  protected moreOwn(): Command[] {
     const pairs = (which: With): Command => ({ ...button(`with ${which}`, () => { this.with = which; this.changed(); }), on: this.with === which });
     switch (this.view) {
       case 'pairs': return [pairs('evens'), pairs('integers'), button('further', () => this.further())];

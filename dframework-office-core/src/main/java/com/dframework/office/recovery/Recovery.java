@@ -712,6 +712,11 @@ public final class Recovery implements AutoCloseable {
         }
     }
 
+    /** Whether anything is still being looked for or copied, for the tests. */
+    boolean isLooking() {
+        return !writer.isTerminated();
+    }
+
     /** Makes a last copy of what isn't saved, as when the computer is shut down, and lets go of this program's folder. */
     @Override
     public void close() {
@@ -731,6 +736,12 @@ public final class Recovery implements AutoCloseable {
             return;
         }
         writer.shutdownNow();
+        try {
+            // A search that had just begun could otherwise still be at work in a folder after this.
+            writer.awaitTermination(LAST_COPIES.toMillis(), TimeUnit.MILLISECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
         synchronized (this) {
             if (held == null) {
                 return;

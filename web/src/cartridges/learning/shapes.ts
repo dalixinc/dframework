@@ -1,4 +1,4 @@
-// The shapes that both parts of Sets and Numbers draw, as on the desktop (Shapes in dframework-sets-core).
+// The shapes that lessons draw, as on the desktop (Shapes in dframework-learning-core).
 
 import type { Pen } from '../relativity/drawings';
 import { wrap as wrapPlain } from '../relativity/drawings';
@@ -77,6 +77,29 @@ export function token(pen: Pen, box: Box, name: string, chosen: boolean): void {
 export function label(pen: Pen, name: string, x: number, baseline: number, within: number, bold: boolean): void {
   const wide = pen.textWidth(name, bold);
   pen.text(name, Math.max(2, Math.min(within - wide - 2, x - wide / 2)), baseline, bold);
+}
+
+/** An arrowhead at the end of a line: pointing right if `way` is 1, and left if it's −1. */
+export function arrow(pen: Pen, x: number, y: number, way: number): void {
+  pen.polygon([x, x - way * 9, x - way * 9], [y, y - 6, y + 6], true);
+}
+
+/** A hop along a line, from one place to another, which rises this high above it. It's solid, or broken. */
+export function hop(pen: Pen, from: number, to: number, y: number, high: number, broken: boolean): void {
+  const xs: number[] = [];
+  const ys: number[] = [];
+  for (let i = 0; i <= 12; i++) {
+    const angle = (Math.PI * i) / 12;
+    xs.push((from + to) / 2 - ((to - from) / 2) * Math.cos(angle));
+    ys.push(y - high * Math.sin(angle));
+  }
+  if (!broken) {
+    pen.polyline(xs, ys, 2.5);
+    return;
+  }
+  for (let i = 0; i < 12; i += 2) {
+    pen.line(xs[i], ys[i], xs[i + 1], ys[i + 1], 2.5, false);
+  }
 }
 
 export function wrap(pen: Pen, text: string, width: number, bold: boolean): string[] {

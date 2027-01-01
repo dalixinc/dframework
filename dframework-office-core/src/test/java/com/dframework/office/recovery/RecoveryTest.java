@@ -22,6 +22,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -226,6 +227,22 @@ class RecoveryTest {
             until("the other is too", () -> offered.size() == 2);
             Thread.sleep(200);
             assertThat(offered).as("each is offered once").hasSize(2);
+        }
+    }
+
+    /** Otherwise it could still put a lock in a folder that's being deleted. */
+    @Test
+    void nothingIsLookedForOnceItIsClosed() throws Exception {
+        start().keep().changed(copy("a", "mine"));
+        until("a copy", () -> copies(folder()).size() == 1);
+        leave(folder());
+        for (int i = 0; i < 300; i++) {
+            AtomicInteger begun = new AtomicInteger();
+            Recovery recovery = new Recovery("Office", folder(), Recovery.MOST, QUICK);
+            recovery.offer(Duration.ofNanos(1), Integer.MAX_VALUE, begun::incrementAndGet);
+            until("it's looking", () -> begun.get() == 1);
+            recovery.close();
+            assertThat(recovery.isLooking()).as("close " + i).isFalse();
         }
     }
 

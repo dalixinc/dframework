@@ -8,9 +8,9 @@ import type { Pen } from '../relativity/drawings';
 import type { Command, Key } from './board';
 import { Board, WORDS } from './board';
 import type { Kind } from './numberMap';
-import { NumberMap, SIGNS, arrow } from './numberMap';
-import type { Line } from './shapes';
-import { THICK, ring } from './shapes';
+import { NumberMap, SIGNS } from './numberMap';
+import type { Line } from '../learning/shapes';
+import { THICK, arrow, hop, ring } from '../learning/shapes';
 
 export const LEAST = -6;
 export const MOST = 10;
@@ -171,20 +171,7 @@ export class CountBoard extends Board {
     for (let at = this.start; at !== this.end; at += way) {
       const from = this.x(at);
       const to = this.x(at + way);
-      const xs: number[] = [];
-      const ys: number[] = [];
-      for (let i = 0; i <= 12; i++) {
-        const angle = (Math.PI * i) / 12;
-        xs.push((from + to) / 2 - ((to - from) / 2) * Math.cos(angle));
-        ys.push(axis - 8 - (high - 8) * Math.sin(angle));
-      }
-      if (this.exists(at + way)) {
-        pen.polyline(xs, ys, 2.5);
-      } else {
-        for (let i = 0; i < 12; i += 2) {
-          pen.line(xs[i], ys[i], xs[i + 1], ys[i + 1], 2.5, false);
-        }
-      }
+      hop(pen, from, to, axis - 8, high - 8, !this.exists(at + way));
     }
   }
 

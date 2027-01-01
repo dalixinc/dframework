@@ -5,8 +5,8 @@ import { RIGHT, wrong } from '../learning/learning';
 import type { Pen } from '../relativity/drawings';
 import type { Command, Key } from './board';
 import { Board, WORDS } from './board';
-import type { Box, Line } from './shapes';
-import { has, ring, token, under } from './shapes';
+import type { Box, Line } from '../learning/shapes';
+import { has, ring, token, under } from '../learning/shapes';
 
 const FRUIT = WORDS.say('fruits').split(', ');
 

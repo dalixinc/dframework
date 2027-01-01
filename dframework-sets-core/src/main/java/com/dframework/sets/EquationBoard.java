@@ -3,6 +3,7 @@ package com.dframework.sets;
 import com.dframework.learning.Fraction;
 import com.dframework.learning.NumberLine;
 import com.dframework.learning.Practice.Verdict;
+import com.dframework.learning.Shapes;
 import com.dframework.relativity.Pen;
 import com.dframework.relativity.Pen.Ink;
 import com.dframework.sets.Equation.Solution;
@@ -35,7 +36,7 @@ public final class EquationBoard extends ViewBoard {
     }
 
     @Override
-    void start() {
+    protected void start() {
         equation = new Equation(1, 0, -2);
         x = Fraction.of(1);
         solution = -1;
@@ -43,7 +44,7 @@ public final class EquationBoard extends ViewBoard {
     }
 
     @Override
-    void set(String what, String[] with) {
+    void setOwn(String what, String[] with) {
         switch (what) {
             case "equation" -> {
                 int[] parts = whole(with);
@@ -76,7 +77,7 @@ public final class EquationBoard extends ViewBoard {
     }
 
     @Override
-    Verdict judge(String kind, String[] wanted) {
+    protected Verdict judge(String kind, String[] wanted) {
         List<String> names = equation.solutions().stream().map(Solution::name).toList();
         boolean right = switch (kind) {
             // Names have spaces in them, so what's wanted is put back together.
@@ -89,7 +90,7 @@ public final class EquationBoard extends ViewBoard {
     }
 
     @Override
-    List<Command> more() {
+    List<Command> moreOwn() {
         Equation now = equation;
         return List.of(button("a less", () -> use(now.a() - 1, now.b(), now.c())), button("a more", () -> use(now.a() + 1, now.b(), now.c())),
                 button("b less", () -> use(now.a(), now.b() - 1, now.c())), button("b more", () -> use(now.a(), now.b() + 1, now.c())),
@@ -105,7 +106,7 @@ public final class EquationBoard extends ViewBoard {
     }
 
     @Override
-    void say(List<Line> lines) {
+    protected void say(List<Line> lines) {
         lines.add(strong(equation.toString()));
         lines.add(new Line(solved(), false));
         List<Solution> solutions = equation.solutions();
@@ -131,7 +132,7 @@ public final class EquationBoard extends ViewBoard {
     // ---- the picture ------------------------------------------------------------------------
 
     @Override
-    void draw(Pen pen, double width, double height) {
+    protected void draw(Pen pen, double width, double height) {
         axis = height * 0.5;
         double tall = height / 17;
         line = new NumberLine(Fraction.of(-EDGE), Fraction.of(EDGE), 16, width - 16);
@@ -139,8 +140,8 @@ public final class EquationBoard extends ViewBoard {
         double middle = width / 2;
         pen.ink(Ink.TEXT);
         pen.line(4, axis, width - 4, axis, Shapes.THICK, false);
-        CountBoard.arrow(pen, width - 2, axis, 1);
-        CountBoard.arrow(pen, 2, axis, -1);
+        Shapes.arrow(pen, width - 2, axis, 1);
+        Shapes.arrow(pen, 2, axis, -1);
         pen.ink(Ink.MUTED);
         pen.line(middle, 4, middle, height - 4, 1.5, false);
         for (int i = -EDGE; i <= EDGE; i++) {
@@ -217,7 +218,7 @@ public final class EquationBoard extends ViewBoard {
     }
 
     @Override
-    void down(double px, double py) {
+    protected void down(double px, double py) {
         held = true;
         pressed = Double.NaN;
         List<Solution> solutions = equation.solutions();
@@ -233,7 +234,7 @@ public final class EquationBoard extends ViewBoard {
     }
 
     @Override
-    void move(double px, double py) {
+    protected void move(double px, double py) {
         if (!held || line == null || Math.abs(px - pressed) < 5) {
             return;
         }
@@ -242,12 +243,12 @@ public final class EquationBoard extends ViewBoard {
     }
 
     @Override
-    void up() {
+    protected void up() {
         held = false;
     }
 
     @Override
-    void tap(Key key) {
+    protected void tap(Key key) {
         switch (key) {
             case LEFT -> go(near().minus(TENTH));
             case RIGHT -> go(near().plus(TENTH));

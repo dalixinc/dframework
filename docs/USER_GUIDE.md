@@ -76,6 +76,7 @@ containing a sortable, searchable table with a live row count.
 46. [DPaint](#46-dpaint)
 47. [Office](#47-office)
 48. [The Learning System: Sets and Numbers](#48-the-learning-system-sets-and-numbers)
+49. [The Learning System: Adding to Towers](#49-the-learning-system-adding-to-towers)
 
 ---
 
@@ -210,6 +211,7 @@ Spectrum Jewels ([§35](#icons-dicons-swingicons-fxicons)):
 | | General Relativity | A visual tutorial of general relativity, in four parts that each keep their place: a ball dropped in a closed lift, on Earth or sped up by a rocket; a grid dipped by the Moon, Earth, Jupiter or the Sun; starlight bent past the Sun; and clocks running faster higher up |
 | | How a Processor Works | A visual tutorial of how a processor carries out a program: step through fetch, decode and execute for the whole program or one instruction, with the parts at work lit, arrows for what moves, a line saying what just happened, and How it works |
 | **Learning System** | Sets and Numbers | Mathematics, lesson 1, for someone starting from nothing: what a set is, by dragging fruit in and out of a ring, Venn diagrams, by colouring any part and seeing its name, whole numbers as walks on a line, fractions, the hunt for √2, equations, complex numbers as turns, and how big infinity is, with ideas to go through in order and exercises at three levels (both Master Studios) |
+| | Adding to Towers | Mathematics, lesson 2: adding, as sets put together, steps along a line and groups with brackets; multiplying, as rows of dots to drag, turn round and cut; and multiplying fractions and negative numbers. It goes to the same ideas in Sets and Numbers and back (both Master Studios) |
 | **Web** | DFramework Web | The browser version, in the repository's `web/` folder: served on this computer and opened in your browser (both Master Studios) |
 
 Tracker Three, the call tracker rebuilt from Tracker Two, runs on its own,
@@ -374,6 +376,11 @@ Things to try:
   any parts of the picture, and read the name of what you've coloured. In
   **4. Rational numbers**, press **Between**, then **Find one between** as
   often as you like.
+- **Learning System › Adding to Towers**: in **1. Adding**, press **Next** and
+  drag Cleo out of both rings, and watch what's taken away. In
+  **2. Multiplying**, drag the corner of the rectangle, then press **Turn it
+  round**. Then press **Same idea elsewhere** and go to the Venn diagrams in
+  Sets and Numbers.
 - **Web › DFramework Web**, then **Cartridges › Certificate Inspector**: with
   **Local**, inspect `github.com` as the desktop does. Switch to
   **In-browser** and paste a certificate instead. On **Signature Manager**'s
@@ -4691,6 +4698,7 @@ some can do more on this computer when a Master Studio serves the page: see
 | | General Relativity | The desktop's tutorial: the four parts, each keeping its place, the lift, the mass, the starlight and the clocks, both pictures for each, and How it works |
 | | How a Processor Works | The desktop's tutorial: the whole program or one instruction, the picture to step through stage by stage, and How it works |
 | Learning System | Sets and Numbers | The desktop's lesson: all eight parts, the ideas in order, things to drag, pictures to colour, the exercises and How it works |
+| | Adding to Towers | The desktop's lesson: its first three parts, and **Same idea elsewhere**, which goes to Sets and Numbers and back |
 | App Decks | Disk Doctor | `applets/disk-doctor.json`, the same file the Master Studios run, read-only, with sample data |
 
 ### Build it
@@ -4718,7 +4726,7 @@ else, it says it can't find a lock file.
   If it was built before the latest changes, after a `git pull` say, the
   screen says so: the page would be the old version. That includes a change
   to Special Relativity's, Escape Velocity's, Orbits', General Relativity's
-  or How a Processor Works' background, to Sets and Numbers' words, or to Spring and Spring Boot's tour
+  or How a Processor Works' background, to a lesson's words, or to Spring and Spring Boot's tour
   or background, which the build reads from the desktop's engines. Run `npm run build` again. The version on the page's status bar, such as **DFramework Web
   4.4.25**, shows which build you have.
 - **While changing it:** `npm run dev` in `web/`, then open the address Vite
@@ -5961,6 +5969,7 @@ place, such as *Mathematics, lesson 1*, and lessons are listed in that order.
   starts with.
 - **Reset** puts the part back to how it started.
 - Each part **keeps its place** while the lesson is open. Nothing is kept once it's closed.
+- **Same idea elsewhere** lists the ideas this lesson shares with others, and goes to any of them. See [chapter 49](#same-idea-elsewhere).
 
 **With the keyboard**, press Tab until you reach the picture. In part 1, ← and → choose a fruit, and Space moves it in or out. In part 2, ← and → choose a person, ↑ and
 ↓ choose a part of the picture, Space moves the person there, and Enter colours it. In part 3, ← and → move where the walk lands, ↑ and ↓ move its start,
@@ -5995,11 +6004,67 @@ exercises. Its icon is `packages`, until it has a jewel of its own.
 // The engine, without a user interface.
 int coloured = Venn.read("A′ ∩ B′", 2);                  // what an expression colours, with two rings
 System.out.println(Venn.name(coloured, 2).text());         // "(A ∪ B)′", the simplest name for the same thing
-Board board = Board.all().get(1);                          // part 2
+LessonBoard board = Board.all().get(1);                    // part 2
 board.next();                                              // its second idea
 System.out.println(board.words().title());                 // "In both"
 System.out.println(board.describe());                      // "A ∩ B Everyone who likes tea and coffee. ..."
 boolean same = Fraction.read("0.999…").equals(Fraction.read("1"));   // true, exactly
+```
+
+---
+
+## 49. The Learning System: Adding to Towers
+
+**Adding to Towers** is *Mathematics, lesson 2*. Its one big idea is that each operation is the one before it, done again and again: adding is counting on, and multiplying
+is adding the same number again and again. It has three parts so far. The next three, powers, towers of powers, and the ladder they all make, come next.
+
+1. **Adding.** Put two sets of people together and count them. Anyone in both sets is counted twice, so the lesson says who, and takes them away once. Then adding as steps
+   along a line: the order doesn't matter, and adding 0 takes no steps. Then three numbers with brackets: the grouping doesn't matter either.
+2. **Multiplying.** 3 × 4 is 3 rows of 4 dots. Turn the rectangle round and it's 4 rows of 3, with the same dots. Multiplying by 1 changes nothing, and multiplying by 0 always
+   gives 0. Cut the rectangle in two and nothing is lost, so 3 × (4 + 2) = 3 × 4 + 3 × 2, which makes hard ones easy.
+3. **Beyond counting.** You can't add something half a time, but the rectangle still works: 1/2 × 1/3 is part of a part. Then negative numbers: multiplying by −1 turns
+   you round on the line, so turning round twice brings you back, and a negative times a negative is positive. A list of answers shows the same pattern.
+
+It works like Sets and Numbers in [chapter 48](#48-the-learning-system-sets-and-numbers): **Back** and **Next** go through the ideas, each part has nine exercises at three
+levels, each part keeps its place, **Reset** starts a part again, and everything works from the keyboard too. The line under the picture says what the keys do.
+
+### The pictures
+
+- **Sets**, in part 1: drag people into either ring, both or neither. **Next person** and **Move them** do the same without dragging.
+- **Steps**: drag the end of either walk. **Both orders** shows the same two walks the other way round underneath.
+- **Groups**: press a number to choose it, and **+ One** or **− One** to change it. **Move brackets** adds the other two first. The dots never move.
+- **Rectangle**, in part 2: drag the corner. The total is shown building up, row by row. There's room for 7 rows of 7.
+- **Cut it**: drag the cut along, or press **Move the cut**.
+- **Part of a part**, in part 3: the thick outline is one whole. Drag the corner, or press any of the four numbers and change it. Each fraction can go up to 2, in up to 6 pieces.
+- **Turning round**: drag the first step, and change how many there are with the buttons. The broken steps are before turning round.
+- **Pattern**: one number multiplied by 3, 2, 1, 0, −1, −2 and −3. Press a line to choose it.
+
+### Same idea elsewhere
+
+The same idea often turns up in more than one lesson. **Same idea elsewhere**, at the top of a lesson, lists the ideas it shares, each with every part that has it. Choose
+one to go there. The lesson you leave keeps its place. So far:
+
+| Idea | Where |
+|---|---|
+| Counting what two sets share | Sets and Numbers part 2, Adding to Towers part 1 |
+| Turning round on the number line | Sets and Numbers part 3, Adding to Towers part 3 |
+| Numbers between the whole ones | Sets and Numbers part 4, Adding to Towers part 3 |
+
+It only offers lessons that are there. In an App Deck with only one of them, or when the other is turned off in Plugin Manager, the button isn't shown. In a narrow window it says
+**Elsewhere**.
+
+The command palette has **Next Part of Adding to Towers**, **Next Idea in Adding to Towers**, **Reset This Part of Adding to Towers** and **How Adding and Multiplying Work**.
+
+It comes for Swing (`dframework-towers`), JavaFX (`dframework-towers-fx`) and **DFramework Web**, and works live in a web App Deck. Its icon is `packages`, until it has a jewel of
+its own.
+
+```java
+// The engine, without a user interface.
+LessonBoard adding = TowersInfo.LESSON.boards().get().get(0);     // part 1
+adding.show(2);                                                   // its second idea, where Cleo is in both sets
+System.out.println(adding.describe());                            // "3 + 3 − 1 = 5 3 + 3 is 6, but that counts Cleo twice. ..."
+// The ideas it shares with other lessons, if they're all there.
+SharedIdeas.all().from(TowersInfo.ID, lesson -> true).forEach(idea -> System.out.println(idea.name()));
 ```
 
 ---

@@ -5,7 +5,7 @@ import type { Pen } from '../relativity/drawings';
 import type { Level } from '../learning/learning';
 import { LEVELS, LessonFile, Practice, isTyped, judgeTyped } from '../learning/learning';
 import { allBoards } from './all';
-import type { Board } from './board';
+import type { LessonBoard as Board } from '../learning/board';
 import { WORDS, background } from './board';
 import { all, nameOf, parts, read, termColours, terms } from './region';
 import { Fraction, NumberLine } from '../learning/fraction';
